@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient';
 import LoginPage from './components/LoginPage';
 import InputSuhuTab from './components/InputSuhuTab';
 import RiwayatSuhuTab from './components/RiwayatSuhuTab';
+import AturShiftTab from './components/AturShiftTab';
 import SettingBatasTab from './components/SettingBatasTab';
 import ManajemenUserTab from './components/ManajemenUserTab';
 import { LogOut, Thermometer } from 'lucide-react';
@@ -48,7 +49,7 @@ export default function App() {
       {/* Top Navbar */}
       <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-xs">
             <Thermometer className="w-4 h-4" />
           </div>
           <span className="font-bold text-slate-900 text-base">Monitoring Suhu</span>
@@ -60,7 +61,7 @@ export default function App() {
           </span>
           <button
             onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-xs font-semibold text-slate-600 transition cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-95 text-xs font-semibold text-slate-600 transition cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" /> Keluar
           </button>
@@ -75,15 +76,16 @@ export default function App() {
         {[
           { id: 'input', label: 'Input Monitoring Suhu' },
           { id: 'riwayat', label: 'Riwayat Suhu' },
+          { id: 'shift', label: 'Atur Shift MTC' },
           { id: 'setting', label: 'Setting Batas Min & Max' },
           ...(user.role === 'super_admin' ? [{ id: 'users', label: 'Manajemen User & Password' }] : []),
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition shrink-0 cursor-pointer ${
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95 shrink-0 cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-blue-600 text-white shadow-xs'
+                ? 'bg-blue-600 text-white shadow-xs scale-102'
                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
             }`}
           >
@@ -92,10 +94,11 @@ export default function App() {
         ))}
       </nav>
 
-      {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-6">
+      {/* Main Content dengan Key agar animasi bounce-down selalu berjalan saat ganti tab */}
+      <main key={activeTab} className="flex-1 p-4 sm:p-6">
         {activeTab === 'input' && <InputSuhuTab user={user} items={items} />}
         {activeTab === 'riwayat' && <RiwayatSuhuTab user={user} />}
+        {activeTab === 'shift' && <AturShiftTab user={user} />}
         {activeTab === 'setting' && <SettingBatasTab items={items} onRefresh={fetchMasterItems} />}
         {activeTab === 'users' && user.role === 'super_admin' && <ManajemenUserTab currentUser={user} />}
       </main>
