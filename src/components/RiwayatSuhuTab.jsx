@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { useBackHandler } from '../hooks/useBackState';
 import * as XLSX from 'xlsx';
-import { Trash2, Eye, X, FileSpreadsheet, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Eye, X, FileSpreadsheet, ArrowLeft } from 'lucide-react';
 
 export default function RiwayatSuhuTab({ user }) {
   const [logs, setLogs] = useState([]);
@@ -9,6 +10,9 @@ export default function RiwayatSuhuTab({ user }) {
   const [selectedLogDetails, setSelectedLogDetails] = useState(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+
+  // Ikat modal Detail & Foto ke tombol Back browser/HP
+  useBackHandler(Boolean(selectedLogDetails), () => setSelectedLogDetails(null), 'riwayat-detail');
 
   useEffect(() => {
     fetchLogs();
@@ -84,7 +88,7 @@ export default function RiwayatSuhuTab({ user }) {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 animate-bounce-down">
+    <div className="max-w-5xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-900">Riwayat Monitoring Suhu & Energi</h2>
@@ -117,7 +121,7 @@ export default function RiwayatSuhuTab({ user }) {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs animate-slide-up">
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
         <table className="w-full text-left border-collapse text-sm">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
@@ -136,17 +140,17 @@ export default function RiwayatSuhuTab({ user }) {
             ) : (
               logs.map((log) => (
                 <tr key={log.id} className="hover:bg-slate-50/80 transition">
-                  <td className="py-3 px-4 font-semibold text-slate-800">{log.log_date}</td>
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">{log.log_date}</td>
+                  <td className="py-3 px-4 whitespace-nowrap">
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
                       Shift {log.shift}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-slate-600">{log.submitted_by}</td>
-                  <td className="py-3 px-4 text-xs text-slate-500">
+                  <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
                     {new Date(log.submitted_at).toLocaleString('id-ID')}
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2">
+                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                     <button
                       onClick={() => viewDetails(log)}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-700 active:scale-95 text-xs font-semibold text-slate-700 transition cursor-pointer"
@@ -169,25 +173,33 @@ export default function RiwayatSuhuTab({ user }) {
         </table>
       </div>
 
-      {/* Modal Detail Nilai + Preview Foto */}
+      {/* Modal Detail Nilai + Preview Foto (Bisa ditutup via Back HP/Browser, klik luar, X, atau tombol Kembali) */}
       {selectedLogDetails && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 animate-pop-in">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div
+          onClick={() => setSelectedLogDetails(null)}
+          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200"
+          >
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
               <div>
-                <h3 className="font-bold text-slate-900">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
                   Detail Shift {selectedLogDetails.log.shift} ({selectedLogDetails.log.log_date})
                 </h3>
                 <p className="text-xs text-slate-500">Oleh: {selectedLogDetails.log.submitted_by}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedLogDetails(null)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-4 overflow-y-auto divide-y divide-slate-100 text-sm">
+
+            <div className="p-4 overflow-y-auto divide-y divide-slate-100 text-sm flex-1">
               {selectedLogDetails.items.map((d) => (
                 <div key={d.id} className="py-3 flex items-center justify-between gap-4">
                   <div>
@@ -229,6 +241,17 @@ export default function RiwayatSuhuTab({ user }) {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Footer Modal dengan Tombol Kembali Jelas */}
+            <div className="p-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setSelectedLogDetails(null)}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs font-semibold transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" /> Kembali ke Riwayat
+              </button>
             </div>
           </div>
         </div>

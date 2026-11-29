@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useBackHandler } from '../hooks/useBackState';
 import { supabase } from '../supabaseClient';
 import { Camera, CheckCircle2, Circle, ChevronLeft, Save, AlertTriangle, Clock, PlusCircle, Lock, X, Aperture } from 'lucide-react';
 
@@ -26,6 +27,9 @@ export default function InputSuhuTab({ user, items }) {
   const [cameraItem, setCameraItem] = useState(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  
+  useBackHandler(isFilling && !cameraItem, () => setIsFilling(false), 'input-form');
+  useBackHandler(Boolean(cameraItem), () => closeLiveCamera(), 'live-camera');
 
   const activeItems = items.filter((item) => {
     if (!item.is_active) return false;
