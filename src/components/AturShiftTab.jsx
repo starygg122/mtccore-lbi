@@ -2,8 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { Clock, Save, CheckCircle2 } from 'lucide-react';
 
+const DEFAULT_SHIFTS = [
+  { shift: 1, label: 'Shift 1 (Pagi)', start_time: '07:00', end_time: '15:00', deadline_time: '15:40', edit_window_minutes: 15 },
+  { shift: 2, label: 'Shift 2 (Sore)', start_time: '15:00', end_time: '23:00', deadline_time: '23:40', edit_window_minutes: 15 },
+  { shift: 3, label: 'Shift 3 (Malam + Energi)', start_time: '23:00', end_time: '07:00', deadline_time: '07:40', edit_window_minutes: 15 },
+];
+
 export default function AturShiftTab({ user }) {
-  const [schedules, setSchedules] = useState([]);
+  const [schedules, setSchedules] = useState(DEFAULT_SHIFTS);
   const [savingShift, setSavingShift] = useState(null);
   const [savedSuccess, setSavedSuccess] = useState(null);
 
@@ -14,11 +20,13 @@ export default function AturShiftTab({ user }) {
   }, []);
 
   const fetchSchedules = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('shift_schedules')
       .select('*')
       .order('shift', { ascending: true });
-    if (data) setSchedules(data);
+    if (!error && data && data.length > 0) {
+      setSchedules(data);
+    }
   };
 
   const handleChange = (shiftNum, field, val) => {
@@ -31,27 +39,31 @@ export default function AturShiftTab({ user }) {
     setSavingShift(item.shift);
     const { error } = await supabase
       .from('shift_schedules')
-      .update({
-        label: item.label,
-        start_time: item.start_time,
-        end_time: item.end_time,
-        deadline_time: item.deadline_time,
-        edit_window_minutes: parseInt(item.edit_window_minutes) || 15,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('shift', item.shift);
+      .upsert(
+        {
+          shift: item.shift,
+          label: item.label,
+          start_time: item.start_time,
+          end_time: item.end_time,
+          deadline_time: item.deadline_time,
+          edit_window_minutes: parseInt(item.edit_window_minutes) || 15,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'shift' }
+      );
 
     setSavingShift(null);
     if (error) {
       alert('Gagal menyimpan jadwal shift: ' + error.message);
     } else {
       setSavedSuccess(item.shift);
+      fetchSchedules();
       setTimeout(() => setSavedSuccess(null), 2500);
     }
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5 animate-bounce-down">
+    <div className="max-w-4xl mx-auto space-y-5">
       <div>
         <h2 className="text-xl font-bold text-slate-900">Atur Shift MTC & Batas Waktu Input</h2>
         <p className="text-xs text-slate-500">
@@ -60,11 +72,10 @@ export default function AturShiftTab({ user }) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {schedules.map((sc, idx) => (
+        {schedules.map((sc) => (
           <div
             key={sc.shift}
-            style={{ animationDelay: `${idx * 90}ms` }}
-            className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4 animate-slide-up hover:shadow-md transition-shadow"
+            className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4 hover:shadow-md transition-shadow"
           >
             <div className="flex items-center justify-between">
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700">
