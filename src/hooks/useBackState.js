@@ -7,6 +7,11 @@ import { useEffect, useRef } from 'react';
 export function useBackHandler(isOpen, onClose, stateKey = 'modal') {
   const closedByBackRef = useRef(false);
   const pushedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -28,13 +33,13 @@ export function useBackHandler(isOpen, onClose, stateKey = 'modal') {
       if (pushedRef.current) {
         pushedRef.current = false;
         closedByBackRef.current = true;
-        onClose();
+        onCloseRef.current();
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -45,5 +50,5 @@ export function useBackHandler(isOpen, onClose, stateKey = 'modal') {
       window.removeEventListener('popstate', handlePopState);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, stateKey]);
 }

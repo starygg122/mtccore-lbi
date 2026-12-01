@@ -74,7 +74,7 @@ const handleSubmit = async (e) => {
               <Wrench className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-lg tracking-tight block leading-none">CMMS MTC</span>
+              <span className="font-bold text-lg tracking-tight block leading-none">MTCCore LBI</span>
               <span className="text-xs text-slate-300">PT Laukita Bersama Indonesia</span>
             </div>
           </div>
@@ -92,7 +92,7 @@ const handleSubmit = async (e) => {
         <div className="md:col-span-7 p-8 sm:p-14 flex flex-col justify-center relative">
           <div className="max-w-md w-full mx-auto">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">
-              Selamat Datang di CMMS MTC
+              Selamat Datang di MTCCore LBI
             </h1>
             <p className="text-slate-500 text-sm mb-8">
               Silakan masuk menggunakan akun operator atau engineer Anda.

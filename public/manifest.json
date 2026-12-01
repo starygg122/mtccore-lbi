@@ -1,6 +1,6 @@
 {
-  "name": "CMMS MTC - Monitoring Suhu LBI",
-  "short_name": "CMMS Suhu",
+  "name": "MTCCore LBI",
+  "short_name": "MTCCore LBI",
   "description": "Sistem Monitoring Suhu & Utilitas PT Laukita Bersama Indonesia",
   "start_url": "/",
   "display": "standalone",
