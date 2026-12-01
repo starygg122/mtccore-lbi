@@ -165,13 +165,13 @@ const handleSubmit = async (e) => {
               </button>
             </form>
 
-            {/* Info Akun Demo untuk Testing */}
+           {/* Info Akun Demo untuk Testing */} 
             <div className="mt-8 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 space-y-1">
               <p className="font-semibold text-slate-700">Akun Demo Tersedia:</p>
-              <p>• Super Admin: <code className="text-blue-600">superadmin</code> / <code className="text-blue-600">admin123</code></p>
-              <p>• Admin MTC: <code className="text-blue-600">stary</code> / <code className="text-blue-600">stary123</code></p>
+              <p>• Super Admin: <code className="text-blue-600">superadmin</code> / <code className="text-blue-600">stary122</code></p>
+              <p>• Admin MTC: <code className="text-blue-600">bayuss</code> / <code className="text-blue-600">stary123</code></p>
             </div>
-          </div>
+          </div> 
 
           {/* Modal / Popup Lupa Password */}
           {showForgot && (
