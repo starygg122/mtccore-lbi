@@ -24,6 +24,7 @@ import {
   isOperationalRole,
 } from '../../lib/rbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
+import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import {
   shiftCodeToNumber,
   shiftNumberToCode,
@@ -446,6 +447,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         alert('Pilih 1 PIC Monitoring Energi (terpisah) terlebih dahulu dari tim shift aktif.');
         return;
       }
+    }
+
+    if (!practiceMode && !(await verifyTechnicianSecurityBeforeSave())) {
+      return;
     }
 
     try {

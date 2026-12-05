@@ -254,8 +254,6 @@ SET search_path = public
 AS $$
 DECLARE
   v_shift_no integer;
-  v_start_str text;
-  v_end_str text;
   v_in_start text;
   v_in_end text;
 BEGIN
@@ -266,15 +264,13 @@ BEGIN
     ELSE 1
   END;
 
-  v_start_str := to_char(NEW.work_start, 'HH24:MI');
-  v_end_str := to_char(NEW.input_end, 'HH24:MI');
   v_in_start := to_char(NEW.input_start, 'HH24:MI');
   v_in_end := to_char(NEW.input_end, 'HH24:MI');
 
   UPDATE public.shift_schedules
   SET label = NEW.shift_name,
-      start_time = v_start_str,
-      end_time = v_end_str,
+      start_time = NEW.work_start,
+      end_time = NEW.input_end,
       edit_window_minutes = GREATEST(0, LEAST(240, NEW.extend_minutes)),
       module_windows = jsonb_build_object(
         'wo', jsonb_build_object('enabled', COALESCE((module_windows -> 'wo' ->> 'enabled')::boolean, true), 'fill_start', v_in_start, 'fill_end', v_in_end),

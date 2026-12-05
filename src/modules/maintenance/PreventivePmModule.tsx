@@ -8,6 +8,7 @@ import {
   useShiftSessionStore,
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useAssets } from '../../hooks/useCmmsQueries';
@@ -214,6 +215,9 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const handleSubmitChecksheet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canOperate || !execMesin.trim()) return;
+    if (!(await verifyTechnicianSecurityBeforeSave())) {
+      return;
+    }
     const effShift = sessionShiftCode ? shiftCodeToNumber(sessionShiftCode) : execShift;
     const effOpDate = sessionOpDate || wibDate;
     const effShiftCode = sessionShiftCode || shiftNumberToCode(effShift);

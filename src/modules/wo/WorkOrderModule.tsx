@@ -7,6 +7,7 @@ import {
   useShiftSessionStore,
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
@@ -276,6 +277,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
     if (!canOperate) return;
     if (!newAssetId && !newObjekNonMesin.trim()) {
       alert('Pilih aset mesin atau isi objek non-mesin.');
+      return;
+    }
+    if (!(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
     const selectedAsset = assets.find((a) => a.id === newAssetId);

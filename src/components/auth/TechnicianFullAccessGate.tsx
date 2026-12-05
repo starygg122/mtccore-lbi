@@ -68,6 +68,7 @@ const DEFAULT_CONFIG: SecurityConfigRow = {
 export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const qc = useQueryClient();
   const currentUser = useTabStore((s) => s.currentUser);
+  const activeTabId = useTabStore((s) => s.activeTabId);
   const logoutCurrent = useTabStore((s) => s.logoutCurrent);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const resetShiftSession = useShiftSessionStore((s) => s.resetShiftSession);
@@ -100,6 +101,8 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
   const prevStatusRef = useRef<string | null>(null);
   const prevToggleRef = useRef<{ ip: boolean; geo: boolean } | null>(null);
   const loggedKeysRef = useRef<Set<string>>(new Set());
+  const lastRuntimeCheckMsRef = useRef<number>(0);
+  const isCheckingRef = useRef<boolean>(false);
 
   const forceLogoutNow = useCallback(
     async (reasonToast?: string) => {
@@ -143,15 +146,23 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
     [currentUser?.auth_user_id, currentUser?.id]
   );
 
-  const runFullGateCheck = useCallback(
-    async (isLiveReeval = false) => {
+  const runFullSecurityCheck = useCallback(
+    async (
+      trigger: 'initial' | 'manual' | 'toggle_on' | 'toggle_off' | 'config_update' | 'focus_or_route' = 'initial'
+    ) => {
       if (!currentUser || isSecurityGateBypassedRole(currentUser.role)) {
         passedRef.current = true;
         setEvalState((prev) => ({ ...prev, loading: false, passed: true }));
         return;
       }
 
-      if (!isLiveReeval) {
+      if (isCheckingRef.current && trigger === 'focus_or_route') {
+        return;
+      }
+      isCheckingRef.current = true;
+
+      const isInitialOrManual = trigger === 'initial' || trigger === 'manual';
+      if (isInitialOrManual) {
         setEvalState((prev) => ({ ...prev, loading: true }));
       }
       setRequestError(null);
@@ -230,12 +241,13 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           }
         }
 
-        // Jika perangkat sudah masuk workspace lalu di-SUSPEND atau dicabut assignment-nya oleh Super Admin -> Force Logout
+        // Jika perangkat sudah masuk workspace lalu di-SUSPEND atau dicabut assignment-nya -> Force Logout
         if (
           passedRef.current &&
           cfg.enforce_device_lock &&
           (dev?.status === 'SUSPENDED' || !assignmentOk)
         ) {
+          passedRef.current = false;
           await writeAccessLogOnce(token, '', null, 'FORCE_LOGOUT_SUSPENDED');
           await forceLogoutNow(
             'Akses perangkat ini dinonaktifkan oleh Super Admin. Sesi otomatis dihentikan.'
@@ -284,26 +296,56 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           );
         }
         prevStatusRef.current = dev?.status || 'UNREGISTERED';
-
-        if (!prevToggleRef.current) {
-          prevToggleRef.current = {
-            ip: cfg.enforce_ip_whitelist,
-            geo: cfg.enforce_geofencing,
-          };
-        }
+        prevToggleRef.current = {
+          ip: cfg.enforce_ip_whitelist,
+          geo: cfg.enforce_geofencing,
+        };
 
         const allPassed = deviceCheckOk && ipCheckOk && gpsCheckOk;
+        const wasPassed = passedRef.current;
 
-        // Jika teknisi sudah berada di dalam workspace dengan perangkat APPROVED,
-        // perubahan toggle IP/Geofence TIDAK boleh menendang keluar (hanya toast 3 detik).
-        const keepInsideOnLiveToggle = passedRef.current && deviceCheckOk && isLiveReeval;
-        const effectivePassed = allPassed || keepInsideOnLiveToggle;
+        // KONDISI A: User sedang berada di dalam workspace, lalu validasi ulang GAGAL -> Force Logout instan!
+        if (wasPassed && !allPassed) {
+          passedRef.current = false;
+          const failTag = !deviceCheckOk
+            ? `FORCE_LOGOUT_DEVICE_${dev?.status || 'UNREGISTERED'}`
+            : !ipCheckOk
+            ? 'FORCE_LOGOUT_IP_WIFI'
+            : suspectedFakeGps
+            ? 'FORCE_LOGOUT_FAKE_GPS'
+            : 'FORCE_LOGOUT_GEOFENCE';
+          await writeAccessLogOnce(token, ipRes.ip, gpsCoords, failTag);
+          await forceLogoutNow(
+            trigger === 'focus_or_route'
+              ? 'Akses Dihentikan: Jaringan atau lokasi Anda saat ini berada di luar WiFi Pabrik & Radius Peta LBI.'
+              : 'Akses Dihentikan: Mode keamanan WiFi Pabrik & Radius Peta telah diaktifkan, dan posisi/jaringan Anda berada di luar area pabrik LBI.'
+          );
+          return;
+        }
 
-        passedRef.current = effectivePassed;
+        // KONDISI B & C: User sedang di workspace dan validasi LOLOS saat toggle berubah -> Toast 3 detik
+        if (wasPassed && allPassed) {
+          if (trigger === 'toggle_on') {
+            showRealtimeToast(
+              'Info Sistem: Mode validasi WiFi Pabrik & Peta Radius telah diaktifkan kembali.',
+              'info',
+              3000
+            );
+          } else if (trigger === 'toggle_off') {
+            showRealtimeToast(
+              'Info Sistem: Mode validasi WiFi Pabrik & Peta Radius dimatikan oleh Super Admin.',
+              'warning',
+              3000
+            );
+          }
+        }
+
+        passedRef.current = allPassed;
+        lastRuntimeCheckMsRef.current = Date.now();
 
         setEvalState({
           loading: false,
-          passed: effectivePassed,
+          passed: allPassed,
           deviceToken: token,
           deviceRow: dev,
           deviceCheckOk,
@@ -319,7 +361,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           config: cfg,
         });
 
-        const logStatus = effectivePassed
+        const logStatus = allPassed
           ? 'ALLOWED'
           : !deviceCheckOk
           ? `BLOCKED_DEVICE_${dev?.status || 'UNREGISTERED'}`
@@ -331,15 +373,24 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
 
         void writeAccessLogOnce(token, ipRes.ip, gpsCoords, logStatus);
       } catch (err) {
+        if (passedRef.current) {
+          passedRef.current = false;
+          await forceLogoutNow(
+            'Akses Dihentikan: Gagal memverifikasi keamanan WiFi Pabrik & Radius Peta LBI.'
+          );
+          return;
+        }
         setEvalState((prev) => ({
           ...prev,
           loading: false,
           passed: false,
           deviceBlockReason: getErrorMessage(err, 'Gagal memverifikasi keamanan perangkat.'),
         }));
+      } finally {
+        isCheckingRef.current = false;
       }
     },
-    [currentUser, forceLogoutNow, writeAccessLogOnce]
+    [currentUser, forceLogoutNow, showRealtimeToast, writeAccessLogOnce]
   );
 
   useEffect(() => {
@@ -347,8 +398,8 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
     prevStatusRef.current = null;
     prevToggleRef.current = null;
     if (!currentUser || isBypassed) return;
-    void runFullGateCheck(false);
-  }, [currentUser, isBypassed, runFullGateCheck]);
+    void runFullSecurityCheck('initial');
+  }, [currentUser, isBypassed, runFullSecurityCheck]);
 
   // Supabase Realtime Listeners untuk perangkat, assignment akun, dan saklar keamanan
   useEffect(() => {
@@ -362,7 +413,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
         (payload) => {
           const row = (payload.new || payload.old) as Partial<RegisteredDeviceRow> | undefined;
           if (!row?.device_token || row.device_token === evalState.deviceToken) {
-            void runFullGateCheck(true);
+            void runFullSecurityCheck('config_update');
           }
         }
       )
@@ -370,7 +421,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
         'postgres_changes',
         { event: '*', schema: 'public', table: 'user_allowed_devices' },
         () => {
-          void runFullGateCheck(true);
+          void runFullSecurityCheck('config_update');
         }
       )
       .on(
@@ -382,50 +433,16 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           const nextGeo = nextRow.enforce_geofencing !== false;
           const prev = prevToggleRef.current;
 
+          let trigger: 'toggle_on' | 'toggle_off' | 'config_update' = 'config_update';
           if (prev) {
-            const turnedOff = (prev.ip && !nextIp) || (prev.geo && !nextGeo);
-            const turnedOn = (!prev.ip && nextIp) || (!prev.geo && nextGeo);
-            if ((turnedOff || turnedOn) && passedRef.current) {
-              if (turnedOff) {
-                showRealtimeToast(
-                  'Info Sistem: Mode validasi WiFi Pabrik & Peta Radius dimatikan oleh Super Admin.',
-                  'warning',
-                  3000
-                );
-              } else if (turnedOn) {
-                showRealtimeToast(
-                  'Info Sistem: Mode validasi WiFi Pabrik & Peta Radius diaktifkan kembali.',
-                  'info',
-                  3000
-                );
-              }
-            }
+            const anyTurnedOn = (!prev.ip && nextIp) || (!prev.geo && nextGeo);
+            const anyTurnedOff = (prev.ip && !nextIp) || (prev.geo && !nextGeo);
+            if (anyTurnedOn) trigger = 'toggle_on';
+            else if (anyTurnedOff) trigger = 'toggle_off';
           }
-          prevToggleRef.current = { ip: nextIp, geo: nextGeo };
 
-          // Jika teknisi masih di gerbang (belum lolos) atau saklar device lock berubah -> re-evaluasi
-          if (!passedRef.current || nextRow.enforce_device_lock === true) {
-            void runFullGateCheck(true);
-          } else {
-            // Perangkat APPROVED yang sedang aktif tetap lanjut bekerja tanpa terganggu
-            setEvalState((st) => ({
-              ...st,
-              config: st.config
-                ? {
-                    ...st.config,
-                    enforce_device_lock: nextRow.enforce_device_lock !== false,
-                    enforce_ip_whitelist: nextIp,
-                    enforce_geofencing: nextGeo,
-                    allowed_public_ips: Array.isArray(nextRow.allowed_public_ips)
-                      ? nextRow.allowed_public_ips
-                      : st.config.allowed_public_ips,
-                    geofence_zones: Array.isArray(nextRow.geofence_zones)
-                      ? (nextRow.geofence_zones as GeofenceZone[])
-                      : st.config.geofence_zones,
-                  }
-                : st.config,
-            }));
-          }
+          // Selalu jalankan validasi ulang lengkap secara instan tanpa menunggu refresh halaman
+          void runFullSecurityCheck(trigger);
         }
       )
       .subscribe();
@@ -433,7 +450,42 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUser, isBypassed, evalState.deviceToken, runFullGateCheck, showRealtimeToast]);
+  }, [currentUser, isBypassed, evalState.deviceToken, runFullSecurityCheck]);
+
+  // Guard pada visibilitychange, window.focus, online, & perpindahan tab/route
+  useEffect(() => {
+    if (!currentUser || isBypassed) return;
+
+    const triggerFocusReval = () => {
+      if (!passedRef.current) return;
+      const now = Date.now();
+      if (now - lastRuntimeCheckMsRef.current < 3000) return;
+      void runFullSecurityCheck('focus_or_route');
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerFocusReval();
+      }
+    };
+
+    window.addEventListener('focus', triggerFocusReval);
+    window.addEventListener('online', triggerFocusReval);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.removeEventListener('focus', triggerFocusReval);
+      window.removeEventListener('online', triggerFocusReval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [currentUser, isBypassed, runFullSecurityCheck]);
+
+  useEffect(() => {
+    if (!currentUser || isBypassed || !passedRef.current) return;
+    const now = Date.now();
+    if (now - lastRuntimeCheckMsRef.current < 3000) return;
+    void runFullSecurityCheck('focus_or_route');
+  }, [activeTabId, currentUser, isBypassed, runFullSecurityCheck]);
 
   if (!currentUser || isBypassed) {
     return <>{children}</>;
@@ -453,7 +505,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           : null,
       });
       if (error) throw error;
-      await runFullGateCheck(true);
+      await runFullSecurityCheck('manual');
     } catch (err) {
       setRequestError(getErrorMessage(err, 'Gagal mengajukan pendaftaran perangkat.'));
     } finally {
@@ -727,7 +779,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           </p>
           <TactileButton
             variant="obsidian"
-            onClick={() => void runFullGateCheck(false)}
+            onClick={() => void runFullSecurityCheck('manual')}
             icon="refresh"
             className="px-4 py-2 text-xs"
           >

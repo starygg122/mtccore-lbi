@@ -7,6 +7,7 @@ import {
   useShiftSessionStore,
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { getErrorMessage, supabase } from '../../lib/supabase';
 import { useAssets, useSpareparts } from '../../hooks/useCmmsQueries';
@@ -332,6 +333,10 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
     if (picIds.length === 0) {
       setValidationError('Wajib memilih minimal 1 PIC Teknisi dari tim shift aktif.');
+      return;
+    }
+
+    if (!(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
 
