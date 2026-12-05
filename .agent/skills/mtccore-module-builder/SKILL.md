@@ -12,7 +12,7 @@ Setiap kali user memberi perintah `"Kerjakan Fase X"` (dari **Fase 0A / Fase 0B*
 1. Baca bagian **Fase X** di `docs/roadmap-eksekusi-mtccore.md` (Menu Induk/Submenu/Fitur, Tabel Supabase + RPC + RLS, Efek UI/UX & Motion, dan *Definition of Done*).
 2. Baca juga `.agent/skills/mtccore-ui-ux/SKILL.md` agar kepatuhan ***Dark Luxury Navigation* (*Obsidian & Champagne Gold*)**, *Mieruka High-Contrast Safety*, `@media print` White-Paper Override, `TabScrollContainer` (Lenis per tab), `SecondarySidebar`, `SlideOverLayer`, `VirtualTable` (`@tanstack/react-virtual`), `LiveCameraCapture`, `SignatureCanvas`, dan `FlaticonIcon` terjaga.
 3. Eksekusi langkah 1 sampai langkah 4 di bawah ini secara berurutan tanpa melompati validasi RLS, RPC atomik, atau `build`. Jika ada poin skema atau aturan bisnis yang ambigu/kurang pas, ajukan konfirmasi terlebih dahulu dan jangan mengambil keputusan sendiri.
-4. Setelah seluruh *Definition of Done* Fase X terpenuhi dan terverifikasi (`npx tsc --noEmit`, `npm run lint`, `npm run build`), perbarui status progres fase di `.agent/rules/mtccore-lbi-memory.md` dan `docs/roadmap-eksekusi-mtccore.md`, serta berikan skrip SQL siap tempel jika ada perubahan tabel/data di Supabase.
+4. Setelah seluruh *Definition of Done* Fase X terpenuhi dan terverifikasi (`npx tsc --noEmit`, `npm run lint`, `npm run build`), perbarui status progres fase di `.agent/rules/mtccore-lbi-memory.md` dan `docs/roadmap-eksekusi-mtccore.md`, langsung sinkronkan SQL/database ke Supabase live (`npm run db:apply <file.sql>` / `npm run migrate:push`), lalu `git add`, `git commit`, dan `git push origin main` agar Vercel otomatis deploy.
 
 ## Alur Pengerjaan Bertahap (Wajib Berurutan)
 
@@ -26,6 +26,7 @@ Setiap kali user memberi perintah `"Kerjakan Fase X"` (dari **Fase 0A / Fase 0B*
    - Policy RLS eksplisit memakai helper keamanan yang sudah ada (`public.is_authenticated_active()`, `public.is_operational_role()`, `public.is_admin_or_super()`, `public.is_super_admin()`).
    - Trigger audit otomatis untuk tabel transaksi/master kritikal.
 4. **Transaksi Multi-Tabel via RPC:** Jika modul memotong/menambah stok, menutup WO, atau mencatat transaksi lintas tabel, buat fungsi PostgreSQL `SECURITY DEFINER` (`SET search_path = public`) dengan `FOR UPDATE` row lock dan validasi peran di awal fungsi.
+5. **Terapkan Langsung ke Supabase Live:** Segera setelah file `.sql` atau seed data selesai dibuat, jalankan `npm run db:apply supabase/migrations/<file>.sql` (untuk DDL/RPC/RLS bila `SUPABASE_ACCESS_TOKEN` tersedia di `.env.local`) dan/atau `npm run migrate:push` / skrip `SUPABASE_SERVICE_ROLE_KEY` (untuk DML/seed data). Tetap konfirmasi ke user sebelum operasi destruktif (`DROP`/`TRUNCATE`).
 
 ### Langkah 2: RBAC, Tipe, Query Hook & Realtime Sync
 1. **RBAC (`src/stores/useTabStore.ts` & `src/lib/rbac.ts`):**
@@ -87,8 +88,9 @@ Jalankan pemeriksaan berikut secara berurutan dan pastikan nol error:
    npm run build
    ```
 3. Verifikasi manual di checklist sebelum melapor ke user:
-   - [ ] SQL migration & RLS policy sudah lengkap dan tidak ada policy permisif `USING (true)` untuk write.
+   - [ ] SQL migration & RLS policy sudah lengkap, tidak ada policy permisif `USING (true)` untuk write, dan sudah diterapkan ke Supabase live (`npm run db:apply` / `npm run migrate:push`).
    - [ ] Mutasi lintas tabel memakai RPC atomik.
    - [ ] `super_admin` tidak muncul di daftar teknisi lapangan.
    - [ ] Tab Keep-Alive & dirty state (`setTabDirty` / `setSubTabDirty`) berfungsi.
-   - [ ] `npm run lint` dan `npm run build` lolos tanpa error.
+   - [ ] `npx tsc --noEmit`, `npm run lint`, dan `npm run build` lolos tanpa error.
+   - [ ] Perubahan sudah di-commit & di-push ke `origin main` (`.env.local`, `docs/`, & `supabase/migrations/seed_phase7/` tetap di-ignore) agar Vercel otomatis ter-update.

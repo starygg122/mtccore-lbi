@@ -88,7 +88,7 @@ function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): Asset
     gedung_area: isLbi2 ? 'LBI 2 - Mandu' : 'LBI 1',
     lokasi: defaultLokasi,
     area_proses: '',
-    status: 'Active',
+    status: 'Operasional',
     ikut_pm: true,
     no_urut_pm: '',
     id_equipment: '',
@@ -318,7 +318,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       gedung_area: asset.gedung_area || 'LBI 1',
       lokasi: asset.lokasi || 'Mesin LBI 1',
       area_proses: asset.area_proses || '',
-      status: asset.status || 'Active',
+      status: asset.status || 'Operasional',
       ikut_pm: asset.ikut_pm !== false,
       no_urut_pm: asset.no_urut_pm !== null && asset.no_urut_pm !== undefined ? String(asset.no_urut_pm) : '',
       id_equipment: asset.id_equipment || '',
@@ -518,13 +518,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Status',
       width: '115px',
       render: (row) => {
-        const st = row.status || 'Active';
+        const st = row.status || 'Operasional';
         const tone =
-          st === 'Active'
+          st === 'Operasional' || st === 'Active'
             ? 'normal'
             : st === 'Maintenance'
             ? 'waspada'
-            : st === 'Stopped'
+            : st === 'Breakdown' || st === 'Stopped'
             ? 'kritis'
             : 'neutral';
         return <StatusBadge tone={tone} dot label={st} />;
@@ -860,9 +860,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Status</option>
-                    <option value="Active">Active</option>
+                    <option value="Operasional">Operasional</option>
                     <option value="Maintenance">Maintenance</option>
-                    <option value="Stopped">Stopped</option>
+                    <option value="Breakdown">Breakdown</option>
+                    <option value="Standby">Standby</option>
                     <option value="Disposed">Disposed</option>
                   </select>
                   <button
@@ -1130,9 +1131,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       }}
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                     >
-                      <option value="Active">Active</option>
+                      <option value="Operasional">Operasional</option>
                       <option value="Maintenance">Maintenance</option>
-                      <option value="Stopped">Stopped</option>
+                      <option value="Breakdown">Breakdown</option>
+                      <option value="Standby">Standby</option>
                       <option value="Disposed">Disposed</option>
                     </select>
                   </div>

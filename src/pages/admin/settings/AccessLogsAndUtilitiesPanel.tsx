@@ -10,6 +10,7 @@ import { AuditLogModule } from '../../../modules/system/AuditLogModule';
 import { BackupRestoreModule } from '../../../modules/system/BackupRestoreModule';
 import { LogBackupGridModule } from '../../../modules/system/LogBackupGridModule';
 import { DataHealthModule } from '../../../modules/system/DataHealthModule';
+import { DatabaseMigrationModule } from '../../../modules/system/DatabaseMigrationModule';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -22,7 +23,8 @@ type UtilitySubTab =
   | 'audit'
   | 'backup'
   | 'logs_grid'
-  | 'health';
+  | 'health'
+  | 'migration';
 
 interface AccessLogsAndUtilitiesPanelProps {
   parentTab?: WorkspaceTab;
@@ -114,6 +116,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
             { id: 'backup' as const, label: 'Backup & Restore', show: isSA },
             { id: 'logs_grid' as const, label: 'Log & Backup Grid', show: true },
             { id: 'health' as const, label: 'Kesehatan Data', show: true },
+            { id: 'migration' as const, label: 'Migrasi Database', show: isSA },
           ]
             .filter((t) => t.show)
             .map((t) => (
@@ -246,6 +249,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
       {activeTab === 'backup' && isSA && <BackupRestoreModule />}
       {activeTab === 'logs_grid' && <LogBackupGridModule />}
       {activeTab === 'health' && <DataHealthModule />}
+      {activeTab === 'migration' && isSA && <DatabaseMigrationModule />}
     </div>
   );
 };

@@ -49,9 +49,13 @@
 ## 3. Aturan Kerja, Konfirmasi & Validasi Wajib
 - **Jangan Asal Putuskan Ambiguitas:** Jika ada poin skema database, alur bisnis, atau hak akses yang ambigu/kurang pas, ajukan konfirmasi ke user terlebih dahulu sebelum mengambil keputusan sendiri.
 - **Jaga `docs/` Tetap Read-Only & Di-ignore Git:** Jangan menghapus `docs/` dari `.gitignore` atau mengubah file sumber data warisan di `docs/` (`.xlsx`, `.json`, `docs/blueprint-migrasi-gas.md`). Pengecualian resmi hanya untuk `docs/roadmap-eksekusi-mtccore.md` saat memperbarui progres checklist atau menyinkronkan tambahan/perubahan rencana yang diminta user.
-- **Validasi Wajib Setiap Selesai Fase/Tugas:**
+- **Validasi, Auto-Sync Database Live & Auto-Push GitHub/Vercel Wajib Setiap Selesai Fase/Tugas:**
   1. Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build` hingga **0 error**.
-  2. Jika ada perubahan skema/tabel/data di Supabase, selalu sertakan file SQL idempoten di `supabase/migrations/` dan tampilkan instruksi/skrip SQL siap tempel di Supabase SQL Editor agar user bisa langsung menjalankan `npm run dev` tanpa error.
+  2. **Auto-Sync Database Live (Supabase):** Setiap kali ada pembaruan skema SQL (`supabase/migrations/*.sql`) atau pembaruan/seed data database:
+     - **DML / Seed Data:** Langsung eksekusi masuk ke Supabase live menggunakan `SUPABASE_SERVICE_ROLE_KEY` (`.env.local`, mis. `npm run migrate:push` atau skrip Node batch upsert).
+     - **DDL / RPC / RLS (`CREATE TABLE`, `ALTER TABLE`, `CREATE FUNCTION`, `CREATE POLICY`):** Langsung jalankan `npm run db:apply <path-file.sql>` menggunakan `SUPABASE_ACCESS_TOKEN` di `.env.local` (Supabase Management API). Jika `SUPABASE_ACCESS_TOKEN` belum tersedia di `.env.local`, sampaikan ke user dengan jelas dan sertakan file SQL idempoten siap tempel di Supabase SQL Editor.
+     - **Pengaman:** Tetap wajib meminta konfirmasi user sebelum mengeksekusi operasi destruktif (`DROP TABLE`, `TRUNCATE`, hapus massal data produksi).
+  3. **Auto-Push GitHub -> Vercel:** Setelah build hijau (`0 error`) dan database tersinkron, langsung jalankan `git add` (pastikan `.env.local`, `docs/`, dan `supabase/migrations/seed_phase7/` tetap di-ignore), `git commit`, dan `git push origin main` agar Vercel otomatis build & deploy sehingga user tinggal refresh browser di Vercel.
 
 ## 4. Sinkronisasi Otomatis Lintas Percakapan (*Single Source of Truth*)
 - **Sumber Kebenaran Tunggal (Selalu Terbaca di Semua Sesi):** Seluruh percakapan (baru maupun lanjutan) wajib menjadikan file di disk berikut sebagai acuan utama dibanding riwayat chat lama:

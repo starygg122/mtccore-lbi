@@ -29,4 +29,5 @@ dist-ssr
 
 # Local reference docs, Excel databases, backups, and photos
 docs/
+supabase/migrations/seed_phase7/
 

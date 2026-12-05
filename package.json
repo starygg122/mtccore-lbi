@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "migrate:generate": "node scripts/migrate/generate-phase7-sql.mjs",
+    "migrate:push": "node scripts/migrate/run-migration.mjs",
+    "db:apply": "node scripts/migrate/apply-sql.mjs"
   },
   "dependencies": {
     "@flaticon/flaticon-uicons": "^3.3.1",
