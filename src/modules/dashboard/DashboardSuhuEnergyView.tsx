@@ -21,6 +21,7 @@ import {
 } from '../../components/charts/TelemetryCharts';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
 import { isAdminOrSuper } from '../../lib/rbac';
@@ -662,45 +663,36 @@ export const DashboardSuhuEnergyView: React.FC<{
               </button>
             ))}
             {intervalKey === 'custom' ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="date"
+              <div className="flex flex-wrap items-center gap-1.5">
+                <DateNavigator
                   value={customStart}
-                  aria-label="Tanggal mulai suhu"
-                  onChange={(e) => {
-                    const next = e.target.value;
+                  onChange={(next) => {
                     if (isValidIsoDate(next)) setCustomStart(next);
                     setSelectedPointIdx(null);
                     setSelectedHistoryKey(null);
                   }}
-                  className="luxury-input px-2 py-1.5 rounded-lg text-xs font-mono"
+                  ariaLabel="Tanggal mulai suhu"
                 />
                 <span className="text-[10px] text-[#71717A]">s/d</span>
-                <input
-                  type="date"
+                <DateNavigator
                   value={customEnd}
-                  aria-label="Tanggal akhir suhu"
-                  onChange={(e) => {
-                    const next = e.target.value;
+                  onChange={(next) => {
                     if (isValidIsoDate(next)) setCustomEnd(next);
                     setSelectedPointIdx(null);
                     setSelectedHistoryKey(null);
                   }}
-                  className="luxury-input px-2 py-1.5 rounded-lg text-xs font-mono"
+                  ariaLabel="Tanggal akhir suhu"
                 />
               </div>
             ) : (
-              <input
-                type="date"
+              <DateNavigator
                 value={selectedDate}
-                aria-label="Pilih tanggal akhir monitoring suhu"
-                onChange={(e) => {
-                  const next = e.target.value;
+                onChange={(next) => {
                   setSelectedDate(isValidIsoDate(next) ? next : todayWib);
                   setSelectedPointIdx(null);
                   setSelectedHistoryKey(null);
                 }}
-                className="luxury-input px-2.5 py-1.5 rounded-lg text-xs font-mono"
+                ariaLabel="Pilih tanggal akhir monitoring suhu"
               />
             )}
           </div>

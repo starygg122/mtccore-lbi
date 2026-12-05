@@ -124,6 +124,11 @@ Acuan eksekusi resmi dari awal hingga deploy ke tim internal MTC PT Laukita Bers
   - Migrasi SQL indeks performa, `GRANT service_role`, proteksi RLS `app_users`, & `rpc_phase7_migration_summary()` (`supabase/migrations/20261219_phase7_legacy_cleanup_and_indexes.sql`).
   - Pipeline CLI (`scripts/migrate/generate-phase7-sql.mjs`, `run-migration.mjs` -> `supabase/migrations/seed_phase7/*` masing-masing `<= 320 KB`) & Panel Impor Langsung di Website (`DatabaseMigrationModule.tsx` + `legacyDatabaseImporter.ts` di `Sistem -> Log Akses & Utilitas Sistem -> Migrasi Database`, khusus `super_admin`).
   - Seluruh data historis (`CMMS MTC Database.xlsx`, `Gudangku - Upd merged CostCo.xlsx`, `lbi_layout_lighting_db.json`) sudah berhasil direstore penuh ke Supabase live (`275` aset, `652` sparepart, `271` PM plan, `703` PM history, `680` PR items, `653` PO items, `343` RO items, `569` titik Layout LBI).
+  - **Upgrade Analitik Gudangku, Tabel Universal & Format Tanggal:**
+    - `GudangkuExpenseDashboard.tsx` & `gudangExpenseAnalytics.ts` menghitung total belanja berbasis **Purchase Order (`purchase_order_items` + `pr_item.tipe_item`)** dengan 10 preset periode, shortcut *"Operasional saja (tanpa CAPEX & Boiler)"*, filter multi-kategori (`CAPEX`, `Boiler`, `Sparepart`, `Consumable`, `Tool`, `Jasa`, `Sumur`), 6 Quick Summary Cards, 6 KPI utama, grafik tren & komposisi kategori drill-down klik, serta 3 panel Top 10 ranking; terpasang di **Ringkasan Gudangku** dan **Dashboard Utama -> Gudangku**.
+    - `SecondarySidebar.tsx` memisahkan `badge` (notifikasi tindakan nyata) dari `metaText` (jumlah data pasif) + `badgeTooltip`.
+    - Format tanggal standar terpusat di `src/lib/dateFormat.ts` (`MM - Singkatan Bulan`, mis. `12 - Des 2025` & `DD MM-Singkatan YYYY`; **dilarang** menampilkan `YYYY-MM` di UI).
+    - `VirtualTable.tsx` memiliki mode ganda **`Halaman (Page)`** & **`Gulir (Scroll)`**, default `15` baris + input custom baris per halaman, navigasi `First`/`Prev`/`Next`/`Last`, pemilih visibilitas kolom (`Kolom X/Y`), serta filter & sorting per kolom; `DateNavigator.tsx` menyediakan `<` / `>` stepper di samping date picker.
   - Sisa Fase 7: Verifikasi `Kesehatan Data` di aplikasi, Uji Commissioning Lapangan (HP Teknisi & PC Admin), dan Deploy Produksi.
 
 ## 8. Protokol Sinkronisasi Lintas Percakapan (*Single Source of Truth*)

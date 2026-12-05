@@ -18,6 +18,7 @@ import {
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
+import { formatMonthYearId } from '../../lib/dateFormat';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -876,7 +877,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   className="px-2.5 py-1.5 text-xs"
                 />
                 <span className="text-xs font-semibold text-[#F8FAFC] min-w-36 text-center tabular-nums">
-                  {MONTH_NAMES[calMonth]} {calYear}
+                  {formatMonthYearId(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)}
                 </span>
                 <TactileButton
                   variant="secondary"

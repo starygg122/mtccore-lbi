@@ -16,6 +16,7 @@ import {
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
+import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -414,8 +415,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       label: 'Stok & Rekapitulasi',
       description: 'Fisik, reservasi & tersedia',
       icon: 'package',
-      badge: filteredStock.length,
-      badgeTone: 'neutral',
+      metaText: `${filteredStock.length} SKU`,
+      badgeTooltip: `Total ${filteredStock.length} SKU aktif pada filter stok saat ini`,
     },
     {
       id: 'accurate',
@@ -424,22 +425,26 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       icon: 'file-excel',
       badge: reconcileRows.length > 0 ? reconcileStats.kurang + reconcileStats.lebih : undefined,
       badgeTone: reconcileStats.kurang > 0 ? 'kritis' : 'waspada',
+      badgeTooltip:
+        reconcileRows.length > 0
+          ? `${reconcileStats.kurang} item kurang dan ${reconcileStats.lebih} item lebih terhadap Accurate`
+          : undefined,
     },
     {
       id: 'mutations',
       label: 'Mutasi & Reservasi',
       description: 'MOV- & RSV- atomik',
       icon: 'refresh',
-      badge: activeRsvCount,
-      badgeTone: activeRsvCount > 0 ? 'gold' : 'neutral',
+      metaText: activeRsvCount > 0 ? `${activeRsvCount} RSV` : undefined,
+      badgeTooltip: `${activeRsvCount} reservasi stok aktif`,
     },
     {
       id: 'opname',
       label: 'Stock Opname',
       description: 'Audit fisik internal MTC',
       icon: 'clipboard-list-check',
-      badge: opnames.length,
-      badgeTone: 'neutral',
+      metaText: `${opnames.length} audit`,
+      badgeTooltip: `${opnames.length} sesi Stock Opname tercatat`,
     },
     {
       id: 'usage',
@@ -455,6 +460,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       key: 'code',
       header: showSkuCol ? 'Kode / SKU Accurate' : 'Kode Barang',
       width: '155px',
+      sortValue: (p) => p.part_code,
+      filterValue: (p) => `${p.part_code} ${p.kode_sku_accurate || ''}`,
       render: (p) => (
         <div>
           <p className="font-mono text-[#F3DC99] font-medium">{p.part_code}</p>
@@ -465,6 +472,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     {
       key: 'name',
       header: 'Nama Sparepart',
+      sortValue: (p) => p.part_name,
+      filterValue: (p) => `${p.part_name} ${p.category || ''} ${p.jenis || ''} ${p.rack_location || ''}`,
       render: (p) => (
         <div>
           <p className="text-[#F8FAFC] font-medium">{p.part_name}</p>
@@ -479,6 +488,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Fisik',
       width: '135px',
       align: 'right',
+      sortValue: (p) => Number(p.current_stock || 0),
       render: (p) => {
         const disp = formatStockWithConversions(p);
         return (
@@ -496,6 +506,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Reservasi',
       width: '90px',
       align: 'right',
+      sortValue: (p) => Number(p.stok_reservasi || 0),
       render: (p) => (
         <span className={`tabular-nums ${Number(p.stok_reservasi || 0) > 0 ? 'text-[#FCD34D] font-medium' : 'text-[#71717A]'}`}>
           {formatQty(p.stok_reservasi || 0)}
@@ -507,6 +518,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Tersedia',
       width: '145px',
       align: 'right',
+      sortValue: (p) => stockLevel(p).avail,
       render: (p) => {
         const lvl = stockLevel(p);
         const disp = formatStockWithConversions(p, lvl.avail);
@@ -525,6 +537,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Nilai Persediaan',
       width: '135px',
       align: 'right',
+      sortValue: (p) =>
+        Math.max(0, Number(p.current_stock || 0)) *
+        Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0),
       render: (p) => {
         const price = Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0);
         return <span className="text-[#E4E4E7]">{formatRupiah(Math.max(0, Number(p.current_stock || 0)) * price)}</span>;
@@ -535,6 +550,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Status',
       width: '120px',
       align: 'center',
+      sortValue: (p) => stockLevel(p).label,
+      filterValue: (p) => stockLevel(p).label,
       render: (p) => {
         const lvl = stockLevel(p);
         return <StatusBadge tone={lvl.tone} label={lvl.label} />;
@@ -1289,18 +1306,18 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="date"
+                <DateNavigator
                   value={usageFrom}
-                  onChange={(e) => setUsageFrom(e.target.value)}
-                  className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                  onChange={setUsageFrom}
+                  allowEmpty
+                  ariaLabel="Tanggal mulai penggunaan"
                 />
                 <span className="text-xs text-[#71717A]">s/d</span>
-                <input
-                  type="date"
+                <DateNavigator
                   value={usageTo}
-                  onChange={(e) => setUsageTo(e.target.value)}
-                  className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                  onChange={setUsageTo}
+                  allowEmpty
+                  ariaLabel="Tanggal akhir penggunaan"
                 />
                 <input
                   type="text"

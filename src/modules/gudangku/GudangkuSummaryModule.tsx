@@ -4,14 +4,16 @@ import type { WorkspaceTab } from '../../stores/useTabStore';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
 import { useGudangkuSettings } from '../../hooks/useMasterDatabaseQueries';
 import {
-  useRoSpendingByJenis,
+  usePurchaseOrders,
+  usePurchaseRequests,
+  useReceivingOrders,
   useSparepartTransactions,
   useVendorPartPriceMatrix,
   useVendorPriceRatings,
-  type GudangJenis,
   type VendorPartPriceRow,
   type VendorPriceRating,
 } from '../../hooks/useGudangkuQueries';
+import { GudangkuExpenseDashboard } from './GudangkuExpenseDashboard';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
@@ -21,7 +23,6 @@ import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusB
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
 import {
   exportRowsToExcel,
-  formatDateId,
   formatQty,
   formatRupiah,
 } from '../../lib/accurateParser';
@@ -31,14 +32,6 @@ interface Props {
 }
 
 type SummarySection = 'gudang' | 'belanja' | 'vendor_rating';
-
-const JENIS_META: Array<{ key: GudangJenis; label: string; colorClass: string; barClass: string }> = [
-  { key: 'Sparepart', label: 'Sparepart', colorClass: 'text-[#F3DC99]', barClass: 'bg-[#D4AF37]' },
-  { key: 'Consumable', label: 'Consumable', colorClass: 'text-emerald-300', barClass: 'bg-emerald-500' },
-  { key: 'Tool', label: 'Tool / Tools', colorClass: 'text-sky-300', barClass: 'bg-sky-500' },
-  { key: 'Jasa', label: 'Jasa', colorClass: 'text-amber-300', barClass: 'bg-amber-500' },
-  { key: 'Project', label: 'Project / Sumur', colorClass: 'text-rose-300', barClass: 'bg-rose-500' },
-];
 
 function resolveValidPrice(part: Sparepart, mode: string): number {
   const std = Number(part.unit_price || 0);
@@ -91,10 +84,6 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
   const [section, setSection] = useState<SummarySection>('gudang');
   const [secCollapsed, setSecCollapsed] = useState(false);
 
-  // Filter Belanja RO
-  const [filterYear, setFilterYear] = useState<string>('all');
-  const [filterMonth, setFilterMonth] = useState<string>('all');
-
   // Filter Rating Harga Vendor
   const [vendorViewMode, setVendorViewMode] = useState<'vendors' | 'parts'>('vendors');
   const [vendorSearch, setVendorSearch] = useState('');
@@ -104,7 +93,9 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
   const { data: spareparts = [], isLoading: loadingParts } = useSpareparts();
   const { data: gdkSettings = [] } = useGudangkuSettings();
   const { data: transactions = [], isLoading: loadingTx } = useSparepartTransactions(500);
-  const { data: roSpending = [], isLoading: loadingSpending } = useRoSpendingByJenis();
+  const { data: purchaseOrders = [], isLoading: loadingPos } = usePurchaseOrders(1000);
+  const { data: purchaseRequests = [], isLoading: loadingPrs } = usePurchaseRequests(1000);
+  const { data: receivingOrders = [], isLoading: loadingRos } = useReceivingOrders(1000);
   const { data: vendorRatings = [], isLoading: loadingRatings } = useVendorPriceRatings();
   const { data: vendorMatrix = [], isLoading: loadingMatrix } = useVendorPartPriceMatrix();
 
@@ -193,66 +184,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       .slice(0, 10);
   }, [transactions]);
 
-  // 2. Agregasi Ringkasan Belanja RO per Jenis
-  const availableYears = useMemo(() => {
-    const set = new Set<string>();
-    roSpending.forEach((r) => set.add(String(r.tahun)));
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [roSpending]);
-
-  const availableMonths = useMemo(() => {
-    const set = new Set<string>();
-    roSpending.forEach((r) => {
-      if (filterYear === 'all' || String(r.tahun) === filterYear) {
-        set.add(r.periode_bulan);
-      }
-    });
-    return Array.from(set).sort((a, b) => b.localeCompare(a));
-  }, [roSpending, filterYear]);
-
-  const filteredSpending = useMemo(() => {
-    return roSpending.filter((r) => {
-      if (filterYear !== 'all' && String(r.tahun) !== filterYear) return false;
-      if (filterMonth !== 'all' && r.periode_bulan !== filterMonth) return false;
-      return true;
-    });
-  }, [roSpending, filterYear, filterMonth]);
-
-  const spendingSummary = useMemo(() => {
-    const byJenis = new Map<
-      GudangJenis,
-      { jenis: GudangJenis; totalNilai: number; totalQty: number; barisCount: number; docCount: number }
-    >();
-    JENIS_META.forEach((m) =>
-      byJenis.set(m.key, { jenis: m.key, totalNilai: 0, totalQty: 0, barisCount: 0, docCount: 0 })
-    );
-
-    let grandTotal = 0;
-    let totalBaris = 0;
-    for (const r of filteredSpending) {
-      const k = (byJenis.has(r.jenis) ? r.jenis : 'Sparepart') as GudangJenis;
-      const bucket = byJenis.get(k)!;
-      const val = Number(r.total_nilai_ro || 0);
-      bucket.totalNilai += val;
-      bucket.totalQty += Number(r.total_qty_diterima || 0);
-      bucket.barisCount += Number(r.jumlah_baris_ro || 0);
-      bucket.docCount += Number(r.jumlah_dokumen_ro || 0);
-      grandTotal += val;
-      totalBaris += Number(r.jumlah_baris_ro || 0);
-    }
-
-    return {
-      grandTotal,
-      totalBaris,
-      buckets: JENIS_META.map((m) => {
-        const b = byJenis.get(m.key)!;
-        const pct = grandTotal > 0 ? Math.round((b.totalNilai / grandTotal) * 1000) / 10 : 0;
-        return { ...m, ...b, pct };
-      }),
-    };
-  }, [filteredSpending]);
-
-  // 3. Rating Harga Vendor
+  // 2. Rating Harga Vendor
   const filteredVendorRatings = useMemo(() => {
     const q = vendorSearch.trim().toLowerCase();
     return vendorRatings.filter((v) => {
@@ -287,30 +219,41 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     );
   }, [vendorMatrix, selectedVendor]);
 
+  const trackedAlertCount = useMemo(
+    () =>
+      gudangStats.alertItems.filter((item) => Number(item.min_stock || 0) > 0).length,
+    [gudangStats.alertItems]
+  );
+
   const secItems: SecBarItem[] = [
     {
       id: 'gudang',
       label: 'Ringkasan Gudang',
       description: 'Nilai stok & peringatan',
       icon: 'boxes',
-      badge: gudangStats.habisCount + gudangStats.belowMinCount,
-      badgeTone: gudangStats.habisCount > 0 ? 'kritis' : gudangStats.belowMinCount > 0 ? 'waspada' : 'normal',
+      badge: trackedAlertCount > 0 ? trackedAlertCount : undefined,
+      badgeTone: trackedAlertCount > 0 ? 'waspada' : 'normal',
+      metaText: trackedAlertCount === 0 ? `${gudangStats.totalSku} SKU` : undefined,
+      badgeTooltip:
+        trackedAlertCount > 0
+          ? `${trackedAlertCount} item dengan batas min_stock aktif perlu pengisian ulang`
+          : `Total ${gudangStats.totalSku} SKU aktif di gudang`,
     },
     {
       id: 'belanja',
       label: 'Ringkasan Belanja',
-      description: 'Belanja RO per Jenis',
+      description: 'Analitik PO & kategori',
       icon: 'shopping-cart',
-      badge: spendingSummary.totalBaris,
-      badgeTone: 'gold',
+      metaText: `${purchaseOrders.length} PO`,
+      badgeTooltip: `Total ${purchaseOrders.length} dokumen Purchase Order tercatat (bukan notifikasi error)`,
     },
     {
       id: 'vendor_rating',
       label: 'Rating Harga Vendor',
       description: 'Analitik dinamis / unit',
       icon: 'chart-histogram',
-      badge: vendorRatings.length,
-      badgeTone: 'neutral',
+      metaText: `${vendorRatings.length} vendor`,
+      badgeTooltip: `Total ${vendorRatings.length} vendor dengan riwayat PO aktif`,
     },
   ];
 
@@ -534,23 +477,6 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     },
   ];
 
-  const handleExportSpending = () => {
-    exportRowsToExcel(
-      filteredSpending.map((r) => ({
-        Periode: r.periode_bulan,
-        Tahun: r.tahun,
-        Jenis: r.jenis,
-        'Jumlah Dokumen RO': r.jumlah_dokumen_ro,
-        'Jumlah Baris RO': r.jumlah_baris_ro,
-        'Total Qty Diterima': r.total_qty_diterima,
-        'Total Nilai RO (Rp)': r.total_nilai_ro,
-        'RO Terakhir': formatDateId(r.tgl_ro_terakhir),
-      })),
-      'Belanja_RO_Jenis',
-      `Ringkasan_Belanja_RO_${filterMonth !== 'all' ? filterMonth : filterYear}.xlsx`
-    );
-  };
-
   const handleExportVendorRatings = () => {
     exportRowsToExcel(
       filteredVendorRatings.map((v) => ({
@@ -591,29 +517,18 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
               {section === 'gudang'
                 ? 'Ringkasan Gudang & Kesehatan Persediaan'
                 : section === 'belanja'
-                ? 'Ringkasan Belanja Berbasis RO per Jenis'
+                ? 'Ringkasan & Analitik Belanja Gudangku (PO & RO)'
                 : 'Rating Harga Vendor Otomatis (Per Unit / Qty)'}
             </h1>
             <p className="text-xs text-[#A1A1AA]">
               {section === 'gudang'
                 ? 'Valuasi persediaan aktif, stok di bawah batas minimum, verifikasi SKU, dan top konsumsi barang.'
                 : section === 'belanja'
-                ? 'Agregasi realisasi penerimaan barang (Receiving Order) dikelompokkan berdasarkan jenis item.'
+                ? 'Rekap total belanja berbasis Purchase Order & kategori lengkap (CAPEX, Boiler, Sparepart, Consumable, Tool, Jasa, Sumur).'
                 : 'Rata-rata harga per unit tiap part dihitung dinamis dari seluruh PO aktif tanpa input manual.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {section === 'belanja' && (
-              <TactileButton
-                variant="secondary"
-                icon="file-excel"
-                onClick={handleExportSpending}
-                disabled={filteredSpending.length === 0}
-                className="px-3 py-2 text-xs"
-              >
-                Ekspor Excel
-              </TactileButton>
-            )}
             {section === 'vendor_rating' && (
               <TactileButton
                 variant="secondary"
@@ -762,156 +677,15 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
           </div>
         )}
 
-        {/* SECTION 2: RINGKASAN BELANJA RO PER JENIS */}
+        {/* SECTION 2: RINGKASAN BELANJA & EXPENSE DASHBOARD */}
         {section === 'belanja' && (
-          <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="text-xs text-[#A1A1AA]">Total Belanja RO Terfilter</p>
-                <p className="text-2xl font-semibold text-[#F3DC99] mt-0.5">
-                  <AnimatedRupiahValue value={spendingSummary.grandTotal} />
-                </p>
-                <p className="text-[11px] text-[#71717A] tabular-nums mt-0.5">
-                  {spendingSummary.totalBaris} baris penerimaan barang (Receiving Order)
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div>
-                  <label className="text-[11px] text-[#A1A1AA] block mb-1">Tahun</label>
-                  <select
-                    value={filterYear}
-                    onChange={(e) => {
-                      setFilterYear(e.target.value);
-                      setFilterMonth('all');
-                    }}
-                    className="luxury-input rounded-xl px-3 py-2 text-xs min-w-28"
-                  >
-                    <option value="all">Semua Tahun</option>
-                    {availableYears.map((y) => (
-                      <option key={y} value={y}>
-                        {y}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#A1A1AA] block mb-1">Periode Bulan</label>
-                  <select
-                    value={filterMonth}
-                    onChange={(e) => setFilterMonth(e.target.value)}
-                    className="luxury-input rounded-xl px-3 py-2 text-xs min-w-36"
-                  >
-                    <option value="all">Semua Bulan</option>
-                    {availableMonths.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {loadingSpending ? (
-              <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-5 gap-3">
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-5 gap-3">
-                {spendingSummary.buckets.map((b) => (
-                  <div
-                    key={b.key}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-2.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`text-xs font-semibold ${b.colorClass}`}>{b.label}</span>
-                      <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
-                        {b.pct.toFixed(1)}%
-                      </span>
-                    </div>
-                    <p className="text-base font-semibold text-[#F8FAFC] tabular-nums">
-                      {formatRupiah(b.totalNilai)}
-                    </p>
-                    <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${b.barClass}`}
-                        style={{ width: `${Math.min(100, Math.max(b.totalNilai > 0 ? 4 : 0, b.pct))}%` }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-[#71717A] tabular-nums">
-                      {b.barisCount} baris RO • Qty {formatQty(b.totalQty)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <VirtualTable
-              data={filteredSpending}
-              getRowKey={(r, i) => `${r.periode_bulan}-${r.jenis}-${i}`}
-              isLoading={loadingSpending}
-              maxHeightClass="max-h-[420px]"
-              emptyTitle="Belum ada data belanja RO"
-              emptyDescription="Data belanja otomatis terisi saat Receiving Order (RO) diproses di menu Pembelian."
-              emptyIcon="shopping-cart"
-              columns={[
-                {
-                  key: 'periode',
-                  header: 'Periode',
-                  width: '110px',
-                  render: (r) => <span className="font-mono text-[#F3DC99]">{r.periode_bulan}</span>,
-                },
-                {
-                  key: 'jenis',
-                  header: 'Jenis Barang',
-                  width: '160px',
-                  render: (r) => {
-                    const meta = JENIS_META.find((m) => m.key === r.jenis);
-                    return <span className={`font-medium ${meta?.colorClass || 'text-[#F8FAFC]'}`}>{meta?.label || r.jenis}</span>;
-                  },
-                },
-                {
-                  key: 'docs',
-                  header: 'Dokumen RO',
-                  width: '110px',
-                  align: 'right',
-                  render: (r) => <span>{r.jumlah_dokumen_ro}</span>,
-                },
-                {
-                  key: 'lines',
-                  header: 'Baris Item',
-                  width: '100px',
-                  align: 'right',
-                  render: (r) => <span>{r.jumlah_baris_ro}</span>,
-                },
-                {
-                  key: 'qty',
-                  header: 'Total Qty',
-                  width: '110px',
-                  align: 'right',
-                  render: (r) => <span>{formatQty(r.total_qty_diterima)}</span>,
-                },
-                {
-                  key: 'nilai',
-                  header: 'Total Nilai RO',
-                  width: '160px',
-                  align: 'right',
-                  render: (r) => <span className="font-semibold text-[#F8FAFC]">{formatRupiah(r.total_nilai_ro)}</span>,
-                },
-                {
-                  key: 'last',
-                  header: 'RO Terakhir',
-                  width: '115px',
-                  align: 'center',
-                  render: (r) => <span className="text-[#A1A1AA]">{formatDateId(r.tgl_ro_terakhir)}</span>,
-                },
-              ]}
-            />
-          </div>
+          <GudangkuExpenseDashboard
+            purchaseOrders={purchaseOrders}
+            purchaseRequests={purchaseRequests}
+            receivingOrders={receivingOrders}
+            spareparts={spareparts}
+            isLoading={loadingPos || loadingPrs || loadingRos}
+          />
         )}
 
         {/* SECTION 3: RATING HARGA VENDOR OTOMATIS PER UNIT/QTY */}

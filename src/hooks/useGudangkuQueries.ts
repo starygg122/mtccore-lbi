@@ -136,6 +136,7 @@ export interface PurchaseOrderItem {
   status_terima: 'Belum diterima' | 'Sebagian' | 'Diterima' | 'Ditutup';
   durasi_pr_ke_po: number | null;
   durasi_po_ke_ro: number | null;
+  pr_item?: { tipe_item?: string; proyek?: string; mesin?: string } | null;
 }
 
 export interface PurchaseOrder {
@@ -533,7 +534,7 @@ export function useCancelPR() {
   });
 }
 
-export function usePurchaseOrders(limit = 300) {
+export function usePurchaseOrders(limit = 1000) {
   return useQuery({
     queryKey: ['gudang_po', limit],
     staleTime: DEFAULT_STALE_TIME,
@@ -548,7 +549,8 @@ export function usePurchaseOrders(limit = 300) {
             id, po_id, po_line_code, pr_item_id, nomor_pr, sparepart_id, id_item, part_code,
             nama_barang, jenis, satuan, uom_id, conversion_factor, qty_base, qty, harga_satuan, diskon, ppn_enabled, ppn_pct,
             subtotal, nilai_ppn, total, lacak_terima, ditutup, alasan_tutup,
-            qty_diterima, sisa_qty, status_terima, durasi_pr_ke_po, durasi_po_ke_ro
+            qty_diterima, sisa_qty, status_terima, durasi_pr_ke_po, durasi_po_ke_ro,
+            pr_item:purchase_request_items ( tipe_item, proyek, mesin )
           )
         `)
         .order('tgl_po', { ascending: false })
@@ -557,7 +559,17 @@ export function usePurchaseOrders(limit = 300) {
       if (error) throw error;
       return ((data || []) as unknown as PurchaseOrder[]).map((r) => ({
         ...r,
-        items: Array.isArray(r.items) ? r.items : [],
+        items: Array.isArray(r.items)
+          ? r.items.map((it) => ({
+              ...it,
+              pr_item: pickSingle(
+                it.pr_item as
+                  | { tipe_item?: string; proyek?: string; mesin?: string }
+                  | { tipe_item?: string; proyek?: string; mesin?: string }[]
+                  | null
+              ) || null,
+            }))
+          : [],
       }));
     },
   });
@@ -627,7 +639,7 @@ export function useClosePO() {
   });
 }
 
-export function useReceivingOrders(limit = 300) {
+export function useReceivingOrders(limit = 1000) {
   return useQuery({
     queryKey: ['gudang_ro', limit],
     staleTime: DEFAULT_STALE_TIME,

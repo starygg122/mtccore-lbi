@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { Sparepart } from '../hooks/useCmmsQueries';
+import { formatDateIdStandard } from './dateFormat';
 
 export interface AccurateParsedRow {
   code: string;
@@ -51,11 +52,7 @@ export function formatQty(value: number | null | undefined): string {
 }
 
 export function formatDateId(iso?: string | null): string {
-  if (!iso) return '-';
-  const datePart = iso.slice(0, 10);
-  const match = datePart.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) return iso;
-  return `${match[3]}/${match[2]}/${match[1]}`;
+  return formatDateIdStandard(iso);
 }
 
 /**

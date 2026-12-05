@@ -10,6 +10,7 @@ import {
   type TelemetryHistoryPoint,
 } from '../../hooks/useMonitoringQueries';
 import { useServerTime } from '../../hooks/useServerTime';
+import { DateNavigator } from '../../components/ui/DateNavigator';
 import {
   addDaysIso,
   isValidIsoDate,
@@ -1845,42 +1846,33 @@ export const DashboardEnergyEmsView: React.FC<{
             ))}
 
             {intervalKey === 'custom' ? (
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="date"
+              <div className="flex flex-wrap items-center gap-1.5">
+                <DateNavigator
                   value={customStart}
-                  aria-label="Tanggal mulai"
-                  onChange={(e) => {
-                    const next = e.target.value;
+                  onChange={(next) => {
                     if (isValidIsoDate(next)) onCustomStartChange(next);
                     setSelectedHistoryKey(null);
                   }}
-                  className="luxury-input px-2 py-1 rounded-lg text-[11px] font-mono"
+                  ariaLabel="Tanggal mulai"
                 />
                 <span className="text-[10px] text-[#71717A]">s/d</span>
-                <input
-                  type="date"
+                <DateNavigator
                   value={customEnd}
-                  aria-label="Tanggal akhir"
-                  onChange={(e) => {
-                    const next = e.target.value;
+                  onChange={(next) => {
                     if (isValidIsoDate(next)) onCustomEndChange(next);
                     setSelectedHistoryKey(null);
                   }}
-                  className="luxury-input px-2 py-1 rounded-lg text-[11px] font-mono"
+                  ariaLabel="Tanggal akhir"
                 />
               </div>
             ) : (
-              <input
-                type="date"
+              <DateNavigator
                 value={selectedDate}
-                aria-label="Pilih tanggal akhir monitoring energi"
-                onChange={(e) => {
-                  const next = e.target.value;
+                onChange={(next) => {
                   onSelectedDateChange(isValidIsoDate(next) ? next : todayWib);
                   setSelectedHistoryKey(null);
                 }}
-                className="luxury-input px-2.5 py-1 rounded-lg text-[11px] font-mono"
+                ariaLabel="Pilih tanggal akhir monitoring energi"
               />
             )}
 

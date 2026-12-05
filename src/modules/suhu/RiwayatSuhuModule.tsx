@@ -16,6 +16,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { DateNavigator } from '../../components/ui/DateNavigator';
 import { supabase } from '../../lib/supabase';
 import {
   MonitoringAddDetailModal,
@@ -232,11 +233,12 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
       <div className="bg-[#0E1117] p-3.5 rounded-2xl border border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <div>
           <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal</label>
-          <input
-            type="date"
+          <DateNavigator
             value={filterDate}
-            onChange={(e) => setFilterDate(e.target.value)}
-            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+            onChange={setFilterDate}
+            allowEmpty
+            ariaLabel="Filter tanggal riwayat suhu"
+            className="w-full"
           />
         </div>
 

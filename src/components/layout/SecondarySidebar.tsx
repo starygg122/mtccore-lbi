@@ -10,6 +10,8 @@ export interface SecBarItem {
   icon?: FlaticonName;
   badge?: string | number;
   badgeTone?: SecBarBadgeTone;
+  badgeTooltip?: string;
+  metaText?: string;
   disabled?: boolean;
 }
 
@@ -181,8 +183,18 @@ export const SecondarySidebar: React.FC<SecondarySidebarProps> = ({
                     )}
                   </div>
 
+                  {item.metaText && (
+                    <span
+                      title={item.badgeTooltip}
+                      className="text-[10px] text-[#71717A] font-normal tabular-nums shrink-0"
+                    >
+                      {item.metaText}
+                    </span>
+                  )}
+
                   {item.badge !== undefined && (
                     <span
+                      title={item.badgeTooltip}
                       className={`px-1.5 py-0.5 rounded-md font-mono text-[10px] font-medium tabular-nums shrink-0 ${badgeClass}`}
                     >
                       {item.badge}

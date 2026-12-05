@@ -2,10 +2,17 @@ import React, { useMemo, useState } from 'react';
 import type { PmHistoryRecord, PmPlanRecord, WorkOrderV4 } from '../../hooks/useMaintenanceQueries';
 import type { ActivityLogFr43 } from '../../hooks/useActivityFr43Queries';
 import type { Sparepart, TechnicianUser } from '../../hooks/useCmmsQueries';
-import type { RoSpendingByJenis } from '../../hooks/useGudangkuQueries';
+import {
+  usePurchaseOrders,
+  usePurchaseRequests,
+  useReceivingOrders,
+  type RoSpendingByJenis,
+} from '../../hooks/useGudangkuQueries';
 import type { LbiLayoutItemHealth } from '../../hooks/useLayoutLbiQueries';
 import { formatStockWithConversions } from '../../lib/uomUtils';
+import { formatMonthYearId } from '../../lib/dateFormat';
 import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
+import { GudangkuExpenseDashboard } from '../gudangku/GudangkuExpenseDashboard';
 import {
   InteractiveAreaLineChart,
   InteractiveBarChart,
@@ -25,7 +32,7 @@ function buildLast6Months(anchorMs: number): Array<{ key: string; label: string 
   for (let i = 5; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+    const label = formatMonthYearId(key);
     months.push({ key, label });
   }
   return months;
@@ -751,136 +758,69 @@ export const DashboardTeknisiView: React.FC<{
 };
 
 // ============================================================================
-// SEC-BAR 6: GUDANG (GUDANGKU) — KURVA BELANJA RO + DONUT JENIS + BAR STOK KRITIS
+// SEC-BAR 6: GUDANG (GUDANGKU) — EXPENSE DASHBOARD + BAR STOK KRITIS
 // ============================================================================
-const JENIS_COLORS: Record<string, string> = {
-  Sparepart: '#D4AF37',
-  Consumable: '#10B981',
-  Tool: '#38BDF8',
-  Jasa: '#F59E0B',
-  Project: '#A78BFA',
-};
-
 export const DashboardGudangView: React.FC<{
   spareparts: Sparepart[];
-  roSpending: RoSpendingByJenis[];
-}> = ({ spareparts, roSpending }) => {
-  const [selectedSpendMonthIdx, setSelectedSpendMonthIdx] = useState<number | null>(null);
-  const [selectedJenisKey, setSelectedJenisKey] = useState<string | null>(null);
+  roSpending?: RoSpendingByJenis[];
+}> = ({ spareparts }) => {
   const [selectedCriticalIdx, setSelectedCriticalIdx] = useState<number | null>(null);
+  const { data: purchaseOrders = [], isLoading: loadingPos } = usePurchaseOrders(1000);
+  const { data: purchaseRequests = [], isLoading: loadingPrs } = usePurchaseRequests(1000);
+  const { data: receivingOrders = [], isLoading: loadingRos } = useReceivingOrders(1000);
 
   const totalInventoryVal = useMemo(
     () =>
       spareparts.reduce(
-        (acc, s) => acc + Math.max(0, Number(s.current_stock || 0)) * Number(s.unit_price || 0),
+        (acc, s) =>
+          acc +
+          Math.max(0, Number(s.current_stock || 0)) *
+            Number(s.harga_valid || s.unit_price || s.harga_po_terakhir || 0),
         0
       ),
     [spareparts]
   );
 
-  const lowStockItems = useMemo(
-    () =>
-      spareparts
-        .filter((s) => s.lacak_stok !== false && Number(s.current_stock || 0) <= Number(s.min_stock || 0))
-        .sort((a, b) => a.current_stock - b.current_stock),
-    [spareparts]
-  );
+  const lowStockItems = useMemo(() => {
+    const trackedWithMin = spareparts
+      .filter(
+        (s) =>
+          s.lacak_stok !== false &&
+          Number(s.min_stock || 0) > 0 &&
+          Number(s.current_stock || 0) <= Number(s.min_stock || 0)
+      )
+      .sort((a, b) => a.current_stock - b.current_stock);
+    if (trackedWithMin.length > 0) return trackedWithMin;
+    return spareparts
+      .filter((s) => s.lacak_stok !== false && Number(s.current_stock || 0) <= Number(s.min_stock || 0))
+      .sort((a, b) => a.current_stock - b.current_stock);
+  }, [spareparts]);
 
-  const monthlyRoTrend = useMemo(() => {
-    const map = new Map<string, { label: string; total: number; docs: number; qty: number }>();
-    for (const r of roSpending) {
-      const key = r.periode_bulan || `${r.tahun}-01`;
-      const cur = map.get(key) || { label: key, total: 0, docs: 0, qty: 0 };
-      cur.total += Number(r.total_nilai_ro || 0);
-      cur.docs += Number(r.jumlah_dokumen_ro || 0);
-      cur.qty += Number(r.total_qty_diterima || 0);
-      map.set(key, cur);
-    }
-    return Array.from(map.entries())
-      .sort((a, b) => a[0].localeCompare(b[0]))
-      .slice(-8)
-      .map(([, v]) => v);
-  }, [roSpending]);
-
-  const spendingSegments = useMemo<DonutSegment[]>(() => {
-    const map = new Map<string, { total: number; docs: number }>();
-    for (const r of roSpending) {
-      const cur = map.get(r.jenis) || { total: 0, docs: 0 };
-      cur.total += Number(r.total_nilai_ro || 0);
-      cur.docs += Number(r.jumlah_dokumen_ro || 0);
-      map.set(r.jenis, cur);
-    }
-    return Array.from(map.entries())
-      .sort((a, b) => b[1].total - a[1].total)
-      .map(([jenis, v]) => ({
-        key: jenis,
-        label: jenis,
-        value: Math.round(v.total),
-        color: JENIS_COLORS[jenis] || '#94A3B8',
-        subtitle: `${v.docs} RO`,
-      }));
-  }, [roSpending]);
-
-  const grandRoTotal = spendingSegments.reduce((acc, s) => acc + s.value, 0);
   const topCritical = lowStockItems.slice(0, 8);
   const inspectedCritical =
     selectedCriticalIdx !== null ? topCritical[selectedCriticalIdx] ?? null : topCritical[0] ?? null;
-  const activeSpendMonth =
-    monthlyRoTrend[selectedSpendMonthIdx ?? Math.max(0, monthlyRoTrend.length - 1)] ?? null;
 
   return (
     <div className="space-y-4">
-      {/* Kurva Belanja RO Bulanan + Donut per Jenis */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-7 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Kurva Tren Belanja RO per Periode</p>
-              <p className="text-[11px] text-[#A1A1AA]">
-                Nilai estimasi persediaan aktif: <strong className="text-[#F3DC99]">{formatRupiah(totalInventoryVal)}</strong> ({spareparts.length} SKU)
-              </p>
-            </div>
-            {activeSpendMonth && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
-                {activeSpendMonth.label}: {formatRupiah(activeSpendMonth.total)} ({activeSpendMonth.docs} RO)
-              </span>
-            )}
-          </div>
-          <InteractiveAreaLineChart
-            series={[
-              {
-                key: 'belanja',
-                label: 'Belanja RO (Rp)',
-                color: '#D4AF37',
-                unit: 'Rp',
-                points: monthlyRoTrend.map((m) => ({ xLabel: m.label, value: Math.round(m.total) })),
-              },
-            ]}
-            unit="Rp"
-            height={250}
-            selectedIndex={selectedSpendMonthIdx ?? Math.max(0, monthlyRoTrend.length - 1)}
-            onSelectIndex={(idx) => setSelectedSpendMonthIdx(idx)}
-            emptyMessage="Belum ada histori belanja Receiving Order (RO)."
-          />
+      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-[#E8C670]">Valuasi Persediaan Aktif Gudangku</p>
+          <p className="text-[11px] text-[#A1A1AA]">
+            {spareparts.length} SKU terdaftar • {lowStockItems.length} item perlu perhatian stok
+          </p>
         </div>
-
-        <div className="xl:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Komposisi Belanja RO per Jenis</p>
-            <p className="text-[11px] text-[#71717A]">Klik segmen untuk inspeksi porsi per kategori.</p>
-          </div>
-          <InteractiveDonutChart
-            segments={spendingSegments}
-            centerValue={grandRoTotal >= 1_000_000 ? `${(grandRoTotal / 1_000_000).toFixed(1)} Jt` : formatRupiah(grandRoTotal)}
-            centerLabel="Total Belanja RO"
-            selectedKey={selectedJenisKey}
-            onSelectKey={(k) => setSelectedJenisKey((prev) => (prev === k ? null : k))}
-            valueFormatter={(v) =>
-              v >= 1_000_000 ? `Rp ${(v / 1_000_000).toFixed(1)} Jt` : formatRupiah(v)
-            }
-          />
-        </div>
+        <span className="text-base font-semibold font-mono text-[#F3DC99] tabular-nums">
+          {formatRupiah(totalInventoryVal)}
+        </span>
       </div>
+
+      <GudangkuExpenseDashboard
+        purchaseOrders={purchaseOrders}
+        purchaseRequests={purchaseRequests}
+        receivingOrders={receivingOrders}
+        spareparts={spareparts}
+        isLoading={loadingPos || loadingPrs || loadingRos}
+      />
 
       {/* Grafik Batang Item Stok Kritis vs Stok Minimum + Detail SKU */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">

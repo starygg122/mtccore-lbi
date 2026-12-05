@@ -13,6 +13,7 @@ import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useAssets } from '../../hooks/useCmmsQueries';
 import { useServerTime } from '../../hooks/useServerTime';
+import { formatDateIdStandard, formatMonthYearId } from '../../lib/dateFormat';
 import {
   PmChecklistAnswer,
   PmFrequency,
@@ -374,7 +375,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       width: '130px',
       render: (h) => (
         <div>
-          <span className="font-mono text-[#F8FAFC] tabular-nums">{h.tanggal}</span>
+          <span className="font-mono text-[#F8FAFC] tabular-nums">{formatDateIdStandard(h.tanggal)}</span>
           <span className="block text-[11px] text-[#71717A]">{h.frekuensi}</span>
         </div>
       ),
@@ -532,7 +533,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-[#F8FAFC]">
-                    Outstanding PM Periode {currentPeriod}
+                    Outstanding PM Periode {formatMonthYearId(currentPeriod)}
                   </h3>
                   <p className="text-xs text-[#A1A1AA]">
                     Daftar mesin aktif (`ikut_pm = true`) yang belum memiliki catatan PM di bulan berjalan.
@@ -1138,7 +1139,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       <PmScheduleQrPrintModal
         open={qrPrintOpen}
         onClose={() => setQrPrintOpen(false)}
-        periodeLabel={currentPeriod}
+        periodeLabel={formatMonthYearId(currentPeriod)}
         lokasiFilter={lokasiFilter}
         plans={filteredPlans}
       />
