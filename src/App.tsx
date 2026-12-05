@@ -1,11 +1,20 @@
-import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import React, { useEffect, useState, useCallback } from 'react';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { MotionConfig } from 'motion/react';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
 import { WorkspaceTabs } from './components/workspace/WorkspaceTabs';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTabStore } from './stores/useTabStore';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { AccountMenu } from './components/auth/AccountMenu';
+import { NotificationBell } from './components/notifications/NotificationBell';
+import { SkeletonBlock } from './components/ui/SkeletonShimmer';
+import { FlaticonIcon } from './components/ui/FlaticonIcon';
+import { supabase } from './lib/supabase';
+import { fetchVerifiedUserProfile } from './lib/authProfile';
+import { saveAccountSessionTokens } from './lib/multiSessionVault';
+import { QrIssueReportScreen } from './components/qr/QrIssueReportScreen';
+import { QrScannerModal } from './components/qr/QrScannerModal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -16,33 +25,60 @@ const queryClient = new QueryClient({
   },
 });
 
-const WorkspaceShell: React.FC = () => {
+const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
-  const { currentUser, isAddAccountModalOpen, setAddAccountModalOpen } = useTabStore();
+  const { isAddAccountModalOpen, setAddAccountModalOpen, openTab, currentUser } = useTabStore();
+  const [globalQrScannerOpen, setGlobalQrScannerOpen] = useState(false);
+  const [globalQrMachineCode, setGlobalQrMachineCode] = useState<string | null>(null);
 
-  // Jika belum login, tampilkan layar Login asli
-  if (!currentUser) {
-    return <LoginScreen />;
-  }
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('lbi_monitor')) {
+      openTab({
+        id: 'tab-lbi-monitoring',
+        moduleKey: 'lbi_monitoring',
+        title: 'Monitoring Lampu',
+      });
+      params.delete('lbi_monitor');
+      params.delete('layer');
+      const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [openTab]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-50 text-slate-900">
-      {/* Compact Top Application Header */}
-      <header className="h-11 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 z-30">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-xs tracking-wide text-slate-800">
-            MTCCore LBI • PT Laukita Bersama Indonesia
+    <div className="h-dvh w-full overflow-hidden flex flex-col bg-[#07080B] text-[#F8FAFC]">
+      {/* Compact Top Application Header — Dark Luxury Obsidian */}
+      <header className="h-11 bg-[#080A0E]/95 backdrop-blur-md border-b border-white/[0.08] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-semibold text-xs text-[#F8FAFC] truncate">
+            MTCCore LBI <span className="text-[#D4AF37]">·</span>{' '}
+            <span className="text-[#A1A1AA] font-normal">PT Laukita Bersama Indonesia</span>
           </span>
-          <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Realtime Sync Active
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA] shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Sinkronisasi aktif
           </span>
         </div>
 
-        {/* Account Switcher & Profil Pojok Kanan Atas */}
-        <AccountMenu />
+        {/* Scan QR Cepat + In-App Notification Bell + Account Switcher Pojok Kanan Atas */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setGlobalQrScannerOpen(true)}
+            title="Scan QR Mesin / Sparepart"
+            className="luxury-tactile h-8 px-2.5 rounded-lg border bg-[#0E1117] border-white/[0.10] text-[#E8C670] hover:border-[#D4AF37]/40 hover:bg-[#141821] flex items-center gap-1.5 cursor-pointer text-[11px] font-medium transition-colors"
+          >
+            <FlaticonIcon name="barcode-read" size="md" />
+            <span className="hidden md:inline">Scan QR</span>
+          </button>
+          <NotificationBell />
+          <AccountMenu />
+        </div>
       </header>
 
-      {/* Main MDI Area: Left Sidebar + Keep-Alive Tabs */}
+      {/* Main MDI Area: Left Luxury Rail + Keep-Alive Tabs */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         <SidebarPopover />
         <WorkspaceTabs />
@@ -55,14 +91,200 @@ const WorkspaceShell: React.FC = () => {
           onCloseModal={() => setAddAccountModalOpen(false)}
         />
       )}
+
+      {/* Modal Scan QR Global */}
+      <QrScannerModal
+        open={globalQrScannerOpen}
+        onClose={() => setGlobalQrScannerOpen(false)}
+        onDetected={(parsed) => {
+          if (parsed.kind === 'machine') {
+            setGlobalQrMachineCode(parsed.code);
+          } else if (parsed.kind === 'sparepart') {
+            openTab({
+              id: 'tab-gdk-sparepart',
+              moduleKey: 'gdk_sparepart',
+              title: 'Master Sparepart',
+              defaultSubTabTitle: 'Daftar Master Sparepart',
+            });
+          } else if (parsed.kind === 'lbi_monitor') {
+            openTab({
+              id: 'tab-lbi-monitoring',
+              moduleKey: 'lbi_monitoring',
+              title: 'Monitoring Lampu',
+            });
+          } else {
+            alert(`Kode QR tidak dikenal: ${parsed.raw}`);
+          }
+        }}
+      />
+
+      {globalQrMachineCode !== null && (
+        <div className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-xs overflow-y-auto p-4 flex items-start justify-center">
+          <div className="max-w-2xl w-full my-4">
+            <QrIssueReportScreen
+              embedded
+              initialMachineCode={globalQrMachineCode}
+              defaultReporterName={currentUser?.full_name || ''}
+              isAuthenticated
+              onExitToApp={() => setGlobalQrMachineCode(null)}
+              onSubmitted={() => {
+                queryClient.invalidateQueries({ queryKey: ['machine_issue_reports'] });
+                queryClient.invalidateQueries({ queryKey: ['notifications'] });
+              }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+function readInitialQrRoute(): { active: boolean; machineCode: string } {
+  if (typeof window === 'undefined') return { active: false, machineCode: '' };
+  const params = new URLSearchParams(window.location.search);
+  const laporParam = params.get('lapor') || params.get('mesin') || '';
+  const isLaporPath = window.location.pathname.toLowerCase().includes('/lapor-masalah');
+  if (isLaporPath || params.has('lapor') || params.has('mesin')) {
+    return { active: true, machineCode: laporParam };
+  }
+  return { active: false, machineCode: '' };
+}
+
+const WorkspaceShell: React.FC = () => {
+  const qc = useQueryClient();
+  const { currentUser, syncAuthenticatedUser, logoutCurrent } = useTabStore();
+  const [authChecking, setAuthChecking] = useState(true);
+  const [qrRoute, setQrRoute] = useState(() => readInitialQrRoute());
+
+  const forceRedirectToLogin = useCallback(async () => {
+    logoutCurrent();
+    qc.clear();
+  }, [logoutCurrent, qc]);
+
+  const validateSession = useCallback(async () => {
+    try {
+      const { data: { session }, error: sessionErr } = await supabase.auth.getSession();
+      if (sessionErr || !session) {
+        if (sessionErr) console.error('[Auth] getSession error:', sessionErr);
+        await forceRedirectToLogin();
+        return;
+      }
+
+      const { data: { user }, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !user) {
+        console.error('[Auth] getUser error:', userErr);
+        await supabase.auth.signOut();
+        await forceRedirectToLogin();
+        return;
+      }
+
+      const { profile, errorMessage } = await fetchVerifiedUserProfile(user.id, user.email);
+      if (!profile || profile.is_active === false) {
+        console.error('[Auth] Validasi profil gagal, auto-logout:', errorMessage || 'Profil tidak aktif/tidak ada');
+        await supabase.auth.signOut();
+        await forceRedirectToLogin();
+        return;
+      }
+
+      if (session.access_token && session.refresh_token) {
+        saveAccountSessionTokens(profile.username, session.access_token, session.refresh_token);
+      }
+
+      syncAuthenticatedUser({
+        id: profile.id,
+        username: profile.username,
+        full_name: profile.full_name,
+        role: profile.role,
+        department: profile.department,
+      });
+    } catch (err) {
+      console.error('[Auth] validateSession exception:', err);
+      await forceRedirectToLogin();
+    } finally {
+      setAuthChecking(false);
+    }
+  }, [forceRedirectToLogin, syncAuthenticatedUser]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) return validateSession();
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT' || !session) {
+        forceRedirectToLogin();
+        setAuthChecking(false);
+        return;
+      }
+      if (event === 'TOKEN_REFRESHED') {
+        void validateSession();
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [validateSession, forceRedirectToLogin]);
+
+  if (qrRoute.active) {
+    return (
+      <QrIssueReportScreen
+        initialMachineCode={qrRoute.machineCode}
+        defaultReporterName={currentUser?.full_name || ''}
+        isAuthenticated={Boolean(currentUser)}
+        onExitToApp={() => {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', '/');
+          }
+          setQrRoute({ active: false, machineCode: '' });
+        }}
+        onSubmitted={() => {
+          qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
+          qc.invalidateQueries({ queryKey: ['notifications'] });
+        }}
+      />
+    );
+  }
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen w-screen bg-[#07080B] flex items-center justify-center p-4">
+        <div
+          role="status"
+          aria-label="Memvalidasi sesi autentikasi Supabase"
+          className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-6 py-5 shadow-[var(--shadow-luxury-card)] w-full max-w-xs space-y-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <SkeletonBlock className="w-8 h-8 rounded-xl shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <SkeletonBlock className="h-3 w-3/4" />
+              <SkeletonBlock className="h-2.5 w-1/2" />
+            </div>
+          </div>
+          <p className="text-[11px] font-medium text-[#A1A1AA]">
+            Memvalidasi sesi autentikasi Supabase...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginScreen />;
+  }
+
+  return <AuthenticatedWorkspace />;
+};
+
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <WorkspaceShell />
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <WorkspaceShell />
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }

@@ -1,0 +1,1096 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '../lib/supabase';
+
+const DEFAULT_STALE_TIME = 1000 * 60 * 5;
+
+export type WoStatus =
+  | 'Approval'
+  | 'Open'
+  | 'In Progress'
+  | 'Waiting Part'
+  | 'Kurang TTD'
+  | 'Done'
+  | 'Verified'
+  | 'Cancelled';
+
+export type WoPriority = 'Low' | 'Medium' | 'High' | 'Critical';
+
+export interface PicMember {
+  id: string;
+  nama: string;
+}
+
+export interface WorkOrderPartItem {
+  id: string;
+  work_order_id: string;
+  sparepart_id: string;
+  part_code: string;
+  part_name: string;
+  unit: string;
+  uom_id?: string | null;
+  conversion_factor?: number;
+  qty_base?: number;
+  qty: number;
+  unit_price: number;
+  created_at: string;
+}
+
+export interface WorkOrderV4 {
+  id: string;
+  wo_number: string;
+  asset_id: string | null;
+  objek_non_mesin: string;
+  departemen: string;
+  lokasi_wo: string;
+  sumber: string | null;
+  laporan_id: string | null;
+  priority: WoPriority;
+  status: WoStatus;
+  problem_description: string;
+  action_taken: string;
+  penyebab: string;
+  detail_penyebab: string;
+  rca: string;
+  target_selesai: string | null;
+  assigned_technician_id: string | null;
+  multi_pic: PicMember[];
+  menit_kerja: number;
+  t_segmen: string | null;
+  menit_tunggu: number;
+  t_tunggu: string | null;
+  downtime_minutes: number;
+  foto_before_path: string;
+  foto_before_url: string;
+  foto_after_path: string;
+  foto_after_url: string;
+  qc_status: 'Pending' | 'Signed' | 'N/A';
+  qc_name: string;
+  user_status: 'Pending' | 'Signed' | 'N/A';
+  user_name: string;
+  rejected_reason: string;
+  sparepart_id: string | null;
+  sparepart_qty: number;
+  created_at: string;
+  approved_at: string | null;
+  completed_at: string | null;
+  verified_at: string | null;
+  master_assets?: { asset_code: string; asset_name: string; facility: string; lokasi: string } | null;
+  technician?: { full_name: string } | null;
+  work_order_parts?: WorkOrderPartItem[];
+}
+
+export interface DigitalSignatureRow {
+  id: string;
+  modul: string;
+  ref_code: string;
+  ref_uuid: string | null;
+  jenis: string;
+  signer_name: string;
+  storage_path: string;
+  signed_at: string;
+}
+
+export type AmpOeCategory = 'A' | 'M' | 'P' | 'O' | 'E';
+
+export interface ActivityUsedPart {
+  sparepart_id: string;
+  part_code: string;
+  part_name: string;
+  unit: string;
+  qty: number;
+}
+
+export interface ActivityLogRecord {
+  id: string;
+  no_log: number;
+  tahun: number;
+  tanggal: string;
+  shift: number;
+  pic: PicMember[];
+  pic_names: string;
+  waktu_mulai: string | null;
+  waktu_akhir: string | null;
+  durasi_menit: number;
+  jenis_pekerjaan: string;
+  gedung: string;
+  bagian: string;
+  lokasi: string;
+  asset_id: string | null;
+  id_mesin: string;
+  nama_mesin: string;
+  kategori_ampoe: AmpOeCategory;
+  part_problems: string;
+  problems: string;
+  why_root_cause: string;
+  do_action: string;
+  cara_penanganan: string;
+  penyebab: string;
+  status: 'Open' | 'In Progress' | 'Selesai' | 'Pending';
+  part_used: ActivityUsedPart[];
+  work_order_id: string | null;
+  no_wo: string;
+  foto_path: string;
+  foto_url: string;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface ShiftHandoverRecord {
+  id: string;
+  handover_code: string;
+  tanggal: string;
+  shift: number;
+  nama_shift: string;
+  dari_nama: string;
+  dari_username: string;
+  catatan: string;
+  hal_penting: string;
+  ringkasan_json: Record<string, unknown>;
+  diterima_oleh: string;
+  diterima_username: string;
+  diterima_pada: string | null;
+  catatan_terima: string;
+  status: 'Menunggu Serah Terima' | 'Diterima';
+  created_at: string;
+}
+
+export type PmFrequency = 'Harian' | 'Mingguan' | 'Bulanan' | 'Triwulan' | 'Tahunan';
+
+export interface PmPlanRecord {
+  id: string;
+  plan_code: string;
+  asset_id: string | null;
+  lokasi: string;
+  mesin: string;
+  frekuensi: PmFrequency;
+  hari_pelaksanaan: string;
+  mulai_plan: string | null;
+  akhir_plan: string | null;
+  catatan: string;
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface PmChecklistAnswer {
+  kode: string;
+  pertanyaan: string;
+  tipe: 'ok_ng' | 'angka' | 'teks';
+  satuan: string;
+  status: 'OK' | 'NG';
+  nilai?: string;
+  catatan?: string;
+}
+
+export interface PmHistoryRecord {
+  id: string;
+  history_code: string;
+  plan_id: string | null;
+  asset_id: string | null;
+  lokasi: string;
+  mesin: string;
+  tanggal: string;
+  shift: number;
+  teknisi_1: string;
+  teknisi_2: string;
+  teknisi_3: string;
+  frekuensi: string;
+  masuk_periode: string;
+  catatan: string;
+  hasil: 'Normal' | 'Ada Temuan NG' | 'Perlu Tindak Lanjut';
+  detail_cek: PmChecklistAnswer[];
+  foto_path: string;
+  foto_url: string;
+  work_order_id: string | null;
+  no_wo: string;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface PmChecklistTemplate {
+  id: string;
+  kode: string;
+  mesin_kunci: string;
+  asset_id: string | null;
+  urutan: number;
+  pertanyaan: string;
+  tipe: 'ok_ng' | 'angka' | 'teks';
+  satuan: string;
+  is_active: boolean;
+}
+
+export interface PmScheduleRevision {
+  id: string;
+  revision_code: string;
+  plan_id: string | null;
+  lokasi: string;
+  mesin: string;
+  frekuensi: string;
+  tgl_dalam_jendela: string;
+  tgl_revisi: string;
+  status_manual: 'Menunggu Persetujuan' | 'Disetujui' | 'Ditolak';
+  alasan: string;
+  disetujui_oleh: string;
+  tgl_persetujuan: string | null;
+  diajukan_oleh: string;
+  diajukan_pada: string;
+}
+
+export interface ToolLoanRecord {
+  id: string;
+  loan_code: string;
+  tool_id: string;
+  kode_alat: string;
+  nama_alat: string;
+  qty: number;
+  peminjam_user_id: string | null;
+  peminjam_nama: string;
+  keperluan: string;
+  work_order_id: string | null;
+  no_wo: string;
+  pinjam_pada: string;
+  rencana_kembali: string | null;
+  kembali_pada: string | null;
+  kondisi_kembali: '' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+  catatan: string;
+  dicatat_oleh: string;
+  diterima_oleh: string;
+  status: 'Dipinjam' | 'Dikembalikan' | 'Terlambat';
+}
+
+export interface AnnouncementRecord {
+  id: string;
+  announcement_code: string;
+  judul: string;
+  isi: string;
+  level: 'info' | 'waspada' | 'kritis';
+  is_pinned: boolean;
+  berlaku_sampai: string | null;
+  created_by_name: string;
+  created_at: string;
+}
+
+function pickOne<T>(val: T | T[] | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
+// ============================================================================
+// 1. WORK ORDER v4 QUERIES & MUTATIONS
+// ============================================================================
+export function useWorkOrdersV4() {
+  return useQuery({
+    queryKey: ['work_orders'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('work_orders')
+        .select(
+          `
+          id, wo_number, asset_id, objek_non_mesin, departemen, lokasi_wo, sumber,
+          laporan_id, priority, status, problem_description, action_taken, penyebab,
+          detail_penyebab, rca, target_selesai, assigned_technician_id, multi_pic,
+          menit_kerja, t_segmen, menit_tunggu, t_tunggu, downtime_minutes,
+          foto_before_path, foto_before_url, foto_after_path, foto_after_url,
+          qc_status, qc_name, user_status, user_name, rejected_reason,
+          sparepart_id, sparepart_qty, created_at, approved_at, completed_at, verified_at,
+          master_assets ( asset_code, asset_name, facility, lokasi ),
+          technician:users!work_orders_assigned_technician_id_fkey ( full_name ),
+          work_order_parts ( id, work_order_id, sparepart_id, part_code, part_name, unit, uom_id, conversion_factor, qty_base, qty, unit_price, created_at )
+        `
+        )
+        .order('created_at', { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return (data || []).map((row) => ({
+        ...row,
+        multi_pic: Array.isArray(row.multi_pic) ? (row.multi_pic as PicMember[]) : [],
+        master_assets: pickOne(
+          row.master_assets as
+            | { asset_code: string; asset_name: string; facility: string; lokasi: string }
+            | { asset_code: string; asset_name: string; facility: string; lokasi: string }[]
+            | null
+        ),
+        technician: pickOne(
+          row.technician as { full_name: string } | { full_name: string }[] | null
+        ),
+        work_order_parts: Array.isArray(row.work_order_parts)
+          ? (row.work_order_parts as WorkOrderPartItem[])
+          : [],
+      })) as WorkOrderV4[];
+    },
+  });
+}
+
+export function useWoSignatures(woNumber?: string | null) {
+  return useQuery({
+    queryKey: ['wo_signatures', woNumber || 'none'],
+    enabled: Boolean(woNumber),
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('digital_signatures')
+        .select('id, modul, ref_code, ref_uuid, jenis, signer_name, storage_path, signed_at')
+        .eq('modul', 'WO')
+        .eq('ref_code', woNumber!)
+        .order('signed_at', { ascending: true });
+      if (error) throw error;
+      return (data || []) as DigitalSignatureRow[];
+    },
+  });
+}
+
+export function useCreateWorkOrderV4() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      asset_id?: string | null;
+      objek_non_mesin?: string;
+      departemen?: string;
+      lokasi_wo?: string;
+      priority: WoPriority;
+      problem_description: string;
+      target_selesai?: string | null;
+      sumber?: string;
+      foto_before_path?: string;
+      foto_before_url?: string;
+      ttd_pemohon_path?: string;
+      assigned_technician_id?: string | null;
+      multi_pic?: PicMember[];
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_create_work_order', {
+        p_asset_id: params.asset_id || null,
+        p_objek_non_mesin: params.objek_non_mesin || '',
+        p_departemen: params.departemen || 'Produksi',
+        p_lokasi_wo: params.lokasi_wo || '',
+        p_priority: params.priority,
+        p_problem_description: params.problem_description,
+        p_target_selesai: params.target_selesai || null,
+        p_sumber: params.sumber || 'Manual',
+        p_foto_before_path: params.foto_before_path || '',
+        p_foto_before_url: params.foto_before_url || '',
+        p_ttd_pemohon_path: params.ttd_pemohon_path || '',
+        p_assigned_technician_id: params.assigned_technician_id || null,
+        p_multi_pic: params.multi_pic || [],
+      });
+      if (error) throw error;
+      return data as { id: string; wo_number: string; status: WoStatus };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useAssignIssueToWo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      report_id: string;
+      assigned_technician_id: string;
+      multi_pic: PicMember[];
+      priority?: WoPriority;
+      ttd_admin_path?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_assign_issue_to_wo', {
+        p_report_id: params.report_id,
+        p_assigned_technician_id: params.assigned_technician_id,
+        p_multi_pic: params.multi_pic,
+        p_priority: params.priority || 'High',
+        p_ttd_admin_path: params.ttd_admin_path || '',
+      });
+      if (error) throw error;
+      return data as { work_order_id: string; wo_number: string; no_log: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useApproveOrRejectWo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      wo_id: string;
+      action: 'approve' | 'reject';
+      assigned_technician_id?: string | null;
+      multi_pic?: PicMember[];
+      ttd_admin_path?: string;
+      rejected_reason?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_approve_or_reject_wo', {
+        p_wo_id: params.wo_id,
+        p_action: params.action,
+        p_assigned_technician_id: params.assigned_technician_id || null,
+        p_multi_pic: params.multi_pic || [],
+        p_ttd_admin_path: params.ttd_admin_path || '',
+        p_rejected_reason: params.rejected_reason || '',
+      });
+      if (error) throw error;
+      return data as { wo_number: string; status: WoStatus };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['wo_signatures'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useToggleWoTimer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { wo_id: string; target_status: 'In Progress' | 'Waiting Part' }) => {
+      const { data, error } = await supabase.rpc('rpc_toggle_wo_timer', {
+        p_wo_id: params.wo_id,
+        p_target_status: params.target_status,
+      });
+      if (error) throw error;
+      return data as {
+        wo_number: string;
+        status: WoStatus;
+        menit_kerja: number;
+        menit_tunggu: number;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+    },
+  });
+}
+
+export function useCompleteWo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      wo_id: string;
+      action_taken: string;
+      penyebab?: string;
+      detail_penyebab?: string;
+      rca?: string;
+      downtime_override?: number | null;
+      foto_before_path?: string;
+      foto_before_url?: string;
+      foto_after_path?: string;
+      foto_after_url?: string;
+      parts: Array<{ sparepart_id: string; qty: number; satuan?: string; uom_id?: string | null }>;
+      signatures: Array<{ jenis: string; signer_name: string; storage_path: string }>;
+      qc_status: 'Pending' | 'Signed' | 'N/A';
+      qc_name?: string;
+      user_status: 'Pending' | 'Signed' | 'N/A';
+      user_name?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_complete_wo', {
+        p_wo_id: params.wo_id,
+        p_action_taken: params.action_taken,
+        p_penyebab: params.penyebab || '',
+        p_detail_penyebab: params.detail_penyebab || '',
+        p_rca: params.rca || '',
+        p_downtime_override: params.downtime_override ?? null,
+        p_foto_before_path: params.foto_before_path || '',
+        p_foto_before_url: params.foto_before_url || '',
+        p_foto_after_path: params.foto_after_path || '',
+        p_foto_after_url: params.foto_after_url || '',
+        p_parts: params.parts,
+        p_signatures: params.signatures,
+        p_qc_status: params.qc_status,
+        p_qc_name: params.qc_name || '',
+        p_user_status: params.user_status,
+        p_user_name: params.user_name || '',
+      });
+      if (error) throw error;
+      return data as {
+        wo_number: string;
+        status: WoStatus;
+        menit_kerja: number;
+        menit_tunggu: number;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['spareparts'] });
+      qc.invalidateQueries({ queryKey: ['wo_signatures'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useClosingWo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { wo_id: string; ttd_spv_path: string }) => {
+      const { data, error } = await supabase.rpc('rpc_closing_wo', {
+        p_wo_id: params.wo_id,
+        p_ttd_spv_path: params.ttd_spv_path,
+      });
+      if (error) throw error;
+      return data as { wo_number: string; status: WoStatus };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
+      qc.invalidateQueries({ queryKey: ['wo_signatures'] });
+    },
+  });
+}
+
+// ============================================================================
+// 2. ACTIVITY LOGBOOK SHIFT & SERAH TERIMA SHIFT
+// ============================================================================
+export function useActivityLogs() {
+  return useQuery({
+    queryKey: ['activity_logs'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .select(
+          `
+          id, no_log, tahun, tanggal, shift, pic, pic_names, waktu_mulai, waktu_akhir,
+          durasi_menit, jenis_pekerjaan, gedung, bagian, lokasi, asset_id, id_mesin,
+          nama_mesin, kategori_ampoe, part_problems, problems, why_root_cause, do_action,
+          cara_penanganan, penyebab, status, part_used, work_order_id, no_wo,
+          foto_path, foto_url, created_by_name, created_at
+        `
+        )
+        .order('no_log', { ascending: false })
+        .limit(400);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        pic: Array.isArray(r.pic) ? (r.pic as PicMember[]) : [],
+        part_used: Array.isArray(r.part_used) ? (r.part_used as ActivityUsedPart[]) : [],
+      })) as ActivityLogRecord[];
+    },
+  });
+}
+
+export function useCreateActivityWithParts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      tanggal: string;
+      shift: number;
+      pic: PicMember[];
+      waktu_mulai?: string | null;
+      waktu_akhir?: string | null;
+      durasi_menit: number;
+      jenis_pekerjaan: string;
+      gedung: string;
+      bagian: string;
+      lokasi: string;
+      asset_id?: string | null;
+      kategori_ampoe: AmpOeCategory;
+      part_problems?: string;
+      problems: string;
+      why_root_cause?: string;
+      do_action: string;
+      cara_penanganan?: string;
+      penyebab?: string;
+      status: 'Open' | 'In Progress' | 'Selesai' | 'Pending';
+      parts: Array<{ sparepart_id: string; qty: number; satuan?: string; uom_id?: string | null }>;
+      work_order_id?: string | null;
+      no_wo?: string;
+      foto_path?: string;
+      foto_url?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_create_activity_with_parts', {
+        p_tanggal: params.tanggal,
+        p_shift: params.shift,
+        p_pic: params.pic,
+        p_waktu_mulai: params.waktu_mulai || null,
+        p_waktu_akhir: params.waktu_akhir || null,
+        p_durasi_menit: params.durasi_menit,
+        p_jenis_pekerjaan: params.jenis_pekerjaan,
+        p_gedung: params.gedung,
+        p_bagian: params.bagian,
+        p_lokasi: params.lokasi,
+        p_asset_id: params.asset_id || null,
+        p_kategori_ampoe: params.kategori_ampoe,
+        p_part_problems: params.part_problems || '',
+        p_problems: params.problems,
+        p_why_root_cause: params.why_root_cause || '',
+        p_do_action: params.do_action,
+        p_cara_penanganan: params.cara_penanganan || '',
+        p_penyebab: params.penyebab || '',
+        p_status: params.status,
+        p_parts: params.parts,
+        p_work_order_id: params.work_order_id || null,
+        p_no_wo: params.no_wo || '',
+        p_foto_path: params.foto_path || '',
+        p_foto_url: params.foto_url || '',
+      });
+      if (error) throw error;
+      return data as { id: string; no_log: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['spareparts'] });
+    },
+  });
+}
+
+export function useShiftHandovers() {
+  return useQuery({
+    queryKey: ['shift_handovers'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shift_handovers')
+        .select(
+          'id, handover_code, tanggal, shift, nama_shift, dari_nama, dari_username, catatan, hal_penting, ringkasan_json, diterima_oleh, diterima_username, diterima_pada, catatan_terima, status, created_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data || []) as ShiftHandoverRecord[];
+    },
+  });
+}
+
+export function useSaveShiftHandover() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      tanggal: string;
+      shift: number;
+      nama_shift: string;
+      dari_user_id?: string;
+      dari_nama: string;
+      dari_username: string;
+      catatan: string;
+      hal_penting: string;
+      ringkasan_json: Record<string, unknown>;
+    }) => {
+      const code = `ST-${String(Date.now()).slice(-6)}`;
+      const { error } = await supabase.from('shift_handovers').insert([
+        {
+          handover_code: code,
+          tanggal: payload.tanggal,
+          shift: payload.shift,
+          nama_shift: payload.nama_shift,
+          dari_user_id: payload.dari_user_id || null,
+          dari_nama: payload.dari_nama,
+          dari_username: payload.dari_username,
+          catatan: payload.catatan.trim(),
+          hal_penting: payload.hal_penting.trim(),
+          ringkasan_json: payload.ringkasan_json,
+          status: 'Menunggu Serah Terima',
+        },
+      ]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+    },
+  });
+}
+
+export function useAcknowledgeHandover() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      diterima_user_id?: string;
+      diterima_oleh: string;
+      diterima_username: string;
+      catatan_terima: string;
+    }) => {
+      const { error } = await supabase
+        .from('shift_handovers')
+        .update({
+          diterima_user_id: payload.diterima_user_id || null,
+          diterima_oleh: payload.diterima_oleh,
+          diterima_username: payload.diterima_username,
+          diterima_pada: new Date().toISOString(),
+          catatan_terima: payload.catatan_terima.trim(),
+          status: 'Diterima',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', payload.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+    },
+  });
+}
+
+// ============================================================================
+// 3. PREVENTIVE MAINTENANCE (PM) QUERIES & MUTATIONS
+// ============================================================================
+export function usePmPlans() {
+  return useQuery({
+    queryKey: ['pm_plans'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pm_plans')
+        .select(
+          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, is_active, updated_at'
+        )
+        .order('lokasi', { ascending: true })
+        .order('mesin', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PmPlanRecord[];
+    },
+  });
+}
+
+export function useSavePmPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (plan: Partial<PmPlanRecord> & { id?: string }) => {
+      if (plan.id) {
+        const { id, ...rest } = plan;
+        const { error } = await supabase
+          .from('pm_plans')
+          .update({ ...rest, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const code = plan.plan_code?.trim() || `PMP-${String(Date.now()).slice(-5)}`;
+        const { error } = await supabase.from('pm_plans').insert([{ ...plan, plan_code: code }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+    },
+  });
+}
+
+export function usePmHistories() {
+  return useQuery({
+    queryKey: ['pm_histories'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pm_histories')
+        .select(
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, created_by_name, created_at'
+        )
+        .order('tanggal', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(800);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+      })) as PmHistoryRecord[];
+    },
+  });
+}
+
+export function usePmChecklistTemplates() {
+  return useQuery({
+    queryKey: ['pm_checklist_templates'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pm_checklist_templates')
+        .select('id, kode, mesin_kunci, asset_id, urutan, pertanyaan, tipe, satuan, is_active')
+        .order('mesin_kunci', { ascending: true })
+        .order('urutan', { ascending: true });
+      if (error) throw error;
+      return (data || []) as PmChecklistTemplate[];
+    },
+  });
+}
+
+export function useSavePmChecklistTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (tpl: Partial<PmChecklistTemplate> & { id?: string }) => {
+      if (tpl.id) {
+        const { id, ...rest } = tpl;
+        const { error } = await supabase
+          .from('pm_checklist_templates')
+          .update({ ...rest, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const kode = tpl.kode?.trim() || `C-${String(Date.now()).slice(-5)}`;
+        const { error } = await supabase
+          .from('pm_checklist_templates')
+          .insert([{ ...tpl, kode }]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+    },
+  });
+}
+
+export function useSubmitPmExecution() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      plan_id?: string | null;
+      asset_id?: string | null;
+      lokasi: string;
+      mesin: string;
+      tanggal: string;
+      shift: number;
+      teknisi_1: string;
+      teknisi_2?: string;
+      teknisi_3?: string;
+      frekuensi: string;
+      masuk_periode?: string;
+      catatan?: string;
+      detail_cek: PmChecklistAnswer[];
+      foto_path?: string;
+      foto_url?: string;
+      auto_create_wo_on_ng: boolean;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_submit_pm_execution', {
+        p_plan_id: params.plan_id || null,
+        p_asset_id: params.asset_id || null,
+        p_lokasi: params.lokasi,
+        p_mesin: params.mesin,
+        p_tanggal: params.tanggal,
+        p_shift: params.shift,
+        p_teknisi_1: params.teknisi_1,
+        p_teknisi_2: params.teknisi_2 || '',
+        p_teknisi_3: params.teknisi_3 || '',
+        p_frekuensi: params.frekuensi,
+        p_masuk_periode: params.masuk_periode || '',
+        p_catatan: params.catatan || '',
+        p_detail_cek: params.detail_cek,
+        p_foto_path: params.foto_path || '',
+        p_foto_url: params.foto_url || '',
+        p_auto_create_wo_on_ng: params.auto_create_wo_on_ng,
+      });
+      if (error) throw error;
+      return data as {
+        id: string;
+        history_code: string;
+        hasil: string;
+        work_order_id: string | null;
+        no_wo: string;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function usePmScheduleRevisions() {
+  return useQuery({
+    queryKey: ['pm_schedule_revisions'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pm_schedule_revisions')
+        .select(
+          'id, revision_code, plan_id, lokasi, mesin, frekuensi, tgl_dalam_jendela, tgl_revisi, status_manual, alasan, disetujui_oleh, tgl_persetujuan, diajukan_oleh, diajukan_pada'
+        )
+        .order('diajukan_pada', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return (data || []) as PmScheduleRevision[];
+    },
+  });
+}
+
+export function useSavePmRevision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      id?: string;
+      plan_id?: string | null;
+      lokasi?: string;
+      mesin?: string;
+      frekuensi?: string;
+      tgl_dalam_jendela?: string;
+      tgl_revisi?: string;
+      alasan?: string;
+      diajukan_oleh?: string;
+      status_manual?: 'Menunggu Persetujuan' | 'Disetujui' | 'Ditolak';
+      disetujui_oleh?: string;
+    }) => {
+      if (payload.id) {
+        const { error } = await supabase
+          .from('pm_schedule_revisions')
+          .update({
+            status_manual: payload.status_manual,
+            disetujui_oleh: payload.disetujui_oleh || '',
+            tgl_persetujuan: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', payload.id);
+        if (error) throw error;
+      } else {
+        const code = `PMR-${String(Date.now()).slice(-5)}`;
+        const { error } = await supabase.from('pm_schedule_revisions').insert([
+          {
+            revision_code: code,
+            plan_id: payload.plan_id || null,
+            lokasi: payload.lokasi || 'Mesin LBI 1',
+            mesin: payload.mesin || '',
+            frekuensi: payload.frekuensi || 'Bulanan',
+            tgl_dalam_jendela: payload.tgl_dalam_jendela,
+            tgl_revisi: payload.tgl_revisi,
+            alasan: payload.alasan || '',
+            diajukan_oleh: payload.diajukan_oleh || '',
+            status_manual: 'Menunggu Persetujuan',
+          },
+        ]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_schedule_revisions'] });
+    },
+  });
+}
+
+// ============================================================================
+// 4. INVENTARIS ALAT (TOOL LOANS) & PAPAN INFO (ANNOUNCEMENTS)
+// ============================================================================
+export function useToolLoans() {
+  return useQuery({
+    queryKey: ['tool_loans'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('tool_loans')
+        .select(
+          'id, loan_code, tool_id, kode_alat, nama_alat, qty, peminjam_user_id, peminjam_nama, keperluan, work_order_id, no_wo, pinjam_pada, rencana_kembali, kembali_pada, kondisi_kembali, catatan, dicatat_oleh, diterima_oleh, status'
+        )
+        .order('pinjam_pada', { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return (data || []) as ToolLoanRecord[];
+    },
+  });
+}
+
+export function useBorrowOrReturnTool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      action: 'borrow' | 'return';
+      tool_id?: string;
+      loan_id?: string;
+      qty?: number;
+      peminjam_user_id?: string | null;
+      peminjam_nama?: string;
+      keperluan?: string;
+      work_order_id?: string | null;
+      no_wo?: string;
+      rencana_kembali?: string | null;
+      kondisi_kembali?: 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+      catatan?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_borrow_or_return_tool', {
+        p_action: params.action,
+        p_tool_id: params.tool_id || null,
+        p_loan_id: params.loan_id || null,
+        p_qty: params.qty ?? 1,
+        p_peminjam_user_id: params.peminjam_user_id || null,
+        p_peminjam_nama: params.peminjam_nama || '',
+        p_keperluan: params.keperluan || '',
+        p_work_order_id: params.work_order_id || null,
+        p_no_wo: params.no_wo || '',
+        p_rencana_kembali: params.rencana_kembali || null,
+        p_kondisi_kembali: params.kondisi_kembali || 'Baik',
+        p_catatan: params.catatan || '',
+      });
+      if (error) throw error;
+      return data as { id: string; loan_code: string; status: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tool_loans'] });
+      qc.invalidateQueries({ queryKey: ['tools_master'] });
+    },
+  });
+}
+
+export function useCreateToolFromLoan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      kode_alat: string;
+      nama_alat: string;
+      kategori: string;
+      lokasi_simpan: string;
+      jumlah_total: number;
+      kondisi: 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+      catatan?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_create_tool_from_loan', {
+        p_kode_alat: params.kode_alat,
+        p_nama_alat: params.nama_alat,
+        p_kategori: params.kategori,
+        p_lokasi_simpan: params.lokasi_simpan,
+        p_jumlah_total: params.jumlah_total,
+        p_kondisi: params.kondisi,
+        p_catatan: params.catatan || '',
+      });
+      if (error) throw error;
+      return data as string;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tools_master'] });
+    },
+  });
+}
+
+export function useAnnouncements() {
+  return useQuery({
+    queryKey: ['announcements'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('announcements')
+        .select('id, announcement_code, judul, isi, level, is_pinned, berlaku_sampai, created_by_name, created_at')
+        .order('is_pinned', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return (data || []) as AnnouncementRecord[];
+    },
+  });
+}
+
+export function useSaveAnnouncement() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      judul: string;
+      isi: string;
+      level: 'info' | 'waspada' | 'kritis';
+      is_pinned?: boolean;
+      berlaku_sampai?: string | null;
+      created_by?: string;
+      created_by_name: string;
+    }) => {
+      const code = `INFO-${String(Date.now()).slice(-6)}`;
+      const { error } = await supabase.from('announcements').insert([
+        {
+          announcement_code: code,
+          judul: payload.judul.trim(),
+          isi: payload.isi.trim(),
+          level: payload.level,
+          is_pinned: payload.is_pinned ?? true,
+          berlaku_sampai: payload.berlaku_sampai || null,
+          created_by: payload.created_by || null,
+          created_by_name: payload.created_by_name,
+        },
+      ]);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['announcements'] });
+    },
+  });
+}

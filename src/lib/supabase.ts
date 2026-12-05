@@ -8,3 +8,15 @@ if (!supabaseUrl || !supabaseAnonKey) {
 }
 
 export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '');
+
+/**
+ * Mengekstrak pesan error dari Error standar maupun objek PostgrestError / AuthError Supabase.
+ */
+export function getErrorMessage(err: unknown, fallback = 'Terjadi kesalahan pada server.'): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object' && 'message' in err) {
+    const msg = (err as { message?: unknown }).message;
+    if (typeof msg === 'string' && msg.trim()) return msg;
+  }
+  return fallback;
+}

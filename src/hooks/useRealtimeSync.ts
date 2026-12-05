@@ -29,9 +29,98 @@ export function useRealtimeSync() {
       )
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'sparepart_uom_conversions' },
+        () => {
+          scheduleInvalidate('spareparts');
+        }
+      )
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'sparepart_transactions' },
         () => {
           scheduleInvalidate('spareparts');
+          scheduleInvalidate('gudang_tx');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'purchase_requests' },
+        () => {
+          scheduleInvalidate('gudang_pr');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'purchase_request_items' },
+        () => {
+          scheduleInvalidate('gudang_pr');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'purchase_orders' },
+        () => {
+          scheduleInvalidate('gudang_po');
+          scheduleInvalidate('gudang_vendor_ratings');
+          scheduleInvalidate('gudang_vendor_matrix');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'purchase_order_items' },
+        () => {
+          scheduleInvalidate('gudang_po');
+          scheduleInvalidate('gudang_vendor_ratings');
+          scheduleInvalidate('gudang_vendor_matrix');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'receiving_orders' },
+        () => {
+          scheduleInvalidate('gudang_ro');
+          scheduleInvalidate('gudang_ro_spending');
+          scheduleInvalidate('gudang_po');
+          scheduleInvalidate('spareparts');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'receiving_order_items' },
+        () => {
+          scheduleInvalidate('gudang_ro');
+          scheduleInvalidate('gudang_ro_spending');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sparepart_reservations' },
+        () => {
+          scheduleInvalidate('gudang_reservations');
+          scheduleInvalidate('spareparts');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'material_requests' },
+        () => {
+          scheduleInvalidate('gudang_requests');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'material_request_items' },
+        () => {
+          scheduleInvalidate('gudang_requests');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'stock_opnames' },
+        () => {
+          scheduleInvalidate('gudang_opnames');
+          scheduleInvalidate('spareparts');
+          scheduleInvalidate('gudang_tx');
         }
       )
       .on(
@@ -46,6 +135,35 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'master_assets' },
         () => {
           scheduleInvalidate('assets');
+          scheduleInvalidate('master_assets_full');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'asset_specs' },
+        () => {
+          scheduleInvalidate('master_assets_full');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'asset_categories' },
+        () => {
+          scheduleInvalidate('asset_categories');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'asset_qr_print_logs' },
+        () => {
+          scheduleInvalidate('qr_print_logs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'machine_issue_reports' },
+        () => {
+          scheduleInvalidate('machine_issue_reports');
         }
       )
       .on(
@@ -53,6 +171,287 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'users' },
         () => {
           scheduleInvalidate('technicians');
+          scheduleInvalidate('eligible_technician_users');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'technicians' },
+        () => {
+          scheduleInvalidate('master_technicians');
+          scheduleInvalidate('technicians');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'sparepart_categories' },
+        () => {
+          scheduleInvalidate('sparepart_categories');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'uom_units' },
+        () => {
+          scheduleInvalidate('uom_units');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'vendors' },
+        () => {
+          scheduleInvalidate('vendors');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tools_master' },
+        () => {
+          scheduleInvalidate('tools_master');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_settings' },
+        () => {
+          scheduleInvalidate('gudangku_settings');
+          scheduleInvalidate('app_settings');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_roles' },
+        () => {
+          scheduleInvalidate('app_roles');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'saved_signatures' },
+        () => {
+          scheduleInvalidate('saved_signatures');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'audit_logs' },
+        () => {
+          scheduleInvalidate('audit_logs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'backup_snapshots' },
+        () => {
+          scheduleInvalidate('backup_snapshots');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'system_error_logs' },
+        () => {
+          scheduleInvalidate('system_error_logs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'monitoring_items' },
+        () => {
+          scheduleInvalidate('monitoring_items');
+          scheduleInvalidate('monitoring_snapshot');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'shift_schedules' },
+        () => {
+          scheduleInvalidate('shift_schedules');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'shift_extend_overrides' },
+        () => {
+          scheduleInvalidate('shift_extend_overrides');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'monitoring_logs' },
+        () => {
+          scheduleInvalidate('monitoring_logs');
+          scheduleInvalidate('monitoring_logs_by_date');
+          scheduleInvalidate('monitoring_snapshot');
+          scheduleInvalidate('monitoring_telemetry_history');
+          scheduleInvalidate('energy_baseline_before_date');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'monitoring_log_details' },
+        () => {
+          scheduleInvalidate('monitoring_logs');
+          scheduleInvalidate('monitoring_snapshot');
+          scheduleInvalidate('monitoring_telemetry_history');
+          scheduleInvalidate('energy_baseline_before_date');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications' },
+        () => {
+          scheduleInvalidate('notifications');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'work_order_parts' },
+        () => {
+          scheduleInvalidate('work_orders');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'digital_signatures' },
+        () => {
+          scheduleInvalidate('wo_signatures');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'activity_logs' },
+        () => {
+          scheduleInvalidate('activity_logs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'shift_handovers' },
+        () => {
+          scheduleInvalidate('shift_handovers');
+          scheduleInvalidate('shift_handovers_banners');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'activity_outstandings' },
+        () => {
+          scheduleInvalidate('activity_outstandings');
+          scheduleInvalidate('activity_logs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'master_areas' },
+        () => {
+          scheduleInvalidate('master_areas');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'master_rooms' },
+        () => {
+          scheduleInvalidate('master_rooms');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'master_activity_types' },
+        () => {
+          scheduleInvalidate('master_activity_types');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pm_plans' },
+        () => {
+          scheduleInvalidate('pm_plans');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pm_histories' },
+        () => {
+          scheduleInvalidate('pm_histories');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pm_checklist_templates' },
+        () => {
+          scheduleInvalidate('pm_checklist_templates');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'pm_schedule_revisions' },
+        () => {
+          scheduleInvalidate('pm_schedule_revisions');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'tool_loans' },
+        () => {
+          scheduleInvalidate('tool_loans');
+          scheduleInvalidate('tools_master');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'announcements' },
+        () => {
+          scheduleInvalidate('announcements');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_areas' },
+        () => {
+          scheduleInvalidate('lbi_areas');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_cad_shapes' },
+        () => {
+          scheduleInvalidate('lbi_cad_shapes');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_room_labels' },
+        () => {
+          scheduleInvalidate('lbi_room_labels');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_master_specs' },
+        () => {
+          scheduleInvalidate('lbi_master_specs');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_layout_items' },
+        () => {
+          scheduleInvalidate('lbi_items');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_inspection_reports' },
+        () => {
+          scheduleInvalidate('lbi_inspections');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lbi_replacement_history' },
+        () => {
+          scheduleInvalidate('lbi_replacements');
+          scheduleInvalidate('lbi_item_card_history');
         }
       )
       .subscribe();

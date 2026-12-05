@@ -1,5 +1,86 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   MTCCore LBI — Dark Luxury Navigation + Mieruka Industrial Safety (FASE 0B)
+   ========================================================================== */
+@theme {
+  /* Obsidian Surfaces */
+  --color-luxury-canvas: #07080B;
+  --color-luxury-surface: #0E1117;
+  --color-luxury-surface-2: #141821;
+  --color-luxury-popover: #181C26;
+  --color-luxury-rail: #080A0E;
+  --color-luxury-input: #0B0D12;
+  --color-luxury-border: rgba(255, 255, 255, 0.08);
+  --color-luxury-border-gold: rgba(212, 175, 55, 0.28);
+
+  /* Champagne & Brushed Gold */
+  --color-luxury-gold-light: #F3DC99;
+  --color-luxury-gold: #D4AF37;
+  --color-luxury-gold-muted: #E8C670;
+  --color-luxury-gold-deep: #A67C2E;
+
+  /* Typography */
+  --color-luxury-text: #F8FAFC;
+  --color-luxury-text-secondary: #A1A1AA;
+  --color-luxury-text-muted: #71717A;
+
+  /* Legacy alias tokens (mapped cleanly to Obsidian Luxury) */
+  --color-mieruka-canvas: #07080B;
+  --color-mieruka-surface: #0E1117;
+  --color-mieruka-surface-muted: #141821;
+  --color-mieruka-rail: #080A0E;
+  --color-mieruka-border: rgba(255, 255, 255, 0.08);
+  --color-mieruka-primary: #D4AF37;
+  --color-mieruka-primary-hover: #E8C670;
+  --color-mieruka-primary-soft: rgba(212, 175, 55, 0.14);
+
+  /* Mieruka High-Contrast Semantic Status on Dark Obsidian */
+  --color-status-normal: #10B981;
+  --color-status-normal-fg: #6EE7B7;
+  --color-status-normal-bg: rgba(16, 185, 129, 0.12);
+  --color-status-normal-border: rgba(16, 185, 129, 0.32);
+
+  --color-status-waspada: #F59E0B;
+  --color-status-waspada-fg: #FCD34D;
+  --color-status-waspada-bg: rgba(245, 158, 11, 0.14);
+  --color-status-waspada-border: rgba(245, 158, 11, 0.35);
+
+  --color-status-kritis: #EF4444;
+  --color-status-kritis-fg: #FCA5A5;
+  --color-status-kritis-bg: rgba(239, 68, 68, 0.14);
+  --color-status-kritis-border: rgba(239, 68, 68, 0.35);
+
+  /* Elevation Shadows & Calibrated Hairline Depth (no neon glow bloom) */
+  --shadow-luxury-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-luxury-hover: 0 4px 12px -2px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 175, 55, 0.24);
+  --shadow-luxury-popover: 0 16px 36px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-luxury-drawer: -12px 0 32px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-luxury-gold-glow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+  --shadow-mieruka-card: var(--shadow-luxury-card);
+  --shadow-mieruka-hover: var(--shadow-luxury-hover);
+  --shadow-mieruka-popover: var(--shadow-luxury-popover);
+  --shadow-mieruka-drawer: var(--shadow-luxury-drawer);
+
+  /* Fast Luxury Transition Curves (180–250ms) */
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-mieruka: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-tactile: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root {
+  color-scheme: dark;
+  --luxury-duration-fast: 180ms;
+  --luxury-duration-normal: 220ms;
+  --luxury-duration-panel: 240ms;
+  --luxury-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mieruka-duration-fast: 180ms;
+  --mieruka-duration-normal: 220ms;
+  --mieruka-duration-panel: 240ms;
+  --mieruka-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
   html,
   body,
@@ -9,9 +90,342 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--color-luxury-canvas);
+    color: var(--color-luxury-text);
     text-align: left;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  select option {
+    background-color: #0E1117;
+    color: #F8FAFC;
+  }
+}
+
+/* ==========================================================================
+   GPU-Composited Micro-Interaction Utilities (transform & opacity only)
+   ========================================================================== */
+.luxury-tactile,
+.mieruka-tactile {
+  transition-property: transform, opacity, background-color, border-color, box-shadow, color;
+  transition-duration: var(--luxury-duration-fast);
+  transition-timing-function: var(--luxury-ease);
+  transform: translateZ(0);
+}
+
+.luxury-tactile:active:not(:disabled),
+.mieruka-tactile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.luxury-card,
+.mieruka-card {
+  background-color: var(--color-luxury-surface);
+  border-color: var(--color-luxury-border);
+  box-shadow: var(--shadow-luxury-card);
+  transition-property: transform, opacity, border-color, box-shadow, background-color;
+  transition-duration: var(--luxury-duration-normal);
+  transition-timing-function: var(--luxury-ease);
+}
+
+.luxury-card-interactive,
+.mieruka-card-interactive {
+  transition-property: transform, opacity, border-color, box-shadow, background-color;
+  transition-duration: var(--luxury-duration-fast);
+  transition-timing-function: var(--luxury-ease);
+}
+
+.luxury-card-interactive:hover,
+.mieruka-card-interactive:hover {
+  background-color: #12161E;
+  border-color: rgba(212, 175, 55, 0.30);
+  box-shadow: var(--shadow-luxury-hover);
+}
+
+.luxury-card-interactive:active,
+.mieruka-card-interactive:active {
+  transform: scale(0.97);
+}
+
+.luxury-btn-gold {
+  background-color: #D4AF37;
+  color: #0B0D12;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.luxury-btn-gold:hover:not(:disabled) {
+  background-color: #DFBE5A;
+}
+
+.luxury-input {
+  background-color: var(--color-luxury-input);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #F8FAFC;
+  transition: border-color 180ms var(--luxury-ease), box-shadow 180ms var(--luxury-ease);
+}
+
+.luxury-input::placeholder {
+  color: #71717A;
+}
+
+.luxury-input:focus {
+  outline: none;
+  border-color: rgba(212, 175, 55, 0.65);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+}
+
+.luxury-input:disabled {
+  background-color: #141821;
+  color: #71717A;
+  cursor: not-allowed;
+}
+
+/* GPU-Composited Dark Gold Shimmer (uses transform: translateX) */
+@keyframes luxuryShimmerSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.luxury-shimmer,
+.mieruka-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #141821;
+  contain: strict;
+}
+
+.luxury-shimmer::after,
+.mieruka-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 175, 55, 0.10) 45%,
+    rgba(255, 255, 255, 0.06) 55%,
+    transparent 100%
+  );
+  animation: luxuryShimmerSweep 1.35s var(--luxury-ease) infinite;
+  will-change: transform;
+}
+
+/* Mieruka High-Contrast Status Pills on Obsidian */
+.mieruka-pill-normal {
+  background-color: var(--color-status-normal-bg);
+  color: var(--color-status-normal-fg);
+  border: 1px solid var(--color-status-normal-border);
+}
+
+.mieruka-pill-waspada {
+  background-color: var(--color-status-waspada-bg);
+  color: var(--color-status-waspada-fg);
+  border: 1px solid var(--color-status-waspada-border);
+}
+
+.mieruka-pill-kritis {
+  background-color: var(--color-status-kritis-bg);
+  color: var(--color-status-kritis-fg);
+  border: 1px solid var(--color-status-kritis-border);
+}
+
+/* Clean Thin Dark Scrollbar for Keep-Alive Tab Scrollers */
+.lenis-scroller::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.lenis-scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lenis-scroller::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+.lenis-scroller::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(212, 175, 55, 0.45);
+}
+
+/* ==========================================================================
+   Accessibility: prefers-reduced-motion support
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .luxury-shimmer::after,
+  .mieruka-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+
+  .luxury-tactile:active:not(:disabled),
+  .mieruka-tactile:active:not(:disabled),
+  .luxury-card-interactive:hover,
+  .mieruka-card-interactive:hover,
+  .luxury-card-interactive:active,
+  .mieruka-card-interactive:active {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   @media print White-Paper Override (Wajib untuk Layout LBI, QR, FR.PMT.13 & FR.PMT.43-00)
+   ========================================================================== */
+@media print {
+  @page {
+    background: #ffffff;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Paksa color-scheme: light & background putih bersih di root/html/body agar Chromium
+     TIDAK mengecat margin @page dengan warna gelap (#07080B / dark color-scheme)! */
+  :root,
+  html,
+  html.dark,
+  body,
+  #root {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hanya kontainer kertas yang dipaksa putih — JANGAN override * agar simbol, badge,
+     header tabel, dan wrapper transparan kanvas tidak berubah menjadi kotak putih buram! */
+  .print-sheet-white {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: none !important;
+  }
+
+  .print-sheet-white.print-sheet-fluid {
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.printing-qr-sheet #root {
+    display: none !important;
+  }
+
+  body.printing-qr-sheet .qr-print-portal-root {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  /* Membuka kunci scroll internal modal saat print agar dokumen multi-halaman tidak terpotong */
+  body.printing-qr-sheet .qr-print-portal-root > .overflow-y-auto,
+  body.printing-qr-sheet .qr-print-scroll-body {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    flex: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    display: block !important;
+  }
+
+  /* Kunci tepat 1 halaman penuh A4 Landscape per area (aman untuk Margin Default 10mm + Headers/Footers) */
+  .lbi-print-page {
+    width: 100% !important;
+    height: 186mm !important;
+    max-height: 186mm !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    gap: 1.5mm !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+
+  .lbi-print-canvas-slot {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+
+  .lbi-print-canvas-slot > div,
+  .lbi-print-canvas-slot svg {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-page-section {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+
+  .print-break-before {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  .qr-label-50mm {
+    width: 50mm !important;
+    height: 50mm !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .qr-label-35mm {
+    width: 35mm !important;
+    height: 35mm !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
 }

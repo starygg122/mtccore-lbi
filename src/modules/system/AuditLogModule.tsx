@@ -1,0 +1,422 @@
+import React, { useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
+import { useTabStore } from '../../stores/useTabStore';
+import {
+  useAuditLogs,
+  useArchiveOldAuditLogs,
+  type AuditLogRecord,
+} from '../../hooks/useSystemAndNotifQueries';
+import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
+import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+
+function buildFieldDiff(
+  oldData: Record<string, unknown> | null,
+  newData: Record<string, unknown> | null
+): Array<{ field: string; before: string; after: string; kind: 'added' | 'changed' | 'removed' | 'same' }> {
+  const keys = new Set<string>([
+    ...Object.keys(oldData || {}),
+    ...Object.keys(newData || {}),
+  ]);
+  const rows: Array<{
+    field: string;
+    before: string;
+    after: string;
+    kind: 'added' | 'changed' | 'removed' | 'same';
+  }> = [];
+
+  for (const k of Array.from(keys).sort()) {
+    const hasOld = oldData !== null && k in oldData;
+    const hasNew = newData !== null && k in newData;
+    const bStr = hasOld ? JSON.stringify(oldData?.[k]) : '—';
+    const aStr = hasNew ? JSON.stringify(newData?.[k]) : '—';
+    let kind: 'added' | 'changed' | 'removed' | 'same' = 'same';
+    if (!hasOld && hasNew) kind = 'added';
+    else if (hasOld && !hasNew) kind = 'removed';
+    else if (bStr !== aStr) kind = 'changed';
+    rows.push({ field: k, before: bStr, after: aStr, kind });
+  }
+  return rows;
+}
+
+export const AuditLogModule: React.FC = () => {
+  const { currentUser } = useTabStore();
+  const canView = isAdminOrSuper(currentUser?.role);
+  const canArchive = isSuperAdmin(currentUser?.role);
+
+  const [showArchive, setShowArchive] = useState(false);
+  const [actionFilter, setActionFilter] = useState<string>('ALL');
+  const [search, setSearch] = useState('');
+  const [archiveDays, setArchiveDays] = useState<number>(365);
+  const [archiveNotice, setArchiveNotice] = useState<string | null>(null);
+  const [selectedLog, setSelectedLog] = useState<AuditLogRecord | null>(null);
+
+  const { data: logs = [], isLoading, refetch, isFetching } = useAuditLogs({
+    archived: showArchive,
+    limit: 1000,
+  });
+  const archiveMut = useArchiveOldAuditLogs();
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return logs.filter((r) => {
+      if (actionFilter !== 'ALL' && r.aksi.toUpperCase() !== actionFilter) return false;
+      if (q) {
+        const hay = `${r.username} ${r.aksi} ${r.modul} ${r.table_name || ''} ${r.record_id || ''} ${r.detail}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [logs, actionFilter, search]);
+
+  const diffRows = useMemo(
+    () => (selectedLog ? buildFieldDiff(selectedLog.old_data, selectedLog.new_data) : []),
+    [selectedLog]
+  );
+
+  if (!canView) {
+    return (
+      <div className="p-6">
+        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+          Akses ditolak. Audit Log hanya dapat diakses oleh Admin dan Super Admin.
+        </div>
+      </div>
+    );
+  }
+
+  const handleRunArchive = async () => {
+    if (!canArchive) return;
+    if (
+      !window.confirm(
+        `Pindahkan seluruh Audit Log yang lebih lama dari ${archiveDays} hari ke tabel arsip audit_logs_archive?`
+      )
+    ) {
+      return;
+    }
+    setArchiveNotice(null);
+    try {
+      const res = await archiveMut.mutateAsync(archiveDays);
+      setArchiveNotice(
+        `Arsip selesai: ${res.archived_count} baris lebih lama dari ${res.days} hari dipindahkan ke audit_logs_archive.`
+      );
+    } catch (err: unknown) {
+      setArchiveNotice(err instanceof Error ? err.message : 'Gagal menjalankan pengarsipan.');
+    }
+  };
+
+  const handleExportExcel = () => {
+    const rows = filtered.map((r) => ({
+      Waktu: new Date(r.occurred_at).toLocaleString('id-ID'),
+      Username: r.username,
+      Aksi: r.aksi,
+      Modul: r.modul,
+      Tabel: r.table_name || '',
+      Record_ID: r.record_id || '',
+      Detail: r.detail,
+    }));
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(rows);
+    XLSX.utils.book_append_sheet(wb, ws, showArchive ? 'Audit_Archive' : 'Audit_Log');
+    XLSX.writeFile(
+      wb,
+      `MTCCore_AuditLog_${showArchive ? 'Archive' : 'Aktif'}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  };
+
+  const columns: VirtualColumn<AuditLogRecord>[] = [
+    {
+      key: 'time',
+      header: 'Waktu',
+      width: '155px',
+      render: (r) => (
+        <span className="text-[11px] font-mono text-[#A1A1AA] whitespace-nowrap">
+          {new Date(r.occurred_at).toLocaleString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </span>
+      ),
+    },
+    {
+      key: 'user',
+      header: 'Pengguna',
+      width: '130px',
+      render: (r) => <span className="font-mono text-[#E8C670] font-medium">@{r.username}</span>,
+    },
+    {
+      key: 'aksi',
+      header: 'Aksi',
+      width: '105px',
+      render: (r) => {
+        const a = r.aksi.toUpperCase();
+        const tone =
+          a === 'DELETE' || a === 'RESTORE'
+            ? 'kritis'
+            : a === 'UPDATE' || a === 'ARCHIVE' || a === 'REPAIR'
+            ? 'waspada'
+            : 'normal';
+        return <StatusBadge tone={tone} label={a} />;
+      },
+    },
+    {
+      key: 'modul',
+      header: 'Modul / Tabel',
+      width: '165px',
+      render: (r) => (
+        <div className="min-w-0">
+          <p className="font-medium text-[#F8FAFC] truncate">{r.modul}</p>
+          {r.record_id && (
+            <p className="text-[10px] font-mono text-[#71717A] truncate">{r.record_id}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'detail',
+      header: 'Ringkasan Perubahan',
+      render: (r) => <span className="text-[#CBD5E1] line-clamp-1">{r.detail || '-'}</span>,
+    },
+    {
+      key: 'diff',
+      header: 'Diff',
+      width: '90px',
+      align: 'right',
+      render: (r) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedLog(r);
+          }}
+          className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] text-[#F3DC99] cursor-pointer"
+        >
+          Detail
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="w-full px-4 sm:px-6 py-5 pb-20 space-y-4">
+      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-[#E8C670]">Jejak Audit Immutable</p>
+          <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
+            Audit Log &amp; Arsip (&gt; 365 Hari)
+          </h1>
+          <p className="text-xs text-[#A1A1AA] mt-0.5">
+            Rekaman perubahan otomatis dari seluruh tabel kritikal. Penghapusan langsung diblokir oleh RLS (hanya pengarsipan terverifikasi Super Admin).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {canArchive && !showArchive && (
+            <div className="flex items-center gap-1.5 bg-[#141821] border border-white/[0.08] rounded-xl px-2.5 py-1">
+              <span className="text-[11px] text-[#A1A1AA]">Arsip &gt;</span>
+              <input
+                type="number"
+                min={1}
+                max={3650}
+                value={archiveDays}
+                onChange={(e) => setArchiveDays(Math.max(1, Number(e.target.value) || 365))}
+                className="w-14 bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-mono text-[#F8FAFC] text-center"
+              />
+              <span className="text-[11px] text-[#A1A1AA]">hari</span>
+              <TactileButton
+                variant="obsidian"
+                icon="time-past"
+                disabled={archiveMut.isPending}
+                onClick={() => void handleRunArchive()}
+                className="px-2.5 py-1 text-[11px]"
+              >
+                {archiveMut.isPending ? 'Proses' : 'Arsipkan'}
+              </TactileButton>
+            </div>
+          )}
+          <TactileButton
+            variant="secondary"
+            icon="file-excel"
+            onClick={handleExportExcel}
+            className="px-3 py-2 text-xs"
+          >
+            Ekspor Excel
+          </TactileButton>
+          <TactileButton
+            variant="secondary"
+            icon="refresh"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+            className="px-3 py-2 text-xs"
+          >
+            Segarkan
+          </TactileButton>
+        </div>
+      </div>
+
+      {archiveNotice && (
+        <div className="px-4 py-2.5 rounded-xl mieruka-pill-normal text-xs font-medium">
+          {archiveNotice}
+        </div>
+      )}
+
+      {/* Filter & Toggle Aktif vs Arsip */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowArchive(false)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
+              !showArchive
+                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
+                : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+            }`}
+          >
+            Audit Aktif
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowArchive(true)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
+              showArchive
+                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
+                : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+            }`}
+          >
+            Arsip (&gt; 365 Hari)
+          </button>
+
+          <span className="h-4 w-px bg-white/[0.08] mx-1 hidden sm:inline-block" />
+
+          {(['ALL', 'INSERT', 'UPDATE', 'DELETE', 'BACKUP', 'RESTORE', 'ARCHIVE'] as const).map((act) => (
+            <button
+              key={act}
+              type="button"
+              onClick={() => setActionFilter(act)}
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border cursor-pointer ${
+                actionFilter === act
+                  ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
+                  : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+              }`}
+            >
+              {act}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <FlaticonIcon
+            name="search"
+            size="sm"
+            className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari username, tabel, record ID"
+            className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+          />
+        </div>
+      </div>
+
+      <VirtualTable
+        data={filtered}
+        columns={columns}
+        getRowKey={(r) => r.id}
+        isLoading={isLoading}
+        maxHeightClass="max-h-[580px]"
+        onRowClick={(r) => setSelectedLog(r)}
+        emptyTitle={showArchive ? 'Belum ada data arsip' : 'Belum ada Audit Log'}
+        emptyDescription="Aktivitas perubahan data master & transaksi akan tampil otomatis di sini."
+        emptyIcon="time-past"
+      />
+
+      {/* SlideOver Diff old_data vs new_data */}
+      <SlideOverLayer
+        open={Boolean(selectedLog)}
+        onClose={() => setSelectedLog(null)}
+        title={`Detail Audit · ${selectedLog?.aksi || ''}`}
+        subtitle={
+          selectedLog
+            ? `${selectedLog.modul} · @${selectedLog.username} · ${new Date(
+                selectedLog.occurred_at
+              ).toLocaleString('id-ID')}`
+            : undefined
+        }
+        icon="time-past"
+        size="lg"
+      >
+        {selectedLog && (
+          <div className="space-y-4 text-xs">
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A1A1AA]">Tabel / Modul</span>
+                <span className="font-mono text-[#F8FAFC]">{selectedLog.table_name || selectedLog.modul}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A1A1AA]">Record ID</span>
+                <span className="font-mono text-[#E8C670]">{selectedLog.record_id || '-'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#A1A1AA]">Ringkasan</span>
+                <span className="text-[#E4E4E7] text-right">{selectedLog.detail || '-'}</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-[#E8C670]">
+                Perbandingan Field (`old_data` vs `new_data`)
+              </p>
+              {diffRows.length === 0 ? (
+                <p className="text-[#71717A]">Tidak ada payload JSON pada entri audit ini.</p>
+              ) : (
+                <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-[#0E1117]">
+                  <table className="w-full text-left text-[11px] font-mono">
+                    <thead className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA]">
+                      <tr>
+                        <th className="py-2 px-3">Field</th>
+                        <th className="py-2 px-3">Sebelum</th>
+                        <th className="py-2 px-3">Sesudah</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {diffRows
+                        .filter((d) => d.kind !== 'same')
+                        .concat(diffRows.filter((d) => d.kind === 'same'))
+                        .map((d) => (
+                          <tr
+                            key={d.field}
+                            className={
+                              d.kind === 'changed'
+                                ? 'bg-amber-500/8'
+                                : d.kind === 'added'
+                                ? 'bg-emerald-500/8'
+                                : d.kind === 'removed'
+                                ? 'bg-red-500/8'
+                                : ''
+                            }
+                          >
+                            <td className="py-2 px-3 font-semibold text-[#F8FAFC] whitespace-nowrap">
+                              {d.field}
+                            </td>
+                            <td className="py-2 px-3 text-[#FCA5A5] break-all">{d.before}</td>
+                            <td className="py-2 px-3 text-[#6EE7B7] break-all">{d.after}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </SlideOverLayer>
+    </div>
+  );
+};

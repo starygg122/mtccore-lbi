@@ -1,142 +1,540 @@
-import React from 'react';
-import { useWorkOrders, useSpareparts, useAssets } from '../../hooks/useCmmsQueries';
-import { useTabStore } from '../../stores/useTabStore';
-import { Wrench, Package, Cpu, ArrowUpRight, Activity, ShieldCheck } from 'lucide-react';
-import { SplitWordHeading, AnimatedCard } from '../../components/ui/MotionPrimitives';
+import React, { useMemo, useState } from 'react';
+import {
+  useSpareparts,
+  useAssets,
+  useTechnicians,
+} from '../../hooks/useCmmsQueries';
+import {
+  useWorkOrdersV4,
+  usePmPlans,
+  usePmHistories,
+} from '../../hooks/useMaintenanceQueries';
+import { useActivityLogsFr43 } from '../../hooks/useActivityFr43Queries';
+import { useLatestMonitoringSnapshot } from '../../hooks/useMonitoringQueries';
+import { useRoSpendingByJenis } from '../../hooks/useGudangkuQueries';
+import { useLbiItemsHealth } from '../../hooks/useLayoutLbiQueries';
+import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
+import { SplitWordHeading } from '../../components/ui/MotionPrimitives';
+import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
+import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import {
+  IndustrialRadialGauge,
+  InteractiveAreaLineChart,
+  InteractiveBarChart,
+  InteractiveDonutChart,
+  MiniSparklineCard,
+} from '../../components/charts/TelemetryCharts';
+import { DashboardSuhuEnergyView } from './DashboardSuhuEnergyView';
+import {
+  DashboardWoView,
+  DashboardPmView,
+  DashboardTeknisiView,
+  DashboardGudangView,
+  DashboardLayoutLbiView,
+} from './DashboardKpiViews';
+
+type DashboardSecView = 'home' | 'suhu' | 'wo' | 'pm' | 'teknisi' | 'gudang' | 'layout';
+
+const VIEW_META: Record<DashboardSecView, { title: string; subtitle: string }> = {
+  home: {
+    title: 'Ringkasan KPI & Reliability MTC',
+    subtitle: 'Kurva tren Availability, MTTR, MTBF, alarm aktif, dan perbandingan operasional lintas fasilitas.',
+  },
+  suhu: {
+    title: 'Monitoring Suhu & Energi Telemetry',
+    subtitle: 'Visualisasi kurva suhu dengan batas Min–Max, telemetri energi Listrik/Air/Gas, dan riwayat foto bukti.',
+  },
+  wo: {
+    title: 'Analitik & Persentase Work Order',
+    subtitle: 'Tren bulanan WO masuk vs selesai, distribusi 8 status, dan perbandingan beban per departemen.',
+  },
+  pm: {
+    title: 'Analitik & Persentase Preventive PM',
+    subtitle: 'Kurva eksekusi PM (OK vs NG) dan pencapaian realisasi berdasarkan area serta frekuensi.',
+  },
+  teknisi: {
+    title: 'Kurva Kinerja Teknisi Lapangan',
+    subtitle: 'Perbandingan penyelesaian WO, eksekusi PM, dan Activity Shift per personel (tanpa Super Admin).',
+  },
+  gudang: {
+    title: 'Telemetri Gudangku & Belanja RO',
+    subtitle: 'Kurva belanja RO bulanan, komposisi per Jenis, dan grafik perbandingan item stok kritis.',
+  },
+  layout: {
+    title: 'Monitoring Kesehatan Layout LBI',
+    subtitle: 'Distribusi kondisi Normal, Wear ≥ 80%, dan Rusak lintas 6 layer dan 3 area fasilitas.',
+  },
+};
 
 export const DashboardModule: React.FC = () => {
-  const { data: wos = [] } = useWorkOrders();
-  const { data: parts = [] } = useSpareparts();
-  const { data: assets = [] } = useAssets();
-  const { openTab } = useTabStore();
+  const { data: wos = [], isLoading: loadingWos } = useWorkOrdersV4();
+  const { data: parts = [], isLoading: loadingParts } = useSpareparts();
+  const { data: assets = [], isLoading: loadingAssets } = useAssets();
+  const { data: technicians = [] } = useTechnicians();
+  const { data: pmPlans = [] } = usePmPlans();
+  const { data: pmHistories = [] } = usePmHistories();
+  const { data: activities = [] } = useActivityLogsFr43();
+  const { data: suhuSnapshots = [] } = useLatestMonitoringSnapshot();
+  const { data: roSpending = [] } = useRoSpendingByJenis();
+  const { data: lbiItems = [] } = useLbiItemsHealth();
 
-  const openWoCount = wos.filter((w) => w.status !== 'Done' && w.status !== 'Verified').length;
-  const lowStockCount = parts.filter((p) => p.current_stock <= p.min_stock).length;
+  const [secView, setSecView] = useState<DashboardSecView>('home');
+  const [secCollapsed, setSecCollapsed] = useState(false);
+  const [referenceNowMs] = useState(() => getSyncedServerNowMs());
+
+  // State interaktif grafik pada Ringkasan KPI MTC (`home`)
+  const [selectedRelMonthIdx, setSelectedRelMonthIdx] = useState<number | null>(null);
+  const [selectedAlarmKey, setSelectedAlarmKey] = useState<string | null>(null);
+  const [selectedAssetFacIdx, setSelectedAssetFacIdx] = useState<number | null>(null);
+
+  // Kalkulasi KPI MTC & Tren 6 Bulan
+  const kpi = useMemo(() => {
+    const activeWos = wos.filter(
+      (w) => w.status !== 'Done' && w.status !== 'Verified' && w.status !== 'Cancelled'
+    );
+    const doneOrVerifiedWos = wos.filter((w) => w.status === 'Done' || w.status === 'Verified');
+
+    const repairMinutesList = doneOrVerifiedWos
+      .map((w) => Math.max(0, Number(w.downtime_minutes || w.menit_kerja || 0)))
+      .filter((m) => m > 0);
+    const mttrMinutes =
+      repairMinutesList.length > 0
+        ? repairMinutesList.reduce((acc, m) => acc + m, 0) / repairMinutesList.length
+        : 0;
+
+    const thirtyDaysAgoMs = referenceNowMs - 30 * 24 * 60 * 60 * 1000;
+    const recentBreakdowns = wos.filter(
+      (w) => w.status !== 'Cancelled' && new Date(w.created_at).getTime() >= thirtyDaysAgoMs
+    ).length;
+    const operatingHoursWindow = 30 * 24;
+    const mtbfHours = recentBreakdowns > 0 ? operatingHoursWindow / recentBreakdowns : operatingHoursWindow;
+    const mttrHours = mttrMinutes / 60;
+    const availabilityPct =
+      mtbfHours + mttrHours > 0 ? (mtbfHours / (mtbfHours + mttrHours)) * 100 : 100;
+
+    const currentMonth = formatWibDate(referenceNowMs).slice(0, 7);
+    const activePmPlans = pmPlans.filter((p) => p.is_active);
+    const donePmPlanIds = new Set(
+      pmHistories
+        .filter((h) => String(h.tanggal || '').slice(0, 7) === currentMonth && h.plan_id)
+        .map((h) => h.plan_id as string)
+    );
+    const pmCompliancePct =
+      activePmPlans.length > 0 ? (donePmPlanIds.size / activePmPlans.length) * 100 : 100;
+
+    const lowStockCount = parts.filter(
+      (p) => p.lacak_stok !== false && Number(p.current_stock || 0) <= Number(p.min_stock || 0)
+    ).length;
+
+    const suhuBahaya = suhuSnapshots.filter((s) => s.latest_status === 'Bahaya').length;
+    const suhuWaspada = suhuSnapshots.filter((s) => s.latest_status === 'Waspada').length;
+
+    const lbiBroken = lbiItems.filter((i) => i.effective_condition === 'broken').length;
+    const lbiWarning = lbiItems.filter((i) => i.effective_condition === 'warning').length;
+    const lbiNormal = lbiItems.filter((i) => i.effective_condition === 'normal').length;
+    const lbiHealthPct = lbiItems.length > 0 ? Math.round((lbiNormal / lbiItems.length) * 100) : 100;
+
+    // Tren 6 bulan untuk Kurva Reliability (Availability %, MTTR mnt, MTBF jam, WO, PM)
+    const now = new Date(referenceNowMs);
+    const monthlySeries = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' });
+      const mWos = wos.filter((w) => String(w.created_at || '').slice(0, 7) === ym && w.status !== 'Cancelled');
+      const mDoneWos = mWos.filter((w) => w.status === 'Done' || w.status === 'Verified');
+      const mMins = mDoneWos
+        .map((w) => Math.max(0, Number(w.downtime_minutes || w.menit_kerja || 0)))
+        .filter((x) => x > 0);
+      const mMttr = mMins.length > 0 ? mMins.reduce((a, b) => a + b, 0) / mMins.length : 0;
+      const mMtbf = mWos.length > 0 ? 720 / mWos.length : 720;
+      const mAvail = mMtbf + mMttr / 60 > 0 ? (mMtbf / (mMtbf + mMttr / 60)) * 100 : 100;
+      const mPmDone = pmHistories.filter((h) => String(h.tanggal || '').slice(0, 7) === ym).length;
+
+      monthlySeries.push({
+        ym,
+        label,
+        woTotal: mWos.length,
+        woDone: mDoneWos.length,
+        pmDone: mPmDone,
+        mttr: Math.round(mMttr),
+        mtbf: Number(mMtbf.toFixed(1)),
+        availability: Number(mAvail.toFixed(1)),
+      });
+    }
+
+    // Kondisi aset per fasilitas
+    const facilityGroups = ['LBI 1', 'LBI 2 - Mandu', 'LBI 2 - Seaweed'].map((fac) => {
+      const list = assets.filter((a) => {
+        if (a.gedung_area) return a.gedung_area === fac;
+        if (fac === 'LBI 1') return a.facility === 'LBI 1';
+        return a.facility === 'LBI 2' && fac === 'LBI 2 - Mandu';
+      });
+      let normal = 0;
+      let waspada = 0;
+      let kritis = 0;
+      for (const a of list) {
+        const s = (a.status || '').toLowerCase();
+        if (s.includes('rusak') || s.includes('stop')) kritis += 1;
+        else if (s.includes('kendala') || s.includes('waspada')) waspada += 1;
+        else normal += 1;
+      }
+      return { facility: fac, total: list.length, normal, waspada, kritis };
+    });
+
+    return {
+      openWoCount: activeWos.length,
+      doneWoCount: doneOrVerifiedWos.length,
+      mttrMinutes,
+      mtbfHours,
+      availabilityPct,
+      pmCompliancePct,
+      lowStockCount,
+      suhuBahaya,
+      suhuWaspada,
+      lbiBroken,
+      lbiWarning,
+      lbiHealthPct,
+      monthlySeries,
+      facilityGroups,
+    };
+  }, [wos, pmPlans, pmHistories, parts, suhuSnapshots, lbiItems, assets, referenceNowMs]);
+
+  const activeRelMonth =
+    kpi.monthlySeries[selectedRelMonthIdx ?? Math.max(0, kpi.monthlySeries.length - 1)] ?? null;
+  const activeFacGroup =
+    selectedAssetFacIdx !== null ? kpi.facilityGroups[selectedAssetFacIdx] ?? null : null;
+
+  const isInitialLoading = loadingWos || loadingParts || loadingAssets;
+
+  // 7 Sec-bar Utama (tanpa footer "Status Pabrik / Perlu Tindakan")
+  const secItems: SecBarItem[] = [
+    {
+      id: 'home',
+      label: 'Ringkasan KPI MTC',
+      description: 'MTTR, MTBF & Availability',
+      icon: 'dashboard-panel',
+      badge: kpi.openWoCount > 0 ? kpi.openWoCount : undefined,
+      badgeTone: kpi.openWoCount > 0 ? 'waspada' : 'normal',
+    },
+    {
+      id: 'suhu',
+      label: 'Monitoring Suhu & Energi',
+      description: 'Kurva suhu & telemetri',
+      icon: 'thermometer-half',
+      badge: kpi.suhuBahaya > 0 ? kpi.suhuBahaya : undefined,
+      badgeTone: kpi.suhuBahaya > 0 ? 'kritis' : 'normal',
+    },
+    {
+      id: 'wo',
+      label: 'Persentase WO',
+      description: 'Kurva, status & dept',
+      icon: 'wrench-simple',
+      badge: wos.length || undefined,
+      badgeTone: 'gold',
+    },
+    {
+      id: 'pm',
+      label: 'Persentase PM',
+      description: 'Pencapaian & tren NG',
+      icon: 'calendar-check',
+      badge: `${Math.round(kpi.pmCompliancePct)}%`,
+      badgeTone: kpi.pmCompliancePct >= 85 ? 'normal' : 'waspada',
+    },
+    {
+      id: 'teknisi',
+      label: 'Kinerja Teknisi',
+      description: 'Beban WO, PM & Activity',
+      icon: 'users',
+      badge: technicians.length || undefined,
+      badgeTone: 'gold',
+    },
+    {
+      id: 'gudang',
+      label: 'Gudang (Gudangku)',
+      description: 'Belanja RO & stok kritis',
+      icon: 'boxes',
+      badge: kpi.lowStockCount > 0 ? kpi.lowStockCount : undefined,
+      badgeTone: kpi.lowStockCount > 0 ? 'kritis' : 'normal',
+    },
+    {
+      id: 'layout',
+      label: 'Monitoring Layout LBI',
+      description: '6 layer · 3 area',
+      icon: 'map-marker',
+      badge: kpi.lbiBroken > 0 ? kpi.lbiBroken : undefined,
+      badgeTone: kpi.lbiBroken > 0 ? 'kritis' : kpi.lbiWarning > 0 ? 'waspada' : 'normal',
+    },
+  ];
+
+  const totalActiveAlarms = kpi.suhuBahaya + kpi.lbiBroken + kpi.lowStockCount + kpi.openWoCount;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8 pb-20">
-      {/* Header Section dengan GSAP Word-by-Word Reveal */}
-      <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-          <Activity className="w-3 h-3" /> Live Operations Center
-        </span>
-        <SplitWordHeading
-          as="h1"
-          text="Dashboard Operasional MTCCore LBI"
-          scrollerSelector=".lenis-scroller"
-          className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight"
-        />
-        <p className="text-xs sm:text-sm text-slate-500">
-          PT Laukita Bersama Indonesia (LBI 1 &amp; LBI 2) • Multi-Tab Keep-Alive Workspace
-        </p>
-      </div>
-
-      {/* KPI Cards dengan Motion Entrance & Micro-Hover */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <AnimatedCard
-          index={0}
-          onClick={() =>
-            openTab({
-              id: 'tab-wo-main',
-              moduleKey: 'wo_list',
-              title: 'Work Order & Activity',
-              defaultSubTabTitle: 'Daftar Work Order',
-            })
-          }
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-300 transition-colors cursor-pointer group"
-        >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold">Work Order Aktif</span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Wrench className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-slate-900">{openWoCount}</span>
-            <span className="text-xs text-blue-600 font-semibold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              Buka Tab WO <ArrowUpRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-        </AnimatedCard>
-
-        <AnimatedCard
-          index={1}
-          onClick={() =>
-            openTab({
-              id: 'tab-gdk-sparepart',
-              moduleKey: 'gdk_sparepart',
-              title: 'Master Sparepart & Stok',
-              defaultSubTabTitle: 'Daftar Master Sparepart',
-            })
-          }
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-amber-300 transition-colors cursor-pointer group"
-        >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold">Stok Sparepart Kritis / Min</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <Package className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-3xl font-extrabold text-slate-900">{lowStockCount}</span>
-            <span className="text-xs text-amber-700 font-semibold flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-              Buka Gudangku <ArrowUpRight className="w-3.5 h-3.5" />
-            </span>
-          </div>
-        </AnimatedCard>
-
-        <AnimatedCard
-          index={2}
-          className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs hover:shadow-md transition-shadow"
-        >
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-semibold">Total Aset Terdaftar</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Cpu className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-3xl font-extrabold text-slate-900">{assets.length}</span>
-            <span className="text-xs text-slate-400 ml-2">Unit LBI 1 &amp; LBI 2</span>
-          </div>
-        </AnimatedCard>
-      </div>
-
-      {/* Seksi Bawah untuk Menguji GSAP ScrollTrigger Per-Kata & Lenis Smooth Scroll */}
-      <div className="pt-4 space-y-4">
-        <SplitWordHeading
-          as="h2"
-          text="Ringkasan Status Aset Fasilitas LBI 1 & LBI 2"
-          scrollerSelector=".lenis-scroller"
-          className="text-lg font-bold text-slate-900"
+    <div className="w-full px-4 sm:px-6 py-5 pb-20">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
+        {/* Zona 3 — Secondary Sidebar (Tanpa footer Status Pabrik & tanpa lg:w-auto agar collapse mulus) */}
+        <SecondarySidebar
+          title="Sec-bar Utama"
+          subtitle="Komando KPI 7 dimensi"
+          items={secItems}
+          activeItemId={secView}
+          onSelect={(id) => setSecView(id as DashboardSecView)}
+          collapsed={secCollapsed}
+          onToggleCollapse={() => setSecCollapsed((prev) => !prev)}
+          layoutIdPrefix="dashboard-secbar"
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {assets.map((asset, i) => (
-            <AnimatedCard
-              key={asset.id}
-              index={i}
-              className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between hover:border-slate-300 transition-colors"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-100 text-slate-700">
-                    {asset.facility}
-                  </span>
-                  <span className="text-xs font-mono text-blue-600 font-semibold">
-                    {asset.asset_code}
-                  </span>
+        {/* Kontainer Grafik & Data Visual (otomatis melebar penuh saat Sec-bar diciutkan) */}
+        <div className="flex-1 min-w-0 w-full space-y-5">
+          {/* Header Bersih Tanpa Tombol Shortcut */}
+          <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] px-5 py-4 shadow-[var(--shadow-luxury-card)]">
+            <p className="text-[11px] font-medium text-[#E8C670]">
+              PT Laukita Bersama Indonesia · LBI 1, LBI 2 Mandu &amp; Seaweed
+            </p>
+            <SplitWordHeading
+              as="h1"
+              text={VIEW_META[secView].title}
+              className="text-xl sm:text-2xl font-semibold text-[#F8FAFC] tracking-tight mt-0.5"
+            />
+            <p className="text-xs text-[#A1A1AA] mt-0.5">{VIEW_META[secView].subtitle}</p>
+          </div>
+
+          {secView === 'home' && (
+            <>
+              {isInitialLoading ? (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  <SkeletonCard lines={4} />
+                  <SkeletonCard lines={4} />
+                  <SkeletonCard lines={4} />
                 </div>
-                <p className="text-sm font-bold text-slate-900 mt-1">{asset.asset_name}</p>
-                <p className="text-xs text-slate-500">
-                  {asset.category} • Zona {asset.area_zone}
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <ShieldCheck className="w-3.5 h-3.5" /> {asset.status}
-              </span>
-            </AnimatedCard>
-          ))}
+              ) : (
+                <div className="space-y-4">
+                  {/* Baris 1: Mini Sparkline KPI Strip (Adaptasi AI Energy Management Dashboard) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                    <MiniSparklineCard
+                      title="Work Order Aktif"
+                      value={`${kpi.openWoCount} WO`}
+                      subtitle={`MTTR ${Math.round(kpi.mttrMinutes)} mnt · MTBF ${kpi.mtbfHours.toFixed(1)} jam`}
+                      points={kpi.monthlySeries.map((m) => m.woTotal)}
+                      color="#D4AF37"
+                      onClick={() => setSecView('wo')}
+                    />
+                    <MiniSparklineCard
+                      title="PM Compliance Bulan Ini"
+                      value={`${kpi.pmCompliancePct.toFixed(1)}%`}
+                      subtitle={`${pmPlans.filter((p) => p.is_active).length} jadwal PM aktif`}
+                      points={kpi.monthlySeries.map((m) => m.pmDone)}
+                      color="#10B981"
+                      onClick={() => setSecView('pm')}
+                    />
+                    <MiniSparklineCard
+                      title="Stok Kritis Gudangku"
+                      value={`${kpi.lowStockCount} SKU`}
+                      subtitle={`Dari ${parts.length} total master SKU`}
+                      points={kpi.monthlySeries.map((m) => Math.max(0, m.woDone))}
+                      color={kpi.lowStockCount > 0 ? '#EF4444' : '#10B981'}
+                      onClick={() => setSecView('gudang')}
+                    />
+                    <MiniSparklineCard
+                      title="Kesehatan Layout LBI"
+                      value={`${kpi.lbiHealthPct}%`}
+                      subtitle={`Rusak ${kpi.lbiBroken} · Wear ≥ 80%: ${kpi.lbiWarning}`}
+                      points={kpi.monthlySeries.map((m) => m.availability)}
+                      color={kpi.lbiBroken > 0 ? '#F59E0B' : '#38BDF8'}
+                      onClick={() => setSecView('layout')}
+                    />
+                  </div>
+
+                  {/* Baris 2: Radial Gauge Availability + Kurva Reliability 6 Bulan */}
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-[#E8C670]">Availability Mesin Global</p>
+                        <p className="text-[11px] text-[#71717A] mt-0.5">
+                          Kalkulasi real-time rasio MTBF / (MTBF + MTTR) 30 hari.
+                        </p>
+                      </div>
+                      <div className="py-1 flex justify-center">
+                        <IndustrialRadialGauge
+                          value={kpi.availabilityPct}
+                          max={100}
+                          unit="%"
+                          label="Availability"
+                          sublabel={`MTTR ${Math.round(kpi.mttrMinutes)} mnt · MTBF ${kpi.mtbfHours.toFixed(1)} jam`}
+                          color={
+                            kpi.availabilityPct >= 95
+                              ? '#10B981'
+                              : kpi.availabilityPct >= 85
+                              ? '#D4AF37'
+                              : '#EF4444'
+                          }
+                        />
+                      </div>
+                      {activeRelMonth && (
+                        <div className="pt-3 border-t border-white/[0.06] grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
+                          <div className="rounded-lg bg-[#141821] py-2">
+                            <p className="text-[10px] text-[#71717A]">Bulan</p>
+                            <p className="font-mono font-semibold text-[#F3DC99] mt-0.5">
+                              {activeRelMonth.label}
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-[#141821] py-2">
+                            <p className="text-[10px] text-[#71717A]">MTTR</p>
+                            <p className="font-mono font-semibold text-[#F8FAFC] mt-0.5">
+                              {activeRelMonth.mttr} mnt
+                            </p>
+                          </div>
+                          <div className="rounded-lg bg-[#141821] py-2">
+                            <p className="text-[10px] text-[#71717A]">MTBF</p>
+                            <p className="font-mono font-semibold text-[#6EE7B7] mt-0.5">
+                              {activeRelMonth.mtbf} jam
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+                      <div>
+                        <p className="text-xs font-semibold text-[#E8C670]">
+                          Kurva Tren Reliability &amp; Beban Operasional (6 Bulan)
+                        </p>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          Klik titik bulan untuk menyinkronkan angka MTTR, MTBF, dan Availability di panel kiri.
+                        </p>
+                      </div>
+                      <InteractiveAreaLineChart
+                        series={[
+                          {
+                            key: 'avail',
+                            label: 'Availability (%)',
+                            color: '#10B981',
+                            unit: '%',
+                            points: kpi.monthlySeries.map((m) => ({
+                              xLabel: m.label,
+                              value: m.availability,
+                            })),
+                          },
+                          {
+                            key: 'mttr',
+                            label: 'MTTR (mnt)',
+                            color: '#D4AF37',
+                            unit: 'mnt',
+                            fill: false,
+                            dashed: true,
+                            points: kpi.monthlySeries.map((m) => ({
+                              xLabel: m.label,
+                              value: m.mttr,
+                            })),
+                          },
+                        ]}
+                        height={255}
+                        selectedIndex={selectedRelMonthIdx ?? Math.max(0, kpi.monthlySeries.length - 1)}
+                        onSelectIndex={(idx) => setSelectedRelMonthIdx(idx)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Baris 3: Donut Active Alarms + Stacked Bar Kondisi Aset per Fasilitas */}
+                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    <div className="xl:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+                      <div>
+                        <p className="text-xs font-semibold text-[#E8C670]">
+                          Distribusi Peringatan &amp; Antrean Aktif
+                        </p>
+                        <p className="text-[11px] text-[#71717A]">
+                          Klik segmen untuk berpindah langsung ke sub-menu terkait.
+                        </p>
+                      </div>
+                      <InteractiveDonutChart
+                        segments={[
+                          { key: 'wo', label: 'WO Aktif', value: kpi.openWoCount, color: '#D4AF37' },
+                          { key: 'gudang', label: 'Stok Kritis', value: kpi.lowStockCount, color: '#F59E0B' },
+                          { key: 'suhu', label: 'Alarm Suhu Bahaya', value: kpi.suhuBahaya, color: '#EF4444' },
+                          { key: 'layout', label: 'Layout LBI Rusak', value: kpi.lbiBroken, color: '#A78BFA' },
+                        ]}
+                        centerValue={String(totalActiveAlarms)}
+                        centerLabel="Total Perhatian"
+                        selectedKey={selectedAlarmKey}
+                        onSelectKey={(k) => {
+                          setSelectedAlarmKey(k);
+                          if (k === 'wo' || k === 'gudang' || k === 'suhu' || k === 'layout') {
+                            setSecView(k);
+                          }
+                        }}
+                      />
+                    </div>
+
+                    <div className="xl:col-span-7 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-[#E8C670]">
+                            Perbandingan Kondisi Aset Mesin per Area ({assets.length} Unit)
+                          </p>
+                          <p className="text-[11px] text-[#71717A]">
+                            Klik batang area untuk melihat komposisi Normal, Kendala, dan Rusak.
+                          </p>
+                        </div>
+                        {activeFacGroup && (
+                          <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
+                            {activeFacGroup.facility}: {activeFacGroup.normal}/{activeFacGroup.total} normal
+                          </span>
+                        )}
+                      </div>
+                      <InteractiveBarChart
+                        categories={kpi.facilityGroups.map((f) => f.facility)}
+                        series={[
+                          {
+                            key: 'normal',
+                            label: 'Normal',
+                            color: '#10B981',
+                            values: kpi.facilityGroups.map((f) => f.normal),
+                          },
+                          {
+                            key: 'waspada',
+                            label: 'Kendala',
+                            color: '#F59E0B',
+                            values: kpi.facilityGroups.map((f) => f.waspada),
+                          },
+                          {
+                            key: 'kritis',
+                            label: 'Rusak / Stop',
+                            color: '#EF4444',
+                            values: kpi.facilityGroups.map((f) => f.kritis),
+                          },
+                        ]}
+                        mode="stacked"
+                        height={230}
+                        selectedIndex={selectedAssetFacIdx}
+                        onSelectIndex={(idx) => setSelectedAssetFacIdx(idx)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {secView === 'suhu' && <DashboardSuhuEnergyView snapshots={suhuSnapshots} />}
+
+          {secView === 'wo' && <DashboardWoView workOrders={wos} />}
+
+          {secView === 'pm' && <DashboardPmView plans={pmPlans} histories={pmHistories} />}
+
+          {secView === 'teknisi' && (
+            <DashboardTeknisiView
+              technicians={technicians}
+              workOrders={wos}
+              pmHistories={pmHistories}
+              activities={activities}
+            />
+          )}
+
+          {secView === 'gudang' && (
+            <DashboardGudangView spareparts={parts} roSpending={roSpending} />
+          )}
+
+          {secView === 'layout' && <DashboardLayoutLbiView items={lbiItems} />}
         </div>
       </div>
     </div>

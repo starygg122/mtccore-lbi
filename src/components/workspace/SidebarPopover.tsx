@@ -1,29 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  LayoutDashboard,
-  Wrench,
-  CalendarCheck,
-  Package,
-  Thermometer,
-  MapPin,
-  Cpu,
-  ShieldCheck,
-  ChevronRight,
-} from 'lucide-react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
+import { canAccessModule } from '../../lib/rbac';
+import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
+import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 interface SubMenuOption {
   tabId: string;
   moduleKey: ModuleKey;
   title: string;
   description: string;
+  icon: FlaticonName;
+  section?: string;
   defaultSubTabTitle?: string;
 }
 
 interface NavGroup {
   id: string;
   label: string;
-  icon: React.ElementType;
+  tagline: string;
+  icon: FlaticonName;
   roles?: UserRole[];
   directTab?: {
     tabId: string;
@@ -34,11 +31,16 @@ interface NavGroup {
   subMenus?: SubMenuOption[];
 }
 
+/**
+ * 9 Grup Menu Induk Terkonfirmasi (App Shell Zona 1 — Primary Luxury Rail ala Accurate).
+ * Hak akses per submenu disaring secara dinamis oleh `canAccessModule`.
+ */
 const NAV_GROUPS: NavGroup[] = [
   {
-    id: 'grp-dashboard',
-    label: 'Dashboard',
-    icon: LayoutDashboard,
+    id: 'grp-utama',
+    label: 'Utama',
+    tagline: 'Pusat komando KPI & status real-time fasilitas LBI',
+    icon: 'dashboard-panel',
     directTab: {
       tabId: 'tab-dashboard',
       moduleKey: 'dashboard',
@@ -47,291 +49,939 @@ const NAV_GROUPS: NavGroup[] = [
     },
   },
   {
-    id: 'grp-wo',
-    label: 'Work Order (WO)',
-    icon: Wrench,
+    id: 'grp-maintenance',
+    label: 'Maintenance Menu',
+    tagline: 'Operasional shift, Work Order v4, Preventive & FR.PMT.13',
+    icon: 'wrench-simple',
     subMenus: [
+      {
+        tabId: 'tab-act-logbook',
+        moduleKey: 'act_logbook',
+        title: 'Activity (Logbook Shift)',
+        description: 'Logbook shift, multi-teknisi, potong stok & serah terima',
+        icon: 'memo-pad',
+        defaultSubTabTitle: 'Dashboard Activity',
+      },
       {
         tabId: 'tab-wo-main',
         moduleKey: 'wo_list',
-        title: 'Work Order & Activity',
-        description: 'Daftar WO, approval, tindakan perbaikan & downtime',
+        title: 'Work Order (WO)',
+        description: 'Daftar WO, approval, tindakan perbaikan, TTD & FR.PMT.13',
+        icon: 'wrench-simple',
         defaultSubTabTitle: 'Daftar Work Order',
       },
-    ],
-  },
-  {
-    id: 'grp-pm',
-    label: 'Preventive Maintenance',
-    icon: CalendarCheck,
-    subMenus: [
       {
         tabId: 'tab-pm-schedule',
         moduleKey: 'pm_schedule',
-        title: 'Jadwal & Kalendar PM',
-        description: 'Jadwal PM harian, mingguan, bulanan LBI 1 & LBI 2',
+        title: 'Preventive (PM)',
+        description: 'Jadwal bulanan, QR A4, checksheet lapangan & revisi',
+        icon: 'calendar-check',
+        defaultSubTabTitle: 'Jadwal & Kalendar PM',
       },
       {
-        tabId: 'tab-pm-checklist',
-        moduleKey: 'pm_checklist',
-        title: 'Checksheet PM Lapangan',
-        description: 'Eksekusi inspeksi visual & temuan mesin',
+        tabId: 'tab-outstanding-activity',
+        moduleKey: 'outstanding_activity',
+        title: 'Outstanding: Activity',
+        description: 'Antrean handover & tugas Temporary lintas shift (Linked Chain)',
+        icon: 'triangle-warning',
+        defaultSubTabTitle: 'Outstanding Activity',
+      },
+      {
+        tabId: 'tab-outstanding-wo',
+        moduleKey: 'outstanding_wo',
+        title: 'Outstanding: WO',
+        description: 'Antrean Work Order tertunda (Akan Segera Hadir)',
+        icon: 'clock',
+        defaultSubTabTitle: 'Outstanding WO',
       },
     ],
   },
   {
-    id: 'grp-gudangku',
-    label: 'Gudangku / Sparepart',
-    icon: Package,
-    subMenus: [
-      {
-        tabId: 'tab-gdk-sparepart',
-        moduleKey: 'gdk_sparepart',
-        title: 'Master Sparepart & Stok',
-        description: 'Katalog suku cadang, stok minimum & harga satuan',
-        defaultSubTabTitle: 'Daftar Master Sparepart',
-      },
-      {
-        tabId: 'tab-gdk-request',
-        moduleKey: 'gdk_request',
-        title: 'Permintaan Barang (DIT/RIT)',
-        description: 'Pengajuan & serah terima sparepart teknisi',
-      },
-      {
-        tabId: 'tab-gdk-opname',
-        moduleKey: 'gdk_opname',
-        title: 'Stock Opname',
-        description: 'Penyesuaian fisik stok gudang MTC',
-      },
-    ],
-  },
-  {
-    id: 'grp-suhu',
-    label: 'Monitoring Suhu',
-    icon: Thermometer,
+    id: 'grp-rutinitas',
+    label: 'Rutinitas MTC',
+    tagline: 'Monitoring suhu & energi 3 shift serta inspeksi penerangan',
+    icon: 'thermometer-half',
     subMenus: [
       {
         tabId: 'tab-suhu-input',
         moduleKey: 'suhu_input',
-        title: 'Input Suhu & Energi',
-        description: 'Pencatatan rutin Shift 1, 2 & 3 (+ Energi)',
+        title: 'Monitoring Suhu & Energi',
+        description: 'Input Shift 1-3 (22/48 titik), Mode Latihan & Batas Min/Max',
+        icon: 'thermometer-half',
+        defaultSubTabTitle: 'Input Suhu & Energi',
       },
       {
         tabId: 'tab-suhu-history',
         moduleKey: 'suhu_history',
         title: 'Riwayat Suhu & Foto',
-        description: 'Log historis, alarm out-of-range & export Excel',
+        description: 'Log historis, alarm out-of-range, foto watermark & Excel',
+        icon: 'file-excel',
+      },
+      {
+        tabId: 'tab-lbi-monitoring',
+        moduleKey: 'lbi_monitoring',
+        title: 'Monitoring Lampu',
+        description: 'Inspeksi titik Layout LBI, wear >80% & history monitoring',
+        icon: 'bulb',
       },
     ],
   },
   {
-    id: 'grp-layout',
+    id: 'grp-layout-lbi',
     label: 'Layout LBI',
-    icon: MapPin,
+    tagline: 'Denah interaktif 3 area, 6 layer & editor Web-CAD',
+    icon: 'map-marker',
     subMenus: [
       {
         tabId: 'tab-lbi-layout',
         moduleKey: 'lbi_layout',
-        title: 'Denah Fasilitas & Inspeksi',
-        description: 'Penerangan, EMG Lamp, CCTV & Panel Box Listrik',
+        title: 'Layout Multi-Layer',
+        description: 'Penerangan, EMG, CCTV, Panel Listrik, AC Unit & Air Curtain',
+        icon: 'map-marker',
       },
       {
         tabId: 'tab-lbi-cad',
         moduleKey: 'lbi_cad',
-        title: 'Editor Web-CAD Denah',
-        description: 'Tambah/geser titik komponen denah LBI 1 & 2',
+        title: 'Edit Layout Web-CAD',
+        description: 'Editor partisi SVG, label ruang & titik komponen (Admin)',
+        icon: 'drafting-compass',
       },
     ],
   },
   {
-    id: 'grp-assets',
-    label: 'Master Aset & Mesin',
-    icon: Cpu,
+    id: 'grp-gudangku',
+    label: 'Gudangku',
+    tagline: 'Pembelian PR/PO/RO, rating vendor, DIT/RIT & Accurate',
+    icon: 'boxes',
     subMenus: [
       {
-        tabId: 'tab-master-asset',
-        moduleKey: 'master_asset',
-        title: 'Master Aset & QR Mesin',
-        description: 'Data mesin produksi, facility, utility & cetak QR',
+        tabId: 'tab-gdk-summary',
+        moduleKey: 'gdk_summary',
+        title: 'Ringkasan Gudangku',
+        description: 'Ringkasan gudang, belanja RO per Jenis & rating harga vendor',
+        icon: 'chart-histogram',
       },
       {
-        tabId: 'tab-master-tech',
-        moduleKey: 'master_tech',
-        title: 'Daftar Teknisi Pelaksana',
-        description: 'Tim teknisi aktif (tanpa Super Admin)',
+        tabId: 'tab-gdk-purchasing',
+        moduleKey: 'gdk_purchasing',
+        title: 'Pembelian (PR / PO / RO)',
+        description: 'Purchase Request, Purchase Order & Receiving Order atomik',
+        icon: 'shopping-cart',
+      },
+      {
+        tabId: 'tab-gdk-request',
+        moduleKey: 'gdk_request',
+        title: 'Permintaan & Kalendar',
+        description: 'Permintaan barang, DIT/RIT & kalendar terpadu',
+        icon: 'clipboard-list-check',
+      },
+      {
+        tabId: 'tab-gdk-stock',
+        moduleKey: 'gdk_stock',
+        title: 'Inventory & Stok',
+        description: 'Stok aktual, cocokkan Accurate, mutasi, opname & pemakaian',
+        icon: 'package',
       },
     ],
   },
   {
-    id: 'grp-settings',
-    label: 'Pengaturan & User',
-    icon: ShieldCheck,
-    roles: ['super_admin'], // Khusus Super Admin
+    id: 'grp-database',
+    label: 'Database',
+    tagline: '1 Master Data Terpadu: Master Data, Lokasi & Aset, Pengaturan & Utilitas',
+    icon: 'database',
+    subMenus: [
+      {
+        section: 'MASTER DATA',
+        tabId: 'tab-master-uom',
+        moduleKey: 'master_uom',
+        title: '1. Kategori & Satuan (UOM)',
+        description: 'List Kategori & List Satuan (UOM)',
+        icon: 'layers',
+      },
+      {
+        section: 'MASTER DATA',
+        tabId: 'tab-gdk-sparepart',
+        moduleKey: 'gdk_sparepart',
+        title: '2. Sparepart',
+        description: 'List Sparepart, stok min/max & cetak QR 35x35 mm',
+        icon: 'package',
+        defaultSubTabTitle: 'Daftar Master Sparepart',
+      },
+      {
+        section: 'MASTER DATA',
+        tabId: 'tab-master-tech',
+        moduleKey: 'master_tech',
+        title: '3. Teknisi',
+        description: 'List Teknisi (tanpa Super Admin) & Pengaturan Shift MTC',
+        icon: 'users',
+      },
+      {
+        section: 'LOKASI & ASET',
+        tabId: 'tab-master-areas',
+        moduleKey: 'master_areas',
+        title: '4. Gedung & Area',
+        description: 'LBI 1, LBI 2 & Non-Gedung (Produksi, Facility, Utility)',
+        icon: 'map-marker',
+      },
+      {
+        section: 'LOKASI & ASET',
+        tabId: 'tab-master-rooms',
+        moduleKey: 'master_rooms',
+        title: '5. Ruangan',
+        description: 'List Ruangan berelasi dengan Gedung & Area',
+        icon: 'apps',
+      },
+      {
+        section: 'LOKASI & ASET',
+        tabId: 'tab-master-asset',
+        moduleKey: 'master_asset',
+        title: '6. Alat / Mesin',
+        description: 'Master Mesin (QR 50x50 mm) & Master Alat Kerja MTC',
+        icon: 'microchip',
+      },
+      {
+        section: 'PENGATURAN & UTILITAS',
+        tabId: 'tab-gdk-setting',
+        moduleKey: 'gdk_setting',
+        title: '7. Pengaturan Data',
+        description: 'Setting Gudangku & Jenis Aktivitas, Gabung Excel & Vendor',
+        icon: 'settings-sliders',
+      },
+    ],
+  },
+  {
+    id: 'grp-inventaris-alat',
+    label: 'Inventaris Alat',
+    tagline: 'Peminjaman, pengembalian & sinkronisasi alat kerja MTC',
+    icon: 'tool-box',
+    subMenus: [
+      {
+        tabId: 'tab-tool-loans',
+        moduleKey: 'tool_loans',
+        title: 'Peminjaman Alat',
+        description: 'Pinjam, kembalikan & tambah alat baru ke Master Alat',
+        icon: 'tool-box',
+      },
+    ],
+  },
+  {
+    id: 'grp-notifikasi',
+    label: 'Notifikasi',
+    tagline: 'Pusat peringatan real-time lintas modul & TTD penanda',
+    icon: 'bell',
+    subMenus: [
+      {
+        tabId: 'tab-notif-center',
+        moduleKey: 'notif_center',
+        title: 'Pusat Notifikasi',
+        description: 'Notifikasi real-time WO, PM, Gudangku & Laporan QR',
+        icon: 'bell',
+      },
+      {
+        tabId: 'tab-notif-setting',
+        moduleKey: 'notif_setting',
+        title: 'Setting Notifikasi',
+        description: 'Penerima notifikasi default & daftar TTD penanda',
+        icon: 'settings-sliders',
+      },
+    ],
+  },
+  {
+    id: 'grp-sistem',
+    label: 'Sistem',
+    tagline: 'Tata kelola user, audit log >365 hari, backup & kesehatan data',
+    icon: 'shield-check',
+    roles: ['super_admin', 'admin'],
     subMenus: [
       {
         tabId: 'tab-sys-users',
         moduleKey: 'sys_users',
-        title: 'Manajemen User & Role',
-        description: 'Kelola akun Super Admin, Admin & Teknisi',
+        title: 'List Pengguna & Role',
+        description: 'Kelola akun, role & matriks hak akses per menu',
+        icon: 'user-add',
+      },
+      {
+        tabId: 'tab-sys-settings',
+        moduleKey: 'sys_settings',
+        title: 'Pengaturan Sistem',
+        description: 'Konfigurasi parameter global aplikasi & fitur MTC',
+        icon: 'settings-sliders',
+      },
+      {
+        tabId: 'tab-sys-audit',
+        moduleKey: 'sys_audit',
+        title: 'Audit Log',
+        description: 'Jejak perubahan data & arsip otomatis > 365 hari',
+        icon: 'time-past',
+      },
+      {
+        tabId: 'tab-sys-backup',
+        moduleKey: 'sys_backup',
+        title: 'Backup & Restore',
+        description: 'Snapshot PRE_RESTORE & pemulihan data terproteksi',
+        icon: 'disk',
+      },
+      {
+        tabId: 'tab-sys-logs',
+        moduleKey: 'sys_logs',
+        title: 'Log & Backup Grid',
+        description: 'Grid backup & log History WO, PM, Gudangku & User',
+        icon: 'apps',
+      },
+      {
+        tabId: 'tab-sys-health',
+        moduleKey: 'sys_health',
+        title: 'Kesehatan Data',
+        description: 'Pemindai integritas & anomali data WO, PM & Gudangku',
+        icon: 'stethoscope',
       },
     ],
   },
 ];
 
+interface SpotlightInfoCardProps {
+  sub: SubMenuOption;
+  groupTagline: string;
+  isOpenInTab: boolean;
+}
+
+/**
+ * Kartu Spotlight Modul (MURNI INFORMASI / NON-CLICKABLE).
+ * Tidak memiliki tombol navigasi dan tidak memicu aksi saat diklik.
+ */
+const SpotlightInfoCard: React.FC<SpotlightInfoCardProps> = ({
+  sub,
+  groupTagline,
+  isOpenInTab,
+}) => (
+  <motion.div
+    key={sub.tabId}
+    initial={{ opacity: 0, x: -8, scale: 0.97 }}
+    animate={{ opacity: 1, x: 0, scale: 1 }}
+    exit={{ opacity: 0, x: -8, scale: 0.97 }}
+    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    aria-hidden="true"
+    className="pointer-events-none select-none w-[min(272px,calc(100vw-4.5rem))] bg-[#0E1117] rounded-2xl border border-white/[0.10] shadow-[var(--shadow-luxury-popover)] p-4"
+  >
+    <div className="flex items-center justify-between gap-2">
+      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#E8C670]">
+        <FlaticonIcon name={sub.icon} variant="sr" size="xs" />
+        Info modul
+      </span>
+      {isOpenInTab && (
+        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium mieruka-pill-normal">
+          Aktif di tab
+        </span>
+      )}
+    </div>
+
+    <div className="mt-2.5 space-y-1.5">
+      <h4 className="text-sm font-semibold text-[#F8FAFC] leading-snug">{sub.title}</h4>
+      <p className="text-xs text-[#A1A1AA] leading-relaxed">{sub.description}</p>
+      <p className="text-[11px] text-[#71717A] pt-2 border-t border-white/[0.06]">{groupTagline}</p>
+    </div>
+
+    <p className="mt-2.5 text-[11px] font-medium text-[#A1A1AA]">
+      Klik kotak ikon untuk membuka tab
+    </p>
+  </motion.div>
+);
+
+interface FloatingGroupPopoverProps {
+  group: NavGroup;
+  anchorTop: number;
+  tabs: { id: string }[];
+  activeTabId: string;
+  outstandingCount: number;
+  popoverRef: React.RefObject<HTMLDivElement | null>;
+  onSelectSub: (sub: SubMenuOption) => void;
+  onClose: () => void;
+}
+
+/**
+ * Panel Grid Kotak Ikon + Nama Modul ala Accurate (terbuka saat klik ikon Primary Sidebar).
+ * - Hover kotak ikon di dalam grid -> pop-up Spotlight Modul (non-clickable) di sisi kanan.
+ * - Klik kotak ikon di dalam grid -> langsung buka modul ke Tab Bar.
+ */
+const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
+  group,
+  anchorTop,
+  tabs,
+  activeTabId,
+  outstandingCount,
+  popoverRef,
+  onSelectSub,
+  onClose,
+}) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredSub, setHoveredSub] = useState<SubMenuOption | null>(null);
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const minTop = 48;
+    const viewportMaxBottom = window.innerHeight - 12;
+    const height = el.offsetHeight;
+    const clamped = Math.max(minTop, Math.min(anchorTop, viewportMaxBottom - height));
+    el.style.top = `${clamped}px`;
+  }, [anchorTop, group.id, hoveredSub]);
+
+  if (!group.subMenus || group.subMenus.length === 0) return null;
+
+  const gridColsClass =
+    group.subMenus.length >= 5
+      ? 'grid-cols-2 sm:grid-cols-3'
+      : group.subMenus.length === 1
+      ? 'grid-cols-1'
+      : 'grid-cols-2';
+
+  const content = (
+    <motion.div
+      ref={(node) => {
+        cardRef.current = node;
+        popoverRef.current = node;
+      }}
+      initial={{ opacity: 0, x: -8, scale: 0.98 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: -8, scale: 0.98 }}
+      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      style={{ top: `${Math.max(48, anchorTop)}px`, transformOrigin: 'left top' }}
+      className="fixed left-14 pl-2 z-[70] flex flex-col sm:flex-row items-start gap-2.5 max-w-[calc(100vw-4rem)] max-h-[calc(100vh-3.5rem)] overflow-y-auto sm:overflow-visible"
+    >
+      {/* Grid Kotak Ikon + Nama Menu Saja */}
+      <div
+        onMouseLeave={() => setHoveredSub(null)}
+        className="w-[min(384px,calc(100vw-4.5rem))] max-h-[calc(100vh-4rem)] overflow-y-auto bg-[#181C26] text-[#F8FAFC] rounded-2xl shadow-[var(--shadow-luxury-popover)] border border-white/[0.10] p-3 lenis-scroller"
+      >
+        <div className="px-1.5 pb-2.5 mb-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-[#E8C670] flex items-center gap-1.5">
+            <FlaticonIcon name={group.icon} variant="sr" size="sm" />
+            {group.label}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup panel menu"
+            className="luxury-tactile w-6 h-6 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+          >
+            <FlaticonIcon name="cross-small" size="xs" />
+          </button>
+        </div>
+
+        {(() => {
+          const hasSections = group.subMenus.some((s) => Boolean(s.section));
+          const renderTile = (sub: SubMenuOption) => {
+            const alreadyOpen = tabs.some((t) => t.id === sub.tabId);
+            const isTabActive = activeTabId === sub.tabId;
+            const isHovered = hoveredSub?.tabId === sub.tabId;
+
+            return (
+              <button
+                key={sub.tabId}
+                type="button"
+                onMouseEnter={() => setHoveredSub(sub)}
+                onFocus={() => setHoveredSub(sub)}
+                onClick={() => onSelectSub(sub)}
+                className={`luxury-tactile relative rounded-xl border p-3 flex flex-col items-center justify-center text-center gap-2 min-h-24 cursor-pointer transition-[transform,background-color,border-color] duration-[180ms] group ${
+                  isHovered
+                    ? 'bg-[#141821] border-[#D4AF37]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                    : isTabActive
+                    ? 'bg-[#141821] border-[#D4AF37]/35'
+                    : 'bg-[#141821]/80 border-white/[0.07] hover:border-[#D4AF37]/35 hover:bg-[#141821]'
+                }`}
+              >
+                {sub.moduleKey === 'outstanding_activity' && outstandingCount > 0 && (
+                  <span
+                    title={`${outstandingCount} Outstanding Activity aktif`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
+                  >
+                    {outstandingCount}
+                  </span>
+                )}
+                {alreadyOpen && (
+                  <span
+                    title="Tab sedang terbuka"
+                    className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-500"
+                  />
+                )}
+
+                <span
+                  className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-colors duration-[180ms] ${
+                    isHovered || isTabActive
+                      ? 'luxury-btn-gold border-[#F3DC99]/40 text-[#0B0D12]'
+                      : 'bg-[#0E1117] border-white/[0.08] text-[#E8C670] group-hover:border-[#D4AF37]/35'
+                  }`}
+                >
+                  <FlaticonIcon
+                    name={sub.icon}
+                    variant={isHovered || isTabActive || alreadyOpen ? 'sr' : 'rr'}
+                    size="md"
+                  />
+                </span>
+
+                <span
+                  className={`text-[11px] font-medium leading-tight line-clamp-2 ${
+                    isHovered || isTabActive
+                      ? 'text-[#F3DC99]'
+                      : 'text-[#F8FAFC] group-hover:text-[#F3DC99]'
+                  }`}
+                >
+                  {sub.title}
+                </span>
+              </button>
+            );
+          };
+
+          if (!hasSections) {
+            return <div className={`grid ${gridColsClass} gap-2`}>{group.subMenus.map(renderTile)}</div>;
+          }
+
+          const sections: Array<{ name: string; items: SubMenuOption[] }> = [];
+          group.subMenus.forEach((sub) => {
+            const name = sub.section || 'LAINNYA';
+            const existing = sections.find((sec) => sec.name === name);
+            if (existing) existing.items.push(sub);
+            else sections.push({ name, items: [sub] });
+          });
+
+          return (
+            <div className="space-y-3">
+              {sections.map((sec) => (
+                <div key={sec.name} className="space-y-1.5">
+                  <p className="text-[10px] font-semibold tracking-wider text-[#E8C670]/90 px-1">
+                    {sec.name}
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {sec.items.map(renderTile)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Pop-up Spotlight Modul Samping — HANYA muncul saat hover tile, NON-CLICKABLE */}
+      <AnimatePresence mode="wait">
+        {hoveredSub && (
+          <SpotlightInfoCard
+            sub={hoveredSub}
+            groupTagline={group.tagline}
+            isOpenInTab={tabs.some((t) => t.id === hoveredSub.tabId)}
+          />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+
+  if (typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
+};
+
+/**
+ * Zona 1 — Primary Luxury Rail & Unified Sidebar (ala Accurate):
+ * 1. Hover ikon Primary Sidebar -> hanya tampil tooltip nama grup menu (panel grid tidak terbuka).
+ * 2. Klik ikon Primary Sidebar -> baru membuka panel grid ikon + nama modul.
+ * 3. Hover tile di dalam grid -> pop-up Spotlight Modul (murni info non-clickable). Klik tile untuk buka tab.
+ */
 export const SidebarPopover: React.FC = () => {
   const { currentUser, tabs, activeTabId, openTab } = useTabStore();
+  const { data: outstandings = [] } = useActivityOutstandings();
+  const outstandingCount = outstandings.filter((o) => o.status === 'Open').length;
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
-  const closeTimeoutRef = useRef<number | null>(null);
+  const [anchorTop, setAnchorTop] = useState<number>(52);
+  const [hoveredRail, setHoveredRail] = useState<{
+    id: string;
+    label: string;
+    top: number;
+  } | null>(null);
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
+  const [expandedAccordionId, setExpandedAccordionId] = useState<string | null>('grp-maintenance');
+  const [expandedHoverSub, setExpandedHoverSub] = useState<{
+    sub: SubMenuOption;
+    tagline: string;
+    top: number;
+  } | null>(null);
+
   const sidebarRef = useRef<HTMLElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
-const visibleGroups = NAV_GROUPS.filter(
-    (grp) => !grp.roles || (currentUser && grp.roles.includes(currentUser.role))
-  );
-
-  const handleMouseEnter = (groupId: string) => {
-    if (closeTimeoutRef.current) {
-      window.clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
+  const visibleGroups = NAV_GROUPS.map((grp) => {
+    if (grp.roles && (!currentUser || !grp.roles.includes(currentUser.role))) {
+      return null;
     }
-    setOpenGroupId(groupId);
-  };
+    if (grp.directTab && !canAccessModule(currentUser?.role, grp.directTab.moduleKey)) {
+      return null;
+    }
+    if (grp.subMenus) {
+      const allowedSubMenus = grp.subMenus.filter((sm) =>
+        canAccessModule(currentUser?.role, sm.moduleKey)
+      );
+      if (allowedSubMenus.length === 0) return null;
+      return { ...grp, subMenus: allowedSubMenus };
+    }
+    return grp;
+  }).filter((g): g is NavGroup => g !== null);
 
-  const handleMouseLeave = () => {
-    closeTimeoutRef.current = window.setTimeout(() => {
-      setOpenGroupId(null);
-    }, 180);
-  };
-
-  // Tutup popover saat klik di luar sidebar
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const insideSidebar = sidebarRef.current?.contains(target);
+      const insidePopover = popoverRef.current?.contains(target);
+      if (!insideSidebar && !insidePopover) {
         setOpenGroupId(null);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenGroupId(null);
+        setHoveredRail(null);
+        setExpandedHoverSub(null);
+      }
+    };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
+
+  const activeFloatingGroup = visibleGroups.find(
+    (g) => !isSidebarExpanded && openGroupId === g.id && g.subMenus
+  );
 
   return (
     <aside
       ref={sidebarRef}
-      className="w-14 bg-slate-900 text-slate-300 flex flex-col items-center py-3 select-none shrink-0 z-40 border-r border-slate-800"
+      aria-label="Primary Sidebar"
+      className={`relative bg-[#080A0E] text-[#A1A1AA] flex flex-col py-2.5 select-none shrink-0 z-40 border-r border-white/[0.08] overflow-hidden ${
+        isSidebarExpanded ? 'w-68' : 'w-14'
+      }`}
     >
-      {/* Brand Badge */}
-      <div
-        className="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center shadow-md mb-4 tracking-tight"
-        title="MTCCore LBI — PT Laukita Bersama Indonesia"
-      >
-        LBI
+      {/* Brand Row */}
+      <div className="px-2 mb-3 flex items-center gap-2.5 shrink-0">
+        <div
+          className="w-10 h-10 rounded-xl bg-[#141821] border border-[#D4AF37]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-[#F3DC99] font-semibold text-xs flex items-center justify-center shrink-0"
+          title="MTCCore LBI — PT Laukita Bersama Indonesia"
+        >
+          LBI
+        </div>
+        {isSidebarExpanded && (
+          <motion.div
+            initial={{ opacity: 0, x: -6 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="min-w-0 whitespace-nowrap"
+          >
+            <p className="text-xs font-semibold text-[#F8FAFC] leading-tight">
+              MTCCore <span className="text-[#E8C670]">LBI</span>
+            </p>
+            <p className="text-[10px] text-[#71717A] leading-tight tabular-nums">
+              {visibleGroups.length} grup menu
+            </p>
+          </motion.div>
+        )}
       </div>
 
-      {/* Icon List */}
-      <nav className="flex-1 flex flex-col gap-1.5 w-full items-center">
-        {visibleGroups.map((grp) => {
-          const Icon = grp.icon;
-          const isPopoverOpen = openGroupId === grp.id;
-          const isGroupActive = grp.directTab
-            ? activeTab?.id === grp.directTab.tabId
-            : grp.subMenus?.some((sub) => sub.tabId === activeTab?.id);
+      {/* 9-Group Navigation */}
+      <LayoutGroup id="primary-sidebar-rail">
+        <nav className="flex-1 flex flex-col gap-1 w-full px-2 overflow-y-auto overflow-x-hidden py-0.5 lenis-scroller">
+          {visibleGroups.map((grp) => {
+            const isPopoverOpen = !isSidebarExpanded && openGroupId === grp.id;
+            const isGroupActive = grp.directTab
+              ? activeTab?.id === grp.directTab.tabId
+              : grp.subMenus?.some((sub) => sub.tabId === activeTab?.id);
+            const isAccOpen = isSidebarExpanded && expandedAccordionId === grp.id;
 
-          return (
-            <div
-              key={grp.id}
-              className="relative w-full flex justify-center"
-              onMouseEnter={() => handleMouseEnter(grp.id)}
-              onMouseLeave={handleMouseLeave}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  if (grp.directTab) {
-                    openTab({
-                      id: grp.directTab.tabId,
-                      moduleKey: grp.directTab.moduleKey,
-                      title: grp.directTab.title,
-                      pinned: grp.directTab.pinned,
-                    });
-                    setOpenGroupId(null);
-                  } else {
-                    setOpenGroupId((prev) => (prev === grp.id ? null : grp.id));
-                  }
-                }}
-                className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer relative ${
-                  isGroupActive
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : isPopoverOpen
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-400 hover:bg-slate-800/80 hover:text-slate-100'
-                }`}
-                title={grp.label}
-              >
-                <Icon className="w-5 h-5" />
-                {grp.subMenus && (
-                  <span className="absolute right-1 bottom-1 w-1.5 h-1.5 rounded-full bg-slate-500" />
-                )}
-              </button>
-
-              {/* Floating Popover Sub-Menu (Melayang tanpa menggeser layout utama) */}
-              {isPopoverOpen && grp.subMenus && (
-                <div
-                  onMouseEnter={() => handleMouseEnter(grp.id)}
-                  onMouseLeave={handleMouseLeave}
-                  className="fixed left-14 ml-1.5 w-72 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 p-2.5 z-50 animate-in fade-in slide-in-from-left-1 duration-150"
+            return (
+              <div key={grp.id} className="relative w-full shrink-0">
+                <button
+                  type="button"
+                  onMouseEnter={(e) => {
+                    if (!isSidebarExpanded) {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setHoveredRail({
+                        id: grp.id,
+                        label: grp.label,
+                        top: rect.top + rect.height / 2,
+                      });
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    setHoveredRail((prev) => (prev?.id === grp.id ? null : prev));
+                  }}
+                  onClick={(e) => {
+                    setHoveredRail(null);
+                    if (grp.directTab) {
+                      openTab({
+                        id: grp.directTab.tabId,
+                        moduleKey: grp.directTab.moduleKey,
+                        title: grp.directTab.title,
+                        pinned: grp.directTab.pinned,
+                      });
+                      setOpenGroupId(null);
+                    } else if (isSidebarExpanded) {
+                      setExpandedAccordionId((prev) => (prev === grp.id ? null : grp.id));
+                    } else {
+                      setAnchorTop(e.currentTarget.getBoundingClientRect().top);
+                      setOpenGroupId((prev) => (prev === grp.id ? null : grp.id));
+                    }
+                  }}
+                  aria-label={grp.label}
+                  className={`luxury-tactile group w-full h-10 rounded-xl flex items-center cursor-pointer relative transition-[transform,background-color,border-color,color] duration-[180ms] ${
+                    isSidebarExpanded ? 'pr-2.5 gap-2.5 justify-start' : 'justify-start'
+                  } ${
+                    isGroupActive
+                      ? 'text-[#F3DC99]'
+                      : isPopoverOpen || isAccOpen
+                      ? 'bg-white/[0.08] text-[#F8FAFC] border border-[#D4AF37]/30'
+                      : 'text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#F8FAFC] border border-transparent'
+                  }`}
                 >
-                  <div className="px-2.5 py-1.5 border-b border-slate-100 mb-1.5 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                      {grp.label}
-                    </span>
-                    <span className="text-[10px] font-medium text-slate-400">Pilih Modul</span>
-                  </div>
+                  {isGroupActive && (
+                    <motion.span
+                      layoutId="primary-sidebar-active-pill"
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 rounded-xl bg-[#141821] border border-[#D4AF37]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] z-0"
+                    />
+                  )}
 
-                  <div className="space-y-1">
-                    {grp.subMenus.map((sub) => {
-                      const alreadyOpen = tabs.some((t) => t.id === sub.tabId);
-                      return (
-                        <button
-                          key={sub.tabId}
-                          type="button"
-                          onClick={() => {
-                            openTab({
-                              id: sub.tabId,
-                              moduleKey: sub.moduleKey,
-                              title: sub.title,
-                              defaultSubTabTitle: sub.defaultSubTabTitle,
-                            });
-                            setOpenGroupId(null);
-                          }}
-                          className="w-full text-left p-2.5 rounded-xl hover:bg-blue-50/80 transition flex items-start justify-between gap-2 group cursor-pointer"
-                        >
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-700">
-                                {sub.title}
-                              </span>
-                              {alreadyOpen && (
-                                <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-700">
-                                  Terbuka
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                              {sub.description}
-                            </p>
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-600 shrink-0 mt-0.5" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </nav>
+                  <span className="w-10 h-10 flex items-center justify-center shrink-0 relative z-10">
+                    <FlaticonIcon
+                      name={grp.icon}
+                      variant={isGroupActive || isPopoverOpen ? 'sr' : 'rr'}
+                      size="lg"
+                      className={`transition-colors duration-150 ${
+                        isGroupActive || isPopoverOpen ? 'text-[#E8C670]' : ''
+                      }`}
+                    />
+                    {!isSidebarExpanded && grp.id === 'grp-maintenance' && outstandingCount > 0 && (
+                      <span
+                        title={`${outstandingCount} Outstanding Activity aktif`}
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                      >
+                        {outstandingCount > 99 ? '99+' : outstandingCount}
+                      </span>
+                    )}
+                    {!isSidebarExpanded && grp.subMenus && (
+                      <span
+                        className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
+                          isGroupActive || isPopoverOpen ? 'bg-[#D4AF37]' : 'bg-[#71717A]'
+                        }`}
+                      />
+                    )}
+                  </span>
+
+                  {isSidebarExpanded && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -6 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex-1 min-w-0 flex items-center justify-between gap-2 relative z-10 whitespace-nowrap"
+                    >
+                      <span className="text-xs font-semibold truncate">{grp.label}</span>
+                      {grp.subMenus && (
+                        <FlaticonIcon
+                          name="angle-small-down"
+                          size="sm"
+                          className={`transition-transform duration-200 shrink-0 ${
+                            isGroupActive ? 'text-[#E8C670]' : 'text-[#71717A]'
+                          } ${isAccOpen ? 'rotate-180' : ''}`}
+                        />
+                      )}
+                    </motion.div>
+                  )}
+                </button>
+
+                {/* Inline Submenu Grid Kotak Ringkas (Saat Expanded — Hover Spotlight Non-Clickable, Klik Buka Tab) */}
+                <AnimatePresence initial={false}>
+                  {isAccOpen && grp.subMenus && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                      onMouseLeave={() => setExpandedHoverSub(null)}
+                      className="mt-1.5 mb-2 pl-2.5 pr-0.5 grid grid-cols-2 gap-1.5 border-l border-[#D4AF37]/20 ml-5"
+                    >
+                      {grp.subMenus.map((sub) => {
+                        const isSubActive = activeTab?.id === sub.tabId;
+                        const alreadyOpen = tabs.some((t) => t.id === sub.tabId);
+                        return (
+                          <button
+                            key={sub.tabId}
+                            type="button"
+                            onMouseEnter={(e) => {
+                              setExpandedHoverSub({
+                                sub,
+                                tagline: grp.tagline,
+                                top: e.currentTarget.getBoundingClientRect().top,
+                              });
+                            }}
+                            onClick={() => {
+                              setExpandedHoverSub(null);
+                              openTab({
+                                id: sub.tabId,
+                                moduleKey: sub.moduleKey,
+                                title: sub.title,
+                                defaultSubTabTitle: sub.defaultSubTabTitle,
+                              });
+                            }}
+                            className={`luxury-tactile relative rounded-xl border p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer transition-[transform,background-color,border-color,color] duration-[180ms] ${
+                              isSubActive
+                                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                                : 'bg-[#0E1117] border-white/[0.06] text-[#A1A1AA] hover:bg-[#141821] hover:border-[#D4AF37]/35 hover:text-[#F8FAFC]'
+                            }`}
+                          >
+                            {alreadyOpen && (
+                              <span
+                                title="Tab terbuka"
+                                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
+                              />
+                            )}
+                            <span
+                              className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                                isSubActive
+                                  ? 'luxury-btn-gold border-[#F3DC99]/40 text-[#0B0D12]'
+                                  : 'bg-[#D4AF37]/10 border-[#D4AF37]/20 text-[#E8C670]'
+                              }`}
+                            >
+                              <FlaticonIcon
+                                name={sub.icon}
+                                variant={isSubActive || alreadyOpen ? 'sr' : 'rr'}
+                                size="xs"
+                              />
+                            </span>
+                            <span className="text-[10px] font-semibold leading-tight line-clamp-2">
+                              {sub.title}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </nav>
+      </LayoutGroup>
+
+      {/* Portaled Tooltip Nama Grup Saja saat Hover Ikon Primary Sidebar (Tanpa Buka Panel) */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {!isSidebarExpanded && hoveredRail && openGroupId !== hoveredRail.id && (
+              <motion.div
+                key={hoveredRail.id}
+                initial={{ opacity: 0, x: -4, scale: 0.96 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -4, scale: 0.96 }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                style={{ top: hoveredRail.top, transform: 'translateY(-50%)' }}
+                className="pointer-events-none select-none fixed left-14 ml-2 z-[80] px-2.5 py-1.5 rounded-lg bg-[#181C26] border border-white/[0.10] shadow-[var(--shadow-luxury-popover)] text-xs font-medium text-[#F3DC99] whitespace-nowrap"
+              >
+                {hoveredRail.label}
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Portaled Accurate Grid (Terbuka Saat Klik Ikon Rail) + Hover Spotlight Non-Clickable */}
+      <AnimatePresence>
+        {activeFloatingGroup && (
+          <FloatingGroupPopover
+            key={activeFloatingGroup.id}
+            group={activeFloatingGroup}
+            anchorTop={anchorTop}
+            tabs={tabs}
+            activeTabId={activeTabId}
+            outstandingCount={outstandingCount}
+            popoverRef={popoverRef}
+            onClose={() => setOpenGroupId(null)}
+            onSelectSub={(sub) => {
+              openTab({
+                id: sub.tabId,
+                moduleKey: sub.moduleKey,
+                title: sub.title,
+                defaultSubTabTitle: sub.defaultSubTabTitle,
+              });
+              setOpenGroupId(null);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Portaled Hover Spotlight Non-Clickable untuk Mode Sidebar Expanded */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence mode="wait">
+            {isSidebarExpanded && expandedHoverSub && (
+              <motion.div
+                key={expandedHoverSub.sub.tabId}
+                initial={{ opacity: 0, x: -10, scale: 0.96 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: -10, scale: 0.96 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  top: `${Math.max(48, Math.min(expandedHoverSub.top, window.innerHeight - 220))}px`,
+                }}
+                className="fixed left-[17.5rem] z-[70] pointer-events-none"
+              >
+                <SpotlightInfoCard
+                  sub={expandedHoverSub.sub}
+                  groupTagline={expandedHoverSub.tagline}
+                  isOpenInTab={tabs.some((t) => t.id === expandedHoverSub.sub.tabId)}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* Expand / Collapse Toggle Button */}
+      <div className="pt-2 px-2 border-t border-white/[0.08] w-full shrink-0">
+        <button
+          type="button"
+          onClick={() => {
+            setOpenGroupId(null);
+            setHoveredRail(null);
+            setExpandedHoverSub(null);
+            setIsSidebarExpanded((prev) => !prev);
+          }}
+          aria-expanded={isSidebarExpanded}
+          title={isSidebarExpanded ? 'Ciutkan Sidebar' : 'Tampilkan Nama Menu'}
+          className={`luxury-tactile w-full h-10 rounded-xl flex items-center cursor-pointer transition-colors duration-[180ms] ${
+            isSidebarExpanded ? 'pr-2.5 gap-2.5 justify-start' : 'justify-start'
+          } ${
+            isSidebarExpanded
+              ? 'bg-[#141821] text-[#E8C670] border border-[#D4AF37]/25 hover:bg-[#181C26]'
+              : 'text-[#A1A1AA] hover:bg-white/[0.05] hover:text-[#F3DC99]'
+          }`}
+        >
+          <span className="w-10 h-10 flex items-center justify-center shrink-0">
+            <FlaticonIcon
+              name={isSidebarExpanded ? 'sidebar-flip' : 'sidebar'}
+              variant={isSidebarExpanded ? 'sr' : 'rr'}
+              size="lg"
+            />
+          </span>
+          {isSidebarExpanded && (
+            <motion.span
+              initial={{ opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="text-xs font-semibold whitespace-nowrap truncate"
+            >
+              Ciutkan Sidebar
+            </motion.span>
+          )}
+        </button>
+      </div>
     </aside>
   );
 };

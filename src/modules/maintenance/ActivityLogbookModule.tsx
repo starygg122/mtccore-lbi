@@ -1,0 +1,578 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
+import { isOperationalRole, isSuperAdmin } from '../../lib/rbac';
+import { useServerTime } from '../../hooks/useServerTime';
+import {
+  ActivityLogFr43,
+  ActivityOutstandingRecord,
+  ApprovalStatus,
+  BagianDept,
+  CompletionStatus,
+  useActiveShiftHandoverBanners,
+  useActivityLogsFr43,
+  useActivityOutstandings,
+  useSuperAdminEditActivity,
+} from '../../hooks/useActivityFr43Queries';
+import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
+import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
+import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
+import { InputLogbookForm } from './InputLogbookForm';
+import { SignaturePadModal } from './SignaturePadModal';
+import { FrPmt43PdfTemplate } from './FrPmt43PdfTemplate';
+import { OutstandingChainModal } from './OutstandingChainModal';
+import { SerahTerimaShift } from './SerahTerimaShift';
+
+interface Props {
+  parentTab: WorkspaceTab;
+}
+
+type ActivitySecView = 'dashboard' | 'input' | 'history' | 'handover';
+
+function approvalTone(status: ApprovalStatus): MierukaStatusTone {
+  if (status === 'Selesai') return 'normal';
+  if (status === 'TTD Lengkap') return 'gold';
+  if (status === 'TTD Teknisi') return 'waspada';
+  return 'neutral';
+}
+
+export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
+  const { currentUser, setTabDirty, openTab, pendingOutstandingContinue } = useTabStore();
+  const canOperate = isOperationalRole(currentUser?.role);
+  const isSA = isSuperAdmin(currentUser?.role);
+  const { wibDate } = useServerTime(60_000);
+
+  const { data: logs = [], isLoading } = useActivityLogsFr43();
+  const { data: outstandings = [] } = useActivityOutstandings();
+  const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
+  const silentEdit = useSuperAdminEditActivity();
+
+  const [secView, setSecView] = useState<ActivitySecView>(() =>
+    pendingOutstandingContinue ? 'input' : 'dashboard'
+  );
+  const [lastPendingOutId, setLastPendingOutId] = useState<string | null>(
+    () => pendingOutstandingContinue?.outstanding_id || null
+  );
+  const [secCollapsed, setSecCollapsed] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+
+  // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding > Activity
+  if (
+    pendingOutstandingContinue &&
+    pendingOutstandingContinue.outstanding_id !== lastPendingOutId
+  ) {
+    setLastPendingOutId(pendingOutstandingContinue.outstanding_id);
+    setSecView('input');
+  }
+
+  // History filters
+  const [search, setSearch] = useState('');
+  const [filterBagian, setFilterBagian] = useState<'all' | BagianDept>('all');
+  const [filterCompletion, setFilterCompletion] = useState<'all' | CompletionStatus>('all');
+  const [filterApproval, setFilterApproval] = useState<'all' | ApprovalStatus>('all');
+
+  // Modals / Drawers
+  const [signTargetId, setSignTargetId] = useState<string | null>(null);
+  const [pdfTarget, setPdfTarget] = useState<ActivityLogFr43 | null>(null);
+  const [chainOut, setChainOut] = useState<ActivityOutstandingRecord | null>(null);
+
+  // Silent Edit Drawer (Super Admin only)
+  const [editTarget, setEditTarget] = useState<ActivityLogFr43 | null>(null);
+  const [editPlanning, setEditPlanning] = useState('');
+  const [editIssue, setEditIssue] = useState('');
+  const [editDetail, setEditDetail] = useState('');
+
+  useEffect(() => {
+    setTabDirty(parentTab.id, formDirty);
+  }, [formDirty, parentTab.id, setTabDirty]);
+
+  const signTarget = useMemo(
+    () => (signTargetId ? logs.find((l) => l.id === signTargetId) || null : null),
+    [logs, signTargetId]
+  );
+
+  const outById = useMemo(() => {
+    const map = new Map<string, ActivityOutstandingRecord>();
+    outstandings.forEach((o) => map.set(o.id, o));
+    return map;
+  }, [outstandings]);
+
+  const openOutstandingCount = useMemo(
+    () => outstandings.filter((o) => o.status === 'Open').length,
+    [outstandings]
+  );
+
+  const filteredLogs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return logs.filter((l) => {
+      if (filterBagian !== 'all' && l.bagian_dept !== filterBagian) return false;
+      if (filterCompletion !== 'all' && l.completion_status !== filterCompletion) return false;
+      if (filterApproval !== 'all' && l.approval_status !== filterApproval) return false;
+      if (!q) return true;
+      return (
+        l.activity_code.toLowerCase().includes(q) ||
+        l.nama_mesin.toLowerCase().includes(q) ||
+        l.id_mesin.toLowerCase().includes(q) ||
+        l.issue_text.toLowerCase().includes(q) ||
+        l.detail_text.toLowerCase().includes(q) ||
+        l.pic_names.toLowerCase().includes(q)
+      );
+    });
+  }, [logs, filterBagian, filterCompletion, filterApproval, search]);
+
+  const kpi = useMemo(() => {
+    const total = logs.length;
+    const selesai = logs.filter((l) => l.approval_status === 'Selesai').length;
+    const totalDurasi = logs.reduce((acc, l) => acc + (l.durasi_menit || 0), 0);
+    return { total, selesai, totalDurasi };
+  }, [logs]);
+
+  const secItems: SecBarItem[] = [
+    { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
+    { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate },
+    { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
+    {
+      id: 'handover',
+      label: 'Serah Terima Shift',
+      icon: 'exchange',
+      badge: handoverBanners.length > 0 ? handoverBanners.length : undefined,
+      badgeTone: handoverBanners.length > 0 ? 'waspada' : 'neutral',
+    },
+  ];
+
+  const handleExportExcel = () => {
+    const rows = filteredLogs.map((l) => ({
+      'No Activity': l.activity_code,
+      Tanggal: l.tanggal,
+      Shift: l.shift,
+      Bagian: l.bagian_dept,
+      Mesin: l.is_non_machine ? 'Umum / Non-Mesin' : `${l.id_mesin} - ${l.nama_mesin}`,
+      'Jenis Aktivitas': l.activity_types.join(', '),
+      PIC: l.pic_names,
+      'Durasi (mnt)': l.durasi_menit,
+      Issue: l.issue_text,
+      Rincian: l.detail_text,
+      Status: l.completion_status,
+      'Sub Status': l.temporary_sub_status || '-',
+      Approval: l.approval_status,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Activity_FR_PMT_43');
+    XLSX.writeFile(wb, `MTCCore_Activity_FR43_${wibDate}.xlsx`);
+  };
+
+  const columns: VirtualColumn<ActivityLogFr43>[] = [
+    {
+      key: 'code',
+      header: 'No. Activity',
+      width: '145px',
+      render: (r) => (
+        <div>
+          <span className="font-mono font-semibold text-[#E8C670]">{r.activity_code}</span>
+          <span className="block text-[10px] text-[#71717A] tabular-nums">
+            {r.tanggal} · Shift {r.shift} · {r.durasi_menit}m
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'mesin',
+      header: 'Mesin / Area & Uraian',
+      render: (r) => (
+        <div>
+          <p className="font-semibold text-[#F8FAFC]">
+            {r.is_non_machine ? 'Umum / Non-Mesin' : r.nama_mesin || r.lokasi || '-'}
+          </p>
+          <p className="text-[11px] text-[#A1A1AA] line-clamp-1">{r.issue_text || r.detail_text}</p>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: '150px',
+      render: (r) => (
+        <div className="space-y-1">
+          <StatusBadge
+            tone={
+              r.completion_status === 'Final'
+                ? 'normal'
+                : r.temporary_sub_status === 'Not Done'
+                ? 'kritis'
+                : 'waspada'
+            }
+            dot
+            label={
+              r.completion_status === 'Temporary' && r.temporary_sub_status
+                ? r.temporary_sub_status
+                : r.completion_status
+            }
+          />
+          <StatusBadge tone={approvalTone(r.approval_status)} icon={false} label={r.approval_status} />
+        </div>
+      ),
+    },
+    {
+      key: 'aksi',
+      header: 'Aksi',
+      width: '220px',
+      align: 'right',
+      render: (r) => (
+        <div className="flex items-center justify-end gap-1.5">
+          {r.outstanding_id && outById.get(r.outstanding_id) && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setChainOut(outById.get(r.outstanding_id!) || null);
+              }}
+              className="luxury-tactile px-2 py-1 rounded-lg bg-[#141821] border border-white/[0.10] text-[11px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+              title="Lihat Rantai Outstanding"
+            >
+              Rantai
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSignTargetId(r.id);
+            }}
+            className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
+          >
+            TTD
+          </button>
+          <button
+            type="button"
+            disabled={r.approval_status === 'Draft'}
+            onClick={(e) => {
+              e.stopPropagation();
+              setPdfTarget(r);
+            }}
+            className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] text-[11px] text-[#E4E4E7] disabled:opacity-40 cursor-pointer"
+            title={
+              r.approval_status === 'Draft'
+                ? 'Export PDF aktif setelah TTD Teknisi'
+                : 'Export PDF FR.PMT.43-00'
+            }
+          >
+            PDF
+          </button>
+          {isSA && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setEditTarget(r);
+                setEditPlanning(r.planning_text);
+                setEditIssue(r.issue_text);
+                setEditDetail(r.detail_text);
+              }}
+              className="luxury-tactile px-2 py-1 rounded-lg bg-white/[0.06] text-[11px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+              title="Edit Silent (Super Admin)"
+            >
+              <FlaticonIcon name="edit" size="xs" />
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  return (
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+      <AnnouncementsBanner />
+
+      {/* Banner Informatif Handover Shift Aktif */}
+      {handoverBanners.length > 0 && (
+        <div className="bg-amber-500/10 border border-amber-500/35 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FCD34D]">
+          <div className="flex items-center gap-2 min-w-0">
+            <FlaticonIcon name="exchange" variant="sr" size="md" />
+            <span className="truncate">
+              <strong>Serah Terima Shift Aktif ({handoverBanners.length}):</strong>{' '}
+              {handoverBanners[0].catatan}
+            </span>
+          </div>
+          <TactileButton
+            variant="obsidian"
+            onClick={() =>
+              openTab({
+                id: 'tab-outstanding-activity',
+                moduleKey: 'outstanding_activity',
+                title: 'Outstanding: Activity',
+              })
+            }
+            icon="arrow-right"
+            className="px-3 py-1 text-[11px] shrink-0"
+          >
+            Buka Outstanding ({openOutstandingCount})
+          </TactileButton>
+        </div>
+      )}
+
+      <div className="flex flex-col lg:flex-row gap-4 items-start">
+        <SecondarySidebar
+          title="Activity FR.PMT.43"
+          subtitle="Logbook & Handover"
+          items={secItems}
+          activeItemId={secView}
+          onSelect={(id) => setSecView(id as ActivitySecView)}
+          collapsed={secCollapsed}
+          onToggleCollapse={() => setSecCollapsed((c) => !c)}
+        />
+
+        <div className="flex-1 min-w-0 w-full space-y-4 @container">
+          {secView === 'dashboard' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 @xl:grid-cols-4 gap-3">
+                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
+                  <p className="text-[11px] text-[#A1A1AA]">Total Activity</p>
+                  <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums mt-1">{kpi.total}</p>
+                </div>
+                <div
+                  onClick={() =>
+                    openTab({
+                      id: 'tab-outstanding-activity',
+                      moduleKey: 'outstanding_activity',
+                      title: 'Outstanding: Activity',
+                    })
+                  }
+                  className="bg-[#0E1117] rounded-2xl border border-amber-500/35 p-4 cursor-pointer hover:border-[#D4AF37]/60"
+                >
+                  <p className="text-[11px] text-[#FCD34D]">Outstanding MTC Aktif</p>
+                  <p className="text-2xl font-semibold text-[#FCA5A5] tabular-nums mt-1">
+                    {openOutstandingCount}
+                  </p>
+                </div>
+                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
+                  <p className="text-[11px] text-[#A1A1AA]">Approval Selesai</p>
+                  <p className="text-2xl font-semibold text-[#6EE7B7] tabular-nums mt-1">{kpi.selesai}</p>
+                </div>
+                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
+                  <p className="text-[11px] text-[#A1A1AA]">Akumulasi Durasi</p>
+                  <p className="text-2xl font-semibold text-[#E8C670] tabular-nums mt-1">
+                    {kpi.totalDurasi} <span className="text-xs font-normal text-[#A1A1AA]">mnt</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-[#F8FAFC]">Activity Terbaru (FR.PMT.43-00)</h3>
+                  {canOperate && (
+                    <TactileButton
+                      variant="gold"
+                      onClick={() => setSecView('input')}
+                      icon="plus"
+                      iconVariant="sr"
+                      className="px-3.5 py-1.5 text-xs"
+                    >
+                      Input Activity Baru
+                    </TactileButton>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {logs.slice(0, 6).map((l) => (
+                    <div
+                      key={l.id}
+                      onClick={() => setSignTargetId(l.id)}
+                      className="bg-[#141821] rounded-xl border border-white/[0.06] p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:border-[#D4AF37]/35"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                            {l.activity_code}
+                          </span>
+                          <span className="text-xs font-semibold text-[#F8FAFC] truncate">
+                            {l.is_non_machine ? 'Umum / Non-Mesin' : l.nama_mesin || l.lokasi}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{l.detail_text || l.issue_text}</p>
+                      </div>
+                      <StatusBadge tone={approvalTone(l.approval_status)} dot label={l.approval_status} />
+                    </div>
+                  ))}
+                  {logs.length === 0 && (
+                    <p className="text-xs text-[#71717A] py-4 text-center">Belum ada data Activity.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {secView === 'input' && (
+            <InputLogbookForm
+              onDirtyChange={setFormDirty}
+              onSaved={(created) => {
+                setSecView('history');
+                setSignTargetId(created.id);
+              }}
+            />
+          )}
+
+          {secView === 'history' && (
+            <div className="space-y-3">
+              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 flex-1">
+                  <div className="relative w-full sm:w-56">
+                    <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Cari No Activity, mesin, PIC"
+                      className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                  <select
+                    value={filterBagian}
+                    onChange={(e) => setFilterBagian(e.target.value as 'all' | BagianDept)}
+                    className="luxury-input px-2.5 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Bagian</option>
+                    <option value="Machine">Machine</option>
+                    <option value="Facility">Facility</option>
+                  </select>
+                  <select
+                    value={filterCompletion}
+                    onChange={(e) => setFilterCompletion(e.target.value as 'all' | CompletionStatus)}
+                    className="luxury-input px-2.5 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Final &amp; Temporary</option>
+                    <option value="Final">Final</option>
+                    <option value="Temporary">Temporary</option>
+                  </select>
+                  <select
+                    value={filterApproval}
+                    onChange={(e) => setFilterApproval(e.target.value as 'all' | ApprovalStatus)}
+                    className="luxury-input px-2.5 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Approval</option>
+                    <option value="Draft">Draft</option>
+                    <option value="TTD Teknisi">TTD Teknisi</option>
+                    <option value="TTD Lengkap">TTD Lengkap</option>
+                    <option value="Selesai">Selesai</option>
+                  </select>
+                </div>
+
+                <TactileButton
+                  variant="obsidian"
+                  onClick={handleExportExcel}
+                  icon="file-excel"
+                  iconVariant="sr"
+                  className="px-3.5 py-2 text-xs"
+                >
+                  Ekspor Excel
+                </TactileButton>
+              </div>
+
+              <VirtualTable
+                data={filteredLogs}
+                columns={columns}
+                getRowKey={(r) => r.id}
+                isLoading={isLoading}
+                emptyIcon="memo-pad"
+                emptyTitle="Belum ada riwayat Activity FR.PMT.43-00"
+                onRowClick={(r) => setSignTargetId(r.id)}
+              />
+            </div>
+          )}
+
+          {secView === 'handover' && <SerahTerimaShift />}
+        </div>
+      </div>
+
+      {/* Modal TTD 6 Tingkat & Checklist QC */}
+      <SignaturePadModal
+        open={Boolean(signTarget)}
+        onClose={() => setSignTargetId(null)}
+        activity={signTarget}
+      />
+
+      {/* Modal Export PDF 1 Halaman FR.PMT.43-00 */}
+      <FrPmt43PdfTemplate
+        open={Boolean(pdfTarget)}
+        onClose={() => setPdfTarget(null)}
+        activity={pdfTarget}
+      />
+
+      {/* Modal Rantai Outstanding */}
+      <OutstandingChainModal
+        open={Boolean(chainOut)}
+        onClose={() => setChainOut(null)}
+        outstanding={chainOut}
+        chainActivities={chainOut ? logs.filter((l) => l.outstanding_id === chainOut.id) : []}
+        onPrintPdf={(act) => setPdfTarget(act)}
+        onOpenSign={(act) => setSignTargetId(act.id)}
+      />
+
+      {/* Drawer Silent Edit Super Admin */}
+      <SlideOverLayer
+        open={Boolean(editTarget)}
+        onClose={() => setEditTarget(null)}
+        title={editTarget ? `Edit Activity · ${editTarget.activity_code}` : ''}
+        subtitle="Perubahan dicatat ke log audit secara internal"
+        icon="edit"
+        size="md"
+        footer={
+          <TactileButton
+            variant="gold"
+            disabled={silentEdit.isPending}
+            onClick={async () => {
+              if (!editTarget) return;
+              await silentEdit.mutateAsync({
+                activity_id: editTarget.id,
+                patch: {
+                  planning_text: editPlanning,
+                  issue_text: editIssue,
+                  detail_text: editDetail,
+                },
+              });
+              setEditTarget(null);
+            }}
+            icon="disk"
+            iconVariant="sr"
+            className="px-4 py-2 text-xs"
+          >
+            Simpan Perubahan
+          </TactileButton>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Planning</label>
+            <textarea
+              rows={2}
+              value={editPlanning}
+              onChange={(e) => setEditPlanning(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Issue &amp; Kondisi Sebelumnya</label>
+            <textarea
+              rows={3}
+              value={editIssue}
+              onChange={(e) => setEditIssue(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Rincian Aktivitas &amp; Kondisi Setelahnya</label>
+            <textarea
+              rows={3}
+              value={editDetail}
+              onChange={(e) => setEditDetail(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+        </div>
+      </SlideOverLayer>
+    </div>
+  );
+};

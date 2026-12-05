@@ -1,0 +1,239 @@
+import React, { useMemo, useState } from 'react';
+import { useTabStore } from '../../stores/useTabStore';
+import { isAdminOrSuper } from '../../lib/rbac';
+import { useTechnicians } from '../../hooks/useCmmsQueries';
+import {
+  useActiveShiftHandoverBanners,
+  useActivityLogsFr43,
+  useActivityOutstandings,
+  useOverrideOutstandingShift,
+} from '../../hooks/useActivityFr43Queries';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+
+export const SerahTerimaShift: React.FC = () => {
+  const { currentUser, openTab } = useTabStore();
+  const isAdmin = isAdminOrSuper(currentUser?.role);
+
+  const { data: banners = [] } = useActiveShiftHandoverBanners();
+  const { data: outstandings = [] } = useActivityOutstandings();
+  const { data: activities = [] } = useActivityLogsFr43();
+  const { data: technicians = [] } = useTechnicians();
+  const overrideShift = useOverrideOutstandingShift();
+
+  const [selectedOutId, setSelectedOutId] = useState('');
+  const [targetShift, setTargetShift] = useState<number>(2);
+  const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
+  const [catatan, setCatatan] = useState('');
+
+  const openOutstandings = useMemo(
+    () => outstandings.filter((o) => o.status === 'Open'),
+    [outstandings]
+  );
+
+  const actById = useMemo(() => {
+    const map = new Map<string, (typeof activities)[number]>();
+    activities.forEach((a) => map.set(a.id, a));
+    return map;
+  }, [activities]);
+
+  const handleAssignHandover = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOutId || !isAdmin) return;
+    try {
+      await overrideShift.mutateAsync({
+        outstanding_id: selectedOutId,
+        target_shift: targetShift,
+        target_user_ids: mentionUserIds,
+        catatan,
+      });
+      setSelectedOutId('');
+      setMentionUserIds([]);
+      setCatatan('');
+      alert(`Serah terima & banner Outstanding berhasil diarahkan ke Shift ${targetShift}.`);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Gagal mengirim serah terima shift.');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Banner Aktif Serah Terima Shift */}
+      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
+              <FlaticonIcon name="exchange" variant="sr" size="sm" className="text-[#E8C670]" />
+              Banner Serah Terima Shift Aktif
+            </h3>
+            <p className="text-xs text-[#A1A1AA]">
+              Activity berstatus Temporary otomatis tampil di sini untuk shift berikutnya hingga diselesaikan.
+            </p>
+          </div>
+          <TactileButton
+            variant="obsidian"
+            onClick={() =>
+              openTab({
+                id: 'tab-outstanding-activity',
+                moduleKey: 'outstanding_activity',
+                title: 'Outstanding: Activity',
+              })
+            }
+            icon="arrow-right"
+            className="px-3 py-1.5 text-xs"
+          >
+            Buka Outstanding ({openOutstandings.length})
+          </TactileButton>
+        </div>
+
+        {banners.length === 0 ? (
+          <p className="text-xs text-[#71717A] py-3">
+            Tidak ada banner serah terima shift yang masih aktif.
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {banners.map((b) => {
+              const mentionedNames = b.target_user_ids
+                .map((uid) => technicians.find((t) => t.id === uid)?.full_name)
+                .filter(Boolean);
+              return (
+                <div
+                  key={b.id}
+                  className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#FCD34D]">
+                      {b.handover_code} · Target Shift {b.to_shift || '-'}
+                    </span>
+                    <StatusBadge
+                      tone="waspada"
+                      dot
+                      label={b.is_auto_generated ? 'Otomatis Temporary' : 'Override Admin'}
+                    />
+                  </div>
+                  <p className="text-xs text-[#F8FAFC]">{b.catatan}</p>
+                  {mentionedNames.length > 0 && (
+                    <p className="text-[11px] text-[#E8C670]">
+                      Mention PIC: {mentionedNames.map((n) => `@${n}`).join(', ')}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-[#A1A1AA]">
+                    Dari: {b.dari_nama} · {b.tanggal}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Panel Override / Kirim Serah Terima Khusus Admin & Super Admin */}
+      {isAdmin && (
+        <form
+          onSubmit={handleAssignHandover}
+          className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]"
+        >
+          <div>
+            <h4 className="text-sm font-semibold text-[#F8FAFC]">
+              Atur Target Shift &amp; Mention PIC (Admin / Super Admin)
+            </h4>
+            <p className="text-xs text-[#A1A1AA]">
+              Pilih item dari seluruh history Activity berstatus Temporary yang belum tuntas.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="md:col-span-2">
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Pilih Outstanding Temporary *
+              </label>
+              <select
+                required
+                value={selectedOutId}
+                onChange={(e) => setSelectedOutId(e.target.value)}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="">-- Pilih Activity Temporary Aktif --</option>
+                {openOutstandings.map((o) => {
+                  const act = o.latest_activity_id ? actById.get(o.latest_activity_id) : undefined;
+                  return (
+                    <option key={o.id} value={o.id}>
+                      {o.outstanding_code} · {act?.activity_code || ''} — {act?.nama_mesin || o.bagian} ({o.temporary_sub_status})
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Shift Tujuan *
+              </label>
+              <select
+                value={targetShift}
+                onChange={(e) => setTargetShift(Number(e.target.value))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value={1}>Shift 1</option>
+                <option value={2}>Shift 2</option>
+                <option value={3}>Shift 3</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+              Mention Teknisi Shift Tujuan (Opsional)
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-32 overflow-y-auto lenis-scroller">
+              {technicians.map((t) => {
+                const checked = mentionUserIds.includes(t.id);
+                return (
+                  <label
+                    key={t.id}
+                    className={`p-2 rounded-xl border text-xs flex items-center gap-2 cursor-pointer ${
+                      checked
+                        ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
+                        : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        if (e.target.checked) setMentionUserIds((p) => [...p, t.id]);
+                        else setMentionUserIds((p) => p.filter((x) => x !== t.id));
+                      }}
+                    />
+                    <span className="truncate">{t.full_name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <textarea
+            rows={2}
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Catatan handover untuk shift tujuan..."
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+          />
+
+          <div className="flex justify-end">
+            <TactileButton
+              type="submit"
+              variant="gold"
+              disabled={overrideShift.isPending || !selectedOutId}
+              icon="exchange"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {overrideShift.isPending ? 'Mengirim...' : 'Arahkan ke Shift Tujuan'}
+            </TactileButton>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,251 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { supabase } from '../../lib/supabase';
+import {
+  formatWibTime,
+  formatWibWatermarkStamp,
+  getSyncedServerNowMs,
+} from '../../hooks/useServerTime';
+import { FlaticonIcon } from './FlaticonIcon';
+import { TactileButton } from './MotionPrimitives';
+
+export interface LiveCameraResult {
+  bucket: string;
+  storagePath: string;
+  publicUrl: string;
+  capturedAtIso: string;
+}
+
+interface LiveCameraCaptureProps {
+  open: boolean;
+  onClose: () => void;
+  itemLabel: string;
+  operatorName: string;
+  bucket?: 'monitoring-photos' | 'cmms-attachments';
+  filePrefix?: string;
+  onCaptured: (result: LiveCameraResult) => void;
+}
+
+/**
+ * Komponen Kamera Langsung Anti-Galeri khusus untuk Monitoring Suhu & Energi (Dark Luxury Obsidian).
+ * - Menggunakan `navigator.mediaDevices.getUserMedia` (camera stream langsung).
+ * - Membubuhkan watermark real-time WIB (`CMMS LBI • Item • Timestamp WIB • Petugas`) pada `<canvas>`.
+ * - Mengunggah JPEG (quality 0.85) ke Supabase Storage `monitoring-photos`.
+ */
+export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
+  open,
+  onClose,
+  itemLabel,
+  operatorName,
+  bucket = 'cmms-attachments',
+  filePrefix = 'field',
+  onCaptured,
+}) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [clockText, setClockText] = useState(() => formatWibTime(getSyncedServerNowMs(), true));
+
+  const stopStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      stopStream();
+      return;
+    }
+
+    let cancelled = false;
+
+    const tick = setInterval(() => {
+      setClockText(formatWibTime(getSyncedServerNowMs(), true));
+    }, 1000);
+
+    const startCamera = async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setErrorMsg(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setErrorMsg('Browser tidak mendukung akses kamera langsung (getUserMedia).');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Izin kamera ditolak';
+        setErrorMsg(`Tidak dapat membuka kamera langsung: ${msg}`);
+      }
+    };
+
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      clearInterval(tick);
+      stopStream();
+    };
+  }, [open, stopStream]);
+
+  const handleCapture = async () => {
+    if (!videoRef.current || uploading) return;
+    const video = videoRef.current;
+
+    const canvas = document.createElement('canvas');
+    const maxWidth = 1024;
+    const vw = video.videoWidth || 800;
+    const vh = video.videoHeight || 600;
+    const scale = vw > maxWidth ? maxWidth / vw : 1;
+    canvas.width = Math.round(vw * scale);
+    canvas.height = Math.round(vh * scale);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const barHeight = Math.max(46, Math.round(canvas.height * 0.095));
+    ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
+    ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+
+    const serverNow = getSyncedServerNowMs();
+    const nowStr = formatWibWatermarkStamp(serverNow);
+    const fontSize = Math.max(13, Math.round(canvas.width * 0.022));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.fillStyle = '#E8C670';
+    ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = `${Math.max(11, fontSize - 2)}px monospace`;
+    ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
+
+    setUploading(true);
+    try {
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.85)
+      );
+      if (!blob) throw new Error('Gagal memproses tangkapan gambar.');
+
+      const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const storagePath = `${safePrefix}_${Date.now()}.jpg`;
+
+      const { error: uploadError } = await supabase.storage
+        .from(bucket)
+        .upload(storagePath, blob, { contentType: 'image/jpeg' });
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+
+      stopStream();
+      onCaptured({
+        bucket,
+        storagePath,
+        publicUrl: urlData.publicUrl,
+        capturedAtIso: new Date().toISOString(),
+      });
+      onClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal upload foto';
+      setErrorMsg(msg);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (!open) return null;
+
+  const modal = (
+    <div
+      className="fixed inset-0 bg-[#07080B]/95 backdrop-blur-md z-[110] flex flex-col items-center justify-between p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Kamera langsung: ${itemLabel}`}
+    >
+      <div className="w-full max-w-md flex items-center justify-between text-[#F8FAFC] pt-2">
+        <div className="min-w-0">
+          <span className="text-[11px] font-medium text-[#E8C670] block">
+            Kamera langsung (anti-galeri)
+          </span>
+          <h3 className="font-bold text-base truncate">{itemLabel}</h3>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            stopStream();
+            onClose();
+          }}
+          className="luxury-tactile w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-[#F8FAFC] cursor-pointer shrink-0"
+        >
+          <FlaticonIcon name="cross" size="md" />
+        </button>
+      </div>
+
+      {errorMsg ? (
+        <div className="w-full max-w-md bg-[#181C26] border border-red-500/40 rounded-2xl p-5 text-center text-[#F8FAFC] space-y-3 shadow-[var(--shadow-luxury-popover)]">
+          <FlaticonIcon name="shield-exclamation" variant="sr" size="2xl" className="text-red-400 mx-auto" />
+          <p className="text-xs text-[#FCA5A5] leading-relaxed">{errorMsg}</p>
+          <TactileButton
+            variant="secondary"
+            onClick={() => {
+              stopStream();
+              onClose();
+            }}
+            className="px-4 py-2 text-xs"
+          >
+            Tutup Kamera
+          </TactileButton>
+        </div>
+      ) : (
+        <div className="relative w-full max-w-md aspect-[3/4] bg-black rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 shadow-[var(--shadow-luxury-gold-glow)]">
+          <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+          <div className="absolute bottom-3 inset-x-3 bg-[#080A0E]/85 border border-[#D4AF37]/25 px-3 py-1.5 rounded-lg text-[11px] text-[#F8FAFC] font-mono flex justify-between gap-2">
+            <span className="truncate text-[#E8C670]">{itemLabel}</span>
+            <span className="shrink-0">{clockText} WIB</span>
+          </div>
+        </div>
+      )}
+
+      <div className="pb-4 flex flex-col items-center gap-2">
+        <button
+          type="button"
+          disabled={Boolean(errorMsg) || uploading}
+          onClick={handleCapture}
+          className="luxury-tactile w-16 h-16 rounded-full luxury-btn-gold border-4 border-[#0E1117] ring-2 ring-[#D4AF37]/60 flex items-center justify-center shadow-[var(--shadow-luxury-gold-glow)] cursor-pointer disabled:opacity-40"
+        >
+          <FlaticonIcon
+            name={uploading ? 'refresh' : 'aperture'}
+            variant="sr"
+            size="2xl"
+            spin={uploading}
+            className="text-[#0B0D12]"
+          />
+        </button>
+        <span className="text-xs text-[#A1A1AA]">
+          {uploading ? 'Mengunggah foto watermark...' : 'Jepret & stempel waktu otomatis'}
+        </span>
+      </div>
+    </div>
+  );
+
+  if (typeof document === 'undefined') return modal;
+  return createPortal(modal, document.body);
+};

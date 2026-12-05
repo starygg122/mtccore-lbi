@@ -1,94 +1,201 @@
-import React, { useState } from 'react';
-import { Trash2, Eye, X, FileSpreadsheet, ArrowLeft } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../../lib/supabase';
+import React, { useState, useMemo } from 'react';
+import {
+  fetchMonitoringLogDetails,
+  MonitoringLogDetailEnhanced,
+  MonitoringLogEnhanced,
+  MonitoringMode,
+  useCreateWoFromMonitoringAlarm,
+  useDeleteMonitoringLog,
+  useMonitoringLogsEnhanced,
+} from '../../hooks/useMonitoringQueries';
+import { canDeleteMonitoringLogs, isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
-import { useMonitoringLogs, MonitoringLogRow } from '../../hooks/useCmmsQueries';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { supabase } from '../../lib/supabase';
+import {
+  MonitoringAddDetailModal,
+  MonitoringEditDetailModal,
+  type MonitoringEditTarget,
+} from '../dashboard/MonitoringEditDetailModal';
 
-interface MonitoringItemSummary {
-  sort_order?: number;
-  code: string;
-  name: string;
-  unit: string;
-  min_val: number | null;
-  max_val: number | null;
+interface RiwayatSuhuPanelProps {
+  onRequestRevision?: (log: MonitoringLogEnhanced) => void;
 }
 
-interface MonitoringLogDetail {
-  id: string;
-  log_id: string;
-  item_id: string;
-  value: number | null;
-  is_off: boolean;
-  is_out_of_range: boolean;
-  photo_url: string | null;
-  monitoring_items?: MonitoringItemSummary | null;
-  monitoring_logs?: {
-    log_date: string;
-    shift: number;
-    submitted_by: string;
-  } | null;
-}
-
-export const RiwayatSuhuModule: React.FC = () => {
+export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRevision }) => {
   const { currentUser } = useTabStore();
-  const queryClient = useQueryClient();
-  const [filterDate, setFilterDate] = useState('');
-  const { data: logs = [], isLoading: loading } = useMonitoringLogs(filterDate);
-  const [selectedLogDetails, setSelectedLogDetails] = useState<{
-    log: MonitoringLogRow;
-    items: MonitoringLogDetail[];
-  } | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const canDelete = canDeleteMonitoringLogs(currentUser?.role);
+  const canEditHistory = isAdminOrSuper(currentUser?.role);
+  const canCreateWo = isOperationalRole(currentUser?.role);
 
-  const viewDetails = async (log: MonitoringLogRow) => {
-    const { data } = await supabase
-      .from('monitoring_log_details')
-      .select('id, log_id, item_id, value, is_off, is_out_of_range, photo_url, monitoring_items(sort_order, code, name, unit, min_val, max_val)')
-      .eq('log_id', log.id);
-    const sorted = ((data || []) as MonitoringLogDetail[]).sort(
-      (a, b) => (a.monitoring_items?.sort_order || 0) - (b.monitoring_items?.sort_order || 0)
-    );
-    setSelectedLogDetails({ log, items: sorted });
+  const [filterDate, setFilterDate] = useState('');
+  const [filterShift, setFilterShift] = useState<number | 'all'>('all');
+  const [filterMode, setFilterMode] = useState<MonitoringMode | 'all'>('Normal');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'Bahaya' | 'Waspada' | 'Normal'>('all');
+
+  const { data: logs = [], isLoading: loading } = useMonitoringLogsEnhanced({
+    filterDate,
+    filterShift,
+    filterMode,
+  });
+
+  const deleteLogMutation = useDeleteMonitoringLog();
+  const createWoAlarm = useCreateWoFromMonitoringAlarm();
+
+  const [selectedBatch, setSelectedBatch] = useState<{
+    log: MonitoringLogEnhanced;
+    items: MonitoringLogDetailEnhanced[];
+  } | null>(null);
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
+  const [zoomPhoto, setZoomPhoto] = useState<{ url: string; label: string } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [creatingWoDetailId, setCreatingWoDetailId] = useState<string | null>(null);
+  const [woFeedback, setWoFeedback] = useState<string | null>(null);
+  const [editTarget, setEditTarget] = useState<MonitoringEditTarget | null>(null);
+  const [addCategory, setAddCategory] = useState<'suhu' | 'energi' | null>(null);
+
+  const enrichedLogs = useMemo(() => {
+    return logs
+      .map((log) => {
+        const details = log.monitoring_log_details || [];
+        let bahaya = 0;
+        let waspada = 0;
+        let off = 0;
+        let foto = 0;
+        details.forEach((d) => {
+          if (d.status_isian === 'Bahaya' || d.is_out_of_range) bahaya += 1;
+          else if (d.status_isian === 'Waspada') waspada += 1;
+          else if (d.status_isian === 'OFF') off += 1;
+          if (d.photo_url) foto += 1;
+        });
+        return { log, total: details.length, bahaya, waspada, off, foto };
+      })
+      .filter(({ bahaya, waspada }) => {
+        if (filterStatus === 'Bahaya') return bahaya > 0;
+        if (filterStatus === 'Waspada') return waspada > 0;
+        if (filterStatus === 'Normal') return bahaya === 0 && waspada === 0;
+        return true;
+      });
+  }, [logs, filterStatus]);
+
+  const handleViewDetails = async (log: MonitoringLogEnhanced) => {
+    setLoadingDetailId(log.id);
+    setWoFeedback(null);
+    try {
+      const details = await fetchMonitoringLogDetails(log.id);
+      setSelectedBatch({ log, items: details });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal memuat detail.';
+      alert('Gagal memuat detail monitoring: ' + msg);
+    } finally {
+      setLoadingDetailId(null);
+    }
   };
 
-  const deleteLog = async (id: string) => {
-    if (!window.confirm('Hapus seluruh riwayat shift ini?')) return;
-    await supabase.from('monitoring_logs').delete().eq('id', id);
-    queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });
+  const handleDeleteLog = async (id: string) => {
+    if (!canDelete) return;
+    if (!window.confirm('Hapus seluruh riwayat batch monitoring ini?')) return;
+    try {
+      await deleteLogMutation.mutateAsync(id);
+      if (selectedBatch?.log.id === id) setSelectedBatch(null);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal menghapus riwayat.';
+      alert('Gagal menghapus riwayat: ' + msg);
+    }
+  };
+
+  const handleTriggerAlarmWo = async (detailId: string) => {
+    setCreatingWoDetailId(detailId);
+    setWoFeedback(null);
+    try {
+      const res = await createWoAlarm.mutateAsync(detailId);
+      setWoFeedback(res.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal membuat WO alarm.';
+      alert('Gagal membuat WO alarm: ' + msg);
+    } finally {
+      setCreatingWoDetailId(null);
+    }
   };
 
   const handleExportExcel = async () => {
-    if (logs.length === 0) return alert('Tidak ada data riwayat untuk diexport.');
+    if (enrichedLogs.length === 0) return alert('Tidak ada data riwayat untuk diexport.');
     setExporting(true);
     try {
-      const logIds = logs.map((l) => l.id);
-      const [{ data: allDetails }, XLSX] = await Promise.all([
+      const logIds = enrichedLogs.map((x) => x.log.id);
+      const [{ data: allDetails, error }, XLSX] = await Promise.all([
         supabase
           .from('monitoring_log_details')
-          .select('value, is_off, is_out_of_range, photo_url, monitoring_logs(log_date, shift, submitted_by), monitoring_items(code, name, unit, min_val, max_val)')
+          .select(
+            'value, value_text, is_off, is_out_of_range, status_isian, catatan, photo_url, monitoring_logs(log_date, shift, mode, batch_code, submitted_by, source_type), monitoring_items(code, name, group_name, unit, min_val, max_val)'
+          )
           .in('log_id', logIds),
         import('xlsx'),
       ]);
+      if (error) throw error;
 
-      const rows = ((allDetails || []) as MonitoringLogDetail[]).map((d) => ({
-        Tanggal: d.monitoring_logs?.log_date,
-        Shift: `Shift ${d.monitoring_logs?.shift}`,
-        Operator: d.monitoring_logs?.submitted_by,
-        Kode: d.monitoring_items?.code,
-        'Titik / Mesin': d.monitoring_items?.name,
-        Nilai: d.is_off ? 'MATI / OFF' : d.value,
-        Satuan: d.monitoring_items?.unit,
-        'Batas Min': d.monitoring_items?.min_val,
-        'Batas Max': d.monitoring_items?.max_val,
-        Status: d.is_off ? 'OFF' : d.is_out_of_range ? 'OUT OF RANGE' : 'NORMAL',
-        'Link Foto': d.photo_url || '-',
-      }));
+      const pick = <T,>(v: T | T[] | null | undefined): T | null =>
+        !v ? null : Array.isArray(v) ? (v[0] ?? null) : v;
+
+      const rows = (allDetails || []).map((raw) => {
+        const logInfo = pick(
+          raw.monitoring_logs as
+            | {
+                log_date: string;
+                shift: number;
+                mode: string;
+                batch_code: string;
+                submitted_by: string;
+                source_type?: string;
+              }
+            | {
+                log_date: string;
+                shift: number;
+                mode: string;
+                batch_code: string;
+                submitted_by: string;
+                source_type?: string;
+              }[]
+            | null
+        );
+        const itemInfo = pick(
+          raw.monitoring_items as
+            | { code: string; name: string; group_name: string; unit: string; min_val: number | null; max_val: number | null }
+            | { code: string; name: string; group_name: string; unit: string; min_val: number | null; max_val: number | null }[]
+            | null
+        );
+        const sourceLabel =
+          logInfo?.source_type === 'Data Grup WA' || logInfo?.batch_code?.startsWith('BWA')
+            ? 'Data Grup WA'
+            : 'Input Monitoring Web';
+        return {
+          Tanggal: logInfo?.log_date,
+          Shift: `Shift ${logInfo?.shift}`,
+          Mode: logInfo?.mode || 'Normal',
+          'Sumber Input': sourceLabel,
+          Batch: logInfo?.batch_code || '-',
+          Petugas: logInfo?.submitted_by,
+          Kode: itemInfo?.code,
+          Grup: itemInfo?.group_name,
+          'Titik / Mesin': itemInfo?.name,
+          Nilai: raw.is_off ? 'OFF' : raw.value_text ?? raw.value,
+          Satuan: itemInfo?.unit || '',
+          'Batas Min': itemInfo?.min_val ?? '-',
+          'Batas Max': itemInfo?.max_val ?? '-',
+          Status: raw.status_isian || (raw.is_off ? 'OFF' : raw.is_out_of_range ? 'Bahaya' : 'Normal'),
+          Catatan: raw.catatan || '',
+          'Link Foto': raw.photo_url || '-',
+        };
+      });
 
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Riwayat Suhu');
-      XLSX.writeFile(wb, `Rekap_Monitoring_Suhu_${filterDate || 'Semua'}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, 'Riwayat Suhu Energi');
+      XLSX.writeFile(wb, `Rekap_Monitoring_MTC_${filterDate || 'Semua'}.xlsx`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Error tidak diketahui';
       alert('Gagal export Excel: ' + msg);
@@ -98,85 +205,192 @@ export const RiwayatSuhuModule: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
+    <div className="w-full space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Riwayat Monitoring Suhu &amp; Energi</h2>
-          <p className="text-xs text-slate-500">Rekap historis seluruh shift beserta bukti foto kamera</p>
+          <h2 className="text-xl font-bold text-[#F8FAFC]">Riwayat Monitoring Suhu &amp; Energi</h2>
+          <p className="text-xs text-[#A1A1AA]">
+            Rekap historis 3 shift, status Mieruka, galeri foto watermark WIB, revisi &amp; pemicu WO alarm
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <TactileButton
+          variant="emerald"
+          onClick={handleExportExcel}
+          disabled={exporting}
+          icon="file-excel"
+          iconSize="md"
+          className="px-4 py-2 text-xs"
+        >
+          {exporting ? 'Menyiapkan...' : 'Export Excel (.xlsx)'}
+        </TactileButton>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="bg-[#0E1117] p-3.5 rounded-2xl border border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <div>
+          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal</label>
           <input
             type="date"
             value={filterDate}
             onChange={(e) => setFilterDate(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700"
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
           />
-          {filterDate && (
-            <button
-              type="button"
-              onClick={() => setFilterDate('')}
-              className="px-2.5 py-2 rounded-xl bg-slate-200 text-xs font-semibold text-slate-700 cursor-pointer"
-            >
-              Reset
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            disabled={exporting}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+        </div>
+
+        <div>
+          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Shift</label>
+          <select
+            value={filterShift}
+            onChange={(e) => setFilterShift(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
           >
-            <FileSpreadsheet className="w-4 h-4" />
-            {exporting ? 'Menyiapkan...' : 'Export Excel'}
-          </button>
+            <option value="all">Semua Shift</option>
+            <option value={1}>Shift 1 (07:00–15:00)</option>
+            <option value={2}>Shift 2 (15:00–23:00)</option>
+            <option value={3}>Shift 3 (23:00–07:00)</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Status Batch</label>
+          <select
+            value={filterStatus}
+            onChange={(e) =>
+              setFilterStatus(e.target.value as 'all' | 'Bahaya' | 'Waspada' | 'Normal')
+            }
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+          >
+            <option value="all">Semua Status</option>
+            <option value="Bahaya">Ada Bahaya (Out-of-Range)</option>
+            <option value="Waspada">Ada Waspada</option>
+            <option value="Normal">Semua Normal</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Mode Input</label>
+          <select
+            value={filterMode}
+            onChange={(e) => setFilterMode(e.target.value as MonitoringMode | 'all')}
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+          >
+            <option value="Normal">Produksi (Normal)</option>
+            <option value="Test">Mode Latihan (Test)</option>
+            <option value="all">Semua Mode</option>
+          </select>
+        </div>
+
+        <div className="flex gap-2">
+          <TactileButton
+            variant="secondary"
+            onClick={() => {
+              setFilterDate('');
+              setFilterShift('all');
+              setFilterStatus('all');
+              setFilterMode('Normal');
+            }}
+            className="w-full py-2 text-xs"
+          >
+            Reset Filter
+          </TactileButton>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
+      {/* Tabel Batch */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 uppercase text-slate-500">
-              <th className="py-3.5 px-4">Tanggal</th>
+            <tr className="bg-[#141821] border-b border-white/[0.08] uppercase text-[#A1A1AA]">
+              <th className="py-3.5 px-4">Tanggal &amp; Batch</th>
               <th className="py-3.5 px-4">Shift</th>
+              <th className="py-3.5 px-4">Sumber Input</th>
+              <th className="py-3.5 px-4">Ringkasan Status</th>
               <th className="py-3.5 px-4">Diinput Oleh</th>
-              <th className="py-3.5 px-4">Waktu Simpan</th>
               <th className="py-3.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-white/[0.06]">
             {loading ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400">Memuat riwayat...</td></tr>
-            ) : logs.length === 0 ? (
-              <tr><td colSpan={5} className="p-6 text-center text-slate-400">Belum ada riwayat input suhu.</td></tr>
+              <SkeletonTableRows rows={5} columns={6} />
+            ) : enrichedLogs.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="p-8 text-center text-[#71717A]">
+                  Belum ada riwayat monitoring sesuai filter.
+                </td>
+              </tr>
             ) : (
-              logs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50">
-                  <td className="py-3 px-4 font-semibold text-slate-800">{log.log_date}</td>
+              enrichedLogs.map(({ log, total, bahaya, waspada, foto }) => (
+                <tr key={log.id} className="hover:bg-white/[0.03] transition-colors">
                   <td className="py-3 px-4">
-                    <span className="px-2.5 py-0.5 rounded-full font-semibold bg-blue-50 text-blue-700">
-                      Shift {log.shift}
+                    <p className="font-bold text-[#F8FAFC]">{log.log_date}</p>
+                    <p className="text-[10px] font-mono text-[#71717A] mt-0.5">
+                      {log.batch_code || log.id.slice(0, 8)}
+                    </p>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full font-semibold bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
+                        Shift {log.shift}
+                      </span>
+                      {log.mode === 'Test' && <StatusBadge tone="waspada" label="Latihan" dot />}
+                      {log.is_revisi && <StatusBadge tone="info" label="Revisi" icon="edit" />}
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${
+                        log.source_type === 'Data Grup WA'
+                          ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
+                          : 'bg-sky-500/12 border-sky-500/35 text-sky-300'
+                      }`}
+                    >
+                      {log.source_type || 'Input Monitoring Web'}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-slate-600">{log.submitted_by}</td>
-                  <td className="py-3 px-4 text-slate-500">
-                    {new Date(log.submitted_at).toLocaleString('id-ID')}
+                  <td className="py-3 px-4">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {bahaya > 0 && (
+                        <StatusBadge tone="kritis" label={`${bahaya} Bahaya`} />
+                      )}
+                      {waspada > 0 && (
+                        <StatusBadge tone="waspada" label={`${waspada} Waspada`} />
+                      )}
+                      {bahaya === 0 && waspada === 0 && (
+                        <StatusBadge tone="normal" label={`${total} Titik Normal`} />
+                      )}
+                      {foto > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] text-[#E4E4E7] border border-white/[0.08]">
+                          <FlaticonIcon name="camera" variant="sr" size="xs" className="text-[#E8C670]" />
+                          {foto}
+                        </span>
+                      )}
+                    </div>
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2">
+                  <td className="py-3 px-4">
+                    <p className="text-[#E4E4E7] font-medium">{log.submitted_by}</p>
+                    <p className="text-[10px] text-[#71717A]">
+                      {new Date(log.submitted_at).toLocaleString('id-ID')}
+                    </p>
+                  </td>
+                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                     <button
                       type="button"
-                      onClick={() => viewDetails(log)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-blue-50 hover:text-blue-700 font-semibold text-slate-700 cursor-pointer"
+                      disabled={loadingDetailId === log.id}
+                      onClick={() => handleViewDetails(log)}
+                      className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.10] bg-[#141821] hover:border-[#D4AF37]/40 hover:text-[#F3DC99] font-semibold text-[#E4E4E7] cursor-pointer"
                     >
-                      <Eye className="w-3.5 h-3.5" /> Detail &amp; Foto
+                      <FlaticonIcon name="eye" size="sm" />
+                      {loadingDetailId === log.id ? 'Memuat...' : 'Detail & Foto'}
                     </button>
-                    {(currentUser?.role === 'super_admin' || currentUser?.role === 'admin') && (
+                    {canDelete && (
                       <button
                         type="button"
-                        onClick={() => deleteLog(log.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 font-semibold text-red-600 cursor-pointer"
+                        onClick={() => handleDeleteLog(log.id)}
+                        title="Hapus Riwayat"
+                        className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 font-semibold text-[#FCA5A5] cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <FlaticonIcon name="trash" size="sm" />
                       </button>
                     )}
                   </td>
@@ -187,90 +401,283 @@ export const RiwayatSuhuModule: React.FC = () => {
         </table>
       </div>
 
-      {/* Modal Detail Nilai + Preview Foto */}
-      {selectedLogDetails && (
-        <div
-          onClick={() => setSelectedLogDetails(null)}
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col shadow-2xl border border-slate-200"
-          >
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
+      {/* Zona 4 SlideOverLayer: Detail Batch, Galeri Foto Watermark & Pemicu WO Alarm */}
+      <SlideOverLayer
+        open={Boolean(selectedBatch)}
+        onClose={() => {
+          setSelectedBatch(null);
+          setZoomPhoto(null);
+        }}
+        title={
+          selectedBatch
+            ? `Detail Shift ${selectedBatch.log.shift} (${selectedBatch.log.log_date})`
+            : 'Detail Monitoring'
+        }
+        subtitle={
+          selectedBatch
+            ? `Oleh: ${selectedBatch.log.submitted_by} • Sumber: ${selectedBatch.log.source_type || 'Input Monitoring Web'} • Batch: ${selectedBatch.log.batch_code || '-'}`
+            : undefined
+        }
+        icon="thermometer-half"
+        size="lg"
+        badge={
+          selectedBatch?.log.mode === 'Test' ? (
+            <StatusBadge tone="waspada" label="Mode Latihan" />
+          ) : selectedBatch?.log.is_revisi ? (
+            <StatusBadge tone="info" label="Revisi" icon="edit" />
+          ) : undefined
+        }
+        footer={
+          selectedBatch && (
+            <div className="flex items-center justify-between w-full gap-2">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
-                  Detail Shift {selectedLogDetails.log.shift} ({selectedLogDetails.log.log_date})
-                </h3>
-                <p className="text-xs text-slate-500">Oleh: {selectedLogDetails.log.submitted_by}</p>
+                {onRequestRevision && selectedBatch.log.mode === 'Normal' && (
+                  <TactileButton
+                    variant="obsidian"
+                    icon="edit"
+                    iconSize="sm"
+                    onClick={() => {
+                      const target = selectedBatch.log;
+                      setSelectedBatch(null);
+                      onRequestRevision(target);
+                    }}
+                    className="px-4 py-2 text-xs"
+                  >
+                    Revisi / Edit Batch Ini
+                  </TactileButton>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedLogDetails(null)}
-                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+              <TactileButton
+                variant="secondary"
+                icon="arrow-left"
+                iconSize="sm"
+                onClick={() => setSelectedBatch(null)}
+                className="px-5 py-2 text-xs"
               >
-                <X className="w-4 h-4" />
-              </button>
+                Tutup
+              </TactileButton>
             </div>
+          )
+        }
+      >
+        {selectedBatch && (
+          <div className="space-y-4">
+            {selectedBatch.log.is_revisi && selectedBatch.log.alasan_koreksi && (
+              <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200">
+                <span className="font-bold block mb-0.5">Alasan Koreksi / Revisi:</span>
+                <span>{selectedBatch.log.alasan_koreksi}</span>
+              </div>
+            )}
 
-            <div className="p-4 overflow-y-auto divide-y divide-slate-100 text-xs flex-1">
-              {selectedLogDetails.items.map((d) => (
-                <div key={d.id} className="py-3 flex items-center justify-between gap-4">
-                  <div>
-                    <p className="font-bold text-slate-800">{d.monitoring_items?.name}</p>
-                    <p className="text-[11px] text-slate-400">
-                      Standar: {d.monitoring_items?.min_val ?? '-'} s/d {d.monitoring_items?.max_val ?? '-'}{' '}
-                      {d.monitoring_items?.unit}
-                    </p>
-                  </div>
+            {woFeedback && (
+              <div className="p-3 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex items-center gap-2">
+                <FlaticonIcon name="check-circle" variant="sr" size="md" />
+                <span>{woFeedback}</span>
+              </div>
+            )}
 
-                  <div className="flex items-center gap-3">
-                    {d.photo_url && (
-                      <a
-                        href={d.photo_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-12 h-12 rounded-xl overflow-hidden border border-slate-200 shrink-0 block"
-                      >
-                        <img
-                          src={d.photo_url}
-                          alt={d.monitoring_items?.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </a>
-                    )}
-                    <div className="text-right min-w-[85px]">
-                      {d.is_off ? (
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">
-                          MATI / OFF
-                        </span>
-                      ) : (
-                        <span
-                          className={`font-bold text-sm ${
-                            d.is_out_of_range ? 'text-red-600' : 'text-emerald-700'
-                          }`}
-                        >
-                          {d.value ?? '-'} {d.monitoring_items?.unit}
-                        </span>
+            {canEditHistory && selectedBatch.log.mode === 'Normal' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#141821] border border-white/[0.08] text-xs">
+                <span className="text-[#A1A1AA]">
+                  Tambah titik yang terlewat pada sesi{' '}
+                  <strong className="font-mono text-[#F8FAFC]">
+                    {selectedBatch.log.log_date} Shift {selectedBatch.log.shift}
+                  </strong>
+                  :
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddCategory('suhu')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 hover:bg-[#D4AF37]/25 text-[11px] font-semibold text-[#F3DC99] cursor-pointer transition-colors"
+                  >
+                    <FlaticonIcon name="plus-small" size="xs" />
+                    Tambah Item Suhu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAddCategory('energi')}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/45 hover:bg-emerald-500/25 text-[11px] font-semibold text-emerald-300 cursor-pointer transition-colors"
+                  >
+                    <FlaticonIcon name="plus-small" size="xs" />
+                    Tambah Item Energi
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {zoomPhoto && (
+              <div className="p-3 rounded-2xl bg-[#141821] border border-[#D4AF37]/40 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#F3DC99]">{zoomPhoto.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => setZoomPhoto(null)}
+                    className="text-xs text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                  >
+                    Tutup Preview
+                  </button>
+                </div>
+                <img
+                  src={zoomPhoto.url}
+                  alt={zoomPhoto.label}
+                  className="w-full max-h-80 object-contain rounded-xl bg-black"
+                />
+              </div>
+            )}
+
+            <div className="divide-y divide-white/[0.06] bg-[#0E1117] rounded-2xl border border-white/[0.08] px-4">
+              {selectedBatch.items.map((d) => {
+                const status = d.status_isian;
+                const tone =
+                  status === 'Bahaya'
+                    ? 'kritis'
+                    : status === 'Waspada'
+                    ? 'waspada'
+                    : status === 'OFF'
+                    ? 'neutral'
+                    : 'normal';
+
+                return (
+                  <div key={d.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-bold text-[#F8FAFC] text-xs">
+                          {d.monitoring_items?.name || '-'}
+                        </p>
+                        <StatusBadge tone={tone} label={status} />
+                      </div>
+                      <p className="text-[11px] text-[#71717A] mt-0.5">
+                        {d.monitoring_items?.min_val !== null && d.monitoring_items?.max_val !== null
+                          ? `Standar: ${d.monitoring_items?.min_val} s/d ${d.monitoring_items?.max_val} ${d.monitoring_items?.unit}`
+                          : d.monitoring_items?.group_name}
+                      </p>
+                      {d.catatan && (
+                        <p className="text-[11px] text-[#FCD34D] mt-1">Catatan: {d.catatan}</p>
                       )}
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
 
-            <div className="p-3.5 border-t border-slate-200 bg-slate-50 rounded-b-2xl flex justify-end shrink-0">
-              <button
-                type="button"
-                onClick={() => setSelectedLogDetails(null)}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"
-              >
-                <ArrowLeft className="w-4 h-4" /> Kembali ke Riwayat
-              </button>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {d.photo_url && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setZoomPhoto({
+                              url: d.photo_url!,
+                              label: `${d.monitoring_items?.name || 'Foto'} (${selectedBatch.log.log_date} S${selectedBatch.log.shift})`,
+                            })
+                          }
+                          title="Perbesar foto watermark"
+                          className="luxury-tactile w-11 h-11 rounded-xl overflow-hidden border border-[#D4AF37]/40 shrink-0 cursor-pointer"
+                        >
+                          <img
+                            src={d.photo_url}
+                            alt="Foto bukti"
+                            className="w-full h-full object-cover"
+                          />
+                        </button>
+                      )}
+
+                      <span className="px-3 py-1 rounded-xl font-bold font-mono text-xs bg-[#141821] text-[#F8FAFC] border border-white/[0.08]">
+                        {d.is_off
+                          ? 'OFF'
+                          : `${d.value_text ?? d.value ?? '-'} ${d.monitoring_items?.unit || ''}`}
+                      </span>
+
+                      {canEditHistory && d.monitoring_items && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditTarget({
+                              detailId: d.id,
+                              logId: d.log_id,
+                              itemId: d.item_id,
+                              itemCode: d.monitoring_items!.code,
+                              itemName: d.monitoring_items!.name,
+                              groupName: d.monitoring_items!.group_name,
+                              category: d.monitoring_items!.category,
+                              unit: d.monitoring_items!.unit,
+                              logDate: selectedBatch.log.log_date,
+                              shift: selectedBatch.log.shift,
+                              currentValue: d.value,
+                              currentValueText: d.value_text,
+                              currentIsOff: d.is_off,
+                              currentStatus: d.status_isian,
+                              currentCatatan: d.catatan,
+                              minVal: d.monitoring_items!.min_val,
+                              maxVal: d.monitoring_items!.max_val,
+                              margin: d.monitoring_items!.margin,
+                              tipeInput: d.monitoring_items!.tipe_input,
+                            })
+                          }
+                          className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#141821] hover:border-[#D4AF37]/70 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
+                        >
+                          <FlaticonIcon name="edit" size="xs" />
+                          Edit Nilai
+                        </button>
+                      )}
+
+                      {canCreateWo &&
+                        selectedBatch.log.mode === 'Normal' &&
+                        status === 'Bahaya' && (
+                          <TactileButton
+                            variant="danger"
+                            icon="wrench-simple"
+                            iconSize="xs"
+                            disabled={creatingWoDetailId === d.id}
+                            onClick={() => handleTriggerAlarmWo(d.id)}
+                            className="px-2.5 py-1.5 text-[11px]"
+                          >
+                            {creatingWoDetailId === d.id ? '...' : 'WO Alarm'}
+                          </TactileButton>
+                        )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </SlideOverLayer>
+
+      <MonitoringEditDetailModal
+        open={Boolean(editTarget)}
+        target={editTarget}
+        onClose={() => setEditTarget(null)}
+        onSaved={() => {
+          if (selectedBatch) {
+            void fetchMonitoringLogDetails(selectedBatch.log.id).then((fresh) => {
+              setSelectedBatch((prev) =>
+                prev ? { log: { ...prev.log, is_revisi: true }, items: fresh } : null
+              );
+            });
+          }
+        }}
+      />
+
+      <MonitoringAddDetailModal
+        open={Boolean(addCategory) && Boolean(selectedBatch)}
+        onClose={() => setAddCategory(null)}
+        category={addCategory || 'suhu'}
+        logDate={selectedBatch?.log.log_date || ''}
+        shift={selectedBatch?.log.shift || 1}
+        existingItemIds={selectedBatch ? selectedBatch.items.map((it) => it.item_id) : []}
+        onSaved={() => {
+          if (selectedBatch) {
+            void fetchMonitoringLogDetails(selectedBatch.log.id).then((fresh) => {
+              setSelectedBatch((prev) =>
+                prev ? { log: { ...prev.log, is_revisi: true }, items: fresh } : null
+              );
+            });
+          }
+        }}
+      />
     </div>
   );
 };
+
+export const RiwayatSuhuModule: React.FC = () => (
+  <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5">
+    <RiwayatSuhuPanel />
+  </div>
+);

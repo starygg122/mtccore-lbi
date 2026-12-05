@@ -1,6 +1,19 @@
 import { create } from 'zustand';
+import { canAccessModule } from '../lib/rbac';
 
-export type UserRole = 'super_admin' | 'admin' | 'teknisi';
+export type UserRole =
+  | 'super_admin'
+  | 'admin'
+  | 'teknisi'
+  | 'operator'
+  | 'koordinator'
+  | 'head_dept'
+  | 'plant_manager'
+  | 'admin_produksi'
+  | 'admin_wh'
+  | 'admin_qc'
+  | 'manager'
+  | 'viewer';
 
 export interface CurrentUser {
   id: string;
@@ -8,25 +21,72 @@ export interface CurrentUser {
   full_name: string;
   role: UserRole;
   department?: string;
+  approval_department?: 'Facility' | 'Machine' | 'Global';
+}
+
+export interface PendingOutstandingContext {
+  outstanding_id: string;
+  outstanding_code: string;
+  parent_activity_id: string;
+  parent_activity_code: string;
+  parent_date: string;
+  parent_shift: number;
+  bagian_dept: 'Facility' | 'Machine';
+  area_id: string | null;
+  room_id: string | null;
+  room_name: string;
+  asset_id: string | null;
+  is_non_machine: boolean;
 }
 
 export type ModuleKey =
   | 'dashboard'
+  // Maintenance Menu
+  | 'act_logbook'
   | 'wo_list'
   | 'wo_new'
   | 'pm_schedule'
   | 'pm_checklist'
-  | 'gdk_stock'
-  | 'gdk_sparepart'
-  | 'gdk_request'
-  | 'gdk_opname'
+  | 'outstanding_activity'
+  | 'outstanding_wo'
+  // Rutinitas MTC
   | 'suhu_input'
   | 'suhu_history'
+  | 'suhu_shift'
+  | 'suhu_limits'
+  | 'lbi_monitoring'
+  // Layout LBI
   | 'lbi_layout'
   | 'lbi_cad'
+  // Gudangku
+  | 'gdk_summary'
+  | 'gdk_purchasing'
+  | 'gdk_request'
+  | 'gdk_stock'
+  | 'gdk_opname'
+  // Database (1 Master Data Terpadu)
   | 'master_asset'
   | 'master_tech'
-  | 'sys_users';
+  | 'gdk_sparepart'
+  | 'master_uom'
+  | 'master_vendor'
+  | 'master_tool'
+  | 'master_areas'
+  | 'master_rooms'
+  | 'gdk_setting'
+  | 'gdk_merge'
+  // Inventaris Alat
+  | 'tool_loans'
+  // Notifikasi
+  | 'notif_center'
+  | 'notif_setting'
+  // Sistem
+  | 'sys_users'
+  | 'sys_settings'
+  | 'sys_audit'
+  | 'sys_backup'
+  | 'sys_logs'
+  | 'sys_health';
 
 export interface SubTabItem {
   id: string;
@@ -48,15 +108,6 @@ export interface WorkspaceTab {
 
 const SESSION_KEY = 'cmms_lbi_active_user_v1';
 const SAVED_ACCOUNTS_KEY = 'cmms_lbi_saved_accounts_v1';
-
-function loadInitialUser(): CurrentUser | null {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? (JSON.parse(raw) as CurrentUser) : null;
-  } catch {
-    return null;
-  }
-}
 
 function loadSavedAccounts(): CurrentUser[] {
   try {
@@ -82,15 +133,20 @@ interface TabStoreState {
   currentUser: CurrentUser | null;
   savedAccounts: CurrentUser[];
   isAddAccountModalOpen: boolean;
+  pendingLoginUsername: string | null;
   tabs: WorkspaceTab[];
   activeTabId: string;
   toastWarning: string | null;
+  pendingOutstandingContinue: PendingOutstandingContext | null;
+  setPendingOutstandingContinue: (ctx: PendingOutstandingContext | null) => void;
 
   loginSuccess: (user: CurrentUser, rememberDevice?: boolean) => void;
+  syncAuthenticatedUser: (user: CurrentUser) => void;
   logoutCurrent: () => void;
   switchAccount: (username: string) => void;
   removeSavedAccount: (username: string) => void;
   setAddAccountModalOpen: (open: boolean) => void;
+  setPendingLoginUsername: (username: string | null) => void;
   clearToast: () => void;
 
   openTab: (params: {
@@ -112,12 +168,15 @@ interface TabStoreState {
 
 export const useTabStore = create<TabStoreState>((set, get) => ({
   MAX_TABS: 10,
-  currentUser: loadInitialUser(),
+  currentUser: null,
   savedAccounts: loadSavedAccounts(),
   isAddAccountModalOpen: false,
+  pendingLoginUsername: null,
   tabs: [DEFAULT_PINNED_TAB],
   activeTabId: DEFAULT_PINNED_TAB.id,
   toastWarning: null,
+  pendingOutstandingContinue: null,
+  setPendingOutstandingContinue: (ctx) => set({ pendingOutstandingContinue: ctx }),
 
   loginSuccess: (user, rememberDevice = true) => {
     const { savedAccounts } = get();
@@ -134,9 +193,24 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       currentUser: user,
       savedAccounts: nextSaved,
       isAddAccountModalOpen: false,
+      pendingLoginUsername: null,
       tabs: [DEFAULT_PINNED_TAB],
       activeTabId: DEFAULT_PINNED_TAB.id,
       toastWarning: null,
+    });
+  },
+
+  syncAuthenticatedUser: (user) => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    set((state) => {
+      const allowedTabs = state.tabs.filter((t) => canAccessModule(user.role, t.moduleKey));
+      const nextTabs = allowedTabs.length > 0 ? allowedTabs : [DEFAULT_PINNED_TAB];
+      const activeStillExists = nextTabs.some((t) => t.id === state.activeTabId);
+      return {
+        currentUser: user,
+        tabs: nextTabs,
+        activeTabId: activeStillExists ? state.activeTabId : nextTabs[0].id,
+      };
     });
   },
 
@@ -144,22 +218,24 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     localStorage.removeItem(SESSION_KEY);
     set({
       currentUser: null,
-      tabs: [DEFAULT_PINNED_TAB],
-      activeTabId: DEFAULT_PINNED_TAB.id,
-    });
-  },
-
-  switchAccount: (username) => {
-    const { savedAccounts } = get();
-    const target = savedAccounts.find((a) => a.username === username);
-    if (!target) return;
-    localStorage.setItem(SESSION_KEY, JSON.stringify(target));
-    set({
-      currentUser: target,
+      isAddAccountModalOpen: false,
+      pendingLoginUsername: null,
       tabs: [DEFAULT_PINNED_TAB],
       activeTabId: DEFAULT_PINNED_TAB.id,
       toastWarning: null,
     });
+  },
+
+  switchAccount: (username) => {
+    const { currentUser } = get();
+    if (currentUser) {
+      set({
+        pendingLoginUsername: username,
+        isAddAccountModalOpen: true,
+      });
+    } else {
+      set({ pendingLoginUsername: username });
+    }
   },
 
   removeSavedAccount: (username) => {
@@ -168,12 +244,25 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     set({ savedAccounts: nextSaved });
   },
 
-  setAddAccountModalOpen: (open) => set({ isAddAccountModalOpen: open }),
+  setAddAccountModalOpen: (open) =>
+    set((state) => ({
+      isAddAccountModalOpen: open,
+      pendingLoginUsername: open ? state.pendingLoginUsername : null,
+    })),
+
+  setPendingLoginUsername: (username) => set({ pendingLoginUsername: username }),
 
   clearToast: () => set({ toastWarning: null }),
 
   openTab: ({ id, moduleKey, title, pinned = false, defaultSubTabTitle }) => {
-    const { tabs, MAX_TABS } = get();
+    const { tabs, MAX_TABS, currentUser } = get();
+    if (!canAccessModule(currentUser?.role, moduleKey)) {
+      set({
+        toastWarning: `Akses ditolak: Role Anda tidak memiliki izin membuka modul "${title}".`,
+      });
+      return;
+    }
+
     const existing = tabs.find((t) => t.id === id);
 
     if (existing) {

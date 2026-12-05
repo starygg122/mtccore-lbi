@@ -1,0 +1,564 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '../lib/supabase';
+import type { ActivityUsedPart, PicMember } from './useMaintenanceQueries';
+
+const DEFAULT_STALE_TIME = 1000 * 60 * 5;
+
+export type BagianDept = 'Facility' | 'Machine';
+export type CompletionStatus = 'Temporary' | 'Final';
+export type TemporarySubStatus = '' | 'Jalan dengan catatan' | 'Not Done';
+export type ApprovalStatus = 'Draft' | 'TTD Teknisi' | 'TTD Lengkap' | 'Selesai';
+export type SignatureSlotKey =
+  | 'teknisi'
+  | 'qc'
+  | 'user'
+  | 'koordinator'
+  | 'head_dept'
+  | 'plant_manager';
+
+export interface MasterAreaRecord {
+  id: string;
+  area_code: string;
+  gedung: 'LBI 1' | 'LBI 2' | 'Non-Gedung';
+  area_name: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface MasterRoomRecord {
+  id: string;
+  room_code: string;
+  room_name: string;
+  area_id: string;
+  is_active: boolean;
+  master_areas?: { area_code: string; gedung: string; area_name: string } | null;
+}
+
+export interface MasterActivityTypeRecord {
+  id: string;
+  name: string;
+  is_default: boolean;
+  sort_order: number;
+  is_active: boolean;
+}
+
+export interface ActivityPhotoItem {
+  url: string;
+  path: string;
+  label: string;
+}
+
+export interface ActivityToolRow {
+  tool_id: string;
+  kode_alat: string;
+  nama_alat: string;
+  qty: number;
+  uom: string;
+}
+
+export interface QcChecklistItem {
+  no: number;
+  label: string;
+  status: 'OK' | 'Not OK';
+  keterangan: string;
+}
+
+export interface SignatureEntry {
+  name: string;
+  path: string;
+  url: string;
+  signed_at: string;
+}
+
+export interface ActivitySignaturesMap {
+  teknisi?: SignatureEntry[];
+  qc?: SignatureEntry;
+  user?: SignatureEntry;
+  koordinator?: SignatureEntry;
+  head_dept?: SignatureEntry;
+  plant_manager?: SignatureEntry;
+}
+
+export interface ActivityLogFr43 {
+  id: string;
+  no_log: number;
+  activity_code: string;
+  tanggal: string;
+  shift: number;
+  pic: PicMember[];
+  pic_names: string;
+  waktu_mulai: string | null;
+  waktu_akhir: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  durasi_menit: number;
+  bagian_dept: BagianDept;
+  area_id: string | null;
+  room_id: string | null;
+  room_name: string;
+  asset_id: string | null;
+  is_non_machine: boolean;
+  id_mesin: string;
+  nama_mesin: string;
+  lokasi: string;
+  activity_types: string[];
+  planning_text: string;
+  issue_text: string;
+  issue_photos: ActivityPhotoItem[];
+  detail_text: string;
+  action_photos: ActivityPhotoItem[];
+  result_photos: ActivityPhotoItem[];
+  tools_out: ActivityToolRow[];
+  tools_in: ActivityToolRow[];
+  qc_checklist: QcChecklistItem[];
+  part_used: ActivityUsedPart[];
+  completion_status: CompletionStatus;
+  temporary_sub_status: TemporarySubStatus;
+  outstanding_id: string | null;
+  parent_activity_id: string | null;
+  signatures: ActivitySignaturesMap;
+  approval_status: ApprovalStatus;
+  created_by_name: string;
+  created_at: string;
+}
+
+export interface ActivityOutstandingRecord {
+  id: string;
+  outstanding_code: string;
+  status: 'Open' | 'Done';
+  temporary_sub_status: 'Jalan dengan catatan' | 'Not Done';
+  bagian: BagianDept;
+  target_shift: number;
+  root_activity_id: string | null;
+  latest_activity_id: string | null;
+  closed_by_activity_id: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActiveHandoverBanner {
+  id: string;
+  handover_code: string;
+  tanggal: string;
+  from_shift: number | null;
+  to_shift: number | null;
+  dari_nama: string;
+  catatan: string;
+  hal_penting: string;
+  target_user_ids: string[];
+  outstanding_ids: string[];
+  is_auto_generated: boolean;
+  is_active_banner: boolean;
+  status: 'Menunggu Serah Terima' | 'Diterima';
+  created_at: string;
+}
+
+export interface ActivityAuditLogRow {
+  id: string;
+  occurred_at: string;
+  user_id: string | null;
+  activity_id: string;
+  field_changed: string;
+  old_value: unknown;
+  new_value: unknown;
+}
+
+export const DEFAULT_QC_CHECKLIST: QcChecklistItem[] = [
+  { no: 1, label: 'Hasil pekerjaan/ perbaikan rapi', status: 'OK', keterangan: '' },
+  { no: 2, label: 'Tidak ada oli/ pelumas yang tercecer', status: 'OK', keterangan: '' },
+  { no: 3, label: 'Panel listrik pada mesin tertutup rapat', status: 'OK', keterangan: '' },
+  { no: 4, label: 'Tidak ada sparepart/tools yang tertinggal (baut, gunting, dll)', status: 'OK', keterangan: '' },
+  { no: 5, label: 'Test run berjalan normal setelah perbaikan/preventif', status: 'OK', keterangan: '' },
+  { no: 6, label: 'Area setelah perbaikan bersih sesuai standard', status: 'OK', keterangan: '' },
+];
+
+function pickSingle<T>(val: T | T[] | null | undefined): T | null {
+  if (!val) return null;
+  return Array.isArray(val) ? (val[0] ?? null) : val;
+}
+
+// ============================================================================
+// 1. MASTER AREAS, ROOMS & ACTIVITY TYPES
+// ============================================================================
+export function useMasterAreas() {
+  return useQuery({
+    queryKey: ['master_areas'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('master_areas')
+        .select('id, area_code, gedung, area_name, sort_order, is_active')
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return (data || []) as MasterAreaRecord[];
+    },
+  });
+}
+
+export function useSaveMasterArea() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<MasterAreaRecord> & { id?: string }) => {
+      if (payload.id) {
+        const { id, ...rest } = payload;
+        const { error } = await supabase
+          .from('master_areas')
+          .update({ ...rest, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('master_areas').insert([payload]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_areas'] });
+    },
+  });
+}
+
+export function useMasterRooms(areaId?: string | null) {
+  return useQuery({
+    queryKey: ['master_rooms', areaId || 'all'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      let q = supabase
+        .from('master_rooms')
+        .select('id, room_code, room_name, area_id, is_active, master_areas ( area_code, gedung, area_name )')
+        .order('room_name', { ascending: true });
+      if (areaId) q = q.eq('area_id', areaId);
+      const { data, error } = await q;
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        master_areas: pickSingle(
+          r.master_areas as
+            | { area_code: string; gedung: string; area_name: string }
+            | { area_code: string; gedung: string; area_name: string }[]
+            | null
+        ),
+      })) as MasterRoomRecord[];
+    },
+  });
+}
+
+export function useSaveMasterRoom() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<MasterRoomRecord> & { id?: string }) => {
+      if (payload.id) {
+        const { id, master_areas: _ma, ...rest } = payload;
+        const { error } = await supabase
+          .from('master_rooms')
+          .update({ ...rest, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const { master_areas: _ma, ...rest } = payload;
+        const { error } = await supabase.from('master_rooms').insert([rest]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_rooms'] });
+    },
+  });
+}
+
+export function useMasterActivityTypes() {
+  return useQuery({
+    queryKey: ['master_activity_types'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('master_activity_types')
+        .select('id, name, is_default, sort_order, is_active')
+        .order('sort_order', { ascending: true });
+      if (error) throw error;
+      return (data || []) as MasterActivityTypeRecord[];
+    },
+  });
+}
+
+export function useSaveMasterActivityType() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<MasterActivityTypeRecord> & { id?: string }) => {
+      if (payload.id) {
+        const { id, ...rest } = payload;
+        const { error } = await supabase
+          .from('master_activity_types')
+          .update({ ...rest, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('master_activity_types').insert([payload]);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_activity_types'] });
+    },
+  });
+}
+
+// ============================================================================
+// 2. ACTIVITY LOGBOOK FR.PMT.43-00 & LINKED CHAIN OUTSTANDING
+// ============================================================================
+export function useActivityLogsFr43() {
+  return useQuery({
+    queryKey: ['activity_logs'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .select(
+          `
+          id, no_log, activity_code, tanggal, shift, pic, pic_names,
+          waktu_mulai, waktu_akhir, started_at, finished_at, durasi_menit,
+          bagian_dept, area_id, room_id, room_name, asset_id, is_non_machine,
+          id_mesin, nama_mesin, lokasi, activity_types, planning_text, issue_text,
+          issue_photos, detail_text, action_photos, result_photos, tools_out,
+          tools_in, qc_checklist, part_used, completion_status, temporary_sub_status,
+          outstanding_id, parent_activity_id, signatures, approval_status,
+          created_by_name, created_at
+        `
+        )
+        .order('created_at', { ascending: false })
+        .limit(400);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        activity_code: r.activity_code || `ACT-#${r.no_log}`,
+        pic: Array.isArray(r.pic) ? (r.pic as PicMember[]) : [],
+        activity_types: Array.isArray(r.activity_types) ? (r.activity_types as string[]) : [],
+        issue_photos: Array.isArray(r.issue_photos) ? (r.issue_photos as ActivityPhotoItem[]) : [],
+        action_photos: Array.isArray(r.action_photos) ? (r.action_photos as ActivityPhotoItem[]) : [],
+        result_photos: Array.isArray(r.result_photos) ? (r.result_photos as ActivityPhotoItem[]) : [],
+        tools_out: Array.isArray(r.tools_out) ? (r.tools_out as ActivityToolRow[]) : [],
+        tools_in: Array.isArray(r.tools_in) ? (r.tools_in as ActivityToolRow[]) : [],
+        qc_checklist: Array.isArray(r.qc_checklist) ? (r.qc_checklist as QcChecklistItem[]) : [],
+        part_used: Array.isArray(r.part_used) ? (r.part_used as ActivityUsedPart[]) : [],
+        signatures:
+          r.signatures && typeof r.signatures === 'object'
+            ? (r.signatures as ActivitySignaturesMap)
+            : {},
+      })) as ActivityLogFr43[];
+    },
+  });
+}
+
+export function useActivityOutstandings() {
+  return useQuery({
+    queryKey: ['activity_outstandings'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_outstandings')
+        .select(
+          'id, outstanding_code, status, temporary_sub_status, bagian, target_shift, root_activity_id, latest_activity_id, closed_by_activity_id, closed_at, created_at, updated_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return (data || []) as ActivityOutstandingRecord[];
+    },
+  });
+}
+
+export function useActiveShiftHandoverBanners() {
+  return useQuery({
+    queryKey: ['shift_handovers_banners'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shift_handovers')
+        .select(
+          'id, handover_code, tanggal, from_shift, to_shift, dari_nama, catatan, hal_penting, target_user_ids, outstanding_ids, is_auto_generated, is_active_banner, status, created_at'
+        )
+        .eq('is_active_banner', true)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        target_user_ids: Array.isArray(r.target_user_ids) ? (r.target_user_ids as string[]) : [],
+        outstanding_ids: Array.isArray(r.outstanding_ids) ? (r.outstanding_ids as string[]) : [],
+      })) as ActiveHandoverBanner[];
+    },
+  });
+}
+
+export function useSubmitActivityFr43() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      bagian_dept: BagianDept;
+      area_id?: string | null;
+      room_id?: string | null;
+      room_name?: string;
+      asset_id?: string | null;
+      is_non_machine: boolean;
+      activity_types: string[];
+      pic: PicMember[];
+      started_at?: string | null;
+      finished_at?: string | null;
+      planning_text: string;
+      issue_text: string;
+      issue_photos: ActivityPhotoItem[];
+      detail_text: string;
+      action_photos: ActivityPhotoItem[];
+      result_photos: ActivityPhotoItem[];
+      tools_out: ActivityToolRow[];
+      tools_in: ActivityToolRow[];
+      parts: Array<{ sparepart_id: string; qty: number; satuan?: string; uom_id?: string | null }>;
+      completion_status: CompletionStatus;
+      temporary_sub_status: TemporarySubStatus;
+      outstanding_id?: string | null;
+      parent_activity_id?: string | null;
+      signatures?: ActivitySignaturesMap;
+      qc_checklist?: QcChecklistItem[];
+      override_date?: string | null;
+      override_shift?: number | null;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_submit_activity_fr43', {
+        p_bagian_dept: params.bagian_dept,
+        p_area_id: params.area_id || null,
+        p_room_id: params.room_id || null,
+        p_room_name: params.room_name || '',
+        p_asset_id: params.asset_id || null,
+        p_is_non_machine: params.is_non_machine,
+        p_activity_types: params.activity_types,
+        p_pic: params.pic,
+        p_started_at: params.started_at || null,
+        p_finished_at: params.finished_at || null,
+        p_planning_text: params.planning_text,
+        p_issue_text: params.issue_text,
+        p_issue_photos: params.issue_photos,
+        p_detail_text: params.detail_text,
+        p_action_photos: params.action_photos,
+        p_result_photos: params.result_photos,
+        p_tools_out: params.tools_out,
+        p_tools_in: params.tools_in,
+        p_parts: params.parts,
+        p_completion_status: params.completion_status,
+        p_temporary_sub_status: params.temporary_sub_status,
+        p_outstanding_id: params.outstanding_id || null,
+        p_parent_activity_id: params.parent_activity_id || null,
+        p_signatures: params.signatures || {},
+        p_qc_checklist: params.qc_checklist || [],
+        p_override_date: params.override_date || null,
+        p_override_shift: params.override_shift ?? null,
+      });
+      if (error) throw error;
+      return data as {
+        id: string;
+        activity_code: string;
+        no_log: number;
+        outstanding_id: string | null;
+        approval_status: ApprovalStatus;
+        durasi_menit: number;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers_banners'] });
+      qc.invalidateQueries({ queryKey: ['spareparts'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useSignActivityFr43() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      activity_id: string;
+      slot: SignatureSlotKey;
+      signer_name: string;
+      storage_path: string;
+      public_url?: string;
+      qc_checklist?: QcChecklistItem[] | null;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_sign_activity_fr43', {
+        p_activity_id: params.activity_id,
+        p_slot: params.slot,
+        p_signer_name: params.signer_name,
+        p_storage_path: params.storage_path,
+        p_public_url: params.public_url || '',
+        p_qc_checklist: params.qc_checklist ?? null,
+      });
+      if (error) throw error;
+      return data as { id: string; activity_code: string; approval_status: ApprovalStatus };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_audit_logs'] });
+    },
+  });
+}
+
+export function useOverrideOutstandingShift() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      outstanding_id: string;
+      target_shift: number;
+      target_user_ids?: string[];
+      catatan?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_override_outstanding_shift', {
+        p_outstanding_id: params.outstanding_id,
+        p_target_shift: params.target_shift,
+        p_target_user_ids: params.target_user_ids || [],
+        p_catatan: params.catatan || '',
+      });
+      if (error) throw error;
+      return data as { outstanding_id: string; target_shift: number; handover_code: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers_banners'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useSuperAdminEditActivity() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { activity_id: string; patch: Record<string, unknown> }) => {
+      const { data, error } = await supabase.rpc('rpc_super_admin_edit_activity', {
+        p_activity_id: params.activity_id,
+        p_patch: params.patch,
+      });
+      if (error) throw error;
+      return data as { id: string; audited: boolean };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_audit_logs'] });
+    },
+  });
+}
+
+export function useActivityAuditLogs(activityId?: string | null) {
+  return useQuery({
+    queryKey: ['activity_audit_logs', activityId || 'all'],
+    enabled: Boolean(activityId),
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_audit_logs')
+        .select('id, occurred_at, user_id, activity_id, field_changed, old_value, new_value')
+        .eq('activity_id', activityId!)
+        .order('occurred_at', { ascending: false });
+      if (error) throw error;
+      return (data || []) as ActivityAuditLogRow[];
+    },
+  });
+}

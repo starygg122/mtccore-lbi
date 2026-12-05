@@ -1,0 +1,119 @@
+import React, { useMemo } from 'react';
+import {
+  CURRENT_CALENDAR_YEAR,
+  formatSegmentedDocNumber,
+  type DocNumberParts,
+  type DocPrefix,
+} from '../../lib/docNumberUtils';
+
+const MONTHS = [
+  { value: '01', label: '01 - Jan' },
+  { value: '02', label: '02 - Feb' },
+  { value: '03', label: '03 - Mar' },
+  { value: '04', label: '04 - Apr' },
+  { value: '05', label: '05 - Mei' },
+  { value: '06', label: '06 - Jun' },
+  { value: '07', label: '07 - Jul' },
+  { value: '08', label: '08 - Agu' },
+  { value: '09', label: '09 - Sep' },
+  { value: '10', label: '10 - Okt' },
+  { value: '11', label: '11 - Nov' },
+  { value: '12', label: '12 - Des' },
+];
+
+interface DocNumberSegmentedInputProps {
+  prefix: DocPrefix;
+  value: DocNumberParts;
+  onChange: (next: DocNumberParts) => void;
+  label?: string;
+  required?: boolean;
+  compact?: boolean;
+  placeholder?: string;
+}
+
+/**
+ * Input nomor dokumen ringkas untuk PR, PO, dan RO:
+ * Pilih Tahun (dropdown) + Bulan (dropdown) + ketik Nomor manual -> hasil baku `PREFIX-YYYY/MM/0000`.
+ */
+export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = ({
+  prefix,
+  value,
+  onChange,
+  label,
+  required = false,
+  compact = false,
+  placeholder = '0001',
+}) => {
+  const years = useMemo(() => {
+    const list: string[] = [];
+    for (let y = CURRENT_CALENDAR_YEAR - 2; y <= CURRENT_CALENDAR_YEAR + 2; y++) {
+      list.push(String(y));
+    }
+    if (value.year && !list.includes(value.year)) {
+      list.push(value.year);
+      list.sort();
+    }
+    return list;
+  }, [value.year]);
+
+  const formatted = formatSegmentedDocNumber(prefix, value);
+  const py = compact ? 'py-1.5' : 'py-2';
+
+  return (
+    <div className="space-y-1">
+      {label && (
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-[11px] font-medium text-[#A1A1AA]">
+            {label} {required ? '*' : ''}
+          </label>
+          {formatted && (
+            <span className="text-[10px] font-mono text-[#E8C670] tabular-nums">{formatted}</span>
+          )}
+        </div>
+      )}
+      <div className="flex items-center gap-1">
+        <span
+          className={`px-2 ${py} rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono font-semibold text-[#F3DC99] shrink-0`}
+        >
+          {prefix}-
+        </span>
+        <select
+          aria-label={`Tahun ${prefix}`}
+          value={value.year}
+          onChange={(e) => onChange({ ...value, year: e.target.value })}
+          className={`luxury-input rounded-lg px-2 ${py} text-xs font-mono tabular-nums w-[74px] shrink-0`}
+        >
+          {years.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-[#71717A] font-mono">/</span>
+        <select
+          aria-label={`Bulan ${prefix}`}
+          value={value.month}
+          onChange={(e) => onChange({ ...value, month: e.target.value })}
+          className={`luxury-input rounded-lg px-2 ${py} text-xs font-mono tabular-nums w-[92px] shrink-0`}
+        >
+          {MONTHS.map((m) => (
+            <option key={m.value} value={m.value}>
+              {m.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs text-[#71717A] font-mono">/</span>
+        <input
+          type="text"
+          inputMode="numeric"
+          aria-label={`Nomor urut ${prefix}`}
+          value={value.seq}
+          onChange={(e) => onChange({ ...value, seq: e.target.value.replace(/\s+/g, '') })}
+          placeholder={placeholder}
+          required={required}
+          className={`luxury-input rounded-lg px-2.5 ${py} text-xs font-mono tabular-nums min-w-[68px] flex-1`}
+        />
+      </div>
+    </div>
+  );
+};
