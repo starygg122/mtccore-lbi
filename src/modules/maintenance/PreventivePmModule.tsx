@@ -1,8 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { useQueryClient } from '@tanstack/react-query';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
+import {
+  shiftCodeToNumber,
+  shiftNumberToCode,
+  useShiftSessionStore,
+} from '../../store/useShiftSessionStore';
+import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
-import { useAssets, useTechnicians } from '../../hooks/useCmmsQueries';
+import { useAssets } from '../../hooks/useCmmsQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import {
   PmChecklistAnswer,
@@ -36,7 +44,16 @@ type PmSecView = 'schedule' | 'outstanding' | 'checksheet' | 'history' | 'revisi
 const FREQUENCIES: PmFrequency[] = ['Harian', 'Mingguan', 'Bulanan', 'Triwulan', 'Tahunan'];
 
 export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
+  const qc = useQueryClient();
   const { currentUser, setTabDirty } = useTabStore();
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
+  const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+
   const canOperate = isOperationalRole(currentUser?.role);
   const canManage = isAdminOrSuper(currentUser?.role);
   const { wibDate } = useServerTime(60_000);
@@ -46,7 +63,6 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const { data: templates = [] } = usePmChecklistTemplates();
   const { data: revisions = [] } = usePmScheduleRevisions();
   const { data: assets = [] } = useAssets();
-  const { data: technicians = [] } = useTechnicians();
 
   const savePlan = useSavePmPlan();
   const saveTemplate = useSavePmChecklistTemplate();
@@ -70,8 +86,10 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [execAssetId, setExecAssetId] = useState('');
   const [execFreq, setExecFreq] = useState<PmFrequency>('Bulanan');
   const [execShift, setExecShift] = useState(1);
+  const [execPicTechIds, setExecPicTechIds] = useState<string[]>([]);
   const [execTek1, setExecTek1] = useState('');
   const [execTek2, setExecTek2] = useState('');
+  const [execTek3, setExecTek3] = useState('');
   const [execCatatan, setExecCatatan] = useState('');
   const [execFotoPath, setExecFotoPath] = useState('');
   const [execFotoUrl, setExecFotoUrl] = useState('');
@@ -196,16 +214,21 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const handleSubmitChecksheet = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canOperate || !execMesin.trim()) return;
+    const effShift = sessionShiftCode ? shiftCodeToNumber(sessionShiftCode) : execShift;
+    const effOpDate = sessionOpDate || wibDate;
+    const effShiftCode = sessionShiftCode || shiftNumberToCode(effShift);
+
     try {
       const res = await submitPm.mutateAsync({
         plan_id: selectedPlanId || null,
         asset_id: execAssetId || null,
         lokasi: execLokasi,
         mesin: execMesin,
-        tanggal: wibDate,
-        shift: execShift,
+        tanggal: effOpDate,
+        shift: effShift,
         teknisi_1: execTek1 || currentUser?.full_name || 'Teknisi',
         teknisi_2: execTek2,
+        teknisi_3: execTek3,
         frekuensi: execFreq,
         masuk_periode: currentPeriod,
         catatan: execCatatan,
@@ -214,10 +237,23 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         foto_url: execFotoUrl,
         auto_create_wo_on_ng: autoWoOnNg,
       });
+
+      if (res?.id) {
+        await supabase.rpc('rpc_attach_shift_pic_metadata', {
+          p_table_name: 'pm_histories',
+          p_record_id: res.id,
+          p_operational_date: effOpDate,
+          p_shift_code: effShiftCode,
+          p_pic_technician_ids: execPicTechIds,
+        });
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+      }
+
       setFormDirty(false);
       setExecCatatan('');
       setExecFotoPath('');
       setExecFotoUrl('');
+      setExecPicTechIds([]);
       alert(
         res.no_wo
           ? `PM ${res.history_code} tersimpan dengan temuan NG! Auto-WO ${res.no_wo} telah dibuat.`
@@ -228,6 +264,79 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       alert(err instanceof Error ? err.message : 'Gagal menyimpan eksekusi PM.');
     }
   };
+
+  const savePmDraftOnCutoff = useCallback(async () => {
+    if (!canOperate || !formDirty) return;
+    if (!execMesin.trim() && answers.length === 0 && execPicTechIds.length === 0) return;
+    const effOpDate = sessionOpDate || wibDate;
+    const effShiftCode = sessionShiftCode || shiftNumberToCode(execShift);
+    await supabase.rpc('rpc_save_operational_draft', {
+      p_modul: 'pm_histories',
+      p_operational_date: effOpDate,
+      p_shift_code: effShiftCode,
+      p_title: execMesin.trim() || 'Draft PM Auto-Cutoff',
+      p_pic_technician_ids: execPicTechIds,
+      p_draft_payload: {
+        selectedPlanId,
+        execMesin,
+        execLokasi,
+        execAssetId,
+        execFreq,
+        execPicTechIds,
+        execCatatan,
+        answers,
+      },
+    });
+    qc.invalidateQueries({ queryKey: ['pm_histories'] });
+    qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+  }, [
+    answers,
+    canOperate,
+    execAssetId,
+    execCatatan,
+    execFreq,
+    execLokasi,
+    execMesin,
+    execPicTechIds,
+    execShift,
+    formDirty,
+    qc,
+    selectedPlanId,
+    sessionOpDate,
+    sessionShiftCode,
+    wibDate,
+  ]);
+
+  useEffect(() => {
+    registerDraftSaver('pm-checksheet', savePmDraftOnCutoff);
+    return () => unregisterDraftSaver('pm-checksheet');
+  }, [registerDraftSaver, savePmDraftOnCutoff, unregisterDraftSaver]);
+
+  useEffect(() => {
+    if (pendingDraftToResume && pendingDraftToResume.module === 'pm') {
+      const dp = pendingDraftToResume.draft_payload as Record<string, unknown>;
+      if (typeof dp.selectedPlanId === 'string') setSelectedPlanId(dp.selectedPlanId);
+      if (typeof dp.execMesin === 'string') setExecMesin(dp.execMesin);
+      if (typeof dp.execLokasi === 'string') setExecLokasi(dp.execLokasi);
+      if (typeof dp.execAssetId === 'string') setExecAssetId(dp.execAssetId);
+      if (typeof dp.execFreq === 'string') setExecFreq(dp.execFreq as PmFrequency);
+      if (typeof dp.execCatatan === 'string') setExecCatatan(dp.execCatatan);
+      if (Array.isArray(dp.answers)) setAnswers(dp.answers as PmChecklistAnswer[]);
+      if (Array.isArray(dp.execPicTechIds)) {
+        const ids = dp.execPicTechIds as string[];
+        setExecPicTechIds(ids);
+        const names = ids
+          .map((id) => allMasterTechnicians.find((t) => t.id === id)?.nama || '')
+          .filter(Boolean);
+        setExecTek1(names[0] || '');
+        setExecTek2(names[1] || '');
+        setExecTek3(names[2] || '');
+      }
+      setSecView('checksheet');
+      setFormDirty(true);
+      setPendingDraftToResume(null);
+    }
+  }, [allMasterTechnicians, pendingDraftToResume, setPendingDraftToResume]);
 
   const handleExportPmExcel = () => {
     const rows = histories.map((h) => ({
@@ -292,6 +401,9 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       width: '170px',
       render: (h) => (
         <div className="space-y-1">
+          {h.status === 'DRAFT' && (
+            <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
+          )}
           <StatusBadge
             tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
             dot
@@ -300,6 +412,11 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           {h.no_wo && (
             <span className="block font-mono text-[10px] text-[#FCD34D]">WO: {h.no_wo}</span>
           )}
+          {!canManage &&
+            h.status === 'DRAFT' &&
+            (h.shift_code || shiftNumberToCode(h.shift)) !== sessionShiftCode && (
+              <span className="block text-[10px] text-[#94a3b8]">Read-Only (Shift Lain)</span>
+            )}
         </div>
       ),
     },
@@ -544,42 +661,20 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Teknisi 1 (Super Admin dikecualikan)
-                  </label>
-                  <select
-                    value={execTek1}
-                    onChange={(e) => setExecTek1(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="">{currentUser?.full_name || '-- Pilih Teknisi --'}</option>
-                    {technicians.map((t) => (
-                      <option key={t.id} value={t.full_name}>
-                        {t.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Teknisi 2 (Opsional)
-                  </label>
-                  <select
-                    value={execTek2}
-                    onChange={(e) => setExecTek2(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="">-- Tidak ada --</option>
-                    {technicians.map((t) => (
-                      <option key={t.id} value={t.full_name}>
-                        {t.full_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <ShiftTechnicianSelector
+                mode="multi"
+                required
+                label="Teknisi Pelaksana PM (Tim Shift Aktif)"
+                value={execPicTechIds}
+                onChange={(ids, techs) => {
+                  setExecPicTechIds(ids);
+                  setExecTek1(techs[0]?.nama || '');
+                  setExecTek2(techs[1]?.nama || '');
+                  setExecTek3(techs[2]?.nama || '');
+                  setFormDirty(true);
+                }}
+                helperText="Klik 'Pilih Semua Tim Shift' atau pilih minimal 1 teknisi yang bertugas."
+              />
 
               {answers.length === 0 && (
                 <TactileButton

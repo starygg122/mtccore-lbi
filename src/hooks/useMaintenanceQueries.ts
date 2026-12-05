@@ -11,7 +11,9 @@ export type WoStatus =
   | 'Kurang TTD'
   | 'Done'
   | 'Verified'
-  | 'Cancelled';
+  | 'Cancelled'
+  | 'DRAFT'
+  | 'SUBMITTED';
 
 export type WoPriority = 'Low' | 'Medium' | 'High' | 'Critical';
 
@@ -74,6 +76,9 @@ export interface WorkOrderV4 {
   approved_at: string | null;
   completed_at: string | null;
   verified_at: string | null;
+  operational_date?: string | null;
+  shift_code?: string | null;
+  pic_technician_ids?: string[];
   master_assets?: { asset_code: string; asset_name: string; facility: string; lokasi: string } | null;
   technician?: { full_name: string } | null;
   work_order_parts?: WorkOrderPartItem[];
@@ -202,6 +207,10 @@ export interface PmHistoryRecord {
   foto_url: string;
   work_order_id: string | null;
   no_wo: string;
+  status?: 'DRAFT' | 'SUBMITTED';
+  operational_date?: string | null;
+  shift_code?: string | null;
+  pic_technician_ids?: string[];
   created_by_name: string;
   created_at: string;
 }
@@ -293,6 +302,7 @@ export function useWorkOrdersV4() {
           foto_before_path, foto_before_url, foto_after_path, foto_after_url,
           qc_status, qc_name, user_status, user_name, rejected_reason,
           sparepart_id, sparepart_qty, created_at, approved_at, completed_at, verified_at,
+          operational_date, shift_code, pic_technician_ids,
           master_assets ( asset_code, asset_name, facility, lokasi ),
           technician:users!work_orders_assigned_technician_id_fkey ( full_name ),
           work_order_parts ( id, work_order_id, sparepart_id, part_code, part_name, unit, uom_id, conversion_factor, qty_base, qty, unit_price, created_at )
@@ -772,7 +782,7 @@ export function usePmHistories() {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, created_by_name, created_at'
         )
         .order('tanggal', { ascending: false })
         .order('created_at', { ascending: false })

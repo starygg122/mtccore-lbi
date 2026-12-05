@@ -136,9 +136,9 @@ const GabungExcelModule = lazy(() =>
     default: m.GabungExcelModule,
   }))
 );
-const UserManagementModule = lazy(() =>
-  import('../../modules/system/UserManagementModule').then((m) => ({
-    default: m.UserManagementModule,
+const SystemAndAccountSettings = lazy(() =>
+  import('../../pages/admin/SystemAndAccountSettings').then((m) => ({
+    default: m.SystemAndAccountSettings,
   }))
 );
 const NotificationCenterModule = lazy(() =>
@@ -302,8 +302,16 @@ export const WorkspaceTabs: React.FC = () => {
         return <NotificationCenterModule />;
       case 'notif_setting':
         return <NotificationSettingsModule />;
+      case 'sys_devices':
+        return <SystemAndAccountSettings initialSection="devices" parentTab={tab} />;
       case 'sys_users':
-        return <UserManagementModule />;
+        return <SystemAndAccountSettings initialSection="accounts" parentTab={tab} />;
+      case 'sys_shift_rules':
+        return <SystemAndAccountSettings initialSection="shift_rules" parentTab={tab} />;
+      case 'sys_security':
+        return <SystemAndAccountSettings initialSection="security" parentTab={tab} />;
+      case 'sys_logs_utils':
+        return <SystemAndAccountSettings initialSection="logs_utils" parentTab={tab} />;
       case 'sys_settings':
         return <SystemSettingsModule />;
       case 'sys_audit':

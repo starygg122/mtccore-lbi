@@ -1,6 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { useQueryClient } from '@tanstack/react-query';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
+import {
+  shiftNumberToCode,
+  useShiftSessionStore,
+} from '../../store/useShiftSessionStore';
+import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
 import { MachineIssueReport, useMachineIssueReports } from '../../hooks/useMasterDatabaseQueries';
@@ -53,6 +60,7 @@ function woStatusTone(status: WoStatus): MierukaStatusTone {
     case 'Approval':
     case 'Waiting Part':
     case 'Kurang TTD':
+    case 'DRAFT':
       return 'waspada';
     case 'Cancelled':
       return 'kritis';
@@ -68,7 +76,16 @@ function priorityTone(priority: WoPriority): MierukaStatusTone {
 }
 
 export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
+  const qc = useQueryClient();
   const { currentUser, setTabDirty } = useTabStore();
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
+  const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+
   const canOperate = isOperationalRole(currentUser?.role);
   const canApprove = isAdminOrSuper(currentUser?.role);
 
@@ -106,6 +123,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
   const [newFotoUrl, setNewFotoUrl] = useState('');
   const [newTtdPath, setNewTtdPath] = useState('');
   const [newAssignTechId, setNewAssignTechId] = useState('');
+  const [newPicTechIds, setNewPicTechIds] = useState<string[]>([]);
   const [inputDirty, setInputDirty] = useState(false);
 
   // Drawer states
@@ -262,6 +280,25 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
     }
     const selectedAsset = assets.find((a) => a.id === newAssetId);
     const assignedTech = technicians.find((t) => t.id === newAssignTechId);
+    const shiftPicMembers: PicMember[] = newPicTechIds
+      .map((tid) => {
+        const m = allMasterTechnicians.find((x) => x.id === tid);
+        return m ? { id: m.user_id || m.id, nama: m.nama } : null;
+      })
+      .filter((x): x is PicMember => x !== null);
+    const firstValidUserTechId =
+      newPicTechIds
+        .map((tid) => allMasterTechnicians.find((x) => x.id === tid)?.user_id || null)
+        .find((uid): uid is string => Boolean(uid)) || null;
+
+    const effAssignedId = canApprove
+      ? newAssignTechId || firstValidUserTechId
+      : null;
+    const effMultiPic =
+      canApprove && assignedTech
+        ? [{ id: assignedTech.id, nama: assignedTech.full_name }]
+        : shiftPicMembers;
+
     try {
       const res = await createWo.mutateAsync({
         asset_id: newAssetId || null,
@@ -275,12 +312,21 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         foto_before_path: newFotoPath,
         foto_before_url: newFotoUrl,
         ttd_pemohon_path: newTtdPath,
-        assigned_technician_id: canApprove && newAssignTechId ? newAssignTechId : null,
-        multi_pic:
-          canApprove && assignedTech
-            ? [{ id: assignedTech.id, nama: assignedTech.full_name }]
-            : [],
+        assigned_technician_id: effAssignedId,
+        multi_pic: effMultiPic,
       });
+
+      if (res?.id) {
+        await supabase.rpc('rpc_attach_shift_pic_metadata', {
+          p_table_name: 'work_orders',
+          p_record_id: res.id,
+          p_operational_date: sessionOpDate || new Date().toISOString().slice(0, 10),
+          p_shift_code: sessionShiftCode || shiftNumberToCode(1),
+          p_pic_technician_ids: newPicTechIds,
+        });
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+      }
+
       setNewAssetId('');
       setNewObjekNonMesin('');
       setNewProblem('');
@@ -289,6 +335,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
       setNewFotoUrl('');
       setNewTtdPath('');
       setNewAssignTechId('');
+      setNewPicTechIds([]);
       setInputDirty(false);
       alert(`Work Order ${res.wo_number} berhasil dibuat (${res.status}).`);
       setSecView(res.status === 'Open' ? 'execution' : 'dashboard');
@@ -296,6 +343,70 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
       alert(err instanceof Error ? err.message : 'Gagal membuat Work Order.');
     }
   };
+
+  const saveWoDraftOnCutoff = useCallback(async () => {
+    if (!canOperate || !inputDirty) return;
+    if (!newProblem.trim() && !newObjekNonMesin.trim() && !newAssetId && newPicTechIds.length === 0) {
+      return;
+    }
+    const effOpDate = sessionOpDate || new Date().toISOString().slice(0, 10);
+    const effShiftCode = sessionShiftCode || shiftNumberToCode(1);
+    await supabase.rpc('rpc_save_operational_draft', {
+      p_modul: 'work_orders',
+      p_operational_date: effOpDate,
+      p_shift_code: effShiftCode,
+      p_title: newProblem.trim() || newObjekNonMesin.trim() || 'Draft WO Auto-Cutoff',
+      p_pic_technician_ids: newPicTechIds,
+      p_draft_payload: {
+        newAssetId,
+        newObjekNonMesin,
+        newDepartemen,
+        newLokasiWo,
+        newPriority,
+        newProblem,
+        newTargetSelesai,
+        newPicTechIds,
+      },
+    });
+    qc.invalidateQueries({ queryKey: ['work_orders'] });
+    qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+  }, [
+    canOperate,
+    inputDirty,
+    newAssetId,
+    newDepartemen,
+    newLokasiWo,
+    newObjekNonMesin,
+    newPicTechIds,
+    newPriority,
+    newProblem,
+    newTargetSelesai,
+    qc,
+    sessionOpDate,
+    sessionShiftCode,
+  ]);
+
+  useEffect(() => {
+    registerDraftSaver('wo-input', saveWoDraftOnCutoff);
+    return () => unregisterDraftSaver('wo-input');
+  }, [registerDraftSaver, saveWoDraftOnCutoff, unregisterDraftSaver]);
+
+  useEffect(() => {
+    if (pendingDraftToResume && pendingDraftToResume.module === 'wo') {
+      const dp = pendingDraftToResume.draft_payload as Record<string, unknown>;
+      if (typeof dp.newAssetId === 'string') setNewAssetId(dp.newAssetId);
+      if (typeof dp.newObjekNonMesin === 'string') setNewObjekNonMesin(dp.newObjekNonMesin);
+      if (typeof dp.newDepartemen === 'string') setNewDepartemen(dp.newDepartemen);
+      if (typeof dp.newLokasiWo === 'string') setNewLokasiWo(dp.newLokasiWo);
+      if (typeof dp.newPriority === 'string') setNewPriority(dp.newPriority as WoPriority);
+      if (typeof dp.newProblem === 'string') setNewProblem(dp.newProblem);
+      if (typeof dp.newTargetSelesai === 'string') setNewTargetSelesai(dp.newTargetSelesai);
+      if (Array.isArray(dp.newPicTechIds)) setNewPicTechIds(dp.newPicTechIds as string[]);
+      setSecView('input');
+      setInputDirty(true);
+      setPendingDraftToResume(null);
+    }
+  }, [pendingDraftToResume, setPendingDraftToResume]);
 
   const handleConfirmQrAssign = async () => {
     if (!qrAssignTarget || qrAssignPicIds.length === 0) {
@@ -481,8 +592,19 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'status',
       header: 'Status',
-      width: '130px',
-      render: (w) => <StatusBadge tone={woStatusTone(w.status)} dot label={w.status} />,
+      width: '155px',
+      render: (w) => (
+        <div className="space-y-1">
+          <StatusBadge
+            tone={woStatusTone(w.status)}
+            dot
+            label={w.status === 'DRAFT' ? 'DRAFT (Belum Lengkap)' : w.status}
+          />
+          {!canApprove && w.status === 'DRAFT' && w.shift_code && w.shift_code !== sessionShiftCode && (
+            <span className="block text-[10px] text-[#94a3b8]">Read-Only (Shift Lain)</span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'aksi',
@@ -597,7 +719,18 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
                           <span>
                             Pelapor: <strong className="text-[#E4E4E7]">{rep.nama_pelapor}</strong> ({rep.departemen})
                           </span>
-                          {canApprove && (
+                          <ShiftTechnicianSelector
+                mode="multi"
+                label="Teknisi Pelaksana WO (Tim Shift Aktif)"
+                value={newPicTechIds}
+                onChange={(ids) => {
+                  setNewPicTechIds(ids);
+                  setInputDirty(true);
+                }}
+                helperText="Pilih 1 atau lebih teknisi dari tim shift aktif, atau klik 'Pilih Semua Tim Shift'."
+              />
+
+              {canApprove && (
                             <TactileButton
                               variant="gold"
                               onClick={() => {
@@ -764,6 +897,17 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
                   className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
                 />
               </div>
+
+              <ShiftTechnicianSelector
+                mode="multi"
+                label="Teknisi Pelaksana WO (Tim Shift Aktif)"
+                value={newPicTechIds}
+                onChange={(ids) => {
+                  setNewPicTechIds(ids);
+                  setInputDirty(true);
+                }}
+                helperText="Pilih 1 atau lebih teknisi dari tim shift aktif, atau klik 'Pilih Semua Tim Shift'."
+              />
 
               {canApprove && (
                 <div>
@@ -1054,6 +1198,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
                     <option value="Done">Done</option>
                     <option value="Verified">Verified</option>
                     <option value="Cancelled">Cancelled</option>
+                    <option value="DRAFT">DRAFT (Belum Lengkap)</option>
                   </select>
                 </div>
 

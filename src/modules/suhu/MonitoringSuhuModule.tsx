@@ -24,6 +24,14 @@ import {
   isOperationalRole,
 } from '../../lib/rbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
+import {
+  shiftCodeToNumber,
+  shiftNumberToCode,
+  useShiftSessionStore,
+} from '../../store/useShiftSessionStore';
+import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { supabase } from '../../lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
 import { ShiftCountdown } from './ShiftTimer';
 import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
 import { WaImportDrawer } from './WaImportDrawer';
@@ -61,7 +69,17 @@ const CAUTION_TEXT =
   'Wajib isi dan ambil foto sesuai nama titik dan area yang tertera. Data dianggap tidak valid jika foto dan area berbeda.';
 
 export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
+  const qc = useQueryClient();
   const { currentUser, setTabDirty } = useTabStore();
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
+  const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
   const canInputField = isOperationalRole(currentUser?.role);
 
@@ -84,6 +102,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
   const [isRevisiMode, setIsRevisiMode] = useState(false);
   const [alasanKoreksi, setAlasanKoreksi] = useState('');
   const [batchCatatan, setBatchCatatan] = useState('');
+  const [picSuhuId, setPicSuhuId] = useState('');
+  const [picSuhuName, setPicSuhuName] = useState('');
+  const [picEnergiId, setPicEnergiId] = useState('');
+  const [picEnergiName, setPicEnergiName] = useState('');
+  const [savingDraft, setSavingDraft] = useState(false);
   const [formValues, setFormValues] = useState<Record<string, FormEntry>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [incompleteSummary, setIncompleteSummary] = useState<string[]>([]);
@@ -109,13 +132,15 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
     [schedules, serverNowMs, getExtendForDateShift]
   );
 
-  // Teknisi terkunci mutlak pada shift & tanggal monitoring dari jam server WIB
+  // Teknisi terkunci mutlak pada shift & tanggal monitoring dari Shift Session Engine / jam server WIB
   const effectiveDate = isAdminLevel
-    ? adminSelectedDate ?? activeServerShift?.operationalDate ?? wibDate
-    : activeServerShift?.operationalDate ?? wibDate;
+    ? adminSelectedDate ?? sessionOpDate ?? activeServerShift?.operationalDate ?? wibDate
+    : sessionOpDate ?? activeServerShift?.operationalDate ?? wibDate;
 
   const effectiveShift = isAdminLevel
-    ? adminSelectedShift ?? activeServerShift?.shift ?? 1
+    ? adminSelectedShift ?? (sessionShiftCode ? shiftCodeToNumber(sessionShiftCode) : activeServerShift?.shift ?? 1)
+    : sessionShiftCode
+    ? shiftCodeToNumber(sessionShiftCode)
     : activeServerShift?.shift ?? 1;
 
   const { data: logsOnDate = [] } = useMonitoringLogsByDate(effectiveDate);
@@ -198,6 +223,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
       return { allowed: true, expiredEditWindow: false, reason: null };
     }
 
+    if (existingLog.status === 'DRAFT') {
+      return { allowed: true, expiredEditWindow: false, reason: null };
+    }
+
     const baseWindow = currentSchedule.edit_window_minutes ?? 15;
     const totalWindow = baseWindow + activeDbOverrideMin;
     const submittedAtMs = new Date(existingLog.submitted_at).getTime();
@@ -237,25 +266,45 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
     });
 
     if (existingLog && !practiceMode) {
-      try {
-        const details = await fetchMonitoringLogDetails(existingLog.id);
-        details.forEach((d) => {
-          initial[d.item_id] = {
-            value: d.value !== null ? String(d.value) : '',
-            value_text: d.value_text || '',
-            is_off: d.is_off,
-            photo_url: d.photo_url || '',
-            photo_path: d.photo_path || '',
-            catatan: d.catatan || '',
-          };
-        });
-        setIsRevisiMode(true);
-        setAlasanKoreksi(existingLog.alasan_koreksi || '');
-        setBatchCatatan(existingLog.catatan || '');
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Gagal memuat isian sebelumnya.';
-        alert(msg);
-        return;
+      if (existingLog.pic_suhu_id) setPicSuhuId(existingLog.pic_suhu_id);
+      if (existingLog.pic_suhu_name) setPicSuhuName(existingLog.pic_suhu_name);
+      if (existingLog.pic_energi_id) setPicEnergiId(existingLog.pic_energi_id);
+      if (existingLog.pic_energi_name) setPicEnergiName(existingLog.pic_energi_name);
+
+      if (existingLog.status === 'DRAFT' && existingLog.draft_payload) {
+        const dp = existingLog.draft_payload as {
+          formValues?: Record<string, FormEntry>;
+          batchCatatan?: string;
+        };
+        if (dp.formValues && typeof dp.formValues === 'object') {
+          Object.entries(dp.formValues).forEach(([k, v]) => {
+            if (initial[k] && v) initial[k] = { ...initial[k], ...v };
+          });
+        }
+        setBatchCatatan(dp.batchCatatan || existingLog.catatan || '');
+        setIsRevisiMode(false);
+        setAlasanKoreksi('');
+      } else {
+        try {
+          const details = await fetchMonitoringLogDetails(existingLog.id);
+          details.forEach((d) => {
+            initial[d.item_id] = {
+              value: d.value !== null ? String(d.value) : '',
+              value_text: d.value_text || '',
+              is_off: d.is_off,
+              photo_url: d.photo_url || '',
+              photo_path: d.photo_path || '',
+              catatan: d.catatan || '',
+            };
+          });
+          setIsRevisiMode(true);
+          setAlasanKoreksi(existingLog.alasan_koreksi || '');
+          setBatchCatatan(existingLog.catatan || '');
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Gagal memuat isian sebelumnya.';
+          alert(msg);
+          return;
+        }
       }
     } else {
       setIsRevisiMode(false);
@@ -388,6 +437,17 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
 
     setIncompleteSummary([]);
 
+    if (!practiceMode && activeTechnicians.length > 0) {
+      if (!picSuhuId) {
+        alert('Pilih 1 PIC Monitoring Suhu terlebih dahulu dari tim shift aktif.');
+        return;
+      }
+      if (!picEnergiId) {
+        alert('Pilih 1 PIC Monitoring Energi (terpisah) terlebih dahulu dari tim shift aktif.');
+        return;
+      }
+    }
+
     try {
       const result = await submitBatch.mutateAsync({
         logDate: effectiveDate,
@@ -418,6 +478,20 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         }),
       });
 
+      if (!practiceMode && result?.log_id) {
+        await supabase.rpc('rpc_attach_shift_pic_metadata', {
+          p_table_name: 'monitoring_logs',
+          p_record_id: result.log_id,
+          p_operational_date: effectiveDate,
+          p_shift_code: shiftNumberToCode(effectiveShift),
+          p_pic_suhu_id: picSuhuId || null,
+          p_pic_suhu_name: picSuhuName || '',
+          p_pic_energi_id: picEnergiId || null,
+          p_pic_energi_name: picEnergiName || '',
+        });
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+      }
+
       setTabDirty(parentTab.id, false);
       setIsFilling(false);
       setSubmitBanner(
@@ -432,6 +506,96 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
       alert('Error menyimpan data: ' + msg);
     }
   };
+
+  const saveMonitoringDraftNow = useCallback(
+    async (silent = false) => {
+      if (!currentUser || !canInputField || practiceMode) return;
+      if (!silent) setSavingDraft(true);
+      try {
+        await supabase.rpc('rpc_save_monitoring_draft', {
+          p_log_date: effectiveDate,
+          p_shift: effectiveShift,
+          p_shift_code: shiftNumberToCode(effectiveShift),
+          p_pic_suhu_id: picSuhuId || null,
+          p_pic_suhu_name: picSuhuName || '',
+          p_pic_energi_id: picEnergiId || null,
+          p_pic_energi_name: picEnergiName || '',
+          p_draft_payload: { formValues, batchCatatan },
+          p_catatan: batchCatatan.trim(),
+        });
+        qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
+        qc.invalidateQueries({ queryKey: ['monitoring_logs_by_date'] });
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+        setTabDirty(parentTab.id, false);
+        if (!silent) {
+          showRealtimeToast('Draft Monitoring Suhu & Energi berhasil disimpan sementara.', 'info', 3000);
+        }
+      } catch (err) {
+        if (!silent) {
+          alert(err instanceof Error ? err.message : 'Gagal menyimpan draft.');
+        }
+      } finally {
+        if (!silent) setSavingDraft(false);
+      }
+    },
+    [
+      batchCatatan,
+      canInputField,
+      currentUser,
+      effectiveDate,
+      effectiveShift,
+      formValues,
+      parentTab.id,
+      picEnergiId,
+      picEnergiName,
+      picSuhuId,
+      picSuhuName,
+      practiceMode,
+      qc,
+      setTabDirty,
+      showRealtimeToast,
+    ]
+  );
+
+  React.useEffect(() => {
+    if (!isFilling || practiceMode) {
+      unregisterDraftSaver('monitoring-suhu');
+      return;
+    }
+    registerDraftSaver('monitoring-suhu', () => saveMonitoringDraftNow(true));
+    return () => unregisterDraftSaver('monitoring-suhu');
+  }, [isFilling, practiceMode, registerDraftSaver, saveMonitoringDraftNow, unregisterDraftSaver]);
+
+  React.useEffect(() => {
+    if (
+      pendingDraftToResume &&
+      pendingDraftToResume.module === 'monitoring' &&
+      activeItems.length > 0
+    ) {
+      const dp = pendingDraftToResume.draft_payload as {
+        formValues?: Record<string, FormEntry>;
+        batchCatatan?: string;
+      };
+      const initial: Record<string, FormEntry> = {};
+      activeItems.forEach((it) => {
+        initial[it.id] = {
+          value: '',
+          value_text: '',
+          is_off: false,
+          photo_url: '',
+          photo_path: '',
+          catatan: '',
+          ...(dp?.formValues?.[it.id] || {}),
+        };
+      });
+      setFormValues(initial);
+      setBatchCatatan(dp?.batchCatatan || '');
+      setIsRevisiMode(false);
+      setIsFilling(true);
+      setSecView('input');
+      setPendingDraftToResume(null);
+    }
+  }, [activeItems, pendingDraftToResume, setPendingDraftToResume]);
 
   const handleSaveQuickExtend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -858,7 +1022,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {!practiceMode && (
                     <label className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#E4E4E7] cursor-pointer">
                       <input
@@ -869,6 +1033,18 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
                       />
                       Auto-WO Alarm
                     </label>
+                  )}
+
+                  {!practiceMode && (
+                    <TactileButton
+                      variant="secondary"
+                      onClick={() => void saveMonitoringDraftNow(false)}
+                      disabled={savingDraft}
+                      icon="clock"
+                      className="px-3.5 py-2.5 text-xs"
+                    >
+                      {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft'}
+                    </TactileButton>
                   )}
 
                   <TactileButton
@@ -884,6 +1060,36 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
                   </TactileButton>
                 </div>
               </div>
+
+              {/* Smart PIC Selector: Single-Select Terpisah untuk Monitoring Suhu & Energi */}
+              {!practiceMode && (
+                <div className="bg-[#0E1117] rounded-2xl border border-[#38bdf8]/30 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <ShiftTechnicianSelector
+                    mode="single"
+                    required
+                    label="PIC Monitoring Suhu (Wajib 1 Orang)"
+                    value={picSuhuId}
+                    onChange={(id, tech) => {
+                      setPicSuhuId(id);
+                      setPicSuhuName(tech?.nama || '');
+                      setTabDirty(parentTab.id, true);
+                    }}
+                    helperText="Hanya menampilkan teknisi berjaga pada shift aktif saat ini."
+                  />
+                  <ShiftTechnicianSelector
+                    mode="single"
+                    required
+                    label="PIC Monitoring Energi (Wajib 1 Orang Terpisah)"
+                    value={picEnergiId}
+                    onChange={(id, tech) => {
+                      setPicEnergiId(id);
+                      setPicEnergiName(tech?.nama || '');
+                      setTabDirty(parentTab.id, true);
+                    }}
+                    helperText="Dapat diisi teknisi berbeda atau sesuai penanggung jawab energi shift."
+                  />
+                </div>
+              )}
 
               {/* Banner Caution Permanen di Area Input */}
               <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-xs text-[#FCD34D] flex items-start gap-2.5">

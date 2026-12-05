@@ -27,6 +27,7 @@ export function isOperationalRole(role?: UserRole | null): boolean {
   return (
     role === 'super_admin' ||
     role === 'admin' ||
+    role === 'supervisor' ||
     role === 'teknisi' ||
     role === 'operator' ||
     role === 'koordinator' ||
@@ -39,7 +40,7 @@ export function isOperationalRole(role?: UserRole | null): boolean {
 }
 
 export function canManageUsers(role?: UserRole | null): boolean {
-  return role === 'super_admin';
+  return role === 'super_admin' || role === 'admin';
 }
 
 /**
@@ -72,13 +73,17 @@ export function canApproveGudang(role?: UserRole | null): boolean {
 }
 
 const SUPER_ADMIN_ONLY_MODULES: ReadonlySet<ModuleKey> = new Set([
-  'sys_users',
+  'sys_devices',
+  'sys_security',
   'sys_settings',
   'sys_backup',
   'suhu_limits',
 ]);
 
 const ADMIN_AND_SUPER_MODULES: ReadonlySet<ModuleKey> = new Set([
+  'sys_users',
+  'sys_shift_rules',
+  'sys_logs_utils',
   'suhu_shift',
   'lbi_cad',
   'gdk_setting',
@@ -148,6 +153,7 @@ export function canAccessModule(role: UserRole | undefined | null, moduleKey: Mo
   }
 
   if (
+    role === 'supervisor' ||
     role === 'teknisi' ||
     role === 'operator' ||
     role === 'koordinator' ||
@@ -161,7 +167,7 @@ export function canAccessModule(role: UserRole | undefined | null, moduleKey: Mo
     return OPERATIONAL_MODULES.has(moduleKey);
   }
 
-  if (role === 'viewer' || role === 'manager') {
+  if (role === 'viewer' || role === 'manager' || role === 'direksi') {
     return READ_ONLY_MODULES.has(moduleKey);
   }
 

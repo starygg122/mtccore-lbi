@@ -1,0 +1,423 @@
+import React, { useMemo, useState } from 'react';
+import {
+  useRegisteredDevices,
+  useUpdateDeviceStatus,
+  type RegisteredDeviceRecord,
+} from '../../../hooks/useShiftSecurityQueries';
+import { formatWibDateTimeLabel } from '../../../utils/deviceAndLocationGuard';
+import { getErrorMessage } from '../../../lib/supabase';
+import { useTabStore } from '../../../stores/useTabStore';
+import { isSuperAdmin } from '../../../lib/rbac';
+import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../../components/ui/MotionPrimitives';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
+
+export const DeviceAndTokenPanel: React.FC = () => {
+  const currentUser = useTabStore((s) => s.currentUser);
+  const allowed = isSuperAdmin(currentUser?.role);
+
+  const { data: devices = [], isLoading } = useRegisteredDevices(allowed);
+  const updateMut = useUpdateDeviceStatus();
+
+  const [pendingLabels, setPendingLabels] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editLabelVal, setEditLabelVal] = useState('');
+  const [search, setSearch] = useState('');
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const pendingDevices = useMemo(
+    () => devices.filter((d) => d.status === 'PENDING'),
+    [devices]
+  );
+
+  const savedDevices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return devices.filter((d) => {
+      if (d.status === 'PENDING') return false;
+      if (!q) return true;
+      return (
+        d.device_token.toLowerCase().includes(q) ||
+        (d.device_label || '').toLowerCase().includes(q) ||
+        (d.requested_by_email || '').toLowerCase().includes(q) ||
+        (d.last_ip || '').toLowerCase().includes(q)
+      );
+    });
+  }, [devices, search]);
+
+  if (!allowed) {
+    return (
+      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+        Akses ditolak. Pengelolaan Perangkat &amp; Token Teknisi hanya dapat diakses oleh Super Admin.
+      </div>
+    );
+  }
+
+  const handleApprove = async (dev: RegisteredDeviceRecord) => {
+    const customLabel = (pendingLabels[dev.id] ?? dev.device_label ?? '').trim();
+    if (!customLabel) {
+      alert('Berikan Nama Label Perangkat terlebih dahulu (misal: HP Ops LBI 1).');
+      return;
+    }
+    setFeedback(null);
+    try {
+      await updateMut.mutateAsync({
+        device_id: dev.id,
+        status: 'APPROVED',
+        device_label: customLabel,
+      });
+      setFeedback(`Perangkat "${customLabel}" resmi disetujui & disimpan.`);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menyetujui perangkat.'));
+    }
+  };
+
+  const handleReject = async (dev: RegisteredDeviceRecord) => {
+    if (
+      !window.confirm(
+        `Tolak pengajuan perangkat ${dev.device_token}? Perangkat tidak masuk blacklist permanen dan dapat diajukan ulang.`
+      )
+    ) {
+      return;
+    }
+    setFeedback(null);
+    try {
+      await updateMut.mutateAsync({
+        device_id: dev.id,
+        status: 'REJECTED',
+      });
+      setFeedback(`Pengajuan ${dev.device_token} ditolak (dapat request ulang).`);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menolak perangkat.'));
+    }
+  };
+
+  const handleToggleActive = async (dev: RegisteredDeviceRecord) => {
+    const nextStatus = dev.status === 'APPROVED' ? 'SUSPENDED' : 'APPROVED';
+    const actionLabel = nextStatus === 'SUSPENDED' ? 'Nonaktifkan' : 'Aktifkan kembali';
+    if (
+      nextStatus === 'SUSPENDED' &&
+      !window.confirm(
+        `Nonaktifkan (SUSPEND) perangkat "${dev.device_label || dev.device_token}"? Teknisi aktif di perangkat ini akan langsung ter-logout.`
+      )
+    ) {
+      return;
+    }
+    setFeedback(null);
+    try {
+      await updateMut.mutateAsync({
+        device_id: dev.id,
+        status: nextStatus,
+      });
+      setFeedback(`Berhasil ${actionLabel} perangkat ${dev.device_label || dev.device_token}.`);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal mengubah status perangkat.'));
+    }
+  };
+
+  const handleSaveEditedLabel = async (dev: RegisteredDeviceRecord) => {
+    const clean = editLabelVal.trim();
+    if (!clean) return;
+    try {
+      await updateMut.mutateAsync({
+        device_id: dev.id,
+        status: dev.status,
+        device_label: clean,
+      });
+      setEditingId(null);
+      setFeedback(`Label perangkat diperbarui menjadi "${clean}".`);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menyimpan label perangkat.'));
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+            Sub-Menu 1 · Keamanan Perangkat Lapangan
+          </span>
+          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+            Perangkat &amp; Token Teknisi
+          </h2>
+          <p className="text-xs text-[#94a3b8] mt-0.5">
+            Setujui permintaan perangkat HP/Tablet baru, beri nama label operasional, dan kelola status aktif sewaktu-waktu.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <StatusBadge
+            tone={pendingDevices.length > 0 ? 'kritis' : 'normal'}
+            dot
+            label={`${pendingDevices.length} Antrean PENDING`}
+          />
+          <StatusBadge
+            tone="gold"
+            label={`${devices.filter((d) => d.status === 'APPROVED').length} Aktif`}
+          />
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-2">
+          <span>{feedback}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="underline font-semibold cursor-pointer"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* BAGIAN A: ANTREAN REQUEST PERANGKAT BARU (PENDING) */}
+      <div className="rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-[#f59e0b] flex items-center gap-2">
+              <FlaticonIcon name="clock" variant="sr" size="sm" />
+              Bagian A — Antrean Request Perangkat Baru (PENDING)
+            </h3>
+            <p className="text-xs text-[#94a3b8] mt-0.5">
+              Beri nama label perangkat secara inline sebelum klik Approve &amp; Simpan.
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-200 text-xs font-mono font-bold tabular-nums">
+            {pendingDevices.length}
+          </span>
+        </div>
+
+        {pendingDevices.length === 0 ? (
+          <div className="rounded-xl bg-[#0f172a] border border-white/[0.06] p-6 text-center text-xs text-[#94a3b8]">
+            Tidak ada antrean permintaan perangkat baru saat ini.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3">
+            {pendingDevices.map((dev) => (
+              <div
+                key={dev.id}
+                className="rounded-xl bg-[#0f172a] border border-[#f59e0b]/35 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[#38bdf8]">
+                      {dev.device_token}
+                    </span>
+                    <StatusBadge tone="waspada" dot label="PENDING" />
+                    <span className="text-[11px] text-[#94a3b8] tabular-nums">
+                      {formatWibDateTimeLabel(dev.created_at)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#cbd5e1]">
+                    <p className="truncate">
+                      <span className="text-[#64748b]">Email:</span>{' '}
+                      <strong>{dev.requested_by_email || '-'}</strong>
+                    </p>
+                    <p className="font-mono truncate">
+                      <span className="text-[#64748b]">IP Public:</span> {dev.last_ip || '-'}
+                    </p>
+                    <p className="font-mono truncate">
+                      <span className="text-[#64748b]">GPS:</span>{' '}
+                      {dev.last_gps
+                        ? `${dev.last_gps.lat}, ${dev.last_gps.lng}`
+                        : 'Tidak tersedia'}
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-[#94a3b8] truncate">
+                    Perangkat/Browser: {dev.user_agent || '-'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <input
+                    type="text"
+                    value={pendingLabels[dev.id] ?? dev.device_label ?? ''}
+                    onChange={(e) =>
+                      setPendingLabels((prev) => ({ ...prev, [dev.id]: e.target.value }))
+                    }
+                    placeholder="Label Perangkat (mis: HP Ops LBI 1)"
+                    className="luxury-input px-3 py-2 rounded-xl text-xs w-56"
+                  />
+                  <TactileButton
+                    variant="gold"
+                    disabled={updateMut.isPending}
+                    onClick={() => void handleApprove(dev)}
+                    icon="check-circle"
+                    iconVariant="sr"
+                    className="px-3.5 py-2 text-xs font-bold"
+                  >
+                    Approve &amp; Simpan
+                  </TactileButton>
+                  <TactileButton
+                    variant="danger"
+                    disabled={updateMut.isPending}
+                    onClick={() => void handleReject(dev)}
+                    icon="cross-small"
+                    className="px-3 py-2 text-xs"
+                  >
+                    Tolak
+                  </TactileButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* BAGIAN B: DAFTAR PERANGKAT & TOKEN TERSIMPAN */}
+      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#F8FAFC]">
+              Bagian B — Daftar Perangkat &amp; Token Tersimpan
+            </h3>
+            <p className="text-xs text-[#94a3b8]">
+              Edit label perangkat kapan saja atau ubah status Aktif / Nonaktifkan (SUSPENDED).
+            </p>
+          </div>
+          <div className="relative w-full sm:w-64">
+            <FlaticonIcon
+              name="search"
+              size="sm"
+              className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari label, token, email, IP..."
+              className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase text-[11px]">
+                <th className="py-3 px-4">Label &amp; Token Perangkat</th>
+                <th className="py-3 px-4">Request Terakhir / IP</th>
+                <th className="py-3 px-4">Tanggal Terdaftar</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {isLoading ? (
+                <SkeletonTableRows rows={4} columns={5} />
+              ) : savedDevices.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-[#94a3b8]">
+                    Belum ada perangkat tersimpan.
+                  </td>
+                </tr>
+              ) : (
+                savedDevices.map((dev) => {
+                  const isEditing = editingId === dev.id;
+                  return (
+                    <tr key={dev.id} className="hover:bg-white/[0.02]">
+                      <td className="py-3 px-4">
+                        {isEditing ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={editLabelVal}
+                              onChange={(e) => setEditLabelVal(e.target.value)}
+                              className="luxury-input px-2.5 py-1 rounded-lg text-xs w-44"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveEditedLabel(dev)}
+                              className="px-2 py-1 rounded-lg bg-[#f59e0b] text-[#0f172a] font-bold text-[11px] cursor-pointer"
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="px-2 py-1 rounded-lg bg-white/[0.08] text-[#cbd5e1] text-[11px] cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <div>
+                              <p className="font-bold text-[#F8FAFC]">
+                                {dev.device_label || '(Tanpa Label)'}
+                              </p>
+                              <p className="font-mono text-[10px] text-[#38bdf8]">
+                                {dev.device_token}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(dev.id);
+                                setEditLabelVal(dev.device_label || '');
+                              }}
+                              title="Edit Nama Label"
+                              className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-[#94a3b8] hover:text-white cursor-pointer"
+                            >
+                              <FlaticonIcon name="edit" size="xs" />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="text-[#cbd5e1]">{dev.requested_by_email || '-'}</p>
+                        <p className="font-mono text-[10px] text-[#94a3b8]">
+                          IP: {dev.last_ip || '-'}
+                        </p>
+                      </td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-[#cbd5e1] tabular-nums">
+                        {dev.approved_at ? formatWibDateTimeLabel(dev.approved_at) : '-'}
+                      </td>
+                      <td className="py-3 px-4">
+                        <StatusBadge
+                          tone={
+                            dev.status === 'APPROVED'
+                              ? 'normal'
+                              : dev.status === 'SUSPENDED'
+                              ? 'kritis'
+                              : 'waspada'
+                          }
+                          dot
+                          label={dev.status}
+                        />
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {dev.status === 'APPROVED' ? (
+                          <TactileButton
+                            variant="danger"
+                            disabled={updateMut.isPending}
+                            onClick={() => void handleToggleActive(dev)}
+                            icon="lock"
+                            className="px-3 py-1.5 text-[11px]"
+                          >
+                            Nonaktifkan
+                          </TactileButton>
+                        ) : (
+                          <TactileButton
+                            variant="emerald"
+                            disabled={updateMut.isPending}
+                            onClick={() => void handleToggleActive(dev)}
+                            icon="unlock"
+                            className="px-3 py-1.5 text-[11px]"
+                          >
+                            Aktifkan
+                          </TactileButton>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};

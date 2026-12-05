@@ -1,0 +1,1120 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase, getErrorMessage } from '../../../lib/supabase';
+import { isAdminOrSuper, isSuperAdmin } from '../../../lib/rbac';
+import { useTabStore, type UserRole } from '../../../stores/useTabStore';
+import {
+  useAllUserAllowedDevices,
+  useRegisteredDevices,
+  useSetUserAllowedDevices,
+} from '../../../hooks/useShiftSecurityQueries';
+import {
+  useAppRoles,
+  useUpdateAppRole,
+  type AppRoleRecord,
+} from '../../../hooks/useSystemAndNotifQueries';
+import { formatWibDateTimeLabel } from '../../../utils/deviceAndLocationGuard';
+import { SlideOverLayer } from '../../../components/layout/SlideOverLayer';
+import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../../components/ui/MotionPrimitives';
+import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
+
+interface ManagedUserRow {
+  id: string;
+  auth_user_id: string | null;
+  username: string;
+  full_name: string;
+  role: UserRole;
+  department: string;
+  approval_department: 'Facility' | 'Machine' | 'Global';
+  jabatan: string;
+  is_active: boolean;
+  locked_until: string | null;
+}
+
+const ALL_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
+  { value: 'teknisi', label: 'Teknisi' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'supervisor', label: 'Supervisor' },
+  { value: 'manager', label: 'Manager' },
+  { value: 'direksi', label: 'Direksi' },
+  { value: 'super_admin', label: 'Super Admin' },
+  { value: 'operator', label: 'Operator' },
+  { value: 'koordinator', label: 'Koordinator MTC' },
+  { value: 'head_dept', label: 'Head Dept' },
+  { value: 'plant_manager', label: 'Plant Manager' },
+  { value: 'admin_wh', label: 'Admin Gudang / WH' },
+  { value: 'admin_produksi', label: 'Admin Produksi' },
+  { value: 'admin_qc', label: 'Admin QC' },
+  { value: 'viewer', label: 'Viewer (Read-Only)' },
+];
+
+const MATRIX_MODULES: Array<{ key: string; label: string }> = [
+  { key: 'dashboard', label: 'Dashboard Utama' },
+  { key: 'wo_list', label: 'Work Order (WO)' },
+  { key: 'act_logbook', label: 'Activity FR.PMT.43' },
+  { key: 'pm_schedule', label: 'Preventive PM' },
+  { key: 'suhu_input', label: 'Monitoring Suhu' },
+  { key: 'lbi_layout', label: 'Layout LBI' },
+  { key: 'lbi_cad', label: 'Edit Web-CAD' },
+  { key: 'gdk_purchasing', label: 'Gudangku PR/PO/RO' },
+  { key: 'gdk_stock', label: 'Inventory & Opname' },
+  { key: 'master_asset', label: 'Master Database' },
+  { key: 'notif_center', label: 'Pusat Notifikasi' },
+  { key: 'sys_users', label: 'Sistem & Backup' },
+];
+
+const PERM_FLAGS = ['L', 'T', 'E', 'H'] as const;
+
+function togglePermChar(current: string, flag: (typeof PERM_FLAGS)[number]): string {
+  const set = new Set((current || '').toUpperCase().split('').filter(Boolean));
+  if (set.has(flag)) set.delete(flag);
+  else set.add(flag);
+  return PERM_FLAGS.filter((f) => set.has(f)).join('');
+}
+
+export const AccountAndDeviceAssignPanel: React.FC = () => {
+  const qc = useQueryClient();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const canView = isAdminOrSuper(currentUser?.role);
+  const isSA = isSuperAdmin(currentUser?.role);
+
+  const [subView, setSubView] = useState<'accounts' | 'matrix'>('accounts');
+  const [users, setUsers] = useState<ManagedUserRow[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [search, setSearch] = useState('');
+
+  // Add Account Modal
+  const [addOpen, setAddOpen] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [newFullName, setNewFullName] = useState('');
+  const [newRole, setNewRole] = useState<UserRole>('teknisi');
+  const [newDept, setNewDept] = useState('Maintenance');
+  const [newAppDept, setNewAppDept] = useState<'Facility' | 'Machine' | 'Global'>('Global');
+  const [newPassword, setNewPassword] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  // Detail / Edit Account + Device Assignment Drawer
+  const [activeUser, setActiveUser] = useState<ManagedUserRow | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editRole, setEditRole] = useState<UserRole>('teknisi');
+  const [editDept, setEditDept] = useState('');
+  const [editAppDept, setEditAppDept] = useState<'Facility' | 'Machine' | 'Global'>('Global');
+  const [editActive, setEditActive] = useState(true);
+  const [assignedDeviceIds, setAssignedDeviceIds] = useState<string[]>([]);
+  const [draggedDeviceId, setDraggedDeviceId] = useState<string | null>(null);
+  const [savingAccount, setSavingAccount] = useState(false);
+
+  // Reset Password Modal
+  const [resetTarget, setResetTarget] = useState<ManagedUserRow | null>(null);
+  const [resetPwVal, setResetPwVal] = useState('');
+  const [resettingPw, setResettingPw] = useState(false);
+
+  // Role Matrix
+  const { data: appRoles = [] } = useAppRoles();
+  const updateRoleMut = useUpdateAppRole();
+  const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
+  const [roleMatrixDraft, setRoleMatrixDraft] = useState<Record<string, string> | null>(null);
+  const [matrixMsg, setMatrixMsg] = useState<string | null>(null);
+
+  // Devices & Assignments
+  const { data: allDevices = [] } = useRegisteredDevices(canView);
+  const { data: allAssignments = [] } = useAllUserAllowedDevices(canView);
+  const setUserDevicesMut = useSetUserAllowedDevices();
+
+  const approvedDevices = useMemo(
+    () => allDevices.filter((d) => d.status === 'APPROVED'),
+    [allDevices]
+  );
+
+  const assignmentCountByAuthId = useMemo(() => {
+    const map: Record<string, number> = {};
+    allAssignments.forEach((a) => {
+      map[a.user_id] = (map[a.user_id] || 0) + 1;
+    });
+    return map;
+  }, [allAssignments]);
+
+  const fetchUsers = useCallback(async () => {
+    if (!canView) return;
+    setLoadingUsers(true);
+    const { data, error } = await supabase
+      .from('users')
+      .select(
+        'id, auth_user_id, username, full_name, role, department, approval_department, jabatan, is_active, locked_until'
+      )
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      alert('Gagal memuat daftar akun: ' + error.message);
+    } else {
+      setUsers(
+        ((data || []) as Array<Record<string, unknown>>).map((r) => ({
+          id: String(r.id),
+          auth_user_id: r.auth_user_id ? String(r.auth_user_id) : null,
+          username: String(r.username || ''),
+          full_name: String(r.full_name || ''),
+          role: (r.role || 'teknisi') as UserRole,
+          department: String(r.department || 'Maintenance'),
+          approval_department: (r.approval_department || 'Global') as
+            | 'Facility'
+            | 'Machine'
+            | 'Global',
+          jabatan: String(r.jabatan || ''),
+          is_active: r.is_active !== false,
+          locked_until: (r.locked_until as string | null) ?? null,
+        }))
+      );
+    }
+    setLoadingUsers(false);
+  }, [canView]);
+
+  useEffect(() => {
+    void fetchUsers();
+  }, [fetchUsers]);
+
+  const openDetailDrawer = (u: ManagedUserRow) => {
+    setActiveUser(u);
+    setEditFullName(u.full_name);
+    setEditRole(u.role);
+    setEditDept(u.department);
+    setEditAppDept(u.approval_department);
+    setEditActive(u.is_active);
+    const currentAssigned = u.auth_user_id
+      ? allAssignments.filter((a) => a.user_id === u.auth_user_id).map((a) => a.device_id)
+      : [];
+    setAssignedDeviceIds(currentAssigned);
+  };
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canView) return;
+    if (!newUsername.trim() || !newFullName.trim() || newPassword.length < 6) {
+      alert('Username, nama lengkap, dan password minimal 6 karakter wajib diisi.');
+      return;
+    }
+    if (newRole === 'super_admin' && !isSA) {
+      alert('Hanya Super Admin yang dapat membuat akun Super Admin.');
+      return;
+    }
+
+    setCreating(true);
+    try {
+      const { data: createdId, error } = await supabase.rpc('admin_create_user', {
+        p_username: newUsername.trim().toLowerCase(),
+        p_full_name: newFullName.trim(),
+        p_role: newRole,
+        p_department: newAppDept !== 'Global' ? newAppDept : newDept.trim() || 'Maintenance',
+        p_password: newPassword,
+      });
+      if (error) throw error;
+
+      if (createdId && newDept.trim()) {
+        await supabase
+          .from('users')
+          .update({
+            department: newDept.trim(),
+            approval_department: newAppDept,
+          })
+          .eq('id', createdId);
+      }
+
+      setAddOpen(false);
+      setNewUsername('');
+      setNewFullName('');
+      setNewPassword('');
+      await fetchUsers();
+      qc.invalidateQueries({ queryKey: ['technicians'] });
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menambahkan akun.'));
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleSaveDetailAndDevices = async () => {
+    if (!activeUser) return;
+    if (activeUser.role === 'super_admin' && !isSA) {
+      alert('Hanya Super Admin yang dapat mengubah akun Super Admin.');
+      return;
+    }
+    if (editRole === 'super_admin' && !isSA) {
+      alert('Hanya Super Admin yang dapat menetapkan role Super Admin.');
+      return;
+    }
+    if (
+      activeUser.id === currentUser?.id &&
+      (!editActive || (activeUser.role === 'super_admin' && editRole !== 'super_admin'))
+    ) {
+      alert('Tidak dapat menonaktifkan atau menurunkan role akun Anda sendiri.');
+      return;
+    }
+
+    setSavingAccount(true);
+    try {
+      const { error } = await supabase
+        .from('users')
+        .update({
+          full_name: editFullName.trim() || activeUser.full_name,
+          role: editRole,
+          department: editDept.trim() || 'Maintenance',
+          approval_department: editAppDept,
+          is_active: editActive,
+        })
+        .eq('id', activeUser.id);
+      if (error) throw error;
+
+      if (isSA && activeUser.auth_user_id) {
+        await setUserDevicesMut.mutateAsync({
+          auth_user_id: activeUser.auth_user_id,
+          device_ids: assignedDeviceIds,
+        });
+      }
+
+      await fetchUsers();
+      qc.invalidateQueries({ queryKey: ['technicians'] });
+      setActiveUser(null);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menyimpan detail akun & assignment perangkat.'));
+    } finally {
+      setSavingAccount(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    if (resetPwVal.length < 6) {
+      alert('Password baru minimal 6 karakter.');
+      return;
+    }
+    setResettingPw(true);
+    try {
+      const { error } = await supabase.rpc('admin_reset_user_password', {
+        p_user_id: resetTarget.id,
+        p_new_password: resetPwVal,
+      });
+      if (error) throw error;
+      alert(`Password untuk @${resetTarget.username} berhasil direset.`);
+      setResetTarget(null);
+      setResetPwVal('');
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal mereset password.'));
+    } finally {
+      setResettingPw(false);
+    }
+  };
+
+  // Drag & Drop + Multi-Checklist Handlers (100% Sinkron)
+  const addDeviceAssignment = (deviceId: string) => {
+    setAssignedDeviceIds((prev) => (prev.includes(deviceId) ? prev : [...prev, deviceId]));
+  };
+  const removeDeviceAssignment = (deviceId: string) => {
+    setAssignedDeviceIds((prev) => prev.filter((id) => id !== deviceId));
+  };
+  const toggleDeviceChecklist = (deviceId: string) => {
+    setAssignedDeviceIds((prev) =>
+      prev.includes(deviceId) ? prev.filter((id) => id !== deviceId) : [...prev, deviceId]
+    );
+  };
+
+  const availablePoolDevices = approvedDevices.filter(
+    (d) => !assignedDeviceIds.includes(d.id)
+  );
+  const assignedPoolDevices = approvedDevices.filter((d) =>
+    assignedDeviceIds.includes(d.id)
+  );
+
+  const selectedRole: AppRoleRecord | null =
+    appRoles.find((r) => r.id === selectedRoleId) ?? appRoles[0] ?? null;
+  const activeRoleMatrix = roleMatrixDraft ?? selectedRole?.default_menu_access ?? {};
+
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.username.toLowerCase().includes(q) ||
+        u.full_name.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q) ||
+        u.department.toLowerCase().includes(q)
+    );
+  }, [users, search]);
+
+  if (!canView) {
+    return (
+      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+        Akses ditolak. Manajemen Akun hanya untuk Admin &amp; Super Admin.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+            Sub-Menu 2 · Akun &amp; Binding Perangkat
+          </span>
+          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+            Manajemen Akun &amp; Assignment Perangkat
+          </h2>
+          <p className="text-xs text-[#94a3b8] mt-0.5">
+            Kelola akun pengguna, reset password, serta hubungkan akun ke perangkat APPROVED via Drag &amp; Drop atau Multi-Checklist.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl bg-[#0f172a] border border-white/[0.08] p-1">
+            <button
+              type="button"
+              onClick={() => setSubView('accounts')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                subView === 'accounts'
+                  ? 'bg-[#f59e0b] text-[#0f172a]'
+                  : 'text-[#94a3b8] hover:text-white'
+              }`}
+            >
+              Daftar Akun ({users.length})
+            </button>
+            {isSA && (
+              <button
+                type="button"
+                onClick={() => setSubView('matrix')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                  subView === 'matrix'
+                    ? 'bg-[#f59e0b] text-[#0f172a]'
+                    : 'text-[#94a3b8] hover:text-white'
+                }`}
+              >
+                Matriks Role
+              </button>
+            )}
+          </div>
+
+          <TactileButton
+            variant="gold"
+            onClick={() => setAddOpen(true)}
+            icon="user-add"
+            iconVariant="sr"
+            className="px-4 py-2 text-xs font-bold"
+          >
+            Add Akun
+          </TactileButton>
+        </div>
+      </div>
+
+      {subView === 'accounts' && (
+        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full sm:w-72">
+              <FlaticonIcon
+                name="search"
+                size="sm"
+                className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari username, nama, role, departemen..."
+                className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+            <p className="text-[11px] text-[#94a3b8]">
+              Perangkat APPROVED tersedia dari Sub-Menu 1:{' '}
+              <strong className="text-[#f59e0b]">{approvedDevices.length} unit</strong>
+            </p>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase text-[11px]">
+                  <th className="py-3 px-4">Akun</th>
+                  <th className="py-3 px-4">Role &amp; Departemen</th>
+                  <th className="py-3 px-4">Perangkat Diizinkan</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {loadingUsers ? (
+                  <SkeletonTableRows rows={5} columns={5} />
+                ) : filteredUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="p-6 text-center text-[#94a3b8]">
+                      Tidak ada akun sesuai pencarian.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredUsers.map((u) => {
+                    const assignedCnt = u.auth_user_id
+                      ? assignmentCountByAuthId[u.auth_user_id] || 0
+                      : 0;
+                    const lockedOutForAdmin = u.role === 'super_admin' && !isSA;
+                    return (
+                      <tr key={u.id} className="hover:bg-white/[0.02]">
+                        <td className="py-3 px-4">
+                          <p className="font-bold text-[#F8FAFC]">{u.full_name}</p>
+                          <p className="font-mono text-[11px] text-[#38bdf8]">@{u.username}</p>
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge
+                              tone={u.role === 'super_admin' ? 'gold' : 'normal'}
+                              label={u.role}
+                            />
+                            <span className="text-[11px] text-[#94a3b8]">{u.department}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          {u.role === 'teknisi' ? (
+                            assignedCnt > 0 ? (
+                              <StatusBadge
+                                tone="gold"
+                                icon="microchip"
+                                label={`${assignedCnt} Perangkat Khusus`}
+                              />
+                            ) : (
+                              <span className="text-[11px] text-[#94a3b8]">
+                                Semua Perangkat APPROVED
+                              </span>
+                            )
+                          ) : (
+                            <span className="text-[11px] text-[#38bdf8]">
+                              Bypass (Bebas Perangkat)
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusBadge
+                            tone={u.is_active ? 'normal' : 'kritis'}
+                            dot
+                            label={u.is_active ? 'Aktif' : 'Nonaktif'}
+                          />
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                          <TactileButton
+                            variant="obsidian"
+                            disabled={lockedOutForAdmin}
+                            onClick={() => openDetailDrawer(u)}
+                            icon="eye"
+                            className="px-3 py-1.5 text-[11px]"
+                          >
+                            Detail / Edit &amp; Device
+                          </TactileButton>
+                          <TactileButton
+                            variant="secondary"
+                            disabled={lockedOutForAdmin}
+                            onClick={() => {
+                              setResetTarget(u);
+                              setResetPwVal('');
+                            }}
+                            icon="key"
+                            className="px-2.5 py-1.5 text-[11px]"
+                          >
+                            Reset PW
+                          </TactileButton>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* MATRIKS HAK AKSES ROLE (SUPER ADMIN) */}
+      {subView === 'matrix' && isSA && (
+        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {appRoles.map((r) => {
+                const active = selectedRole?.id === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedRoleId(r.id);
+                      setRoleMatrixDraft(null);
+                      setMatrixMsg(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
+                      active
+                        ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#f59e0b]'
+                        : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8]'
+                    }`}
+                  >
+                    {r.nama_role}
+                  </button>
+                );
+              })}
+            </div>
+            {selectedRole && (
+              <TactileButton
+                variant="gold"
+                disabled={updateRoleMut.isPending}
+                onClick={async () => {
+                  setMatrixMsg(null);
+                  await updateRoleMut.mutateAsync({
+                    id: selectedRole.id,
+                    nama_role: selectedRole.nama_role,
+                    deskripsi: selectedRole.deskripsi,
+                    default_menu_access: activeRoleMatrix,
+                  });
+                  setRoleMatrixDraft(null);
+                  setMatrixMsg(`Matriks L-T-E-H untuk "${selectedRole.nama_role}" tersimpan.`);
+                }}
+                icon="disk"
+                iconVariant="sr"
+                className="px-4 py-2 text-xs"
+              >
+                Simpan Matriks
+              </TactileButton>
+            )}
+          </div>
+          {matrixMsg && (
+            <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs text-emerald-200">
+              {matrixMsg}
+            </div>
+          )}
+          {selectedRole && (
+            <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase">
+                    <th className="py-2.5 px-4">Modul</th>
+                    <th className="py-2.5 px-3 text-center">L (Lihat)</th>
+                    <th className="py-2.5 px-3 text-center">T (Tambah)</th>
+                    <th className="py-2.5 px-3 text-center">E (Edit)</th>
+                    <th className="py-2.5 px-3 text-center">H (Hapus)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {MATRIX_MODULES.map((m) => {
+                    const perm = activeRoleMatrix[m.key] || '';
+                    return (
+                      <tr key={m.key}>
+                        <td className="py-2.5 px-4 font-medium text-[#F8FAFC]">{m.label}</td>
+                        {PERM_FLAGS.map((f) => {
+                          const has = perm.includes(f);
+                          return (
+                            <td key={f} className="py-2.5 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRoleMatrixDraft({
+                                    ...activeRoleMatrix,
+                                    [m.key]: togglePermChar(perm, f),
+                                  })
+                                }
+                                className={`w-7 h-7 rounded-lg border text-xs font-bold cursor-pointer ${
+                                  has
+                                    ? 'bg-[#f59e0b]/20 border-[#f59e0b]/60 text-[#f59e0b]'
+                                    : 'bg-[#0f172a] border-white/[0.08] text-[#64748b]'
+                                }`}
+                              >
+                                {has ? f : '-'}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* DRAWER ADD AKUN BARU */}
+      <SlideOverLayer
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Tambah Akun Pengguna Baru"
+        subtitle="Otomatis terhubung ke Supabase Auth (@mtccore.lbi)"
+        icon="user-add"
+        size="md"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <TactileButton
+              variant="secondary"
+              onClick={() => setAddOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={creating}
+              onClick={(e) => void handleCreateAccount(e as unknown as React.FormEvent)}
+              icon="check-circle"
+              iconVariant="sr"
+              className="px-5 py-2 text-xs font-bold"
+            >
+              {creating ? 'Membuat Akun...' : 'Buat Akun'}
+            </TactileButton>
+          </div>
+        }
+      >
+        <form onSubmit={handleCreateAccount} className="space-y-4">
+          <div>
+            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+              Username *
+            </label>
+            <input
+              required
+              type="text"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              placeholder="Contoh: budi.teknisi"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+              Nama Lengkap *
+            </label>
+            <input
+              required
+              type="text"
+              value={newFullName}
+              onChange={(e) => setNewFullName(e.target.value)}
+              placeholder="Nama lengkap user"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">Role *</label>
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as UserRole)}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                Departemen
+              </label>
+              <input
+                type="text"
+                value={newDept}
+                onChange={(e) => setNewDept(e.target.value)}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+              Jalur Approval
+            </label>
+            <select
+              value={newAppDept}
+              onChange={(e) =>
+                setNewAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+              }
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            >
+              <option value="Global">Global</option>
+              <option value="Machine">Machine</option>
+              <option value="Facility">Facility</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+              Password Awal (Min. 6 Karakter) *
+            </label>
+            <input
+              required
+              minLength={6}
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+        </form>
+      </SlideOverLayer>
+
+      {/* DRAWER DETAIL / EDIT AKUN + ASSIGNMENT PERANGKAT (DRAG & DROP + MULTI-CHECKLIST) */}
+      <SlideOverLayer
+        open={Boolean(activeUser)}
+        onClose={() => setActiveUser(null)}
+        title={activeUser ? `Detail & Edit Akun · ${activeUser.full_name}` : ''}
+        subtitle={activeUser ? `@${activeUser.username} · Role: ${activeUser.role}` : undefined}
+        icon="users"
+        size="lg"
+        footer={
+          <div className="flex items-center justify-between w-full gap-2">
+            <TactileButton
+              variant="secondary"
+              onClick={() => setActiveUser(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Tutup
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={savingAccount}
+              onClick={() => void handleSaveDetailAndDevices()}
+              icon="disk"
+              iconVariant="sr"
+              className="px-5 py-2 text-xs font-bold"
+            >
+              {savingAccount ? 'Menyimpan...' : 'Simpan Perubahan Akun & Perangkat'}
+            </TactileButton>
+          </div>
+        }
+      >
+        {activeUser && (
+          <div className="space-y-5">
+            {/* Form Edit Info Akun */}
+            <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
+                1. Profil Akun &amp; Role
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    value={editFullName}
+                    onChange={(e) => setEditFullName(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                    Role
+                  </label>
+                  <select
+                    value={editRole}
+                    onChange={(e) => setEditRole(e.target.value as UserRole)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                    Departemen
+                  </label>
+                  <input
+                    type="text"
+                    value={editDept}
+                    onChange={(e) => setEditDept(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  />
+                </div>
+                <div className="flex items-end gap-3">
+                  <div className="flex-1">
+                    <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                      Jalur Approval
+                    </label>
+                    <select
+                      value={editAppDept}
+                      onChange={(e) =>
+                        setEditAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+                      }
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    >
+                      <option value="Global">Global</option>
+                      <option value="Machine">Machine</option>
+                      <option value="Facility">Facility</option>
+                    </select>
+                  </div>
+                  <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-white/[0.08] text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editActive}
+                      onChange={(e) => setEditActive(e.target.checked)}
+                    />
+                    <span>Akun Aktif</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Assignment Perangkat: Interactive Drag & Drop + Multi-Checklist */}
+            <div className="rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
+                    2. Assignment Perangkat ke Akun (Drag &amp; Drop + Multi-Checklist)
+                  </h3>
+                  <p className="text-[11px] text-[#94a3b8] mt-0.5">
+                    {assignedDeviceIds.length > 0
+                      ? `Akun ini terkunci hanya pada ${assignedDeviceIds.length} perangkat terpilih di bawah.`
+                      : 'Jika kosong (0 dipilih), akun Teknisi menggunakan fallback semua perangkat APPROVED.'}
+                  </p>
+                </div>
+                {isSA && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAssignedDeviceIds(approvedDevices.map((d) => d.id))}
+                      className="px-2.5 py-1 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Pilih Semua
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAssignedDeviceIds([])}
+                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#cbd5e1] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Hapus Semua
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {!activeUser.auth_user_id && (
+                <div className="rounded-xl bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-xs text-amber-200">
+                  Akun ini belum memiliki tautan auth_user_id di Supabase Auth.
+                </div>
+              )}
+
+              {!isSA && (
+                <div className="rounded-xl bg-[#0f172a] border border-white/[0.08] px-3 py-2 text-[11px] text-[#94a3b8]">
+                  Hanya Super Admin yang dapat mengubah assignment perangkat akun.
+                </div>
+              )}
+
+              {/* Cara 1: Click & Drag (2 Kolom Sinkron) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* Kolom Kiri: Perangkat Tersedia */}
+                <div
+                  onDragOver={(e) => {
+                    if (isSA) e.preventDefault();
+                  }}
+                  onDrop={() => {
+                    if (isSA && draggedDeviceId) {
+                      removeDeviceAssignment(draggedDeviceId);
+                      setDraggedDeviceId(null);
+                    }
+                  }}
+                  className="rounded-xl bg-[#0f172a] border border-white/[0.08] p-3 space-y-2 min-h-40"
+                >
+                  <p className="text-[11px] font-bold text-[#94a3b8] flex items-center justify-between">
+                    <span>Perangkat Tersedia ({availablePoolDevices.length})</span>
+                    <span className="text-[10px] font-normal text-[#64748b]">
+                      Tarik ke kanan -&gt;
+                    </span>
+                  </p>
+                  {availablePoolDevices.length === 0 ? (
+                    <p className="text-[11px] text-[#64748b] py-6 text-center">
+                      Semua perangkat APPROVED sudah diizinkan.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {availablePoolDevices.map((dev) => (
+                        <div
+                          key={dev.id}
+                          draggable={isSA}
+                          onDragStart={() => setDraggedDeviceId(dev.id)}
+                          onDragEnd={() => setDraggedDeviceId(null)}
+                          className={`rounded-lg border border-white/[0.08] bg-[#0E1117] p-2.5 flex items-center justify-between gap-2 ${
+                            isSA ? 'cursor-grab active:cursor-grabbing hover:border-[#38bdf8]/50' : ''
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                              {dev.device_label || '(Tanpa Label)'}
+                            </p>
+                            <p className="font-mono text-[10px] text-[#38bdf8] truncate">
+                              {dev.device_token}
+                            </p>
+                          </div>
+                          {isSA && (
+                            <button
+                              type="button"
+                              onClick={() => addDeviceAssignment(dev.id)}
+                              className="px-2 py-1 rounded-md bg-[#38bdf8]/15 text-[#38bdf8] text-[10px] font-semibold cursor-pointer shrink-0"
+                            >
+                              + Tambah
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Kolom Kanan: Zona Drop Perangkat Diizinkan */}
+                <div
+                  onDragOver={(e) => {
+                    if (isSA) e.preventDefault();
+                  }}
+                  onDrop={() => {
+                    if (isSA && draggedDeviceId) {
+                      addDeviceAssignment(draggedDeviceId);
+                      setDraggedDeviceId(null);
+                    }
+                  }}
+                  className={`rounded-xl border-2 border-dashed p-3 space-y-2 min-h-40 transition-colors ${
+                    draggedDeviceId
+                      ? 'border-[#f59e0b] bg-[#f59e0b]/10'
+                      : 'border-[#f59e0b]/40 bg-[#0f172a]'
+                  }`}
+                >
+                  <p className="text-[11px] font-bold text-[#f59e0b] flex items-center justify-between">
+                    <span>Perangkat Diizinkan untuk Akun Ini ({assignedPoolDevices.length})</span>
+                    <span className="text-[10px] font-normal text-[#94a3b8]">
+                      Drop Zone
+                    </span>
+                  </p>
+                  {assignedPoolDevices.length === 0 ? (
+                    <p className="text-[11px] text-[#94a3b8] py-6 text-center">
+                      Seret &amp; lepaskan kartu perangkat ke sini atau centang checklist di bawah.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                      {assignedPoolDevices.map((dev) => (
+                        <div
+                          key={dev.id}
+                          draggable={isSA}
+                          onDragStart={() => setDraggedDeviceId(dev.id)}
+                          onDragEnd={() => setDraggedDeviceId(null)}
+                          className="rounded-lg border border-[#f59e0b]/45 bg-[#141821] p-2.5 flex items-center justify-between gap-2 cursor-grab"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#f59e0b] truncate">
+                              {dev.device_label || '(Tanpa Label)'}
+                            </p>
+                            <p className="font-mono text-[10px] text-[#cbd5e1] truncate">
+                              {dev.device_token} · Terdaftar{' '}
+                              {dev.approved_at ? formatWibDateTimeLabel(dev.approved_at) : '-'}
+                            </p>
+                          </div>
+                          {isSA && (
+                            <button
+                              type="button"
+                              onClick={() => removeDeviceAssignment(dev.id)}
+                              className="px-2 py-1 rounded-md bg-red-500/15 text-red-300 text-[10px] font-semibold cursor-pointer shrink-0"
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Cara 2: Multi-Checklist Sinkron */}
+              <div className="pt-2 border-t border-white/[0.08] space-y-2">
+                <p className="text-[11px] font-semibold text-[#cbd5e1]">
+                  Multi-Checklist Perangkat APPROVED (Sinkron dengan Drag &amp; Drop):
+                </p>
+                {approvedDevices.length === 0 ? (
+                  <p className="text-[11px] text-[#64748b]">
+                    Belum ada perangkat berstatus APPROVED di Sub-Menu 1.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto pr-1">
+                    {approvedDevices.map((dev) => {
+                      const checked = assignedDeviceIds.includes(dev.id);
+                      return (
+                        <label
+                          key={dev.id}
+                          className={`p-2.5 rounded-xl border text-xs flex items-center gap-2.5 cursor-pointer ${
+                            checked
+                              ? 'bg-[#f59e0b]/15 border-[#f59e0b]/50 text-white'
+                              : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            disabled={!isSA}
+                            checked={checked}
+                            onChange={() => toggleDeviceChecklist(dev.id)}
+                          />
+                          <div className="min-w-0">
+                            <span className="font-semibold block truncate">
+                              {dev.device_label || '(Tanpa Label)'}
+                            </span>
+                            <span className="font-mono text-[10px] text-[#38bdf8] block truncate">
+                              {dev.device_token}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </SlideOverLayer>
+
+      {/* DRAWER RESET PASSWORD */}
+      <SlideOverLayer
+        open={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title={resetTarget ? `Reset Password · @${resetTarget.username}` : ''}
+        subtitle={resetTarget ? resetTarget.full_name : undefined}
+        icon="key"
+        size="sm"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <TactileButton
+              variant="secondary"
+              onClick={() => setResetTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={resettingPw}
+              onClick={(e) => void handleConfirmResetPassword(e as unknown as React.FormEvent)}
+              icon="key"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs font-bold"
+            >
+              {resettingPw ? 'Mereset...' : 'Simpan Password Baru'}
+            </TactileButton>
+          </div>
+        }
+      >
+        <form onSubmit={handleConfirmResetPassword} className="space-y-3">
+          <label className="text-[11px] font-semibold text-[#94a3b8] block">
+            Password Baru (Minimal 6 karakter)
+          </label>
+          <input
+            required
+            minLength={6}
+            type="password"
+            value={resetPwVal}
+            onChange={(e) => setResetPwVal(e.target.value)}
+            placeholder="Masukkan password baru..."
+            className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+          />
+        </form>
+      </SlideOverLayer>
+    </div>
+  );
+};

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
-import { isOperationalRole, isSuperAdmin } from '../../lib/rbac';
+import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { isAdminOrSuper, isOperationalRole, isSuperAdmin } from '../../lib/rbac';
 import { useServerTime } from '../../hooks/useServerTime';
 import {
   ActivityLogFr43,
@@ -42,7 +43,10 @@ function approvalTone(status: ApprovalStatus): MierukaStatusTone {
 
 export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty, openTab, pendingOutstandingContinue } = useTabStore();
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
   const canOperate = isOperationalRole(currentUser?.role);
+  const isAdmin = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
   const { wibDate } = useServerTime(60_000);
 
@@ -60,7 +64,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
 
-  // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding > Activity
+  // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding > Activity or Draft Banner
   if (
     pendingOutstandingContinue &&
     pendingOutstandingContinue.outstanding_id !== lastPendingOutId
@@ -68,6 +72,11 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
     setLastPendingOutId(pendingOutstandingContinue.outstanding_id);
     setSecView('input');
   }
+  useEffect(() => {
+    if (pendingDraftToResume?.module === 'activity') {
+      setSecView('input');
+    }
+  }, [pendingDraftToResume]);
 
   // History filters
   const [search, setSearch] = useState('');
@@ -198,6 +207,9 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
       width: '150px',
       render: (r) => (
         <div className="space-y-1">
+          {r.status === 'DRAFT' && (
+            <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
+          )}
           <StatusBadge
             tone={
               r.completion_status === 'Final'
@@ -237,16 +249,26 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
               Rantai
             </button>
           )}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSignTargetId(r.id);
-            }}
-            className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
-          >
-            TTD
-          </button>
+          {!(
+            !isAdmin &&
+            r.status === 'DRAFT' &&
+            (r.shift_code || shiftNumberToCode(r.shift)) !== activeShiftCode
+          ) ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSignTargetId(r.id);
+              }}
+              className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
+            >
+              TTD
+            </button>
+          ) : (
+            <span className="px-2 py-1 rounded-lg bg-white/[0.04] text-[10px] text-[#94a3b8]">
+              Read-Only
+            </span>
+          )}
           <button
             type="button"
             disabled={r.approval_status === 'Draft'}

@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
-import { canAccessModule } from '../../lib/rbac';
+import { canAccessModule, isSuperAdmin } from '../../lib/rbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
+import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 interface SubMenuOption {
@@ -288,52 +289,45 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     id: 'grp-sistem',
-    label: 'Sistem',
-    tagline: 'Tata kelola user, audit log >365 hari, backup & kesehatan data',
+    label: 'Pengaturan Sistem & Akun',
+    tagline: 'Perangkat & Token, Manajemen Akun, Shift 3 Zona, WiFi & Geofencing, serta Log & Utilitas',
     icon: 'shield-check',
     roles: ['super_admin', 'admin'],
     subMenus: [
       {
+        tabId: 'tab-sys-devices',
+        moduleKey: 'sys_devices',
+        title: '1. Perangkat & Token Teknisi',
+        description: 'Antrean approval perangkat baru, label HP Ops & status Aktif/Suspend',
+        icon: 'microchip',
+      },
+      {
         tabId: 'tab-sys-users',
         moduleKey: 'sys_users',
-        title: 'List Pengguna & Role',
-        description: 'Kelola akun, role & matriks hak akses per menu',
+        title: '2. Manajemen Akun & Device',
+        description: 'Akun, role, reset password & binding perangkat via Drag-Drop / Checklist',
         icon: 'user-add',
       },
       {
-        tabId: 'tab-sys-settings',
-        moduleKey: 'sys_settings',
-        title: 'Pengaturan Sistem',
-        description: 'Konfigurasi parameter global aplikasi & fitur MTC',
+        tabId: 'tab-sys-shift-rules',
+        moduleKey: 'sys_shift_rules',
+        title: '3. Operasional Shift (3 Zona)',
+        description: 'Jam kerja, waktu pengisian normal, extends (menit) & maksimal slot teknisi',
+        icon: 'clock',
+      },
+      {
+        tabId: 'tab-sys-security',
+        moduleKey: 'sys_security',
+        title: '4. WiFi Kantor & Geofencing',
+        description: '3 saklar kunci teknisi, IP Public WiFi LBI & koordinat radius GPS',
+        icon: 'map-marker',
+      },
+      {
+        tabId: 'tab-sys-logs-utils',
+        moduleKey: 'sys_logs_utils',
+        title: '5. Log Akses & Utilitas Sistem',
+        description: 'Audit login/IP/GPS perangkat, pengaturan umum, UOM, backup & health',
         icon: 'settings-sliders',
-      },
-      {
-        tabId: 'tab-sys-audit',
-        moduleKey: 'sys_audit',
-        title: 'Audit Log',
-        description: 'Jejak perubahan data & arsip otomatis > 365 hari',
-        icon: 'time-past',
-      },
-      {
-        tabId: 'tab-sys-backup',
-        moduleKey: 'sys_backup',
-        title: 'Backup & Restore',
-        description: 'Snapshot PRE_RESTORE & pemulihan data terproteksi',
-        icon: 'disk',
-      },
-      {
-        tabId: 'tab-sys-logs',
-        moduleKey: 'sys_logs',
-        title: 'Log & Backup Grid',
-        description: 'Grid backup & log History WO, PM, Gudangku & User',
-        icon: 'apps',
-      },
-      {
-        tabId: 'tab-sys-health',
-        moduleKey: 'sys_health',
-        title: 'Kesehatan Data',
-        description: 'Pemindai integritas & anomali data WO, PM & Gudangku',
-        icon: 'stethoscope',
       },
     ],
   },
@@ -393,6 +387,7 @@ interface FloatingGroupPopoverProps {
   tabs: { id: string }[];
   activeTabId: string;
   outstandingCount: number;
+  pendingDevicesCount: number;
   popoverRef: React.RefObject<HTMLDivElement | null>;
   onSelectSub: (sub: SubMenuOption) => void;
   onClose: () => void;
@@ -409,6 +404,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   tabs,
   activeTabId,
   outstandingCount,
+  pendingDevicesCount,
   popoverRef,
   onSelectSub,
   onClose,
@@ -496,6 +492,14 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                     className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
                   >
                     {outstandingCount}
+                  </span>
+                )}
+                {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
+                  <span
+                    title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                  >
+                    {pendingDevicesCount}
                   </span>
                 )}
                 {alreadyOpen && (
@@ -588,6 +592,9 @@ export const SidebarPopover: React.FC = () => {
   const { currentUser, tabs, activeTabId, openTab } = useTabStore();
   const { data: outstandings = [] } = useActivityOutstandings();
   const outstandingCount = outstandings.filter((o) => o.status === 'Open').length;
+  const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(
+    isSuperAdmin(currentUser?.role)
+  );
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [anchorTop, setAnchorTop] = useState<number>(52);
   const [hoveredRail, setHoveredRail] = useState<{
@@ -766,6 +773,14 @@ export const SidebarPopover: React.FC = () => {
                         {outstandingCount > 99 ? '99+' : outstandingCount}
                       </span>
                     )}
+                    {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
+                      <span
+                        title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                      >
+                        {pendingDevicesCount > 99 ? '99+' : pendingDevicesCount}
+                      </span>
+                    )}
                     {!isSidebarExpanded && grp.subMenus && (
                       <span
                         className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
@@ -842,6 +857,14 @@ export const SidebarPopover: React.FC = () => {
                                 className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
                               />
                             )}
+                            {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
+                              <span
+                                title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
+                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                              >
+                                {pendingDevicesCount}
+                              </span>
+                            )}
                             <span
                               className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
                                 isSubActive
@@ -901,6 +924,7 @@ export const SidebarPopover: React.FC = () => {
             tabs={tabs}
             activeTabId={activeTabId}
             outstandingCount={outstandingCount}
+            pendingDevicesCount={pendingDevicesCount}
             popoverRef={popoverRef}
             onClose={() => setOpenGroupId(null)}
             onSelectSub={(sub) => {

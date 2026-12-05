@@ -118,6 +118,10 @@ export interface ActivityLogFr43 {
   parent_activity_id: string | null;
   signatures: ActivitySignaturesMap;
   approval_status: ApprovalStatus;
+  status?: string;
+  operational_date?: string | null;
+  shift_code?: string | null;
+  pic_technician_ids?: string[];
   created_by_name: string;
   created_at: string;
 }
@@ -322,6 +326,7 @@ export function useActivityLogsFr43() {
           issue_photos, detail_text, action_photos, result_photos, tools_out,
           tools_in, qc_checklist, part_used, completion_status, temporary_sub_status,
           outstanding_id, parent_activity_id, signatures, approval_status,
+          status, operational_date, shift_code, pic_technician_ids,
           created_by_name, created_at
         `
         )

@@ -212,6 +212,14 @@ export interface MonitoringLogEnhanced {
   id: string;
   log_date: string;
   shift: number;
+  operational_date?: string | null;
+  shift_code?: string | null;
+  status?: 'DRAFT' | 'SUBMITTED';
+  pic_suhu_id?: string | null;
+  pic_suhu_name?: string;
+  pic_energi_id?: string | null;
+  pic_energi_name?: string;
+  draft_payload?: Record<string, unknown> | null;
   submitted_by: string;
   submitted_at: string;
   mode: MonitoringMode;
@@ -428,7 +436,7 @@ export function useMonitoringLogsByDate(logDate: string) {
       const { data, error } = await supabase
         .from('monitoring_logs')
         .select(
-          'id, log_date, shift, submitted_by, submitted_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
+          'id, log_date, shift, operational_date, shift_code, status, pic_suhu_id, pic_suhu_name, pic_energi_id, pic_energi_name, draft_payload, submitted_by, submitted_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
         )
         .eq('log_date', logDate)
         .eq('mode', 'Normal');
@@ -459,6 +467,13 @@ export function useMonitoringLogsEnhanced(filters: {
           id,
           log_date,
           shift,
+          operational_date,
+          shift_code,
+          status,
+          pic_suhu_id,
+          pic_suhu_name,
+          pic_energi_id,
+          pic_energi_name,
           submitted_by,
           submitted_at,
           mode,

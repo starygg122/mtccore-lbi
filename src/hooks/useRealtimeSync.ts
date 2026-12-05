@@ -454,6 +454,48 @@ export function useRealtimeSync() {
           scheduleInvalidate('lbi_item_card_history');
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'registered_devices' },
+        () => {
+          scheduleInvalidate('registered_devices');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_allowed_devices' },
+        () => {
+          scheduleInvalidate('user_allowed_devices');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'shift_active_sessions' },
+        () => {
+          scheduleInvalidate('shift_active_sessions');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'shift_rules_config' },
+        () => {
+          scheduleInvalidate('shift_rules_config');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'factory_security_config' },
+        () => {
+          scheduleInvalidate('factory_security_config');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'device_access_logs' },
+        () => {
+          scheduleInvalidate('device_access_logs');
+        }
+      )
       .subscribe();
 
     return () => {

@@ -113,6 +113,7 @@ export const AccountMenu: React.FC = () => {
       loginSuccess(
         {
           id: profile.id,
+          auth_user_id: nextAuth.user.id,
           username: profile.username,
           full_name: profile.full_name,
           role: profile.role,

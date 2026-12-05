@@ -10,6 +10,7 @@ import {
 } from '../../hooks/useMonitoringQueries';
 import { canDeleteMonitoringLogs, isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
+import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
@@ -28,6 +29,7 @@ interface RiwayatSuhuPanelProps {
 
 export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRevision }) => {
   const { currentUser } = useTabStore();
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const canDelete = canDeleteMonitoringLogs(currentUser?.role);
   const canEditHistory = isAdminOrSuper(currentUser?.role);
   const canCreateWo = isOperationalRole(currentUser?.role);
@@ -333,6 +335,9 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                       <span className="px-2.5 py-0.5 rounded-full font-semibold bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
                         Shift {log.shift}
                       </span>
+                      {log.status === 'DRAFT' && (
+                        <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
+                      )}
                       {log.mode === 'Test' && <StatusBadge tone="waspada" label="Latihan" dot />}
                       {log.is_revisi && <StatusBadge tone="info" label="Revisi" icon="edit" />}
                     </div>
@@ -431,21 +436,36 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
           selectedBatch && (
             <div className="flex items-center justify-between w-full gap-2">
               <div>
-                {onRequestRevision && selectedBatch.log.mode === 'Normal' && (
-                  <TactileButton
-                    variant="obsidian"
-                    icon="edit"
-                    iconSize="sm"
-                    onClick={() => {
-                      const target = selectedBatch.log;
-                      setSelectedBatch(null);
-                      onRequestRevision(target);
-                    }}
-                    className="px-4 py-2 text-xs"
-                  >
-                    Revisi / Edit Batch Ini
-                  </TactileButton>
-                )}
+                {onRequestRevision &&
+                  selectedBatch.log.mode === 'Normal' &&
+                  !(
+                    !canEditHistory &&
+                    selectedBatch.log.status === 'DRAFT' &&
+                    (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
+                      activeShiftCode
+                  ) && (
+                    <TactileButton
+                      variant="obsidian"
+                      icon="edit"
+                      iconSize="sm"
+                      onClick={() => {
+                        const target = selectedBatch.log;
+                        setSelectedBatch(null);
+                        onRequestRevision(target);
+                      }}
+                      className="px-4 py-2 text-xs"
+                    >
+                      Revisi / Edit Batch Ini
+                    </TactileButton>
+                  )}
+                {!canEditHistory &&
+                  selectedBatch.log.status === 'DRAFT' &&
+                  (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
+                    activeShiftCode && (
+                    <span className="text-xs text-[#f59e0b] font-medium">
+                      DRAFT milik shift lain — Mode Read-Only
+                    </span>
+                  )}
               </div>
               <TactileButton
                 variant="secondary"

@@ -4,6 +4,7 @@ import { canAccessModule } from '../lib/rbac';
 export type UserRole =
   | 'super_admin'
   | 'admin'
+  | 'supervisor'
   | 'teknisi'
   | 'operator'
   | 'koordinator'
@@ -13,10 +14,12 @@ export type UserRole =
   | 'admin_wh'
   | 'admin_qc'
   | 'manager'
+  | 'direksi'
   | 'viewer';
 
 export interface CurrentUser {
   id: string;
+  auth_user_id?: string;
   username: string;
   full_name: string;
   role: UserRole;
@@ -80,8 +83,12 @@ export type ModuleKey =
   // Notifikasi
   | 'notif_center'
   | 'notif_setting'
-  // Sistem
+  // Sistem & Pengaturan Akun
+  | 'sys_devices'
   | 'sys_users'
+  | 'sys_shift_rules'
+  | 'sys_security'
+  | 'sys_logs_utils'
   | 'sys_settings'
   | 'sys_audit'
   | 'sys_backup'

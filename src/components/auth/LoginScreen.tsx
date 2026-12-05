@@ -91,6 +91,7 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
 
       const sessionUser: CurrentUser = {
         id: profile.id,
+        auth_user_id: authData.user.id,
         username: profile.username,
         full_name: profile.full_name,
         role: profile.role,

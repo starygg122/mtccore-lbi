@@ -1,8 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTabStore } from '../../stores/useTabStore';
+import {
+  shiftCodeToNumber,
+  shiftNumberToCode,
+  useShiftSessionStore,
+} from '../../store/useShiftSessionStore';
+import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
-import { getErrorMessage } from '../../lib/supabase';
-import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
+import { getErrorMessage, supabase } from '../../lib/supabase';
+import { useAssets, useSpareparts } from '../../hooks/useCmmsQueries';
 import { useToolsMaster } from '../../hooks/useMasterDatabaseQueries';
 import {
   DEFAULT_SHIFT_SCHEDULES,
@@ -87,7 +94,16 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
   onDirtyChange,
   onSaved,
 }) => {
+  const qc = useQueryClient();
   const { currentUser, pendingOutstandingContinue, setPendingOutstandingContinue } = useTabStore();
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
+  const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+
   const canOperate = isOperationalRole(currentUser?.role);
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const { serverNowMs, wibDate } = useServerTime(30_000);
@@ -97,7 +113,6 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
   const { data: areas = [] } = useMasterAreas();
   const { data: allRooms = [] } = useMasterRooms();
   const { data: assets = [] } = useAssets();
-  const { data: technicians = [] } = useTechnicians();
   const { data: tools = [] } = useToolsMaster();
   const { data: spareparts = [] } = useSpareparts();
   const { data: activityTypesMaster = [] } = useMasterActivityTypes();
@@ -114,13 +129,15 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     [shiftSchedules, serverNowMs, extendOverrides]
   );
 
-  const autoShift = activeShiftWin?.shift ?? 1;
+  const autoShift = sessionShiftCode
+    ? shiftCodeToNumber(sessionShiftCode)
+    : activeShiftWin?.shift ?? 1;
   const shiftStartStr = activeShiftWin?.shiftStartStr ?? '07:00';
   const shiftEndStr = activeShiftWin?.shiftEndStr ?? '15:00';
   const isActivityWindowOpen = isAdmin || (activeShiftWin?.isFillOpen ?? true);
 
   // Header fields
-  const [overrideDate, setOverrideDate] = useState(wibDate);
+  const [overrideDate, setOverrideDate] = useState(sessionOpDate || wibDate);
   const [overrideShift, setOverrideShift] = useState(autoShift);
   const [jamMulai, setJamMulai] = useState(() => formatWibTime(serverNowMs, false));
   const [jamSelesai, setJamSelesai] = useState(() => formatWibTime(serverNowMs, false));
@@ -313,14 +330,19 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       return;
     }
 
+    if (picIds.length === 0) {
+      setValidationError('Wajib memilih minimal 1 PIC Teknisi dari tim shift aktif.');
+      return;
+    }
+
     const multiPic: PicMember[] = picIds
       .map((id) => {
-        const t = technicians.find((x) => x.id === id);
-        return t ? { id: t.id, nama: t.full_name } : null;
+        const t = allMasterTechnicians.find((x) => x.id === id);
+        return t ? { id: t.user_id || t.id, nama: t.nama } : null;
       })
       .filter((x): x is PicMember => x !== null);
 
-    const effDate = isAdmin ? overrideDate : activeShiftWin?.operationalDate || wibDate;
+    const effDate = isAdmin ? overrideDate : sessionOpDate || activeShiftWin?.operationalDate || wibDate;
     const shiftStartMin = Number(shiftStartStr.slice(0, 2)) * 60 + Number(shiftStartStr.slice(3, 5));
     const startMin = Number(jamMulai.slice(0, 2)) * 60 + Number(jamMulai.slice(3, 5));
     const endMin = Number(jamSelesai.slice(0, 2)) * 60 + Number(jamSelesai.slice(3, 5));
@@ -360,6 +382,17 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         override_shift: isAdmin ? overrideShift : null,
       });
 
+      if (res?.id) {
+        await supabase.rpc('rpc_attach_shift_pic_metadata', {
+          p_table_name: 'activity_logs',
+          p_record_id: res.id,
+          p_operational_date: effDate,
+          p_shift_code: isAdmin ? shiftNumberToCode(overrideShift) : sessionShiftCode || shiftNumberToCode(autoShift),
+          p_pic_technician_ids: picIds,
+        });
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+      }
+
       setPendingOutstandingContinue(null);
       onDirtyChange(false);
       onSaved({ id: res.id, activity_code: res.activity_code });
@@ -367,6 +400,83 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       setValidationError(getErrorMessage(err, 'Gagal menyimpan Activity Logbook.'));
     }
   };
+
+  const saveActivityDraftOnCutoff = useCallback(async () => {
+    if (!canOperate) return;
+    if (!planningText.trim() && !issueText.trim() && !detailText.trim() && picIds.length === 0) {
+      return;
+    }
+    const effDate = sessionOpDate || wibDate;
+    const effShiftCode = sessionShiftCode || shiftNumberToCode(autoShift);
+    await supabase.rpc('rpc_save_operational_draft', {
+      p_modul: 'activity_logs',
+      p_operational_date: effDate,
+      p_shift_code: effShiftCode,
+      p_title: planningText.trim() || issueText.trim() || 'Draft Activity Auto-Cutoff',
+      p_pic_technician_ids: picIds,
+      p_draft_payload: {
+        bagianDept,
+        areaId,
+        roomId,
+        isNonMachine,
+        assetId,
+        selectedTypes,
+        picIds,
+        planningText,
+        issueText,
+        detailText,
+        jamMulai,
+        jamSelesai,
+      },
+    });
+    qc.invalidateQueries({ queryKey: ['activity_logs'] });
+    qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+  }, [
+    areaId,
+    assetId,
+    autoShift,
+    bagianDept,
+    canOperate,
+    detailText,
+    isNonMachine,
+    issueText,
+    jamMulai,
+    jamSelesai,
+    picIds,
+    planningText,
+    qc,
+    roomId,
+    selectedTypes,
+    sessionOpDate,
+    sessionShiftCode,
+    wibDate,
+  ]);
+
+  useEffect(() => {
+    registerDraftSaver('activity-logbook', saveActivityDraftOnCutoff);
+    return () => unregisterDraftSaver('activity-logbook');
+  }, [registerDraftSaver, saveActivityDraftOnCutoff, unregisterDraftSaver]);
+
+  useEffect(() => {
+    if (pendingDraftToResume && pendingDraftToResume.module === 'activity') {
+      const dp = pendingDraftToResume.draft_payload as Record<string, unknown>;
+      if (dp.bagianDept === 'Facility' || dp.bagianDept === 'Machine') {
+        setBagianDept(dp.bagianDept);
+      }
+      if (typeof dp.areaId === 'string') setAreaId(dp.areaId);
+      if (typeof dp.roomId === 'string') setRoomId(dp.roomId);
+      if (typeof dp.isNonMachine === 'boolean') setIsNonMachine(dp.isNonMachine);
+      if (typeof dp.assetId === 'string') setAssetId(dp.assetId);
+      if (Array.isArray(dp.selectedTypes)) setSelectedTypes(dp.selectedTypes as string[]);
+      if (Array.isArray(dp.picIds)) setPicIds(dp.picIds as string[]);
+      if (typeof dp.planningText === 'string') setPlanningText(dp.planningText);
+      if (typeof dp.issueText === 'string') setIssueText(dp.issueText);
+      if (typeof dp.detailText === 'string') setDetailText(dp.detailText);
+      if (typeof dp.jamMulai === 'string') setJamMulai(dp.jamMulai);
+      if (typeof dp.jamSelesai === 'string') setJamSelesai(dp.jamSelesai);
+      setPendingDraftToResume(null);
+    }
+  }, [pendingDraftToResume, setPendingDraftToResume]);
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -658,38 +768,18 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
         </div>
 
-        {/* PIC Multi-Select (Super Admin dikecualikan) */}
-        <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
-            PIC Teknisi (Super Admin dikecualikan)
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-36 overflow-y-auto lenis-scroller">
-            {technicians.map((t) => {
-              const checked = picIds.includes(t.id);
-              return (
-                <label
-                  key={t.id}
-                  className={`p-2 rounded-xl border text-xs flex items-center gap-2 cursor-pointer ${
-                    checked
-                      ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
-                  }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) => {
-                      markDirty();
-                      if (e.target.checked) setPicIds((p) => [...p, t.id]);
-                      else setPicIds((p) => p.filter((x) => x !== t.id));
-                    }}
-                  />
-                  <span className="truncate">{t.full_name}</span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
+        {/* PIC Multi-Select dari Tim Shift Aktif */}
+        <ShiftTechnicianSelector
+          mode="multi"
+          required
+          label="PIC Teknisi (Tim Shift Aktif)"
+          value={picIds}
+          onChange={(ids) => {
+            setPicIds(ids);
+            markDirty();
+          }}
+          helperText="Klik 'Pilih Semua Tim Shift' untuk memilih seluruh teknisi yang sedang bertugas."
+        />
       </div>
 
       {/* BLOK A, B, C + FOTO (<200KB) */}

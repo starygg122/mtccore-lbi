@@ -15,6 +15,12 @@ import { fetchVerifiedUserProfile } from './lib/authProfile';
 import { saveAccountSessionTokens } from './lib/multiSessionVault';
 import { QrIssueReportScreen } from './components/qr/QrIssueReportScreen';
 import { QrScannerModal } from './components/qr/QrScannerModal';
+import { TechnicianFullAccessGate } from './components/auth/TechnicianFullAccessGate';
+import { SystemRealtimeToast } from './components/auth/SystemRealtimeToast';
+import { ShiftGateModal } from './components/shift/ShiftGateModal';
+import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
+import { useServerShiftClock } from './hooks/useServerShiftClock';
+import { useShiftSessionStore } from './store/useShiftSessionStore';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,7 +33,16 @@ const queryClient = new QueryClient({
 
 const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
+  useServerShiftClock();
   const { isAddAccountModalOpen, setAddAccountModalOpen, openTab, currentUser } = useTabStore();
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const operationalDate = useShiftSessionStore((s) => s.operationalDate);
+  const serverWibTimeFull = useShiftSessionStore((s) => s.serverWibTimeFull);
+  const isInOverlapWindow = useShiftSessionStore((s) => s.isInOverlapWindow);
+  const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
+  const openTeamModal = useShiftSessionStore((s) => s.openTeamModal);
+  const openShiftSwitchModal = useShiftSessionStore((s) => s.openShiftSwitchModal);
+
   const [globalQrScannerOpen, setGlobalQrScannerOpen] = useState(false);
   const [globalQrMachineCode, setGlobalQrMachineCode] = useState<string | null>(null);
 
@@ -62,8 +77,43 @@ const AuthenticatedWorkspace: React.FC = () => {
           </span>
         </div>
 
-        {/* Scan QR Cepat + In-App Notification Bell + Account Switcher Pojok Kanan Atas */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Scan QR Cepat + Kontrol Shift + In-App Notification Bell + Account Switcher */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0f172a] border border-white/[0.08] text-[11px] font-mono tabular-nums text-[#cbd5e1]">
+            <span className="text-[#38bdf8] font-bold">
+              {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}
+            </span>
+            <span className="text-[#64748b]">·</span>
+            <span>{operationalDate || '-'}</span>
+            <span className="text-[#64748b]">·</span>
+            <span className="text-[#f59e0b] font-semibold">{serverWibTimeFull} WIB</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openTeamModal(true)}
+            title="Edit Tim Teknisi Shift Aktif"
+            className="luxury-tactile h-8 px-2.5 rounded-lg border bg-[#0E1117] border-[#38bdf8]/35 text-[#38bdf8] hover:bg-[#141821] flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold transition-colors"
+          >
+            <FlaticonIcon name="users" size="sm" />
+            <span className="hidden sm:inline">Edit Tim Shift</span>
+            <span className="px-1.5 py-0.2 rounded bg-[#38bdf8]/15 text-[10px] font-mono tabular-nums">
+              {activeTechnicians.length}
+            </span>
+          </button>
+
+          {isInOverlapWindow && (
+            <button
+              type="button"
+              onClick={openShiftSwitchModal}
+              title="Zona Irisan 30 Menit: Ganti Shift"
+              className="luxury-tactile h-8 px-2.5 rounded-lg border bg-[#f59e0b]/20 border-[#f59e0b]/60 text-[#f59e0b] hover:bg-[#f59e0b]/30 flex items-center gap-1.5 cursor-pointer text-[11px] font-bold transition-colors"
+            >
+              <FlaticonIcon name="clock" variant="sr" size="sm" />
+              <span>Ganti Shift</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setGlobalQrScannerOpen(true)}
@@ -77,6 +127,12 @@ const AuthenticatedWorkspace: React.FC = () => {
           <AccountMenu />
         </div>
       </header>
+
+      {/* Top Bar Banner Draft Shift (Khusus Shift Pemilik Draft) */}
+      <ShiftDraftBanner />
+
+      {/* Modal Jam Irisan 30m, Pilih Tim Shift, & Hard Cutoff */}
+      <ShiftGateModal />
 
       {/* Main MDI Area: Left Luxury Rail + Keep-Alive Tabs */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
@@ -192,6 +248,7 @@ const WorkspaceShell: React.FC = () => {
 
       syncAuthenticatedUser({
         id: profile.id,
+        auth_user_id: user.id,
         username: profile.username,
         full_name: profile.full_name,
         role: profile.role,
@@ -273,10 +330,22 @@ const WorkspaceShell: React.FC = () => {
   }
 
   if (!currentUser) {
-    return <LoginScreen />;
+    return (
+      <>
+        <SystemRealtimeToast />
+        <LoginScreen />
+      </>
+    );
   }
 
-  return <AuthenticatedWorkspace />;
+  return (
+    <>
+      <SystemRealtimeToast />
+      <TechnicianFullAccessGate>
+        <AuthenticatedWorkspace />
+      </TechnicianFullAccessGate>
+    </>
+  );
 };
 
 export default function App() {
