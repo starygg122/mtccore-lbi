@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import type { WorkspaceTab } from '../../stores/useTabStore';
+import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
+import { canAccessModule } from '../../lib/rbac';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
 import { useGudangkuSettings } from '../../hooks/useMasterDatabaseQueries';
 import {
@@ -26,12 +27,23 @@ import {
   formatQty,
   formatRupiah,
 } from '../../lib/accurateParser';
+import { formatDateIdStandard, shiftIsoDate } from '../../lib/dateFormat';
+import { formatStockWithConversions } from '../../lib/uomUtils';
+import {
+  EXPENSE_CATEGORY_META,
+  flattenPoLines,
+  formatCompactRupiah,
+  formatPercentId,
+  type ExpenseCategory,
+} from '../../utils/gudangExpenseAnalytics';
 
 interface Props {
   parentTab: WorkspaceTab;
 }
 
-type SummarySection = 'gudang' | 'belanja' | 'vendor_rating';
+type SummarySection = 'belanja' | 'tren_analitik' | 'vendor_rating';
+type PurchaseFreqPeriod = '30d' | '3m' | '6m' | '1y' | 'all';
+type CriticalFilterMode = 'all_priority' | 'consumable' | 'other';
 
 function resolveValidPrice(part: Sparepart, mode: string): number {
   const std = Number(part.unit_price || 0);
@@ -41,6 +53,12 @@ function resolveValidPrice(part: Sparepart, mode: string): number {
   if (mode === 'tertinggi') return Math.max(std, po, valid);
   if (valid > 0) return valid;
   return std > 0 ? std : po;
+}
+
+function isConsumablePart(part: Sparepart): boolean {
+  const jenis = String(part.jenis || '').trim().toLowerCase();
+  const cat = String(part.category || '').trim().toLowerCase();
+  return jenis === 'consumable' || cat.includes('consumable');
 }
 
 const AnimatedRupiahValue: React.FC<{ value: number; className?: string }> = ({
@@ -81,8 +99,16 @@ const AnimatedRupiahValue: React.FC<{ value: number; className?: string }> = ({
 };
 
 export const GudangkuSummaryModule: React.FC<Props> = () => {
-  const [section, setSection] = useState<SummarySection>('gudang');
+  const { currentUser, openTab } = useTabStore();
+  const canOpenPurchasing = currentUser ? canAccessModule(currentUser.role, 'gdk_purchasing') : false;
+
+  const [section, setSection] = useState<SummarySection>('belanja');
   const [secCollapsed, setSecCollapsed] = useState(false);
+
+  // Filter Tab "Belanja" (Dashboard Gudangku)
+  const [freqPeriod, setFreqPeriod] = useState<PurchaseFreqPeriod>('all');
+  const [criticalFilter, setCriticalFilter] = useState<CriticalFilterMode>('all_priority');
+  const [criticalSearch, setCriticalSearch] = useState('');
 
   // Filter Rating Harga Vendor
   const [vendorViewMode, setVendorViewMode] = useState<'vendors' | 'parts'>('vendors');
@@ -104,53 +130,267 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     return typeof row?.value === 'string' ? row.value : 'standar_lalu_po';
   }, [gdkSettings]);
 
-  // 1. Metrik Ringkasan Gudang
+  // 1. Ringkasan Stok Gudang & Monitoring Consumable Kritis / Perlu Order
   const gudangStats = useMemo(() => {
     const active = spareparts.filter((p) => (p.status || 'Aktif') === 'Aktif');
     let totalValue = 0;
+    let amanCount = 0;
     let habisCount = 0;
     let belowMinCount = 0;
     let unverifiedCount = 0;
     let reservedSkuCount = 0;
+    let consumableTotalCount = 0;
+    let consumableHabisCount = 0;
+    let consumableBelowMinCount = 0;
 
-    const alertItems: Array<Sparepart & { avail: number; nilai: number; level: 'habis' | 'waspada' }> = [];
+    const alertItems: Array<
+      Sparepart & {
+        avail: number;
+        deficit: number;
+        nilai: number;
+        level: 'habis' | 'waspada';
+        isConsumable: boolean;
+      }
+    > = [];
 
     for (const p of active) {
       const stock = Number(p.current_stock || 0);
       const rsv = Number(p.stok_reservasi || 0);
       const avail = stock - rsv;
+      const minStock = Number(p.min_stock || 0);
       const price = resolveValidPrice(p, hargaMode);
       const nilai = Math.max(0, stock) * price;
+      const isCons = isConsumablePart(p);
       totalValue += nilai;
 
+      if (isCons) consumableTotalCount += 1;
       if (p.verifikasi !== 'Terverifikasi') unverifiedCount += 1;
       if (rsv > 0) reservedSkuCount += 1;
 
       if (p.lacak_stok !== false) {
         if (stock <= 0) {
           habisCount += 1;
-          alertItems.push({ ...p, avail, nilai, level: 'habis' });
-        } else if (p.min_stock > 0 && avail <= p.min_stock) {
+          if (isCons) consumableHabisCount += 1;
+          alertItems.push({
+            ...p,
+            avail,
+            deficit: Math.max(minStock > 0 ? minStock : 1, minStock - avail),
+            nilai,
+            level: 'habis',
+            isConsumable: isCons,
+          });
+        } else if (minStock > 0 && avail <= minStock) {
           belowMinCount += 1;
-          alertItems.push({ ...p, avail, nilai, level: 'waspada' });
+          if (isCons) consumableBelowMinCount += 1;
+          alertItems.push({
+            ...p,
+            avail,
+            deficit: Math.max(1, minStock - avail),
+            nilai,
+            level: 'waspada',
+            isConsumable: isCons,
+          });
+        } else {
+          amanCount += 1;
         }
+      } else {
+        amanCount += 1;
       }
     }
 
-    alertItems.sort((a, b) => (a.level === 'habis' ? -1 : 1) - (b.level === 'habis' ? -1 : 1) || a.avail - b.avail);
+    // Prioritaskan Consumable kritis terlebih dahulu, lalu status habis, lalu defisit terbesar
+    alertItems.sort((a, b) => {
+      if (a.isConsumable !== b.isConsumable) return a.isConsumable ? -1 : 1;
+      if (a.level !== b.level) return a.level === 'habis' ? -1 : 1;
+      return b.deficit - a.deficit || a.avail - b.avail;
+    });
+
+    const consumableAlerts = alertItems.filter((i) => i.isConsumable);
+    const otherAlerts = alertItems.filter((i) => !i.isConsumable);
+    const amanPct = active.length > 0 ? (amanCount / active.length) * 100 : 100;
 
     return {
       totalSku: active.length,
       totalValue,
+      amanCount,
+      amanPct,
       habisCount,
       belowMinCount,
       unverifiedCount,
       reservedSkuCount,
+      consumableTotalCount,
+      consumableHabisCount,
+      consumableBelowMinCount,
+      consumableAlertCount: consumableAlerts.length,
+      consumableAlerts,
+      otherAlerts,
       alertItems,
     };
   }, [spareparts, hargaMode]);
 
-  // Top pemakaian barang keluar
+  const filteredAlertItems = useMemo(() => {
+    const base =
+      criticalFilter === 'consumable'
+        ? gudangStats.consumableAlerts
+        : criticalFilter === 'other'
+        ? gudangStats.otherAlerts
+        : gudangStats.alertItems;
+
+    const q = criticalSearch.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (r) =>
+        r.part_code.toLowerCase().includes(q) ||
+        r.part_name.toLowerCase().includes(q) ||
+        (r.category || '').toLowerCase().includes(q) ||
+        (r.rack_location || '').toLowerCase().includes(q)
+    );
+  }, [gudangStats, criticalFilter, criticalSearch]);
+
+  // 2. Frekuensi & Volume Pembelian Part (Tab "Belanja")
+  const allPoLines = useMemo(
+    () => flattenPoLines(purchaseOrders, spareparts, purchaseRequests),
+    [purchaseOrders, spareparts, purchaseRequests]
+  );
+
+  const [todayFallback] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const latestPurchaseDate = useMemo(() => {
+    let maxD = '';
+    for (const l of allPoLines) {
+      if (l.tglPo > maxD) maxD = l.tglPo;
+    }
+    return maxD || todayFallback;
+  }, [allPoLines, todayFallback]);
+
+  const purchaseFreqBounds = useMemo(() => {
+    if (freqPeriod === 'all') return { from: '', to: '' };
+    const daysMap: Record<Exclude<PurchaseFreqPeriod, 'all'>, number> = {
+      '30d': 29,
+      '3m': 89,
+      '6m': 179,
+      '1y': 364,
+    };
+    return {
+      from: shiftIsoDate(latestPurchaseDate, -daysMap[freqPeriod]),
+      to: latestPurchaseDate,
+    };
+  }, [freqPeriod, latestPurchaseDate]);
+
+  const purchaseFreqStats = useMemo(() => {
+    const periodPoLines = allPoLines.filter((l) => {
+      if (purchaseFreqBounds.from && l.tglPo < purchaseFreqBounds.from) return false;
+      if (purchaseFreqBounds.to && l.tglPo > purchaseFreqBounds.to) return false;
+      return true;
+    });
+
+    const periodPrs = purchaseRequests.filter((pr) => {
+      if (pr.batal) return false;
+      const tgl = String(pr.tgl_pengajuan || pr.created_at || '').slice(0, 10);
+      if (purchaseFreqBounds.from && tgl < purchaseFreqBounds.from) return false;
+      if (purchaseFreqBounds.to && tgl > purchaseFreqBounds.to) return false;
+      return true;
+    });
+
+    const poSet = new Set<string>();
+    const prSet = new Set<string>();
+    let totalQty = 0;
+    let totalValue = 0;
+
+    // Hitung PR per part pada periode sama
+    const prCountByPart = new Map<string, Set<string>>();
+    for (const pr of periodPrs) {
+      prSet.add(pr.nomor_pr || pr.id);
+      for (const it of pr.items || []) {
+        if (it.batal) continue;
+        const pk = (it.part_code && it.part_code !== '-' ? it.part_code : it.nama_barang).trim();
+        if (!pk) continue;
+        const s = prCountByPart.get(pk) || new Set<string>();
+        s.add(pr.nomor_pr || pr.id);
+        prCountByPart.set(pk, s);
+      }
+    }
+
+    const partMap = new Map<
+      string,
+      {
+        key: string;
+        partCode: string;
+        name: string;
+        category: ExpenseCategory;
+        unit: string;
+        poNumbers: Set<string>;
+        prNumbers: Set<string>;
+        lineCount: number;
+        totalQty: number;
+        totalValue: number;
+        lastDate: string;
+      }
+    >();
+
+    for (const l of periodPoLines) {
+      poSet.add(l.nomorPo);
+      if (l.nomorPr) prSet.add(l.nomorPr);
+      totalQty += l.qty;
+      totalValue += l.total;
+
+      const key = l.partCode !== '-' ? l.partCode : l.namaBarang;
+      const existing = partMap.get(key) || {
+        key,
+        partCode: l.partCode,
+        name: l.namaBarang,
+        category: l.category,
+        unit: l.satuan,
+        poNumbers: new Set<string>(),
+        prNumbers: new Set<string>(prCountByPart.get(key) || []),
+        lineCount: 0,
+        totalQty: 0,
+        totalValue: 0,
+        lastDate: l.tglPo,
+      };
+      existing.poNumbers.add(l.nomorPo);
+      if (l.nomorPr) existing.prNumbers.add(l.nomorPr);
+      existing.lineCount += 1;
+      existing.totalQty += l.qty;
+      existing.totalValue += l.total;
+      if (l.tglPo > existing.lastDate) existing.lastDate = l.tglPo;
+      partMap.set(key, existing);
+    }
+
+    const rankedParts = [...partMap.values()]
+      .map((p) => ({
+        key: p.key,
+        partCode: p.partCode,
+        name: p.name,
+        category: p.category,
+        unit: p.unit,
+        poFreq: p.poNumbers.size,
+        prFreq: p.prNumbers.size,
+        lineCount: p.lineCount,
+        totalQty: p.totalQty,
+        totalValue: p.totalValue,
+        lastDate: p.lastDate,
+      }))
+      .sort((a, b) => b.poFreq - a.poFreq || b.lineCount - a.lineCount || b.totalQty - a.totalQty);
+
+    const uniquePartCount = rankedParts.length;
+    const repeatPartCount = rankedParts.filter((p) => p.poFreq >= 2 || p.lineCount >= 2).length;
+    const avgFreqPerPart = uniquePartCount > 0 ? periodPoLines.length / uniquePartCount : 0;
+
+    return {
+      poCount: poSet.size,
+      prCount: prSet.size,
+      lineCount: periodPoLines.length,
+      totalQty,
+      totalValue,
+      uniquePartCount,
+      repeatPartCount,
+      avgFreqPerPart,
+      topFrequentParts: rankedParts.slice(0, 10),
+    };
+  }, [allPoLines, purchaseRequests, purchaseFreqBounds]);
+
+  // Top pemakaian barang keluar (mutasi gudang)
   const topUsage = useMemo(() => {
     const map = new Map<
       string,
@@ -184,7 +424,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       .slice(0, 10);
   }, [transactions]);
 
-  // 2. Rating Harga Vendor
+  // 3. Rating Harga Vendor
   const filteredVendorRatings = useMemo(() => {
     const q = vendorSearch.trim().toLowerCase();
     return vendorRatings.filter((v) => {
@@ -225,85 +465,151 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     [gudangStats.alertItems]
   );
 
+  // Requirement 0: Tab pertama diubah dari "Gudang" menjadi "Belanja", diikuti "Tren & Analitik" dan "Rating Vendor"
   const secItems: SecBarItem[] = [
     {
-      id: 'gudang',
-      label: 'Ringkasan Gudang',
-      description: 'Nilai stok & peringatan',
-      icon: 'boxes',
+      id: 'belanja',
+      label: 'Belanja',
+      description: 'Stok, frekuensi beli & consumable',
+      icon: 'shopping-cart',
       badge: trackedAlertCount > 0 ? trackedAlertCount : undefined,
-      badgeTone: trackedAlertCount > 0 ? 'waspada' : 'normal',
+      badgeTone: gudangStats.consumableAlertCount > 0 ? 'kritis' : trackedAlertCount > 0 ? 'waspada' : 'normal',
       metaText: trackedAlertCount === 0 ? `${gudangStats.totalSku} SKU` : undefined,
       badgeTooltip:
         trackedAlertCount > 0
-          ? `${trackedAlertCount} item dengan batas min_stock aktif perlu pengisian ulang`
+          ? `${trackedAlertCount} item (${gudangStats.consumableAlertCount} Consumable) perlu order ulang`
           : `Total ${gudangStats.totalSku} SKU aktif di gudang`,
     },
     {
-      id: 'belanja',
-      label: 'Ringkasan Belanja',
-      description: 'Analitik PO & kategori',
-      icon: 'shopping-cart',
+      id: 'tren_analitik',
+      label: 'Tren & Analitik',
+      description: 'Grafik tren PO & komposisi',
+      icon: 'pulse',
       metaText: `${purchaseOrders.length} PO`,
-      badgeTooltip: `Total ${purchaseOrders.length} dokumen Purchase Order tercatat (bukan notifikasi error)`,
+      badgeTooltip: `Total ${purchaseOrders.length} dokumen Purchase Order tercatat`,
     },
     {
       id: 'vendor_rating',
-      label: 'Rating Harga Vendor',
-      description: 'Analitik dinamis / unit',
+      label: 'Rating Vendor',
+      description: 'Analitik harga dinamis / unit',
       icon: 'chart-histogram',
       metaText: `${vendorRatings.length} vendor`,
       badgeTooltip: `Total ${vendorRatings.length} vendor dengan riwayat PO aktif`,
     },
   ];
 
+  const handleOpenPurchaseRequestTab = () => {
+    if (!canOpenPurchasing) return;
+    openTab({
+      id: 'tab-gdk-purchasing',
+      moduleKey: 'gdk_purchasing',
+      title: 'Pembelian (PR / PO / RO)',
+    });
+  };
+
   const alertColumns: VirtualColumn<(typeof gudangStats.alertItems)[number]>[] = [
     {
       key: 'code',
-      header: 'Kode Barang',
-      width: '120px',
-      render: (r) => <span className="font-mono text-[#F3DC99]">{r.part_code}</span>,
+      header: 'Kode & Jenis',
+      width: '140px',
+      render: (r) => (
+        <div className="space-y-1">
+          <span className="font-mono text-[#F3DC99] text-xs block">{r.part_code}</span>
+          <span
+            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border ${
+              r.isConsumable
+                ? 'bg-yellow-500/15 text-yellow-300 border-yellow-500/35'
+                : 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30'
+            }`}
+          >
+            {r.isConsumable ? 'Consumable' : r.jenis || 'Sparepart'}
+          </span>
+        </div>
+      ),
     },
     {
       key: 'name',
-      header: 'Nama Sparepart',
+      header: 'Nama Item & Lokasi',
       render: (r) => (
-        <div>
-          <p className="font-medium text-[#F8FAFC]">{r.part_name}</p>
-          <p className="text-[11px] text-[#71717A]">
-            {r.category} • Rak {r.rack_location || '-'}
+        <div className="min-w-0">
+          <p className="font-medium text-[#F8FAFC] truncate">{r.part_name}</p>
+          <p className="text-[11px] text-[#71717A] truncate">
+            {r.category || '-'} · Rak {r.rack_location || '-'}
           </p>
         </div>
       ),
     },
     {
       key: 'stock',
-      header: 'Stok Tersedia',
-      width: '120px',
+      header: 'Sisa Stok',
+      width: '150px',
       align: 'right',
-      render: (r) => (
-        <span className={r.level === 'habis' ? 'text-[#FCA5A5] font-semibold' : 'text-[#FCD34D] font-semibold'}>
-          {formatQty(r.avail)} {r.unit}
-        </span>
-      ),
+      render: (r) => {
+        const display = formatStockWithConversions(r, r.avail);
+        return (
+          <div className="text-right tabular-nums" title={display.tooltip}>
+            <span
+              className={
+                r.level === 'habis' ? 'text-[#FCA5A5] font-semibold' : 'text-[#FCD34D] font-semibold'
+              }
+            >
+              {display.primary}
+            </span>
+            {display.secondaryText && (
+              <p className="text-[10px] text-[#71717A] truncate">({display.secondaryText})</p>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'min',
-      header: 'Min Stok',
-      width: '100px',
+      header: 'Batas Min (ROP)',
+      width: '125px',
       align: 'right',
-      render: (r) => <span className="text-[#A1A1AA]">{formatQty(r.min_stock)}</span>,
+      render: (r) => (
+        <div className="text-right tabular-nums">
+          {Number(r.min_stock || 0) > 0 ? (
+            <>
+              <span className="text-[#CBD5E1] font-medium">
+                {formatQty(r.min_stock)} {r.unit}
+              </span>
+              <p className="text-[10px] text-[#FCA5A5]">Kurang {formatQty(r.deficit)}</p>
+            </>
+          ) : (
+            <>
+              <span className="text-[#71717A] font-medium">Belum diset</span>
+              <p className="text-[10px] text-[#FCA5A5]">Stok kosong</p>
+            </>
+          )}
+        </div>
+      ),
     },
     {
       key: 'status',
-      header: 'Status',
-      width: '120px',
+      header: 'Status & Aksi',
+      width: '190px',
       align: 'center',
       render: (r) => (
-        <StatusBadge
-          tone={r.level === 'habis' ? 'kritis' : 'waspada'}
-          label={r.level === 'habis' ? 'Stok Habis' : 'Di Bawah Min'}
-        />
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <StatusBadge
+            tone={r.level === 'habis' ? 'kritis' : 'waspada'}
+            label={r.level === 'habis' ? 'Stok Habis' : 'Di Bawah Min'}
+          />
+          {canOpenPurchasing ? (
+            <button
+              type="button"
+              onClick={handleOpenPurchaseRequestTab}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#D4AF37]/18 text-[#F3DC99] border border-[#D4AF37]/45 hover:bg-[#D4AF37] hover:text-[#0B0D12] transition-colors cursor-pointer"
+              title="Buka menu Pembelian untuk membuat PR"
+            >
+              <span>Perlu Order</span>
+              <FlaticonIcon name="arrow-up-right" size="xs" />
+            </button>
+          ) : (
+            <StatusBadge tone="kritis" label="Perlu Order" />
+          )}
+        </div>
       ),
     },
   ];
@@ -316,7 +622,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         <div>
           <p className="font-medium text-[#F8FAFC]">{r.nama_vendor}</p>
           <p className="text-[11px] text-[#71717A] font-mono">
-            {r.vendor_code} • {r.jumlah_part} part ({r.jumlah_part_terbanding} terbanding)
+            {r.vendor_code} · {r.jumlah_part} part ({r.jumlah_part_terbanding} terbanding)
           </p>
         </div>
       ),
@@ -326,14 +632,14 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Baris PO',
       width: '90px',
       align: 'right',
-      render: (r) => <span className="text-[#E4E4E7]">{r.total_po_baris}</span>,
+      render: (r) => <span className="text-[#E4E4E7] tabular-nums">{r.total_po_baris}</span>,
     },
     {
       key: 'nilai',
       header: 'Total Nilai PO',
       width: '140px',
       align: 'right',
-      render: (r) => <span className="text-[#F8FAFC]">{formatRupiah(r.total_nilai_po)}</span>,
+      render: (r) => <span className="text-[#F8FAFC] tabular-nums">{formatRupiah(r.total_nilai_po)}</span>,
     },
     {
       key: 'deviasi',
@@ -351,7 +657,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
             ? 'text-[#6EE7B7]'
             : 'text-[#F3DC99]';
         return (
-          <div className="text-right">
+          <div className="text-right tabular-nums">
             <span className={`font-semibold ${cls}`}>
               {pct > 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
             </span>
@@ -378,7 +684,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
             : 'bg-[#D4AF37]';
         return (
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-[11px] tabular-nums">
               <span className="font-mono font-semibold text-[#F8FAFC]">{score.toFixed(2)}</span>
               <span className="text-[10px] text-[#71717A]">/ 5.0</span>
             </div>
@@ -395,7 +701,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       width: '100px',
       align: 'right',
       render: (r) => (
-        <span className="text-[#A1A1AA]">
+        <span className="text-[#A1A1AA] tabular-nums">
           {r.avg_lead_days !== null ? `${r.avg_lead_days} hr` : '-'}
         </span>
       ),
@@ -427,7 +733,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         <div>
           <p className="font-medium text-[#F8FAFC]">{r.nama_barang}</p>
           <p className="text-[11px] text-[#71717A] font-mono">
-            {r.part_code} • {r.jenis} • {r.vendor_count} vendor
+            {r.part_code} · {r.jenis} · {r.vendor_count} vendor
           </p>
         </div>
       ),
@@ -439,7 +745,9 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       render: (r) => (
         <div>
           <p className="text-[#E4E4E7] font-medium truncate">{r.nama_vendor}</p>
-          <p className="text-[10px] text-[#71717A]">{r.jumlah_po} PO • {formatQty(r.total_qty)} {r.satuan}</p>
+          <p className="text-[10px] text-[#71717A] tabular-nums">
+            {r.jumlah_po} PO · {formatQty(r.total_qty)} {r.satuan}
+          </p>
         </div>
       ),
     },
@@ -448,14 +756,20 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Rata-rata Vendor / Unit',
       width: '150px',
       align: 'right',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{formatRupiah(r.avg_unit_price_vendor)}</span>,
+      render: (r) => (
+        <span className="font-semibold text-[#F8FAFC] tabular-nums">
+          {formatRupiah(r.avg_unit_price_vendor)}
+        </span>
+      ),
     },
     {
       key: 'avg_part',
       header: 'Rata-rata Semua Vendor',
       width: '150px',
       align: 'right',
-      render: (r) => <span className="text-[#A1A1AA]">{formatRupiah(r.part_avg_unit_price)}</span>,
+      render: (r) => (
+        <span className="text-[#A1A1AA] tabular-nums">{formatRupiah(r.part_avg_unit_price)}</span>
+      ),
     },
     {
       key: 'dev',
@@ -466,7 +780,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         const dev = Number(r.deviasi_persen || 0);
         const cls = dev > 5 ? 'text-[#FCA5A5]' : dev < -5 ? 'text-[#6EE7B7]' : 'text-[#F3DC99]';
         return (
-          <div>
+          <div className="tabular-nums">
             <span className={`font-semibold ${cls}`}>
               {dev > 0 ? `+${dev.toFixed(1)}%` : `${dev.toFixed(1)}%`}
             </span>
@@ -501,7 +815,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     <div className="w-full p-4 lg:p-5 flex flex-col lg:flex-row gap-4 items-start">
       <SecondarySidebar
         title="Ringkasan Gudangku"
-        subtitle="Stok, Belanja RO & Harga Vendor"
+        subtitle="Belanja, Tren & Rating Vendor"
         items={secItems}
         activeItemId={section}
         onSelect={(id) => setSection(id as SummarySection)}
@@ -510,42 +824,97 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       />
 
       <div className="flex-1 min-w-0 w-full space-y-4 @container">
-        {/* Header Modul */}
-        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <h1 className="text-base font-semibold text-[#F8FAFC]">
-              {section === 'gudang'
-                ? 'Ringkasan Gudang & Kesehatan Persediaan'
-                : section === 'belanja'
-                ? 'Ringkasan & Analitik Belanja Gudangku (PO & RO)'
-                : 'Rating Harga Vendor Otomatis (Per Unit / Qty)'}
-            </h1>
-            <p className="text-xs text-[#A1A1AA]">
-              {section === 'gudang'
-                ? 'Valuasi persediaan aktif, stok di bawah batas minimum, verifikasi SKU, dan top konsumsi barang.'
-                : section === 'belanja'
-                ? 'Rekap total belanja berbasis Purchase Order & kategori lengkap (CAPEX, Boiler, Sparepart, Consumable, Tool, Jasa, Sumur).'
-                : 'Rata-rata harga per unit tiap part dihitung dinamis dari seluruh PO aktif tanpa input manual.'}
-            </p>
+        {/* Header Modul + Tab Navigasi Atas ("Belanja", "Tren & Analitik", "Rating Vendor") */}
+        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h1 className="text-base font-semibold text-[#F8FAFC]">
+                {section === 'belanja'
+                  ? 'Dashboard Gudangku — Belanja, Stok & Consumable Kritis'
+                  : section === 'tren_analitik'
+                  ? 'Tren & Analitik Belanja Gudangku (PO & RO)'
+                  : 'Rating Harga Vendor Otomatis (Per Unit / Qty)'}
+              </h1>
+              <p className="text-xs text-[#A1A1AA]">
+                {section === 'belanja'
+                  ? 'Ringkasan stok gudang aktual, frekuensi & volume pembelian part, serta monitoring prioritas Consumable kritis perlu order.'
+                  : section === 'tren_analitik'
+                  ? 'Analitik tren belanja PO berbasis master timeline penuh, komposisi kategori, dan ranking pembelian.'
+                  : 'Rata-rata harga per unit tiap part dihitung dinamis dari seluruh PO aktif tanpa input manual.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {section === 'belanja' && canOpenPurchasing && (
+                <TactileButton
+                  variant="gold"
+                  icon="shopping-cart"
+                  iconVariant="sr"
+                  onClick={handleOpenPurchaseRequestTab}
+                  className="px-3 py-1.5 text-xs"
+                >
+                  Buat PR / Pembelian
+                </TactileButton>
+              )}
+              {section === 'vendor_rating' && (
+                <TactileButton
+                  variant="secondary"
+                  icon="file-excel"
+                  onClick={handleExportVendorRatings}
+                  disabled={filteredVendorRatings.length === 0}
+                  className="px-3 py-2 text-xs"
+                >
+                  Ekspor Rating
+                </TactileButton>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {section === 'vendor_rating' && (
-              <TactileButton
-                variant="secondary"
-                icon="file-excel"
-                onClick={handleExportVendorRatings}
-                disabled={filteredVendorRatings.length === 0}
-                className="px-3 py-2 text-xs"
-              >
-                Ekspor Rating
-              </TactileButton>
-            )}
+
+          {/* Tab Navigasi Atas sinkron dengan Sec-bar */}
+          <div
+            role="tablist"
+            aria-label="Navigasi Ringkasan Gudangku"
+            className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-white/[0.06]"
+          >
+            {secItems.map((tab) => {
+              const isActive = section === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  type="button"
+                  onClick={() => setSection(tab.id as SummarySection)}
+                  className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
+                      : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
+                  }`}
+                >
+                  {tab.icon && (
+                    <FlaticonIcon
+                      name={tab.icon}
+                      variant={isActive ? 'sr' : 'rr'}
+                      size="sm"
+                      className={isActive ? 'text-[#E8C670]' : 'text-[#71717A]'}
+                    />
+                  )}
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/20 text-[#FCA5A5] border border-red-500/35 tabular-nums">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </header>
 
-        {/* SECTION 1: RINGKASAN GUDANG */}
-        {section === 'gudang' && (
+        {/* SECTION 1: TAB "BELANJA" (DASHBOARD GUDANGKU) */}
+        {section === 'belanja' && (
           <div className="space-y-4">
+            {/* 1A. RINGKASAN STOK GUDANG */}
             {loadingParts ? (
               <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-3">
                 <SkeletonCard />
@@ -555,9 +924,10 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-4 gap-3">
+                {/* Nilai Aset Stok & Total SKU */}
                 <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A1A1AA]">Nilai Total Persediaan</span>
+                    <span className="text-xs font-medium text-[#A1A1AA]">Nilai Aset Stok Gudang</span>
                     <span className="w-8 h-8 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[#E8C670] flex items-center justify-center">
                       <FlaticonIcon name="boxes" variant="sr" size="sm" />
                     </span>
@@ -566,119 +936,399 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                     <AnimatedRupiahValue value={gudangStats.totalValue} />
                   </p>
                   <p className="text-[11px] text-[#71717A] tabular-nums">
-                    {gudangStats.totalSku} SKU aktif • {gudangStats.reservedSkuCount} SKU tereservasi
+                    {gudangStats.totalSku.toLocaleString('id-ID')} SKU aktif · {gudangStats.reservedSkuCount} SKU tereservasi
                   </p>
                 </div>
 
+                {/* Status Ketersediaan Stok */}
                 <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A1A1AA]">Stok Habis (Kritis)</span>
-                    <span className="w-8 h-8 rounded-lg mieruka-pill-kritis flex items-center justify-center">
+                    <span className="text-xs font-medium text-[#A1A1AA]">Status Ketersediaan</span>
+                    <span className="w-8 h-8 rounded-lg mieruka-pill-normal flex items-center justify-center">
+                      <FlaticonIcon name="check-circle" variant="sr" size="sm" />
+                    </span>
+                  </div>
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <p className="text-2xl font-semibold text-[#6EE7B7]">
+                      {formatPercentId(gudangStats.amanPct)}
+                    </p>
+                    <span className="text-xs text-[#A1A1AA]">
+                      ({gudangStats.amanCount} SKU aman)
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-[#181C26] overflow-hidden flex">
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{
+                        width: `${gudangStats.totalSku > 0 ? (gudangStats.amanCount / gudangStats.totalSku) * 100 : 100}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-amber-500"
+                      style={{
+                        width: `${gudangStats.totalSku > 0 ? (gudangStats.belowMinCount / gudangStats.totalSku) * 100 : 0}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-red-500"
+                      style={{
+                        width: `${gudangStats.totalSku > 0 ? (gudangStats.habisCount / gudangStats.totalSku) * 100 : 0}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#71717A] tabular-nums">
+                    {gudangStats.unverifiedCount} SKU belum verifikasi master
+                  </p>
+                </div>
+
+                {/* Consumable Kritis / Perlu Order */}
+                <div className="bg-[#0E1117] rounded-2xl border border-yellow-500/30 p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-yellow-300">Consumable Perlu Order</span>
+                    <span className="w-8 h-8 rounded-lg bg-yellow-500/15 border border-yellow-500/35 text-yellow-300 flex items-center justify-center">
                       <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
                     </span>
                   </div>
-                  <p className="text-2xl font-semibold text-[#FCA5A5] tabular-nums">
-                    {gudangStats.habisCount}
+                  <div className="flex items-baseline gap-2 tabular-nums">
+                    <p className="text-2xl font-semibold text-[#FCD34D]">
+                      {gudangStats.consumableAlertCount}
+                    </p>
+                    <span className="text-xs text-[#A1A1AA]">
+                      / {gudangStats.consumableTotalCount} SKU Consumable
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#94A3B8] tabular-nums">
+                    {gudangStats.consumableHabisCount} habis · {gudangStats.consumableBelowMinCount} di bawah min stok
                   </p>
-                  <p className="text-[11px] text-[#71717A]">Item terlacak dengan stok fisik 0</p>
                 </div>
 
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
+                {/* Total Kritis & Di Bawah Min (Semua Kategori) */}
+                <div className="bg-[#0E1117] rounded-2xl border border-red-500/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A1A1AA]">Di Bawah Min Stok</span>
-                    <span className="w-8 h-8 rounded-lg mieruka-pill-waspada flex items-center justify-center">
+                    <span className="text-xs font-medium text-[#A1A1AA]">Total Item Perlu Order</span>
+                    <span className="w-8 h-8 rounded-lg mieruka-pill-kritis flex items-center justify-center">
                       <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
                     </span>
                   </div>
-                  <p className="text-2xl font-semibold text-[#FCD34D] tabular-nums">
-                    {gudangStats.belowMinCount}
+                  <p className="text-2xl font-semibold text-[#FCA5A5] tabular-nums">
+                    {gudangStats.alertItems.length}
                   </p>
-                  <p className="text-[11px] text-[#71717A]">Stok tersedia ≤ batas minimal</p>
-                </div>
-
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A1A1AA]">Belum Verifikasi Master</span>
-                    <span className="w-8 h-8 rounded-lg bg-[#141821] border border-white/[0.08] text-[#A1A1AA] flex items-center justify-center">
-                      <FlaticonIcon name="clipboard-list-check" size="sm" />
-                    </span>
-                  </div>
-                  <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums">
-                    {gudangStats.unverifiedCount}
+                  <p className="text-[11px] text-[#94A3B8] tabular-nums">
+                    {gudangStats.habisCount} stok habis · {gudangStats.belowMinCount} di bawah min
                   </p>
-                  <p className="text-[11px] text-[#71717A]">SKU perlu verifikasi kode/rak</p>
                 </div>
               </div>
             )}
 
-            <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-4">
-              <div className="@4xl:col-span-2 space-y-2">
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="text-xs font-semibold text-[#F8FAFC]">
-                    Daftar Item Kritis & Di Bawah Minimum ({gudangStats.alertItems.length})
+            {/* 1B. FREKUENSI & VOLUME PEMBELIAN PART */}
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xs font-semibold text-[#E8C670]">
+                    Frekuensi &amp; Volume Pembelian Part
                   </h2>
-                  <span className="text-[11px] text-[#71717A]">Prioritas pengajuan PR</span>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Intensitas order PO/PR, total kuantitas dibeli, dan daftar part dengan frekuensi beli tertinggi.
+                  </p>
                 </div>
-                <VirtualTable
-                  data={gudangStats.alertItems}
-                  columns={alertColumns}
-                  getRowKey={(r) => r.id}
-                  isLoading={loadingParts}
-                  maxHeightClass="max-h-[420px]"
-                  emptyTitle="Seluruh stok dalam kondisi aman"
-                  emptyDescription="Tidak ada item terlacak yang habis atau di bawah stok minimum."
-                  emptyIcon="check-circle"
-                />
+                <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.08] p-0.5">
+                  {(
+                    [
+                      { id: '30d', label: '30 Hari' },
+                      { id: '3m', label: '3 Bulan' },
+                      { id: '6m', label: '6 Bulan' },
+                      { id: '1y', label: '1 Tahun' },
+                      { id: 'all', label: 'Semua' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setFreqPeriod(opt.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        freqPeriod === opt.id
+                          ? 'bg-[#D4AF37] text-[#0B0D12]'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-semibold text-[#F8FAFC]">Top 10 Pemakaian Barang</h2>
-                  <span className="text-[11px] text-[#71717A]">Berdasarkan mutasi keluar</span>
-                </div>
-                {loadingTx ? (
-                  <SkeletonCard />
-                ) : topUsage.length === 0 ? (
-                  <p className="text-xs text-[#71717A] py-8 text-center">
-                    Belum ada transaksi pengeluaran barang tercatat.
+              {/* 4 Metrik Frekuensi & Volume */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] p-3">
+                  <p className="text-[11px] text-[#94A3B8]">Frekuensi PO &amp; PR</p>
+                  <p className="text-base font-semibold text-[#F8FAFC] mt-1 tabular-nums">
+                    {purchaseFreqStats.poCount.toLocaleString('id-ID')} PO ·{' '}
+                    {purchaseFreqStats.prCount.toLocaleString('id-ID')} PR
                   </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {topUsage.map((item, idx) => {
-                      const maxQty = topUsage[0]?.totalKeluar || 1;
-                      const pct = Math.max(8, Math.round((item.totalKeluar / maxQty) * 100));
-                      return (
-                        <div key={item.partCode} className="space-y-1">
-                          <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="truncate text-[#E4E4E7]">
-                              <span className="font-mono text-[#71717A] mr-1.5">{idx + 1}.</span>
-                              {item.partName}
-                            </span>
-                            <span className="font-mono font-semibold text-[#F3DC99] shrink-0 tabular-nums">
-                              {formatQty(item.totalKeluar)} {item.unit}
-                            </span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-[#D4AF37]"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <p className="text-[10px] text-[#71717A] tabular-nums">
-                            {item.partCode} • {item.txCount} transaksi • Est. {formatRupiah(item.estValue)}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                  <p className="text-[10px] text-[#71717A] mt-0.5 tabular-nums">
+                    {purchaseFreqStats.lineCount.toLocaleString('id-ID')} baris transaksi PO
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] p-3">
+                  <p className="text-[11px] text-[#94A3B8]">Total Kuantitas Dibeli</p>
+                  <p className="text-base font-semibold text-emerald-300 mt-1 tabular-nums">
+                    {formatQty(purchaseFreqStats.totalQty)} unit
+                  </p>
+                  <p className="text-[10px] text-[#71717A] mt-0.5 tabular-nums">
+                    {purchaseFreqStats.uniquePartCount.toLocaleString('id-ID')} part unik dibeli
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] p-3">
+                  <p className="text-[11px] text-[#94A3B8]">Rata-rata Frekuensi Beli</p>
+                  <p className="text-base font-semibold text-[#F3DC99] mt-1 tabular-nums">
+                    {purchaseFreqStats.avgFreqPerPart.toFixed(1).replace('.', ',')}× / part
+                  </p>
+                  <p className="text-[10px] text-[#71717A] mt-0.5 tabular-nums">
+                    {purchaseFreqStats.repeatPartCount} part dibeli berulang (≥2×)
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] p-3">
+                  <p className="text-[11px] text-[#94A3B8]">Total Nilai Pembelian</p>
+                  <p
+                    className="text-base font-semibold text-[#F8FAFC] mt-1 tabular-nums"
+                    title={formatRupiah(purchaseFreqStats.totalValue)}
+                  >
+                    {formatCompactRupiah(purchaseFreqStats.totalValue)}
+                  </p>
+                  <p className="text-[10px] text-[#71717A] mt-0.5 tabular-nums">
+                    {freqPeriod === 'all'
+                      ? 'Seluruh periode tercatat'
+                      : `Hingga ${formatDateIdStandard(latestPurchaseDate)}`}
+                  </p>
+                </div>
               </div>
+
+              {/* Top Part Paling Sering Dibeli + Top Pemakaian Keluar */}
+              <div className="grid grid-cols-1 @4xl:grid-cols-12 gap-4">
+                <div className="@4xl:col-span-7 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-[#F8FAFC]">
+                      Top 10 Part Paling Sering Dibeli
+                    </h3>
+                    <span className="text-[11px] text-[#71717A]">
+                      Urut berdasarkan frekuensi PO &amp; volume beli
+                    </span>
+                  </div>
+                  {loadingPos || loadingPrs ? (
+                    <SkeletonCard />
+                  ) : purchaseFreqStats.topFrequentParts.length === 0 ? (
+                    <p className="text-xs text-[#71717A] py-8 text-center rounded-xl bg-[#0B0D12] border border-white/[0.06]">
+                      Belum ada data pembelian part pada periode terpilih.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {purchaseFreqStats.topFrequentParts.map((item, idx) => {
+                        const maxFreq = purchaseFreqStats.topFrequentParts[0]?.poFreq || 1;
+                        const pct = Math.max(10, Math.round((item.poFreq / maxFreq) * 100));
+                        const catMeta = EXPENSE_CATEGORY_META[item.category];
+                        return (
+                          <div
+                            key={item.key}
+                            className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <div className="min-w-0 flex items-center gap-2">
+                                <span className="font-mono text-[11px] text-[#71717A] w-5 shrink-0 tabular-nums">
+                                  {idx + 1}.
+                                </span>
+                                <span className="font-medium text-[#F8FAFC] truncate">{item.name}</span>
+                                <span
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0"
+                                  style={{
+                                    backgroundColor: catMeta.badgeBg,
+                                    color: '#F8FAFC',
+                                  }}
+                                >
+                                  <span
+                                    className="w-1.5 h-1.5 rounded-full"
+                                    style={{ backgroundColor: catMeta.color }}
+                                  />
+                                  {catMeta.label}
+                                </span>
+                              </div>
+                              <span className="font-mono font-semibold text-emerald-300 shrink-0 tabular-nums">
+                                {item.poFreq}× PO{item.prFreq > 0 ? ` · ${item.prFreq} PR` : ''}
+                              </span>
+                            </div>
+
+                            <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                className="h-full rounded-full"
+                                style={{ width: `${pct}%`, backgroundColor: catMeta.color }}
+                              />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#94A3B8] tabular-nums">
+                              <span>
+                                {item.partCode} · Total Beli:{' '}
+                                <strong className="text-[#F8FAFC]">
+                                  {formatQty(item.totalQty)} {item.unit}
+                                </strong>{' '}
+                                ·{' '}
+                                <span title={formatRupiah(item.totalValue)}>
+                                  {formatCompactRupiah(item.totalValue)}
+                                </span>
+                              </span>
+                              <span className="text-[#71717A]">
+                                Terakhir: {formatDateIdStandard(item.lastDate)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <div className="@4xl:col-span-5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-[#F8FAFC]">Top 10 Pemakaian Gudang</h3>
+                    <span className="text-[11px] text-[#71717A]">Berdasarkan mutasi keluar</span>
+                  </div>
+                  {loadingTx ? (
+                    <SkeletonCard />
+                  ) : topUsage.length === 0 ? (
+                    <p className="text-xs text-[#71717A] py-8 text-center rounded-xl bg-[#0B0D12] border border-white/[0.06]">
+                      Belum ada transaksi pengeluaran barang tercatat.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {topUsage.map((item, idx) => {
+                        const maxQty = topUsage[0]?.totalKeluar || 1;
+                        const pct = Math.max(8, Math.round((item.totalKeluar / maxQty) * 100));
+                        return (
+                          <div
+                            key={item.partCode}
+                            className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate text-[#E4E4E7]">
+                                <span className="font-mono text-[#71717A] mr-1.5">{idx + 1}.</span>
+                                {item.partName}
+                              </span>
+                              <span className="font-mono font-semibold text-[#F3DC99] shrink-0 tabular-nums">
+                                {formatQty(item.totalKeluar)} {item.unit}
+                              </span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-[#D4AF37]"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <p className="text-[10px] text-[#71717A] tabular-nums">
+                              {item.partCode} · {item.txCount} transaksi · Est.{' '}
+                              {formatCompactRupiah(item.estValue)}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 1C. MONITORING CONSUMABLE KRITIS & PERLU ORDER */}
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-xs font-semibold text-[#F8FAFC]">
+                      Monitoring Consumable Kritis &amp; Perlu Order
+                    </h2>
+                    <StatusBadge
+                      tone={gudangStats.consumableAlertCount > 0 ? 'kritis' : 'normal'}
+                      label={`${gudangStats.consumableAlertCount} Consumable Perlu Order`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-[#94A3B8]">
+                    Daftar prioritas item Consumable dan sparepart terkait yang berada di bawah batas minimum (Reorder Point) atau habis.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.08] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setCriticalFilter('all_priority')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        criticalFilter === 'all_priority'
+                          ? 'bg-[#D4AF37] text-[#0B0D12]'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      Semua Prioritas ({gudangStats.alertItems.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCriticalFilter('consumable')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        criticalFilter === 'consumable'
+                          ? 'bg-yellow-500 text-[#0B0D12]'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      Consumable ({gudangStats.consumableAlertCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCriticalFilter('other')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        criticalFilter === 'other'
+                          ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
+                          : 'text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      Sparepart Lain ({gudangStats.otherAlerts.length})
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <FlaticonIcon
+                      name="search"
+                      size="sm"
+                      className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={criticalSearch}
+                      onChange={(e) => setCriticalSearch(e.target.value)}
+                      placeholder="Cari item kritis / rak"
+                      className="luxury-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-48"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <VirtualTable
+                data={filteredAlertItems}
+                columns={alertColumns}
+                getRowKey={(r) => r.id}
+                isLoading={loadingParts}
+                maxHeightClass="max-h-[440px]"
+                emptyTitle="Seluruh stok dalam kondisi aman"
+                emptyDescription={
+                  criticalFilter === 'consumable'
+                    ? 'Tidak ada item kategori Consumable yang habis atau di bawah batas minimum.'
+                    : 'Tidak ada item terlacak yang habis atau di bawah stok minimum.'
+                }
+                emptyIcon="check-circle"
+              />
             </div>
           </div>
         )}
 
-        {/* SECTION 2: RINGKASAN BELANJA & EXPENSE DASHBOARD */}
-        {section === 'belanja' && (
+        {/* SECTION 2: TAB "TREN & ANALITIK" (EXPENSE DASHBOARD) */}
+        {section === 'tren_analitik' && (
           <GudangkuExpenseDashboard
             purchaseOrders={purchaseOrders}
             purchaseRequests={purchaseRequests}
@@ -688,7 +1338,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
           />
         )}
 
-        {/* SECTION 3: RATING HARGA VENDOR OTOMATIS PER UNIT/QTY */}
+        {/* SECTION 3: TAB "RATING VENDOR" (OTOMATIS PER UNIT/QTY) */}
         {section === 'vendor_rating' && (
           <div className="space-y-4">
             <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-3.5 text-xs text-[#E4E4E7] flex items-start gap-3">
@@ -793,7 +1443,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         title={selectedVendor?.nama_vendor || 'Detail Vendor'}
         subtitle={
           selectedVendor
-            ? `${selectedVendor.vendor_code} • Skor Kemahalan ${Number(selectedVendor.rating_kemahalan).toFixed(2)}/5.00 • Deviasi ${selectedVendor.avg_deviasi_persen}%`
+            ? `${selectedVendor.vendor_code} · Skor Kemahalan ${Number(selectedVendor.rating_kemahalan).toFixed(2)}/5.00 · Deviasi ${selectedVendor.avg_deviasi_persen}%`
             : undefined
         }
         icon="chart-histogram"
@@ -847,7 +1497,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                       <div className="min-w-0">
                         <p className="font-medium text-[#F8FAFC]">{item.nama_barang}</p>
                         <p className="text-[11px] text-[#71717A] font-mono">
-                          {item.part_code} • {item.jumlah_po} PO • {formatQty(item.total_qty)} {item.satuan} •{' '}
+                          {item.part_code} · {item.jumlah_po} PO · {formatQty(item.total_qty)} {item.satuan} ·{' '}
                           {item.vendor_count} vendor pembanding
                         </p>
                       </div>

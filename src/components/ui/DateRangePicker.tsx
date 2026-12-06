@@ -1,0 +1,459 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { SHORT_MONTHS_ID, formatDateIdStandard } from '../../lib/dateFormat';
+import { STANDARD_YEAR_OPTIONS } from '../../utils/gudangExpenseAnalytics';
+import { FlaticonIcon } from './FlaticonIcon';
+
+interface DateRangePickerProps {
+  from: string;
+  to: string;
+  active: boolean;
+  onApply: (from: string, to: string) => void;
+  onActivate?: () => void;
+  years?: readonly string[];
+  className?: string;
+}
+
+const WEEKDAY_LABELS = ['Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb', 'Mg'] as const;
+
+function parseIsoParts(iso: string): { year: number; month: number; day: number } | null {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (!Number.isFinite(year) || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+function toIsoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function buildCalendarDays(year: number, month: number): Array<{ iso: string; day: number; inMonth: boolean }> {
+  const firstDow = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7; // Senin = 0
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const prevMonthDate = new Date(Date.UTC(year, month - 1, 0));
+  const prevYear = prevMonthDate.getUTCFullYear();
+  const prevMonth = prevMonthDate.getUTCMonth() + 1;
+  const prevDays = prevMonthDate.getUTCDate();
+
+  const nextMonthDate = new Date(Date.UTC(year, month, 1));
+  const nextYear = nextMonthDate.getUTCFullYear();
+  const nextMonth = nextMonthDate.getUTCMonth() + 1;
+
+  const cells: Array<{ iso: string; day: number; inMonth: boolean }> = [];
+
+  for (let i = firstDow - 1; i >= 0; i -= 1) {
+    const d = prevDays - i;
+    cells.push({ iso: toIsoDate(prevYear, prevMonth, d), day: d, inMonth: false });
+  }
+  for (let d = 1; d <= daysInMonth; d += 1) {
+    cells.push({ iso: toIsoDate(year, month, d), day: d, inMonth: true });
+  }
+  const trailing = cells.length <= 35 ? 35 - cells.length : 42 - cells.length;
+  for (let d = 1; d <= trailing; d += 1) {
+    cells.push({ iso: toIsoDate(nextYear, nextMonth, d), day: d, inMonth: false });
+  }
+  return cells;
+}
+
+function shiftMonthTuple(year: number, month: number, delta: number): { year: number; month: number } {
+  const dt = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1 };
+}
+
+function formatShortCompactDate(iso: string): string {
+  const p = parseIsoParts(iso);
+  if (!p) return '-';
+  return `${String(p.day).padStart(2, '0')} ${SHORT_MONTHS_ID[p.month - 1]} ${p.year}`;
+}
+
+/**
+ * Interactive Custom Date Range Picker (Dark Luxury + Portal z-[100]).
+ * Mendukung pemilihan rentang antar-bulan & antar-tahun via popup kalender 2-panel.
+ */
+export const DateRangePicker: React.FC<DateRangePickerProps> = ({
+  from,
+  to,
+  active,
+  onApply,
+  onActivate,
+  years = STANDARD_YEAR_OPTIONS,
+  className = '',
+}) => {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popupRef = useRef<HTMLDivElement | null>(null);
+
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 0,
+    width: 600,
+  });
+
+  const initialParts = parseIsoParts(from) || parseIsoParts(to) || { year: 2026, month: 1, day: 1 };
+  const [leftView, setLeftView] = useState<{ year: number; month: number }>({
+    year: initialParts.year,
+    month: initialParts.month,
+  });
+  const [rightView, setRightView] = useState<{ year: number; month: number }>(() => {
+    const endParts = parseIsoParts(to);
+    if (
+      endParts &&
+      (endParts.year !== initialParts.year || endParts.month !== initialParts.month)
+    ) {
+      return { year: endParts.year, month: endParts.month };
+    }
+    return shiftMonthTuple(initialParts.year, initialParts.month, 1);
+  });
+
+  const [draftFrom, setDraftFrom] = useState<string>(from);
+  const [draftTo, setDraftTo] = useState<string>(to);
+  const [pickingStage, setPickingStage] = useState<'start' | 'end'>('start');
+  const [hoverIso, setHoverIso] = useState<string | null>(null);
+
+  const yearChoices = useMemo(() => {
+    const set = new Set<string>(years);
+    const p1 = parseIsoParts(from);
+    const p2 = parseIsoParts(to);
+    if (p1) set.add(String(p1.year));
+    if (p2) set.add(String(p2.year));
+    return [...set].sort((a, b) => Number(a) - Number(b));
+  }, [years, from, to]);
+
+  const computePopupPosition = () => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const desiredW = Math.min(620, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - desiredW - 12));
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const popupEstH = 410;
+    const top =
+      spaceBelow >= popupEstH || rect.top < popupEstH
+        ? Math.min(rect.bottom + 8, window.innerHeight - 120)
+        : Math.max(12, rect.top - popupEstH - 8);
+    setCoords({ top, left, width: desiredW });
+  };
+
+  const handleOpenToggle = () => {
+    if (!open) {
+      const fParts = parseIsoParts(from);
+      const tParts = parseIsoParts(to);
+      setDraftFrom(from);
+      setDraftTo(to);
+      setPickingStage('start');
+      setHoverIso(null);
+      if (fParts) {
+        setLeftView({ year: fParts.year, month: fParts.month });
+        if (tParts && (tParts.year !== fParts.year || tParts.month !== fParts.month)) {
+          setRightView({ year: tParts.year, month: tParts.month });
+        } else {
+          setRightView(shiftMonthTuple(fParts.year, fParts.month, 1));
+        }
+      }
+      computePopupPosition();
+      onActivate?.();
+      setOpen(true);
+    } else {
+      setOpen(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        popupRef.current &&
+        !popupRef.current.contains(target) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const onResize = () => computePopupPosition();
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open]);
+
+  const handleDayClick = (iso: string) => {
+    if (pickingStage === 'start') {
+      setDraftFrom(iso);
+      setDraftTo('');
+      setPickingStage('end');
+    } else {
+      const [s, e] = draftFrom && iso < draftFrom ? [iso, draftFrom] : [draftFrom || iso, iso];
+      setDraftFrom(s);
+      setDraftTo(e);
+      setPickingStage('start');
+    }
+  };
+
+  const previewStart = useMemo(() => {
+    if (pickingStage === 'end' && draftFrom && hoverIso) {
+      return hoverIso < draftFrom ? hoverIso : draftFrom;
+    }
+    return draftFrom;
+  }, [pickingStage, draftFrom, hoverIso]);
+
+  const previewEnd = useMemo(() => {
+    if (pickingStage === 'end' && draftFrom && hoverIso) {
+      return hoverIso < draftFrom ? draftFrom : hoverIso;
+    }
+    return draftTo || draftFrom;
+  }, [pickingStage, draftFrom, draftTo, hoverIso]);
+
+  const handleApplyRange = () => {
+    if (!draftFrom) return;
+    const finalEnd = draftTo || draftFrom;
+    const [s, e] = draftFrom <= finalEnd ? [draftFrom, finalEnd] : [finalEnd, draftFrom];
+    onApply(s, e);
+    setOpen(false);
+  };
+
+  const handleQuickShortcut = (start: string, end: string) => {
+    setDraftFrom(start);
+    setDraftTo(end);
+    setPickingStage('start');
+    onApply(start, end);
+    setOpen(false);
+  };
+
+  const renderMonthGrid = (
+    view: { year: number; month: number },
+    setView: React.Dispatch<React.SetStateAction<{ year: number; month: number }>>,
+    panelLabel: string
+  ) => {
+    const cells = buildCalendarDays(view.year, view.month);
+    return (
+      <div className="flex-1 min-w-[240px] space-y-2">
+        <div className="flex items-center justify-between gap-1.5">
+          <button
+            type="button"
+            onClick={() => setView((v) => shiftMonthTuple(v.year, v.month, -1))}
+            className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer transition-colors"
+            title="Bulan sebelumnya"
+            aria-label={`Bulan sebelumnya (${panelLabel})`}
+          >
+            <FlaticonIcon name="angle-small-left" size="sm" />
+          </button>
+
+          <div className="flex items-center gap-1">
+            <select
+              value={view.month}
+              onChange={(e) => setView((v) => ({ ...v, month: Number(e.target.value) }))}
+              aria-label={`Pilih bulan (${panelLabel})`}
+              className="bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-medium text-[#F8FAFC] focus:outline-none focus:border-[#D4AF37]/60 cursor-pointer"
+            >
+              {SHORT_MONTHS_ID.map((m, idx) => (
+                <option key={m} value={idx + 1}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <select
+              value={String(view.year)}
+              onChange={(e) => setView((v) => ({ ...v, year: Number(e.target.value) }))}
+              aria-label={`Pilih tahun (${panelLabel})`}
+              className="bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-medium text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#D4AF37]/60 cursor-pointer"
+            >
+              {yearChoices.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setView((v) => shiftMonthTuple(v.year, v.month, 1))}
+            className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer transition-colors"
+            title="Bulan berikutnya"
+            aria-label={`Bulan berikutnya (${panelLabel})`}
+          >
+            <FlaticonIcon name="angle-small-right" size="sm" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-0.5 text-center">
+          {WEEKDAY_LABELS.map((wd) => (
+            <span key={wd} className="text-[10px] font-medium text-[#71717A] py-1">
+              {wd}
+            </span>
+          ))}
+          {cells.map((cell) => {
+            const isStart = Boolean(previewStart && cell.iso === previewStart);
+            const isEnd = Boolean(previewEnd && cell.iso === previewEnd);
+            const isInRange = Boolean(
+              previewStart && previewEnd && cell.iso > previewStart && cell.iso < previewEnd
+            );
+            const isEdge = isStart || isEnd;
+
+            return (
+              <button
+                key={cell.iso}
+                type="button"
+                onClick={() => handleDayClick(cell.iso)}
+                onMouseEnter={() => {
+                  if (pickingStage === 'end') setHoverIso(cell.iso);
+                }}
+                className={`h-7 text-[11px] tabular-nums cursor-pointer transition-colors ${
+                  isEdge
+                    ? 'bg-[#D4AF37] text-[#0B0D12] font-semibold rounded-lg'
+                    : isInRange
+                    ? 'bg-[#D4AF37]/18 text-[#F3DC99] font-medium rounded-md'
+                    : cell.inMonth
+                    ? 'text-[#E4E4E7] hover:bg-white/[0.08] rounded-lg'
+                    : 'text-[#52525B] hover:bg-white/[0.04] rounded-lg'
+                }`}
+              >
+                {cell.day}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const triggerText =
+    active && from && to
+      ? `${formatShortCompactDate(from)} – ${formatShortCompactDate(to)}`
+      : 'Pilih Rentang Tanggal';
+
+  return (
+    <div className={`inline-flex ${className}`}>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={handleOpenToggle}
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+          active || open
+            ? 'bg-[#141821] border-[#D4AF37]/60 text-[#F3DC99]'
+            : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.22] hover:text-white'
+        }`}
+        title="Pilih rentang tanggal mulai hingga tanggal akhir (mendukung antar-bulan & antar-tahun)"
+      >
+        <FlaticonIcon
+          name="calendar-check"
+          variant={active ? 'sr' : 'rr'}
+          size="sm"
+          className={active ? 'text-[#E8C670]' : 'text-[#94A3B8]'}
+        />
+        <span className="tabular-nums whitespace-nowrap">{triggerText}</span>
+        <FlaticonIcon
+          name="angle-small-down"
+          size="xs"
+          className={`text-[#71717A] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={popupRef}
+            role="dialog"
+            aria-label="Pemilih rentang tanggal"
+            style={{ top: coords.top, left: coords.left, width: coords.width }}
+            className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-[#141821] border border-[#D4AF37]/30 shadow-[var(--shadow-luxury-popover)] p-4 space-y-3 text-[#F8FAFC]"
+          >
+            {/* Header Info Rentang Terpilih */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+              <div className="flex items-center gap-2 text-xs">
+                <span className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] tabular-nums">
+                  <span className="text-[10px] text-[#71717A] mr-1.5">Mulai:</span>
+                  <span className="font-medium text-[#F3DC99]">
+                    {draftFrom ? formatDateIdStandard(draftFrom) : 'Pilih tanggal'}
+                  </span>
+                </span>
+                <span className="text-[#71717A]">→</span>
+                <span className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] tabular-nums">
+                  <span className="text-[10px] text-[#71717A] mr-1.5">Akhir:</span>
+                  <span className="font-medium text-[#F3DC99]">
+                    {draftTo
+                      ? formatDateIdStandard(draftTo)
+                      : pickingStage === 'end'
+                      ? 'Klik tanggal akhir'
+                      : draftFrom
+                      ? formatDateIdStandard(draftFrom)
+                      : 'Pilih tanggal'}
+                  </span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-7 h-7 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+                aria-label="Tutup kalender"
+              >
+                <FlaticonIcon name="cross-small" size="sm" />
+              </button>
+            </div>
+
+            {/* Dual Month Calendar (bisa pilih tahun berbeda di kiri & kanan untuk rentang antar-tahun) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {renderMonthGrid(leftView, setLeftView, 'Panel Kiri')}
+              {renderMonthGrid(rightView, setRightView, 'Panel Kanan')}
+            </div>
+
+            {/* Footer Shortcuts + Apply */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.08]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['2024', '2025', '2026'] as const).map((yr) => (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => handleQuickShortcut(`${yr}-01-01`, `${yr}-12-31`)}
+                    className="px-2 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 cursor-pointer transition-colors tabular-nums"
+                  >
+                    Tahun {yr}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => handleQuickShortcut('2025-01-01', '2026-12-31')}
+                  className="px-2 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 cursor-pointer transition-colors tabular-nums"
+                >
+                  2025 – 2026
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A1AA] hover:text-white bg-[#0B0D12] border border-white/[0.08] cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={!draftFrom}
+                  onClick={handleApplyRange}
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#D4AF37] text-[#0B0D12] hover:bg-[#E8C670] disabled:opacity-40 cursor-pointer transition-colors"
+                >
+                  Terapkan Rentang
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};

@@ -1,23 +1,36 @@
 import React, { useMemo, useState } from 'react';
 import type { Sparepart } from '../../hooks/useCmmsQueries';
 import type { PurchaseOrder, PurchaseRequest, ReceivingOrder } from '../../hooks/useGudangkuQueries';
-import { formatDateIdStandard, formatMonthShortId, formatMonthYearId } from '../../lib/dateFormat';
+import {
+  SHORT_MONTHS_ID,
+  formatDateIdStandard,
+  formatMonthYearId,
+} from '../../lib/dateFormat';
 import { formatQty, formatRupiah } from '../../lib/accurateParser';
 import {
   ALL_EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORY_META,
+  NEUTRAL_MULTI_CATEGORY_COLOR,
+  OPERATIONAL_EXPENSE_CATEGORIES,
+  STANDARD_YEAR_OPTIONS,
+  buildMasterTimeline,
   computeExpenseQuickCards,
   computeMedian,
-  EXPENSE_CATEGORY_META,
   flattenPoLines,
-  getIsoWeekLabel,
+  formatCompactRupiah,
+  formatPercentId,
+  getIsoWeekKey,
   getPresetDateBounds,
   type ExpenseCategory,
+  type ExpenseChartMode,
   type ExpensePeriodPreset,
 } from '../../utils/gudangExpenseAnalytics';
 import { DateNavigator } from '../../components/ui/DateNavigator';
+import { DateRangePicker } from '../../components/ui/DateRangePicker';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
-import { InteractiveAreaLineChart, InteractiveBarChart } from '../../components/charts/TelemetryCharts';
+import { InteractiveAreaLineChart } from '../../components/charts/TelemetryCharts';
+import { ExpenseTrendBarChart } from './ExpenseTrendBarChart';
 
 interface GudangkuExpenseDashboardProps {
   purchaseOrders: PurchaseOrder[];
@@ -27,29 +40,16 @@ interface GudangkuExpenseDashboardProps {
   isLoading?: boolean;
 }
 
-type ChartMode = 'timeline' | 'compare_years' | 'daily' | 'weekly' | 'monthly';
 type RankingTab = 'part' | 'vendor' | 'group' | 'category' | 'month' | 'pic';
 
-const PRESET_LABELS: Array<{ id: ExpensePeriodPreset; label: string }> = [
+const QUICK_RANGE_PRESETS: Array<{ id: ExpensePeriodPreset; label: string }> = [
   { id: '1d', label: '1 Hari' },
   { id: '7d', label: '7 Hari' },
   { id: '30d', label: '30 Hari' },
   { id: '3m', label: '3 Bulan' },
   { id: '6m', label: '6 Bulan' },
   { id: '1y', label: '1 Tahun' },
-  { id: 'month', label: 'Bulan' },
-  { id: 'year', label: 'Tahun' },
-  { id: 'range', label: 'Rentang' },
-  { id: 'all', label: 'Semua' },
 ];
-
-function formatCompactRupiah(val: number): string {
-  const abs = Math.abs(val);
-  if (abs >= 1_000_000_000) return `Rp ${(val / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
-  if (abs >= 1_000_000) return `Rp ${(val / 1_000_000).toFixed(2).replace('.', ',')} jt`;
-  if (abs >= 1_000) return `Rp ${(val / 1_000).toFixed(0)} rb`;
-  return formatRupiah(val);
-}
 
 export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> = ({
   purchaseOrders,
@@ -63,35 +63,41 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     [purchaseOrders, spareparts, purchaseRequests]
   );
 
-  const anchorDate = useMemo(() => {
+  const [todayFallback] = useState(() => new Date().toISOString().slice(0, 10));
+
+  // Tanggal PO terbaru sebagai jangkar otomatis bila user belum mengganti input "Per tanggal"
+  const latestPoDate = useMemo(() => {
     let maxDate = '';
     for (const l of allLines) {
       if (l.tglPo > maxDate) maxDate = l.tglPo;
     }
-    return maxDate || new Date().toISOString().slice(0, 10);
-  }, [allLines]);
+    return maxDate || todayFallback;
+  }, [allLines, todayFallback]);
 
-  const availableYears = useMemo(() => {
-    const yrs = new Set<string>();
+  const yearOptions = useMemo(() => {
+    const yrs = new Set<string>(STANDARD_YEAR_OPTIONS);
     for (const l of allLines) {
-      if (l.year) yrs.add(l.year);
+      if (l.year && /^\d{4}$/.test(l.year)) yrs.add(l.year);
     }
-    return [...yrs].sort((a, b) => b.localeCompare(a));
-  }, [allLines]);
-
-  const availableMonths = useMemo(() => {
-    const ms = new Set<string>();
-    for (const l of allLines) {
-      if (l.yearMonth) ms.add(l.yearMonth);
-    }
-    return [...ms].sort((a, b) => b.localeCompare(a));
+    return [...yrs].sort((a, b) => Number(a) - Number(b));
   }, [allLines]);
 
   const [preset, setPreset] = useState<ExpensePeriodPreset>('all');
-  const [selectedYear, setSelectedYear] = useState<string>(availableYears[0] || '2025');
-  const [selectedMonth, setSelectedMonth] = useState<string>(availableMonths[0] || '2026-01');
-  const [rangeFrom, setRangeFrom] = useState<string>(() => (anchorDate ? `${anchorDate.slice(0, 4)}-01-01` : '2025-01-01'));
-  const [rangeTo, setRangeTo] = useState<string>(() => anchorDate || '2026-12-31');
+  const [customRefDate, setCustomRefDate] = useState<string | null>(null);
+  const effectiveAnchorDate = customRefDate || latestPoDate;
+
+  const [customYear, setCustomYear] = useState<string | null>(null);
+  const selectedYear = useMemo(() => {
+    if (customYear) return customYear;
+    const y = latestPoDate.slice(0, 4);
+    return STANDARD_YEAR_OPTIONS.includes(y as (typeof STANDARD_YEAR_OPTIONS)[number]) ? y : '2026';
+  }, [customYear, latestPoDate]);
+
+  // 'all' = semua bulan dalam tahun terpilih (mode year), '01'..'12' = bulan spesifik (mode month)
+  const [selectedMonthNum, setSelectedMonthNum] = useState<string>('all');
+  const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
+  const rangeFrom = customRange?.from ?? `${latestPoDate.slice(0, 4)}-01-01`;
+  const rangeTo = customRange?.to ?? latestPoDate;
 
   const [selectedCategories, setSelectedCategories] = useState<Set<ExpenseCategory>>(
     () => new Set(ALL_EXPENSE_CATEGORIES)
@@ -101,11 +107,14 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
   const [projectFilter, setProjectFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Drill-down focus state (klik bar/titik grafik atau klik item komposisi kategori)
+  // Drill-down focus state (klik batang grafik atau klik item Komposisi Kategori untuk highlight)
   const [focusPeriodKey, setFocusPeriodKey] = useState<string | null>(null);
   const [focusCategory, setFocusCategory] = useState<ExpenseCategory | null>(null);
-  const [chartMode, setChartMode] = useState<ChartMode>('monthly');
+  const [chartMode, setChartMode] = useState<ExpenseChartMode>('monthly');
   const [rankingTab, setRankingTab] = useState<RankingTab>('part');
+
+  const selectedMonthIso =
+    selectedMonthNum !== 'all' ? `${selectedYear}-${selectedMonthNum}` : `${selectedYear}-01`;
 
   const vendorOptions = useMemo(
     () => [...new Set(allLines.map((l) => l.vendor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')),
@@ -121,16 +130,23 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
   );
 
   const bounds = useMemo(
-    () => getPresetDateBounds(preset, anchorDate, selectedMonth, selectedYear, rangeFrom, rangeTo),
-    [preset, anchorDate, selectedMonth, selectedYear, rangeFrom, rangeTo]
+    () =>
+      getPresetDateBounds(
+        preset,
+        effectiveAnchorDate,
+        selectedMonthIso,
+        selectedYear,
+        rangeFrom,
+        rangeTo
+      ),
+    [preset, effectiveAnchorDate, selectedMonthIso, selectedYear, rangeFrom, rangeTo]
   );
 
-  // Base-filtered lines (periode + kategori + dropdowns + search, sebelum drill-down focus)
-  const baseFilteredLines = useMemo(() => {
+  // Baris PO yang terfilter kategori + vendor + group + project + search (TANPA batas tanggal)
+  // Dipakai oleh masterTimeline agar batang konteks historis di luar periode (Aturan 5) tetap terisi akurat
+  const contextLinesWithoutDate = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allLines.filter((l) => {
-      if (bounds.from && l.tglPo < bounds.from) return false;
-      if (bounds.to && l.tglPo > bounds.to) return false;
       if (!selectedCategories.has(l.category)) return false;
       if (vendorFilter !== 'all' && l.vendor !== vendorFilter) return false;
       if (groupFilter !== 'all' && l.partGroup !== groupFilter) return false;
@@ -144,15 +160,58 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         l.proyek.toLowerCase().includes(q)
       );
     });
-  }, [allLines, bounds, selectedCategories, vendorFilter, groupFilter, projectFilter, searchQuery]);
+  }, [allLines, selectedCategories, vendorFilter, groupFilter, projectFilter, searchQuery]);
 
-  // Lines after interactive drill-down focus (click chart point or category)
+  // Base-filtered lines (periode + kategori + dropdowns + search, sebelum drill-down focus)
+  const baseFilteredLines = useMemo(() => {
+    return contextLinesWithoutDate.filter((l) => {
+      if (bounds.from && l.tglPo < bounds.from) return false;
+      if (bounds.to && l.tglPo > bounds.to) return false;
+      return true;
+    });
+  }, [contextLinesWithoutDate, bounds]);
+
+  // Master Timeline utuh (Requirement 2 & 5 — tidak pernah membuang slot 0)
+  const masterTimeline = useMemo(
+    () =>
+      buildMasterTimeline({
+        allContextLines: contextLinesWithoutDate,
+        preset,
+        bounds,
+        anchorDate: effectiveAnchorDate,
+        selectedYear,
+        selectedMonth: selectedMonthIso,
+        chartMode,
+        focusCategory,
+      }),
+    [
+      contextLinesWithoutDate,
+      preset,
+      bounds,
+      effectiveAnchorDate,
+      selectedYear,
+      selectedMonthIso,
+      chartMode,
+      focusCategory,
+    ]
+  );
+
+  // Bila user mengklik batang konteks historis (di luar rentang periode aktif), tarik data dari contextLinesWithoutDate
+  // agar KPI, Komposisi Kategori, & Ranking cocok 100% dengan batang yang diklik (bukan Rp0).
+  const isFocusedBucketOutOfPeriod = useMemo(() => {
+    if (!focusPeriodKey) return false;
+    return masterTimeline.some((b) => b.key === focusPeriodKey && b.isOutOfPeriod);
+  }, [focusPeriodKey, masterTimeline]);
+
+  const periodScopedSource = isFocusedBucketOutOfPeriod ? contextLinesWithoutDate : baseFilteredLines;
+
+  // Lines after interactive highlight/drill-down focus (click chart point or Komposisi Kategori)
   const focusedLines = useMemo(() => {
-    return baseFilteredLines.filter((l) => {
+    return periodScopedSource.filter((l) => {
       if (focusCategory && l.category !== focusCategory) return false;
       if (focusPeriodKey) {
         if (chartMode === 'daily' && l.tglPo !== focusPeriodKey) return false;
-        if (chartMode === 'weekly' && getIsoWeekLabel(l.tglPo) !== focusPeriodKey) return false;
+        if (chartMode === 'weekly' && getIsoWeekKey(l.tglPo) !== focusPeriodKey) return false;
         if ((chartMode === 'monthly' || chartMode === 'timeline') && l.yearMonth !== focusPeriodKey) {
           return false;
         }
@@ -160,11 +219,11 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       }
       return true;
     });
-  }, [baseFilteredLines, focusCategory, focusPeriodKey, chartMode]);
+  }, [periodScopedSource, focusCategory, focusPeriodKey, chartMode]);
 
   const quickCards = useMemo(
-    () => computeExpenseQuickCards(allLines, anchorDate),
-    [allLines, anchorDate]
+    () => computeExpenseQuickCards(contextLinesWithoutDate, effectiveAnchorDate),
+    [contextLinesWithoutDate, effectiveAnchorDate]
   );
 
   // KPI Metrics (dari focusedLines)
@@ -246,14 +305,20 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     };
   }, [focusedLines, bounds, preset, purchaseRequests, allLines, receivingOrders]);
 
-  // Komposisi Kategori (dihitung dari baseFilteredLines agar user bisa klik pindah kategori kapan saja)
+  // Komposisi Kategori (Requirement 4: tampilkan warna identitas, nominal ringkas + tooltip penuh, % kontribusi & jumlah baris transaksi)
   const categoryBreakdown = useMemo(() => {
     const map = new Map<ExpenseCategory, { total: number; count: number; pos: Set<string> }>();
+    for (const cat of ALL_EXPENSE_CATEGORIES) {
+      if (selectedCategories.has(cat)) {
+        map.set(cat, { total: 0, count: 0, pos: new Set<string>() });
+      }
+    }
+
     let grand = 0;
-    for (const l of baseFilteredLines) {
+    for (const l of periodScopedSource) {
       if (focusPeriodKey) {
         if (chartMode === 'daily' && l.tglPo !== focusPeriodKey) continue;
-        if (chartMode === 'weekly' && getIsoWeekLabel(l.tglPo) !== focusPeriodKey) continue;
+        if (chartMode === 'weekly' && getIsoWeekKey(l.tglPo) !== focusPeriodKey) continue;
         if ((chartMode === 'monthly' || chartMode === 'timeline') && l.yearMonth !== focusPeriodKey) continue;
         if (chartMode === 'compare_years' && l.yearMonth.slice(5, 7) !== focusPeriodKey) continue;
       }
@@ -264,74 +329,77 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       cur.pos.add(l.nomorPo);
       map.set(l.category, cur);
     }
+
     return [...map.entries()]
-      .sort((a, b) => b[1].total - a[1].total)
+      .sort((a, b) => b[1].total - a[1].total || b[1].count - a[1].count)
       .map(([cat, v]) => ({
         category: cat,
         total: v.total,
         count: v.count,
         poCount: v.pos.size,
-        pct: grand > 0 ? Math.round((v.total / grand) * 100) : 0,
+        pctExact: grand > 0 ? (v.total / grand) * 100 : 0,
       }));
-  }, [baseFilteredLines, focusPeriodKey, chartMode]);
+  }, [periodScopedSource, selectedCategories, focusPeriodKey, chartMode]);
 
-  // Data Grafik Tren Interaktif
-  const chartData = useMemo(() => {
-    const sourceForChart = baseFilteredLines.filter((l) => !focusCategory || l.category === focusCategory);
+  // Data Grafik untuk mode Garis Waktu & Bandingkan Tahun (tetap menggunakan masterTimeline penuh)
+  const lineChartData = useMemo(() => {
+    const singleFilterCat = selectedCategories.size === 1 ? [...selectedCategories][0] : null;
+    const activeColor = focusCategory
+      ? EXPENSE_CATEGORY_META[focusCategory].color
+      : singleFilterCat
+      ? EXPENSE_CATEGORY_META[singleFilterCat].color
+      : NEUTRAL_MULTI_CATEGORY_COLOR;
 
     if (chartMode === 'compare_years') {
-      const years = [...new Set(sourceForChart.map((l) => l.year))].sort().slice(-3);
+      const sourceForCompare = contextLinesWithoutDate.filter(
+        (l) => !focusCategory || l.category === focusCategory
+      );
+      const years = [...new Set(sourceForCompare.map((l) => l.year))].filter(Boolean).sort().slice(-3);
+      const effectiveYears = years.length > 0 ? years : [selectedYear];
       const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
-      const palette = ['#D4AF37', '#38BDF8', '#10B981'];
-      const series = years.map((yr, idx) => ({
+      const palette = [activeColor, '#38BDF8', '#10B981'];
+      const series = effectiveYears.map((yr, idx) => ({
         key: yr,
         label: `Tahun ${yr}`,
         color: palette[idx % palette.length],
-        values: months.map((mm) =>
-          Math.round(
-            sourceForChart
-              .filter((l) => l.year === yr && l.yearMonth.slice(5, 7) === mm)
-              .reduce((acc, l) => acc + l.total, 0) / 1_000_000
-          )
-        ),
+        unit: 'jt',
+        points: months.map((mm, mIdx) => {
+          const sum = sourceForCompare
+            .filter((l) => l.year === yr && l.yearMonth.slice(5, 7) === mm)
+            .reduce((acc, l) => acc + l.total, 0);
+          return {
+            xLabel: SHORT_MONTHS_ID[mIdx],
+            value: Math.round((sum / 1_000_000) * 100) / 100,
+          };
+        }),
       }));
       return {
         keys: months,
-        labels: months.map((m) => formatMonthShortId(m)),
         series,
       };
     }
 
-    const map = new Map<string, { label: string; total: number }>();
-    for (const l of sourceForChart) {
-      let key = l.yearMonth;
-      let label = formatMonthYearId(l.yearMonth);
-      if (chartMode === 'daily') {
-        key = l.tglPo;
-        label = formatDateIdStandard(l.tglPo);
-      } else if (chartMode === 'weekly') {
-        key = getIsoWeekLabel(l.tglPo);
-        label = key;
-      }
-      const cur = map.get(key) || { label, total: 0 };
-      cur.total += l.total;
-      map.set(key, cur);
-    }
-
-    const sorted = [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-24);
     return {
-      keys: sorted.map(([k]) => k),
-      labels: sorted.map(([, v]) => v.label),
+      keys: masterTimeline.map((b) => b.key),
       series: [
         {
           key: 'total',
-          label: 'Total Belanja (Rp Juta)',
-          color: focusCategory ? EXPENSE_CATEGORY_META[focusCategory].color : '#D4AF37',
-          values: sorted.map(([, v]) => Math.round((v.total / 1_000_000) * 100) / 100),
+          label: focusCategory
+            ? `Sorotan ${focusCategory} (Rp Juta)`
+            : singleFilterCat
+            ? `${singleFilterCat} (Rp Juta)`
+            : 'Total Belanja Filter Aktif (Rp Juta)',
+          color: activeColor,
+          unit: 'jt',
+          points: masterTimeline.map((b) => ({
+            xLabel: b.label,
+            value:
+              Math.round(((focusCategory ? b.highlightTotal : b.activeTotal) / 1_000_000) * 100) / 100,
+          })),
         },
       ],
     };
-  }, [baseFilteredLines, focusCategory, chartMode]);
+  }, [chartMode, contextLinesWithoutDate, focusCategory, masterTimeline, selectedCategories, selectedYear]);
 
   // 3-Column Bottom Rankings
   const topPurchases = useMemo(
@@ -402,14 +470,16 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
   const isOperationalOnly =
     !selectedCategories.has('CAPEX') &&
     !selectedCategories.has('Boiler') &&
-    selectedCategories.has('Sparepart') &&
-    selectedCategories.has('Consumable');
+    OPERATIONAL_EXPENSE_CATEGORIES.every((c) => selectedCategories.has(c));
 
   const toggleOperationalShortcut = () => {
     if (isOperationalOnly) {
       setSelectedCategories(new Set(ALL_EXPENSE_CATEGORIES));
     } else {
-      setSelectedCategories(new Set(['Sparepart', 'Consumable', 'Tool', 'Jasa', 'Sumur']));
+      setSelectedCategories(new Set(OPERATIONAL_EXPENSE_CATEGORIES));
+      if (focusCategory === 'CAPEX' || focusCategory === 'Boiler') {
+        setFocusCategory(null);
+      }
     }
   };
 
@@ -419,6 +489,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       if (next.has(cat)) {
         if (next.size === 1) return prev;
         next.delete(cat);
+        if (focusCategory === cat) setFocusCategory(null);
       } else {
         next.add(cat);
       }
@@ -426,116 +497,223 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     });
   };
 
+  const isQuickPresetActive = QUICK_RANGE_PRESETS.some((p) => p.id === preset);
+  const isMonthYearActive = preset === 'month' || preset === 'year';
+
+  const handleMonthDropdownChange = (val: string) => {
+    setSelectedMonthNum(val);
+    setFocusPeriodKey(null);
+    if (val === 'all') {
+      setPreset('year');
+    } else {
+      setPreset('month');
+    }
+  };
+
+  const handleYearDropdownChange = (yr: string) => {
+    setCustomYear(yr);
+    setFocusPeriodKey(null);
+    if (selectedMonthNum !== 'all') {
+      setPreset('month');
+    } else {
+      setPreset('year');
+    }
+  };
+
+  const handleResetAllPeriod = () => {
+    setPreset('all');
+    setSelectedMonthNum('all');
+    setFocusPeriodKey(null);
+  };
+
   if (isLoading) {
     return (
       <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-6 text-xs text-[#94A3B8]">
-        Memuat data analitik pembelian PO/RO Gudangku...
+        Memuat data analitik pembelian PO/RO Gudangku
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {/* 1. Baris Filter Periode & Kategori Lengkap */}
+      {/* 1. HEADER FILTER TERSTRUKTUR (3 GRUP KONTROL PERIODE + SEMUA + PER TANGGAL) */}
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {PRESET_LABELS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => {
-                  setPreset(p.id);
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* 3 Grup Kontrol Periode */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* GRUP 1: Segmented Pill-Group "Rentang Cepat" */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+                Rentang Cepat
+              </span>
+              <div
+                className={`inline-flex flex-wrap items-center rounded-xl p-0.5 border transition-colors ${
+                  isQuickPresetActive
+                    ? 'bg-[#141821] border-[#D4AF37]/40'
+                    : 'bg-[#0B0D12] border-white/[0.08]'
+                }`}
+              >
+                {QUICK_RANGE_PRESETS.map((p) => {
+                  const active = preset === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setPreset(p.id);
+                        setFocusPeriodKey(null);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#D4AF37] text-[#0B0D12]'
+                          : 'text-[#94A3B8] hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* GRUP 2: Paired Selector "Bulan & Tahun" */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+                Bulan &amp; Tahun
+              </span>
+              <div
+                className={`inline-flex items-center rounded-xl border overflow-hidden transition-colors ${
+                  isMonthYearActive
+                    ? 'bg-[#141821] border-[#D4AF37]/55'
+                    : 'bg-[#0B0D12] border-white/[0.10]'
+                }`}
+              >
+                <select
+                  value={isMonthYearActive ? selectedMonthNum : 'all'}
+                  onChange={(e) => handleMonthDropdownChange(e.target.value)}
+                  aria-label="Pilih bulan"
+                  className="bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer border-r border-white/[0.08]"
+                >
+                  <option value="all" className="bg-[#0E1117] text-[#F8FAFC]">
+                    Semua Bulan
+                  </option>
+                  {SHORT_MONTHS_ID.map((mon, idx) => {
+                    const mm = String(idx + 1).padStart(2, '0');
+                    return (
+                      <option key={mon} value={mm} className="bg-[#0E1117] text-[#F8FAFC]">
+                        {mon}
+                      </option>
+                    );
+                  })}
+                </select>
+                <select
+                  value={selectedYear}
+                  onChange={(e) => handleYearDropdownChange(e.target.value)}
+                  aria-label="Pilih tahun"
+                  className="bg-transparent px-2.5 py-1.5 text-xs font-semibold text-[#F3DC99] tabular-nums focus:outline-none cursor-pointer"
+                >
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y} className="bg-[#0E1117] text-[#F8FAFC]">
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* GRUP 3: Interactive Custom Date Range Picker "Rentang" */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+                Rentang
+              </span>
+              <DateRangePicker
+                from={rangeFrom}
+                to={rangeTo}
+                active={preset === 'range'}
+                years={yearOptions}
+                onApply={(nextFrom, nextTo) => {
+                  setCustomRange({ from: nextFrom, to: nextTo });
+                  setPreset('range');
                   setFocusPeriodKey(null);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer border transition-colors ${
-                  preset === p.id
-                    ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                    : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
+              />
+            </div>
           </div>
 
+          {/* Kanan: Tombol Reset/Opsi "Semua" + Input Referensi "Per tanggal" */}
           <div className="flex flex-wrap items-center gap-2">
-            {preset === 'month' && (
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
-              >
-                {availableMonths.map((ym) => (
-                  <option key={ym} value={ym}>
-                    {formatMonthYearId(ym)}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {preset === 'year' && (
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
-              >
-                {availableYears.map((y) => (
-                  <option key={y} value={y}>
-                    Tahun {y}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            {preset === 'range' && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <DateNavigator value={rangeFrom} onChange={setRangeFrom} label="Dari:" />
-                <DateNavigator value={rangeTo} onChange={setRangeTo} label="Sampai:" />
-              </div>
-            )}
-
-            <TactileButton
-              variant={isOperationalOnly ? 'gold' : 'obsidian'}
-              onClick={toggleOperationalShortcut}
-              className="px-3 py-1.5 text-[11px]"
+            <button
+              type="button"
+              onClick={handleResetAllPeriod}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                preset === 'all'
+                  ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
+                  : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.22] hover:text-white'
+              }`}
+              title="Reset periode untuk menampilkan seluruh data historis"
             >
-              {isOperationalOnly ? 'Mode Operasional Aktif' : 'Operasional saja (tanpa CAPEX & Boiler)'}
-            </TactileButton>
+              Semua
+            </button>
+
+            <DateNavigator
+              value={effectiveAnchorDate}
+              onChange={(nextVal) => {
+                setCustomRefDate(nextVal || null);
+                setFocusPeriodKey(null);
+              }}
+              label="Per tanggal"
+              ariaLabel="Tanggal referensi perhitungan rentang"
+              allowClear={Boolean(customRefDate)}
+            />
           </div>
         </div>
 
-        {/* Multi-Kategori + Dropdowns + Pencarian */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.06]">
-          <span className="text-[11px] font-medium text-[#94A3B8] mr-1">Kategori:</span>
-          {ALL_EXPENSE_CATEGORIES.map((cat) => {
-            const active = selectedCategories.has(cat);
-            const meta = EXPENSE_CATEGORY_META[cat];
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => toggleCategory(cat)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
-                    : 'bg-[#0B0D12] border-white/[0.06] text-[#64748B] opacity-60'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: meta.color }} />
-                <span>{meta.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setSelectedCategories(new Set(ALL_EXPENSE_CATEGORIES))}
-            className="text-[11px] text-[#E8C670] hover:underline ml-1 cursor-pointer"
+        {/* Bar FILTER Kategori (Aturan 1 & 2) + Shortcut Operasional */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-[#94A3B8] mr-1">Filter:</span>
+            {ALL_EXPENSE_CATEGORIES.map((cat) => {
+              const active = selectedCategories.has(cat);
+              const meta = EXPENSE_CATEGORY_META[cat];
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => toggleCategory(cat)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#141821] text-[#F8FAFC]'
+                      : 'bg-[#0B0D12] border-white/[0.06] text-[#64748B] opacity-55 hover:opacity-80'
+                  }`}
+                  style={active ? { borderColor: `${meta.color}80` } : undefined}
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                  <span>{meta.label}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategories(new Set(ALL_EXPENSE_CATEGORIES));
+                setFocusCategory(null);
+              }}
+              className="text-[11px] font-medium text-[#E8C670] hover:underline ml-1 cursor-pointer"
+            >
+              Semua kategori
+            </button>
+          </div>
+
+          <TactileButton
+            variant={isOperationalOnly ? 'gold' : 'obsidian'}
+            onClick={toggleOperationalShortcut}
+            className="px-3 py-1.5 text-[11px]"
           >
-            Pilih Semua
-          </button>
+            {isOperationalOnly ? 'Operasional saja (Aktif)' : 'Operasional saja'}
+          </TactileButton>
         </div>
 
+        {/* Filter Lanjutan: Vendor, Kelompok Part, Proyek, Pencarian */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <select
             value={vendorFilter}
@@ -586,7 +764,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari PO, kode part, nama barang..."
+              placeholder="Cari PO, kode part, nama barang"
               className="luxury-input w-full pl-9 pr-3 py-1.5 rounded-xl text-xs"
             />
           </div>
@@ -615,7 +793,10 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 <span className="text-[11px] font-semibold text-[#E8C670]">{c.label}</span>
                 <span className="text-[10px] text-[#71717A] tabular-nums">{c.poCount} PO</span>
               </div>
-              <p className="text-sm font-semibold text-[#F8FAFC] mt-1 tabular-nums">
+              <p
+                className="text-sm font-semibold text-[#F8FAFC] mt-1 tabular-nums"
+                title={formatRupiah(c.total)}
+              >
                 {formatCompactRupiah(c.total)}
               </p>
               <p className="text-[10px] text-[#94A3B8] mt-1 tabular-nums">
@@ -626,14 +807,28 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         })}
       </div>
 
-      {/* Active Drill-Down Focus Banner */}
+      {/* Active Drill-Down / Highlight Banner */}
       {(focusCategory || focusPeriodKey) && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/35 text-xs">
-          <span className="text-[#F3DC99] font-medium">
-            Fokus Interaktif Aktif:{' '}
-            {focusCategory && <strong className="mr-2">Kategori {focusCategory}</strong>}
+          <span className="text-[#F3DC99] font-medium inline-flex flex-wrap items-center gap-2">
+            <span>Sorotan Interaktif Aktif:</span>
+            {focusCategory && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold text-[#F8FAFC]"
+                style={{
+                  backgroundColor: EXPENSE_CATEGORY_META[focusCategory].badgeBg,
+                  border: `1px solid ${EXPENSE_CATEGORY_META[focusCategory].color}70`,
+                }}
+              >
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: EXPENSE_CATEGORY_META[focusCategory].color }}
+                />
+                {focusCategory}
+              </span>
+            )}
             {focusPeriodKey && (
-              <strong>
+              <strong className="text-[#F8FAFC]">
                 Periode {focusPeriodKey.length === 7 ? formatMonthYearId(focusPeriodKey) : focusPeriodKey}
               </strong>
             )}
@@ -646,7 +841,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             }}
             className="text-xs font-semibold text-[#E8C670] hover:underline cursor-pointer"
           >
-            Reset Fokus
+            Reset Sorotan
           </button>
         </div>
       )}
@@ -655,8 +850,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/30 p-4">
           <p className="text-[11px] font-medium text-[#E8C670]">Total Belanja (PO)</p>
-          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
-            {formatRupiah(kpi.totalBelanja)}
+          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums" title={formatRupiah(kpi.totalBelanja)}>
+            {formatCompactRupiah(kpi.totalBelanja)}
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
             RO diterima: {formatCompactRupiah(kpi.totalRoValue)}
@@ -669,13 +864,13 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             {kpi.poCount.toLocaleString('id-ID')} PO
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
-            {kpi.lineCount} baris · {kpi.uniquePartCount} part unik
+            {kpi.lineCount.toLocaleString('id-ID')} baris · {kpi.uniquePartCount} part unik
           </p>
         </div>
 
         <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
           <p className="text-[11px] font-medium text-[#94A3B8]">Rata-rata per PO</p>
-          <p className="text-lg font-semibold text-emerald-300 mt-1 tabular-nums">
+          <p className="text-lg font-semibold text-emerald-300 mt-1 tabular-nums" title={formatRupiah(kpi.avgPerPo)}>
             {formatCompactRupiah(kpi.avgPerPo)}
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
@@ -685,7 +880,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
         <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
           <p className="text-[11px] font-medium text-[#94A3B8]">Laju Belanja Rata-rata</p>
-          <p className="text-lg font-semibold text-sky-300 mt-1 tabular-nums">
+          <p className="text-lg font-semibold text-sky-300 mt-1 tabular-nums" title={formatRupiah(kpi.perMonth)}>
             {formatCompactRupiah(kpi.perMonth)}/bln
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
@@ -720,10 +915,10 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#E8C670]">
-                Grafik Tren Belanja PO (Rp Juta)
+                Grafik Tren Belanja PO
               </p>
               <p className="text-[11px] text-[#94A3B8]">
-                Klik titik atau batang grafik untuk memfokuskan KPI dan ranking ke periode tersebut.
+                Klik batang periode untuk memfokuskan KPI; sorot kategori di panel kanan tanpa menyembunyikan sumbu waktu.
               </p>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -743,7 +938,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                     setChartMode(m.id);
                     setFocusPeriodKey(null);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                     chartMode === m.id
                       ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
                       : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
@@ -757,61 +952,52 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
           {chartMode === 'timeline' || chartMode === 'compare_years' ? (
             <InteractiveAreaLineChart
-              series={chartData.series.map((s) => ({
-                key: s.key,
-                label: s.label,
-                color: s.color,
-                unit: 'jt',
-                points: chartData.labels.map((lbl, i) => ({
-                  xLabel: lbl,
-                  value: s.values[i] ?? 0,
-                })),
-              }))}
+              series={lineChartData.series}
               unit="jt"
-              height={260}
-              selectedIndex={focusPeriodKey ? chartData.keys.indexOf(focusPeriodKey) : null}
+              height={280}
+              selectedIndex={focusPeriodKey ? lineChartData.keys.indexOf(focusPeriodKey) : null}
               onSelectIndex={(idx: number) => {
-                const key = chartData.keys[idx];
-                setFocusPeriodKey((prev) => (prev === key ? null : key));
+                const key = lineChartData.keys[idx];
+                if (key) setFocusPeriodKey((prev) => (prev === key ? null : key));
               }}
             />
           ) : (
-            <InteractiveBarChart
-              categories={chartData.labels}
-              series={chartData.series}
-              mode="grouped"
-              height={260}
-              selectedIndex={focusPeriodKey ? chartData.keys.indexOf(focusPeriodKey) : null}
-              onSelectIndex={(idx: number) => {
-                const key = chartData.keys[idx];
-                setFocusPeriodKey((prev) => (prev === key ? null : key));
-              }}
+            <ExpenseTrendBarChart
+              buckets={masterTimeline}
+              selectedCategories={selectedCategories}
+              focusCategory={focusCategory}
+              focusPeriodKey={focusPeriodKey}
+              onSelectPeriodKey={(key) => setFocusPeriodKey((prev) => (prev === key ? null : key))}
+              height={285}
             />
           )}
         </div>
 
-        {/* Komposisi Kategori (Klik untuk Drill-Down) */}
+        {/* Panel Komposisi Kategori (Requirement 4: warna identitas, nominal ringkas + tooltip penuh, % & jumlah baris) */}
         <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#E8C670]">Komposisi Kategori</p>
-              <p className="text-[11px] text-[#94A3B8]">Klik kategori untuk drill-down KPI</p>
+              <p className="text-[11px] text-[#94A3B8]">
+                Klik baris untuk menyorot distribusi kategori di grafik
+              </p>
             </div>
             {focusCategory && (
               <button
                 type="button"
                 onClick={() => setFocusCategory(null)}
-                className="text-[11px] text-[#E8C670] hover:underline cursor-pointer"
+                className="text-[11px] font-medium text-[#E8C670] hover:underline cursor-pointer shrink-0"
               >
-                Semua
+                Lepas Sorotan
               </button>
             )}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {categoryBreakdown.map((item) => {
               const meta = EXPENSE_CATEGORY_META[item.category];
               const isFocused = focusCategory === item.category;
+              const isDimmedRow = focusCategory !== null && !isFocused;
               return (
                 <button
                   key={item.category}
@@ -819,29 +1005,55 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   onClick={() =>
                     setFocusCategory((prev) => (prev === item.category ? null : item.category))
                   }
-                  className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer ${
+                  className={`w-full text-left p-2.5 rounded-xl border cursor-pointer transition-opacity duration-200 ${
                     isFocused
-                      ? 'bg-[#141821] border-[#D4AF37]/50'
+                      ? 'bg-[#141821]'
                       : 'bg-[#0B0D12] border-white/[0.06] hover:border-white/[0.16]'
-                  }`}
+                  } ${isDimmedRow ? 'opacity-45 hover:opacity-80' : 'opacity-100'}`}
+                  style={
+                    isFocused
+                      ? {
+                          borderColor: `${meta.color}AA`,
+                          boxShadow: `inset 3px 0 0 ${meta.color}`,
+                        }
+                      : undefined
+                  }
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className={`font-semibold ${meta.textClass}`}>{meta.label}</span>
-                    <span className="font-semibold text-[#F8FAFC] tabular-nums">
-                      {formatRupiah(item.total)}
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: meta.color }}
+                      />
+                      <span className="font-semibold text-[#F8FAFC] truncate">{meta.label}</span>
+                    </span>
+                    <span
+                      className="font-semibold text-[#F8FAFC] tabular-nums shrink-0"
+                      title={`Total penuh: ${formatRupiah(item.total)}`}
+                    >
+                      {formatCompactRupiah(item.total)}
                     </span>
                   </div>
+
                   <div className="w-full h-1.5 rounded-full bg-[#181C26] mt-1.5 overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${meta.barClass}`}
-                      style={{ width: `${Math.max(3, item.pct)}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${item.total > 0 ? Math.max(3, Math.min(100, item.pctExact)) : 0}%`,
+                        backgroundColor: meta.color,
+                      }}
                     />
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8] mt-1 tabular-nums">
+
+                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mt-1.5 tabular-nums">
                     <span>
-                      {item.poCount} PO · {item.count} baris
+                      <span className="font-semibold text-[#E4E4E7]">
+                        {formatPercentId(item.pctExact)}
+                      </span>
+                      {' · '}
+                      {item.count.toLocaleString('id-ID')} baris
                     </span>
-                    <span>{item.pct}%</span>
+                    <span className="text-[10px] text-[#71717A]">{item.poCount} PO</span>
                   </div>
                 </button>
               );
@@ -859,27 +1071,36 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             <p className="text-[11px] text-[#94A3B8]">Item PO bernilai tertinggi pada filter aktif</p>
           </div>
           <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {topPurchases.map((item, i) => (
-              <div
-                key={item.id}
-                className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-[#F8FAFC] line-clamp-1">
-                    {i + 1}. {item.namaBarang}
-                  </span>
-                  <span className="font-semibold text-[#E8C670] tabular-nums shrink-0">
-                    {formatRupiah(item.total)}
-                  </span>
+            {topPurchases.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-6 text-center">
+                Tidak ada transaksi pada filter terpilih.
+              </p>
+            ) : (
+              topPurchases.map((item, i) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                      {i + 1}. {item.namaBarang}
+                    </span>
+                    <span
+                      className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                      title={formatRupiah(item.total)}
+                    >
+                      {formatRupiah(item.total)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                    <span className="truncate">
+                      {item.nomorPo} · {item.vendor}
+                    </span>
+                    <span className="shrink-0">{formatDateIdStandard(item.tglPo)}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
-                  <span className="truncate">
-                    {item.nomorPo} · {item.vendor}
-                  </span>
-                  <span className="shrink-0">{formatDateIdStandard(item.tglPo)}</span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -890,27 +1111,33 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             <p className="text-[11px] text-[#94A3B8]">Frekuensi pembelian, total qty &amp; tgl terakhir</p>
           </div>
           <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {mostFrequentParts.map((item, i) => (
-              <div
-                key={item.key}
-                className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-semibold text-[#F8FAFC] line-clamp-1">
-                    {i + 1}. {item.name}
-                  </span>
-                  <span className="font-semibold text-emerald-300 tabular-nums shrink-0">
-                    {item.freq}× PO
-                  </span>
+            {mostFrequentParts.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-6 text-center">
+                Belum ada histori pembelian part pada periode ini.
+              </p>
+            ) : (
+              mostFrequentParts.map((item, i) => (
+                <div
+                  key={item.key}
+                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                      {i + 1}. {item.name}
+                    </span>
+                    <span className="font-semibold text-emerald-300 tabular-nums shrink-0">
+                      {item.freq}× PO
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                    <span>
+                      Qty: {formatQty(item.totalQty)} {item.unit} · {formatCompactRupiah(item.totalVal)}
+                    </span>
+                    <span>Akhir: {formatDateIdStandard(item.lastDate)}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
-                  <span>
-                    Qty: {formatQty(item.totalQty)} {item.unit} · {formatCompactRupiah(item.totalVal)}
-                  </span>
-                  <span>Akhir: {formatDateIdStandard(item.lastDate)}</span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -933,7 +1160,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   key={t.id}
                   type="button"
                   onClick={() => setRankingTab(t.id)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer transition-colors ${
                     rankingTab === t.id
                       ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
                       : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
@@ -945,24 +1172,33 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             </div>
           </div>
           <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-            {otherRankingRows.map((row, i) => (
-              <div
-                key={`${row.label}-${i}`}
-                className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs flex items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-[#F8FAFC] truncate">
-                    {i + 1}. {row.label}
-                  </p>
-                  <p className="text-[10px] text-[#94A3B8] tabular-nums">
-                    {row.sub} · {row.count} baris
-                  </p>
+            {otherRankingRows.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-6 text-center">
+                Belum ada data ranking pada filter terpilih.
+              </p>
+            ) : (
+              otherRankingRows.map((row, i) => (
+                <div
+                  key={`${row.label}-${i}`}
+                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-[#F8FAFC] truncate">
+                      {i + 1}. {row.label}
+                    </p>
+                    <p className="text-[10px] text-[#94A3B8] tabular-nums">
+                      {row.sub} · {row.count} baris
+                    </p>
+                  </div>
+                  <span
+                    className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                    title={formatRupiah(row.total)}
+                  >
+                    {formatCompactRupiah(row.total)}
+                  </span>
                 </div>
-                <span className="font-semibold text-[#E8C670] tabular-nums shrink-0">
-                  {formatRupiah(row.total)}
-                </span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
