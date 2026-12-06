@@ -4,8 +4,8 @@ import { getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
 import {
   MasterRoomRecord,
+  RoomLocationType,
   useDeleteMasterRoom,
-  useMasterAreas,
   useMasterBuildings,
   useMasterRooms,
   useSaveMasterRoom,
@@ -24,12 +24,12 @@ export const MasterRoomModule: React.FC = () => {
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: buildings = [] } = useMasterBuildings();
-  const { data: areas = [] } = useMasterAreas();
   const { data: rooms = [], isLoading } = useMasterRooms();
   const saveRoom = useSaveMasterRoom();
   const deleteRoom = useDeleteMasterRoom();
 
   const [filterBuildingId, setFilterBuildingId] = useState<string>('all');
+  const [filterType, setFilterType] = useState<'all' | RoomLocationType>('all');
   const [search, setSearch] = useState('');
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -41,14 +41,14 @@ export const MasterRoomModule: React.FC = () => {
     id?: string;
     room_code: string;
     room_name: string;
+    location_type: RoomLocationType;
     parent_building_id: string;
-    area_id: string;
     is_active: boolean;
   }>({
     room_code: '',
     room_name: '',
+    location_type: 'Ruangan',
     parent_building_id: '',
-    area_id: '',
     is_active: true,
   });
 
@@ -56,18 +56,6 @@ export const MasterRoomModule: React.FC = () => {
     () => buildings.find((b) => b.id === form.parent_building_id) || null,
     [buildings, form.parent_building_id]
   );
-
-  const areasForSelectedBuilding = useMemo(() => {
-    if (!selectedBuilding) return [];
-    return areas.filter(
-      (a) =>
-        a.building_id === selectedBuilding.id ||
-        a.gedung.toLowerCase() === selectedBuilding.building_name.toLowerCase() ||
-        (selectedBuilding.building_name.startsWith('LBI 2') && a.gedung === 'LBI 2') ||
-        (selectedBuilding.building_name.startsWith('Non-Gedung') &&
-          a.gedung.startsWith('Non-Gedung'))
-    );
-  }, [areas, selectedBuilding]);
 
   const localRoomCode = useMemo(() => {
     if (!form.parent_building_id) return '';
@@ -120,21 +108,25 @@ export const MasterRoomModule: React.FC = () => {
           r.master_areas?.building_id === filterBuildingId;
         if (!bMatch) return false;
       }
+      if (filterType !== 'all' && (r.location_type || 'Ruangan') !== filterType) {
+        return false;
+      }
       if (!q) return true;
       const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '';
       return (
         r.room_code.toLowerCase().includes(q) ||
         r.room_name.toLowerCase().includes(q) ||
+        (r.location_type || 'Ruangan').toLowerCase().includes(q) ||
         bName.toLowerCase().includes(q)
       );
     });
-  }, [rooms, filterBuildingId, search]);
+  }, [rooms, filterBuildingId, filterType, search]);
 
   const columns: VirtualColumn<MasterRoomRecord>[] = [
     {
       key: 'gedung',
-      header: 'Gedung Induk',
-      width: '185px',
+      header: 'Gedung',
+      width: '180px',
       render: (r) => (
         <StatusBadge
           tone="gold"
@@ -145,28 +137,40 @@ export const MasterRoomModule: React.FC = () => {
     },
     {
       key: 'code',
-      header: 'Kode Ruangan',
-      width: '135px',
+      header: 'Kode',
+      width: '115px',
       render: (r) => (
         <span className="font-mono font-semibold text-[#E8C670] tabular-nums">{r.room_code}</span>
       ),
     },
     {
+      key: 'jenis',
+      header: 'Jenis',
+      width: '110px',
+      render: (r) => {
+        const isArea = r.location_type === 'Area';
+        return (
+          <span
+            className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
+              isArea
+                ? 'bg-amber-500/12 border-amber-500/30 text-amber-200'
+                : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-200'
+            }`}
+          >
+            {isArea ? 'Area' : 'Ruangan'}
+          </span>
+        );
+      },
+    },
+    {
       key: 'name',
-      header: 'Nama Ruangan',
-      render: (r) => (
-        <div>
-          <p className="font-semibold text-[#F8FAFC]">{r.room_name}</p>
-          {r.master_areas?.area_name && (
-            <p className="text-[11px] text-[#A1A1AA]">{r.master_areas.area_name}</p>
-          )}
-        </div>
-      ),
+      header: 'Nama Ruangan / Area',
+      render: (r) => <span className="font-semibold text-[#F8FAFC]">{r.room_name}</span>,
     },
     {
       key: 'status',
       header: 'Status',
-      width: '110px',
+      width: '105px',
       render: (r) => (
         <StatusBadge
           tone={r.is_active ? 'normal' : 'neutral'}
@@ -190,8 +194,8 @@ export const MasterRoomModule: React.FC = () => {
                 id: r.id,
                 room_code: r.room_code,
                 room_name: r.room_name,
+                location_type: r.location_type === 'Area' ? 'Area' : 'Ruangan',
                 parent_building_id: r.parent_building_id || r.master_areas?.building_id || '',
-                area_id: r.area_id || '',
                 is_active: r.is_active,
               });
               setDrawerOpen(true);
@@ -209,11 +213,13 @@ export const MasterRoomModule: React.FC = () => {
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
         <div>
           <span className="text-[11px] font-medium text-[#E8C670]">
-            Scoped Auto-Numbering per Gedung · `RM-001`, `RM-002`, dst.
+            Lokasi &amp; Aset · Kode Otomatis `RM-001` per Gedung
           </span>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">Master List Ruangan</h2>
+          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">
+            Master Ruangan / Area
+          </h2>
           <p className="text-xs text-[#A1A1AA]">
-            Penomoran `RM-001` dihitung independen untuk setiap Gedung (`LBI 1`, `LBI 2 - Mandu`, `LBI 2 - Seaweed`, `Non-Gedung / Outdoor`) dengan auto-recalculate saat dihapus.
+            Pilih Gedung lalu tentukan apakah berupa <strong>Ruangan</strong> (HR Room, Office R&amp;D, Meeting Room) atau <strong>Area</strong> (Area Cooking, Preparasi Sayur/Ayam/Daging). Penomoran `RM-001` independen di tiap Gedung.
           </p>
         </div>
         {canEdit && (
@@ -221,13 +227,12 @@ export const MasterRoomModule: React.FC = () => {
             variant="gold"
             onClick={() => {
               setServerRoomPreview(null);
-              const preselectedBldg =
-                filterBuildingId !== 'all' ? filterBuildingId : '';
+              const preselectedBldg = filterBuildingId !== 'all' ? filterBuildingId : '';
               setForm({
                 room_code: '',
                 room_name: '',
+                location_type: 'Ruangan',
                 parent_building_id: preselectedBldg,
-                area_id: '',
                 is_active: true,
               });
               setDrawerOpen(true);
@@ -236,12 +241,12 @@ export const MasterRoomModule: React.FC = () => {
             iconVariant="sr"
             className="px-4 py-2 text-xs"
           >
-            Tambah Ruangan
+            Tambah Ruangan / Area
           </TactileButton>
         )}
       </div>
 
-      {/* Filter Gedung & Pencarian */}
+      {/* Filter Gedung, Jenis, & Pencarian */}
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
           <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
@@ -249,23 +254,35 @@ export const MasterRoomModule: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode RM-XXX, nama ruangan, atau gedung"
+            placeholder="Cari kode RM-XXX, nama ruangan/area, atau gedung"
             className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
           />
         </div>
 
-        <select
-          value={filterBuildingId}
-          onChange={(e) => setFilterBuildingId(e.target.value)}
-          className="luxury-input px-3 py-2 rounded-xl text-xs"
-        >
-          <option value="all">Semua Gedung ({rooms.length})</option>
-          {buildings.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.building_name}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={filterType}
+            onChange={(e) => setFilterType(e.target.value as 'all' | RoomLocationType)}
+            className="luxury-input px-3 py-2 rounded-xl text-xs"
+          >
+            <option value="all">Semua Jenis</option>
+            <option value="Ruangan">Ruangan</option>
+            <option value="Area">Area</option>
+          </select>
+
+          <select
+            value={filterBuildingId}
+            onChange={(e) => setFilterBuildingId(e.target.value)}
+            className="luxury-input px-3 py-2 rounded-xl text-xs"
+          >
+            <option value="all">Semua Gedung ({rooms.length})</option>
+            {buildings.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.building_name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <VirtualTable
@@ -274,16 +291,16 @@ export const MasterRoomModule: React.FC = () => {
         getRowKey={(r) => r.id}
         isLoading={isLoading}
         emptyIcon="apps"
-        emptyTitle="Belum ada data Ruangan"
-        emptyDescription="Klik Tambah Ruangan, pilih Gedung terlebih dahulu, maka Kode Ruangan (RM-001) terisi otomatis."
+        emptyTitle="Belum ada data Ruangan / Area"
+        emptyDescription="Klik Tambah Ruangan / Area, pilih Gedung, pilih jenis Ruangan atau Area, lalu isi namanya."
         onRowClick={(r) => {
           if (!canEdit) return;
           setForm({
             id: r.id,
             room_code: r.room_code,
             room_name: r.room_name,
+            location_type: r.location_type === 'Area' ? 'Area' : 'Ruangan',
             parent_building_id: r.parent_building_id || r.master_areas?.building_id || '',
-            area_id: r.area_id || '',
             is_active: r.is_active,
           });
           setDrawerOpen(true);
@@ -293,8 +310,8 @@ export const MasterRoomModule: React.FC = () => {
       <SlideOverLayer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title={form.id ? `Edit Ruangan · ${effectiveRoomCode}` : 'Tambah Ruangan Baru'}
-        subtitle="Pilih Gedung terlebih dahulu untuk mendapatkan nomor urut RM-XXX otomatis"
+        title={form.id ? `Edit ${form.location_type} · ${effectiveRoomCode}` : 'Tambah Ruangan / Area Baru'}
+        subtitle="Pilih Gedung terlebih dahulu untuk mendapatkan kode RM-XXX otomatis"
         icon="apps"
         size="sm"
         footer={
@@ -304,14 +321,18 @@ export const MasterRoomModule: React.FC = () => {
                 <TactileButton
                   variant="danger"
                   onClick={async () => {
-                    if (!window.confirm(`Hapus ruangan "${form.room_name}" (${effectiveRoomCode})?`)) {
+                    if (
+                      !window.confirm(
+                        `Hapus ${form.location_type.toLowerCase()} "${form.room_name}" (${effectiveRoomCode})?`
+                      )
+                    ) {
                       return;
                     }
                     try {
                       await deleteRoom.mutateAsync(form.id!);
                       setDrawerOpen(false);
                     } catch (err: unknown) {
-                      alert('Gagal menghapus ruangan: ' + getErrorMessage(err));
+                      alert('Gagal menghapus lokasi: ' + getErrorMessage(err));
                     }
                   }}
                   icon="trash"
@@ -329,7 +350,7 @@ export const MasterRoomModule: React.FC = () => {
                   return alert('Pilih Gedung terlebih dahulu.');
                 }
                 if (!form.room_name?.trim()) {
-                  return alert('Nama ruangan wajib diisi.');
+                  return alert('Nama ruangan / area wajib diisi.');
                 }
 
                 let finalCode = effectiveRoomCode;
@@ -340,30 +361,27 @@ export const MasterRoomModule: React.FC = () => {
                   }
                 }
 
-                const resolvedAreaId =
-                  form.area_id || areasForSelectedBuilding[0]?.id || null;
-
                 try {
                   await saveRoom.mutateAsync({
                     id: form.id,
                     room_code: finalCode,
                     room_name: form.room_name.trim(),
+                    location_type: form.location_type,
                     parent_building_id: form.parent_building_id.startsWith('fallback-')
                       ? undefined
                       : form.parent_building_id,
-                    area_id: resolvedAreaId,
                     is_active: form.is_active,
                   });
                   setDrawerOpen(false);
                 } catch (err: unknown) {
-                  alert('Gagal menyimpan ruangan: ' + getErrorMessage(err));
+                  alert('Gagal menyimpan lokasi: ' + getErrorMessage(err));
                 }
               }}
               icon="disk"
               iconVariant="sr"
               className="px-4 py-2 text-xs"
             >
-              Simpan Ruangan
+              Simpan
             </TactileButton>
           </div>
         }
@@ -371,17 +389,15 @@ export const MasterRoomModule: React.FC = () => {
         <div className="space-y-3.5 text-xs">
           <div>
             <label className="text-[11px] font-medium text-[#E8C670] block mb-1">
-              1. Pilih Gedung Induk *
+              1. Pilih Gedung *
             </label>
             <select
               required
               value={form.parent_building_id}
               onChange={(e) => {
-                const nextBuildingId = e.target.value;
                 setForm((s) => ({
                   ...s,
-                  parent_building_id: nextBuildingId,
-                  area_id: '',
+                  parent_building_id: e.target.value,
                 }));
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -396,7 +412,7 @@ export const MasterRoomModule: React.FC = () => {
           </div>
 
           <AutoCodeField
-            label="2. Kode Ruangan (Otomatis per Gedung)"
+            label="2. Kode Ruangan / Area (Otomatis per Gedung)"
             value={effectiveRoomCode}
             placeholder="Pilih Gedung di atas terlebih dahulu"
             leadingIcon="apps"
@@ -404,13 +420,43 @@ export const MasterRoomModule: React.FC = () => {
             helperText={
               selectedBuilding
                 ? `Urutan independen di Gedung "${selectedBuilding.building_name}" (Gap-Filling aktif)`
-                : 'Setiap gedung memiliki urutan RM-001, RM-002 sendiri secara independen'
+                : 'Setiap gedung mulai dari RM-001, RM-002 secara independen'
             }
           />
 
           <div>
+            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1.5">
+              3. Jenis Lokasi *
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['Ruangan', 'Area'] as RoomLocationType[]).map((jenis) => {
+                const active = form.location_type === jenis;
+                return (
+                  <button
+                    key={jenis}
+                    type="button"
+                    onClick={() => setForm((s) => ({ ...s, location_type: jenis }))}
+                    className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 ${
+                      active
+                        ? 'bg-[#D4AF37]/16 border-[#D4AF37]/50 text-[#F3DC99]'
+                        : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    }`}
+                  >
+                    <FlaticonIcon
+                      name={jenis === 'Ruangan' ? 'apps' : 'map-marker'}
+                      variant={active ? 'sr' : 'rr'}
+                      size="xs"
+                    />
+                    <span>{jenis}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
             <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
-              3. Nama Ruangan *
+              4. Nama {form.location_type} *
             </label>
             <input
               required
@@ -419,33 +465,15 @@ export const MasterRoomModule: React.FC = () => {
               value={form.room_name}
               onChange={(e) => setForm((s) => ({ ...s, room_name: e.target.value }))}
               placeholder={
-                form.parent_building_id
-                  ? 'Contoh: Ruang Packing 1 / Ruang Chiller'
-                  : 'Pilih Gedung terlebih dahulu'
+                !form.parent_building_id
+                  ? 'Pilih Gedung terlebih dahulu'
+                  : form.location_type === 'Ruangan'
+                  ? 'Contoh: HR Room / Office R&D / Meeting Room / MD Room'
+                  : 'Contoh: Area Cooking / Preparasi Sayur / Preparasi Ayam'
               }
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold disabled:opacity-50"
             />
           </div>
-
-          {areasForSelectedBuilding.length > 0 && (
-            <div>
-              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
-                Sub-Area Gedung (Opsional)
-              </label>
-              <select
-                value={form.area_id}
-                onChange={(e) => setForm((s) => ({ ...s, area_id: e.target.value }))}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="">Otomatis ikuti area utama gedung</option>
-                {areasForSelectedBuilding.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.area_name} ({a.area_code})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] pt-1 cursor-pointer">
             <input
@@ -454,7 +482,7 @@ export const MasterRoomModule: React.FC = () => {
               onChange={(e) => setForm((s) => ({ ...s, is_active: e.target.checked }))}
               className="rounded accent-[#D4AF37]"
             />
-            Ruangan Aktif (tampil di Form Activity &amp; Sparepart)
+            Aktif (tampil di Form Activity &amp; Master Sparepart)
           </label>
         </div>
       </SlideOverLayer>

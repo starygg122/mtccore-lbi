@@ -598,6 +598,7 @@ const SparepartForm: React.FC<{
         id: r.id,
         code: r.room_code,
         name: r.room_name,
+        locationType: r.location_type || ('Ruangan' as const),
         buildingName:
           r.master_buildings?.building_name || r.master_areas?.gedung || 'LBI 1',
       })),

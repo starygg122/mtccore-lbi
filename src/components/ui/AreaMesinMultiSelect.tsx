@@ -18,6 +18,7 @@ export interface AreaMesinRoomOption {
   id: string;
   code: string;
   name: string;
+  locationType?: 'Ruangan' | 'Area';
   buildingName: string;
 }
 
@@ -276,7 +277,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
         list.push({
           key: `rm-${id}`,
           label: `${r.buildingName} · ${r.code} - ${r.name}`,
-          kind: 'Ruang',
+          kind: r.locationType === 'Area' ? 'Area' : 'Ruang',
           onRemove: () => toggleRoom(id),
         });
       }
@@ -361,7 +362,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                 }`}
               >
                 <FlaticonIcon name="map-marker" size="xs" />
-                <span>Gedung &amp; Ruangan ({buildings.length + rooms.length})</span>
+                <span>Gedung &amp; Ruangan / Area ({buildings.length + rooms.length})</span>
               </button>
             </div>
 
@@ -482,11 +483,11 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
 
                 <div className="space-y-1 pt-1">
                   <p className="text-[10px] font-semibold text-[#E8C670] px-1">
-                    Master Ruangan
+                    Master Ruangan / Area
                   </p>
                   {filteredRooms.length === 0 ? (
                     <p className="text-[11px] text-[#71717A] px-2 py-2">
-                      Belum ada ruangan terdaftar atau tidak cocok dengan kata kunci.
+                      Belum ada ruangan/area terdaftar atau tidak cocok dengan kata kunci.
                     </p>
                   ) : (
                     filteredRooms.map((r) => {
@@ -505,6 +506,9 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                           <div className="min-w-0 flex items-center gap-2">
                             <span className="font-mono text-[11px] font-semibold text-[#E8C670] shrink-0">
                               {r.code}
+                            </span>
+                            <span className="text-[10px] text-[#A1A1AA] shrink-0">
+                              [{r.locationType === 'Area' ? 'Area' : 'Ruangan'}]
                             </span>
                             <span className="truncate">{r.name}</span>
                           </div>

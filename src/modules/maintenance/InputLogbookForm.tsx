@@ -40,6 +40,7 @@ import {
   TemporarySubStatus,
   useMasterActivityTypes,
   useMasterAreas,
+  useMasterBuildings,
   useMasterRooms,
   useSubmitActivityFr43,
 } from '../../hooks/useActivityFr43Queries';
@@ -112,6 +113,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
   const { data: shiftSchedules = DEFAULT_SHIFT_SCHEDULES } = useShiftSchedules();
   const { data: extendOverrides = [] } = useShiftExtendOverrides(wibDate);
 
+  const { data: buildings = [] } = useMasterBuildings();
   const { data: areas = [] } = useMasterAreas();
   const { data: allRooms = [] } = useMasterRooms();
   const { data: assets = [] } = useAssets();
@@ -147,6 +149,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     () => pendingOutstandingContinue?.bagian_dept || 'Machine'
   );
   const [areaId, setAreaId] = useState(() => pendingOutstandingContinue?.area_id || '');
+  const [selectedBuildingId, setSelectedBuildingId] = useState('');
   const [roomId, setRoomId] = useState(() => pendingOutstandingContinue?.room_id || '');
   const [isNonMachine, setIsNonMachine] = useState(
     () => pendingOutstandingContinue?.is_non_machine || false
@@ -216,36 +219,42 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     [areas, areaId]
   );
 
+  const effectiveBuildingId = useMemo(() => {
+    if (selectedBuildingId) return selectedBuildingId;
+    if (selectedAreaObj?.building_id) return selectedAreaObj.building_id;
+    const roomMatch = allRooms.find((r) => r.id === roomId);
+    if (roomMatch?.parent_building_id) return roomMatch.parent_building_id;
+    return '';
+  }, [selectedBuildingId, selectedAreaObj, allRooms, roomId]);
+
+  const selectedBuildingObj = useMemo(
+    () => buildings.find((b) => b.id === effectiveBuildingId) || null,
+    [buildings, effectiveBuildingId]
+  );
+
   const filteredRooms = useMemo(
     () =>
       allRooms.filter((r) => {
         if (!r.is_active) return false;
-        if (!areaId) return true;
-        if (r.area_id === areaId) return true;
-        if (
-          selectedAreaObj?.building_id &&
-          r.parent_building_id === selectedAreaObj.building_id &&
-          (!r.area_id || r.area_id === areaId)
-        ) {
-          return true;
-        }
+        if (!effectiveBuildingId) return true;
+        if (r.parent_building_id === effectiveBuildingId) return true;
+        if (r.master_areas?.building_id === effectiveBuildingId) return true;
         return false;
       }),
-    [allRooms, areaId, selectedAreaObj]
+    [allRooms, effectiveBuildingId]
   );
 
   const filteredAssets = useMemo(() => {
-    if (!areaId || !selectedAreaObj) return assets;
+    if (!selectedBuildingObj) return assets;
+    const bName = selectedBuildingObj.building_name;
     return assets.filter((a) => {
-      if (selectedAreaObj.gedung.startsWith('Non-Gedung')) return true;
-      if (selectedAreaObj.gedung.startsWith('LBI 2')) {
-        return (
-          a.gedung_area === selectedAreaObj.gedung || a.facility === 'LBI 2'
-        );
+      if (bName.startsWith('Non-Gedung')) return true;
+      if (bName.startsWith('LBI 2')) {
+        return a.gedung_area === bName || a.facility === 'LBI 2';
       }
       return a.facility === 'LBI 1';
     });
-  }, [assets, areaId, selectedAreaObj]);
+  }, [assets, selectedBuildingObj]);
 
   const selectedAsset = assets.find((a) => a.id === assetId);
   const activeTypes = activityTypesMaster.filter((t) => t.is_active);
@@ -675,39 +684,49 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Gedung &amp; Area</label>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Gedung</label>
             <select
-              value={areaId}
+              value={effectiveBuildingId}
               onChange={(e) => {
-                setAreaId(e.target.value);
+                const nextBldgId = e.target.value;
+                setSelectedBuildingId(nextBldgId);
+                const matchedArea = areas.find((a) => a.building_id === nextBldgId);
+                setAreaId(matchedArea?.id || '');
                 setRoomId('');
                 markDirty();
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
-              <option value="">-- Pilih Gedung / Area --</option>
-              {areas.filter((a) => a.is_active).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.gedung} — {a.area_name}
-                </option>
-              ))}
+              <option value="">-- Pilih Gedung --</option>
+              {buildings
+                .filter((b) => b.is_active)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.building_code} — {b.building_name}
+                  </option>
+                ))}
             </select>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Ruangan</label>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              Ruangan / Area
+            </label>
             <select
               value={roomId}
               onChange={(e) => {
-                setRoomId(e.target.value);
+                const nextRoomId = e.target.value;
+                setRoomId(nextRoomId);
+                const rObj = allRooms.find((r) => r.id === nextRoomId);
+                if (rObj?.area_id) setAreaId(rObj.area_id);
                 markDirty();
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
-              <option value="">-- Pilih Ruangan --</option>
+              <option value="">-- Pilih Ruangan / Area --</option>
               {filteredRooms.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.room_code} · {r.room_name}
+                  {r.room_code} · [{r.location_type === 'Area' ? 'Area' : 'Ruangan'}] {r.room_name}
                 </option>
               ))}
             </select>

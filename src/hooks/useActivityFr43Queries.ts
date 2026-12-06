@@ -37,10 +37,13 @@ export interface MasterAreaRecord {
   is_active: boolean;
 }
 
+export type RoomLocationType = 'Ruangan' | 'Area';
+
 export interface MasterRoomRecord {
   id: string;
   room_code: string;
   room_name: string;
+  location_type?: RoomLocationType;
   parent_building_id?: string | null;
   area_id: string | null;
   is_active: boolean;
@@ -376,7 +379,7 @@ export function useMasterRooms(areaId?: string | null) {
       let q = supabase
         .from('master_rooms')
         .select(
-          `id, room_code, room_name, parent_building_id, area_id, is_active,
+          `id, room_code, room_name, location_type, parent_building_id, area_id, is_active,
            master_buildings ( id, building_code, building_name ),
            master_areas ( area_code, gedung, area_name, building_id )`
         )
@@ -398,6 +401,10 @@ export function useMasterRooms(areaId?: string | null) {
 
       return (data || []).map((r) => ({
         ...r,
+        location_type:
+          (r as { location_type?: RoomLocationType }).location_type === 'Area'
+            ? 'Area'
+            : 'Ruangan',
         master_buildings: pickSingle(
           (r as { master_buildings?: MasterRoomRecord['master_buildings'] | MasterRoomRecord['master_buildings'][] }).master_buildings
         ),
