@@ -57,7 +57,7 @@
   1. Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build` hingga **0 error**.
   2. **Auto-Sync Database Live (Supabase):** Setiap kali ada pembaruan skema SQL (`supabase/migrations/*.sql`) atau pembaruan/seed data database:
      - **DML / Seed Data:** Langsung eksekusi masuk ke Supabase live menggunakan `SUPABASE_SERVICE_ROLE_KEY` (`.env.local`, mis. `npm run migrate:push` atau skrip Node batch upsert).
-     - **DDL / RPC / RLS (`CREATE TABLE`, `ALTER TABLE`, `CREATE FUNCTION`, `CREATE POLICY`):** Langsung jalankan `npm run db:apply <path-file.sql>` menggunakan `SUPABASE_ACCESS_TOKEN` di `.env.local` (Supabase Management API). Jika `SUPABASE_ACCESS_TOKEN` belum tersedia di `.env.local`, sampaikan ke user dengan jelas dan sertakan file SQL idempoten siap tempel di Supabase SQL Editor.
+     - **DDL / RPC / RLS (`CREATE TABLE`, `ALTER TABLE`, `CREATE FUNCTION`, `CREATE POLICY`):** `SUPABASE_ACCESS_TOKEN` (scoped `Database` & `Migrations` pada project `CMMS-MTC-LBI`) **sudah aktif di `.env.local`**. Langsung jalankan `npm run db:apply -- <path-file.sql>` sampai sukses + reload schema cache PostgREST agar user langsung **terima jadi** tanpa pernah diminta copy-paste manual ke SQL Editor.
      - **Pengaman:** Tetap wajib meminta konfirmasi user sebelum mengeksekusi operasi destruktif (`DROP TABLE`, `TRUNCATE`, hapus massal data produksi).
   3. **Auto-Push GitHub -> Vercel:** Setelah build hijau (`0 error`) dan database tersinkron, langsung jalankan `git add` (pastikan `.env.local`, `docs/`, dan `supabase/migrations/seed_phase7/` tetap di-ignore), `git commit`, dan `git push origin main` agar Vercel otomatis build & deploy sehingga user tinggal refresh browser di Vercel.
 

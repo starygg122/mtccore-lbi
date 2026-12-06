@@ -51,7 +51,7 @@ async function main() {
     process.exit(1);
   }
 
-  const query = fs.readFileSync(sqlPath, 'utf8');
+  const query = `${fs.readFileSync(sqlPath, 'utf8')}\nNOTIFY pgrst, 'reload schema';\n`;
   console.log(`Menerapkan ${path.relative(ROOT, sqlPath)} ke project Supabase "${projectRef}"...`);
 
   const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
