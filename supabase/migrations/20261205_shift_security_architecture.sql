@@ -1656,10 +1656,19 @@ CREATE POLICY "reg_devices_manage_super_admin"
   USING (public.is_super_admin())
   WITH CHECK (public.is_super_admin());
 
--- D. user_allowed_devices (User boleh lihat miliknya sendiri, Admin boleh lihat semua, hanya Super Admin yang boleh ubah)
+DROP POLICY IF EXISTS "reg_devices_delete_super_admin" ON public.registered_devices;
+CREATE POLICY "reg_devices_delete_super_admin"
+  ON public.registered_devices FOR DELETE TO authenticated
+  USING (public.is_super_admin());
+
+-- Pastikan event DELETE pada Supabase Realtime membawa kolom penuh termasuk device_token
+ALTER TABLE public.registered_devices REPLICA IDENTITY FULL;
+
+-- D. user_allowed_devices (User boleh lihat miliknya sendiri, Admin boleh lihat semua, hanya Super Admin yang boleh ubah/hapus)
 ALTER TABLE public.user_allowed_devices ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "user_allowed_devices_select" ON public.user_allowed_devices;
 DROP POLICY IF EXISTS "user_allowed_devices_manage_super_admin" ON public.user_allowed_devices;
+DROP POLICY IF EXISTS "user_allowed_devices_delete_super_admin" ON public.user_allowed_devices;
 
 CREATE POLICY "user_allowed_devices_select"
   ON public.user_allowed_devices FOR SELECT TO authenticated
@@ -1672,6 +1681,10 @@ CREATE POLICY "user_allowed_devices_manage_super_admin"
   ON public.user_allowed_devices FOR ALL TO authenticated
   USING (public.is_super_admin())
   WITH CHECK (public.is_super_admin());
+
+CREATE POLICY "user_allowed_devices_delete_super_admin"
+  ON public.user_allowed_devices FOR DELETE TO authenticated
+  USING (public.is_super_admin());
 
 -- E. device_access_logs (Admin & Super Admin baca semua; insert via RPC SECURITY DEFINER atau user sendiri)
 ALTER TABLE public.device_access_logs ENABLE ROW LEVEL SECURITY;

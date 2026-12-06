@@ -112,6 +112,31 @@ export function useUpdateDeviceStatus() {
   });
 }
 
+export function useDeleteRegisteredDevice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (deviceId: string) => {
+      const { data, error } = await supabase
+        .from('registered_devices')
+        .delete()
+        .eq('id', deviceId)
+        .select('id');
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error(
+          'Perangkat gagal dihapus (pastikan akun memiliki hak akses Super Admin dan policy DELETE RLS sudah aktif).'
+        );
+      }
+      return deviceId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['registered_devices'] });
+      qc.invalidateQueries({ queryKey: ['user_allowed_devices'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
 export function useUserAllowedDevices(authUserId?: string | null) {
   return useQuery({
     queryKey: ['user_allowed_devices', authUserId || 'all'],

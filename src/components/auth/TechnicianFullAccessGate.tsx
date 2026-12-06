@@ -98,6 +98,12 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
   const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
 
   const passedRef = useRef(false);
+  const deviceIdRef = useRef<string | null>(null);
+  const deviceTokenRef = useRef<string>('');
+  const latestNetRef = useRef<{ ip: string; gps: GpsCoordsPayload | null }>({
+    ip: '',
+    gps: null,
+  });
   const prevStatusRef = useRef<string | null>(null);
   const prevToggleRef = useRef<{ ip: boolean; geo: boolean } | null>(null);
   const loggedKeysRef = useRef<Set<string>>(new Set());
@@ -169,6 +175,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
 
       try {
         const token = await getOrCreateDeviceToken();
+        deviceTokenRef.current = token;
 
         const [{ data: cfgData }, { data: devData }, authResp] = await Promise.all([
           supabase.from('factory_security_config').select('*').eq('id', 1).maybeSingle(),
@@ -196,6 +203,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           : DEFAULT_CONFIG;
 
         const dev = (devData as RegisteredDeviceRow | null) || null;
+        deviceIdRef.current = dev?.id || null;
         const authUserId = currentUser.auth_user_id || authResp.data.user?.id || '';
 
         // 1. Cek Assignment Perangkat di user_allowed_devices
@@ -241,16 +249,19 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           }
         }
 
-        // Jika perangkat sudah masuk workspace lalu di-SUSPEND atau dicabut assignment-nya -> Force Logout
+        // Jika perangkat sudah masuk workspace lalu DIHAPUS, di-SUSPEND, atau dicabut assignment-nya -> Force Logout
         if (
           passedRef.current &&
           cfg.enforce_device_lock &&
-          (dev?.status === 'SUSPENDED' || !assignmentOk)
+          (!dev || dev.status === 'SUSPENDED' || !assignmentOk)
         ) {
           passedRef.current = false;
-          await writeAccessLogOnce(token, '', null, 'FORCE_LOGOUT_SUSPENDED');
+          const reasonTag = !dev ? 'FORCE_LOGOUT_DEVICE_DELETED' : 'FORCE_LOGOUT_SUSPENDED';
+          await writeAccessLogOnce(token, '', null, reasonTag);
           await forceLogoutNow(
-            'Akses perangkat ini dinonaktifkan oleh Super Admin. Sesi otomatis dihentikan.'
+            !dev
+              ? 'Perangkat Anda telah dihapus dari sistem oleh Super Admin. Silakan login kembali dan ajukan pendaftaran perangkat.'
+              : 'Akses perangkat ini dinonaktifkan oleh Super Admin. Sesi otomatis dihentikan.'
           );
           return;
         }
@@ -342,6 +353,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
 
         passedRef.current = allPassed;
         lastRuntimeCheckMsRef.current = Date.now();
+        latestNetRef.current = { ip: ipRes.ip, gps: gpsCoords };
 
         setEvalState({
           loading: false,
@@ -411,8 +423,60 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
         'postgres_changes',
         { event: '*', schema: 'public', table: 'registered_devices' },
         (payload) => {
-          const row = (payload.new || payload.old) as Partial<RegisteredDeviceRow> | undefined;
-          if (!row?.device_token || row.device_token === evalState.deviceToken) {
+          const newRow = payload.new as Partial<RegisteredDeviceRow> | undefined;
+          const oldRow = payload.old as Partial<RegisteredDeviceRow> | undefined;
+
+          if (payload.eventType === 'DELETE') {
+            const matchesById =
+              Boolean(oldRow?.id) &&
+              Boolean(deviceIdRef.current) &&
+              oldRow?.id === deviceIdRef.current;
+            const matchesByToken =
+              Boolean(oldRow?.device_token) &&
+              Boolean(deviceTokenRef.current) &&
+              oldRow?.device_token === deviceTokenRef.current;
+            const unknownIdentity = !oldRow?.id && !oldRow?.device_token;
+
+            if (matchesById || matchesByToken) {
+              deviceIdRef.current = null;
+              prevStatusRef.current = 'UNREGISTERED';
+              if (passedRef.current) {
+                passedRef.current = false;
+                void writeAccessLogOnce(
+                  deviceTokenRef.current,
+                  latestNetRef.current.ip,
+                  latestNetRef.current.gps,
+                  'FORCE_LOGOUT_DEVICE_DELETED'
+                );
+                void forceLogoutNow(
+                  'Perangkat Anda telah dihapus dari sistem oleh Super Admin. Silakan login kembali dan ajukan pendaftaran perangkat.'
+                );
+                return;
+              }
+
+              // Reset instan ke UNREGISTERED agar tombol "Request Daftarkan Perangkat" langsung aktif
+              setEvalState((prev) => ({
+                ...prev,
+                passed: false,
+                deviceRow: null,
+                deviceCheckOk: false,
+                assignmentOk: true,
+                deviceBlockReason:
+                  'Perangkat ini belum terdaftar pada sistem keamanan MTCCore LBI.',
+              }));
+              void runFullSecurityCheck('config_update');
+              return;
+            }
+
+            if (unknownIdentity) {
+              void runFullSecurityCheck('config_update');
+            }
+            return;
+          }
+
+          const targetToken = newRow?.device_token || oldRow?.device_token;
+          const activeToken = deviceTokenRef.current;
+          if (!targetToken || targetToken === activeToken) {
             void runFullSecurityCheck('config_update');
           }
         }
@@ -450,7 +514,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [currentUser, isBypassed, evalState.deviceToken, runFullSecurityCheck]);
+  }, [currentUser, isBypassed, forceLogoutNow, runFullSecurityCheck, writeAccessLogOnce]);
 
   // Guard pada visibilitychange, window.focus, online, & perpindahan tab/route
   useEffect(() => {

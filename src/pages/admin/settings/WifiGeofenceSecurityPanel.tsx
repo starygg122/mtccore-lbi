@@ -272,18 +272,26 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
               Hanya koneksi dari IP Public berikut yang diizinkan jika Kunci IP WiFi Pabrik ON.
             </p>
           </div>
-          <TactileButton
-            variant="gold"
-            disabled={detectingIp || saveMut.isPending}
-            onClick={() => void handleGrabMyCurrentIp()}
-            icon="plus"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs font-bold"
-          >
-            {detectingIp
-              ? 'Mendeteksi IP...'
-              : 'Ambil & Tambahkan IP Saya Saat Ini'}
-          </TactileButton>
+          <div className="flex flex-col items-start sm:items-end gap-1.5">
+            <TactileButton
+              variant="gold"
+              disabled={detectingIp || saveMut.isPending}
+              onClick={() => void handleGrabMyCurrentIp()}
+              icon="plus"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs font-bold"
+            >
+              {detectingIp
+                ? 'Mendeteksi IP...'
+                : 'Ambil & Tambahkan IP Saya Saat Ini'}
+            </TactileButton>
+            <p className="text-[11px] text-[#f59e0b]/90 max-w-md sm:text-right leading-snug flex items-start gap-1.5">
+              <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0 mt-0.5 text-[#f59e0b]" />
+              <span>
+                Pastikan perangkat sedang terhubung ke WiFi Pabrik LBI (bukan Data Seluler/Hotspot, karena IP Data Seluler bersifat dinamis dan selalu berubah-ubah).
+              </span>
+            </p>
+          </div>
         </div>
 
         <form onSubmit={handleAddManualIp} className="flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  useDeleteRegisteredDevice,
   useRegisteredDevices,
   useUpdateDeviceStatus,
   type RegisteredDeviceRecord,
@@ -19,6 +20,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
 
   const { data: devices = [], isLoading } = useRegisteredDevices(allowed);
   const updateMut = useUpdateDeviceStatus();
+  const deleteMut = useDeleteRegisteredDevice();
 
   const [pendingLabels, setPendingLabels] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -128,6 +130,24 @@ export const DeviceAndTokenPanel: React.FC = () => {
       setFeedback(`Label perangkat diperbarui menjadi "${clean}".`);
     } catch (err) {
       alert(getErrorMessage(err, 'Gagal menyimpan label perangkat.'));
+    }
+  };
+
+  const handleDeleteDevice = async (dev: RegisteredDeviceRecord) => {
+    const label = dev.device_label || dev.device_token;
+    if (
+      !window.confirm(
+        `Hapus permanen perangkat "${label}"?\n\nRelasi akun terkait akan ikut terhapus, sesi teknisi aktif di perangkat ini akan langsung Force Logout, dan perangkat dapat diajukan ulang dari awal.`
+      )
+    ) {
+      return;
+    }
+    setFeedback(null);
+    try {
+      await deleteMut.mutateAsync(dev.id);
+      setFeedback(`Perangkat "${label}" berhasil dihapus dari daftar.`);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menghapus perangkat.'));
     }
   };
 
@@ -388,27 +408,39 @@ export const DeviceAndTokenPanel: React.FC = () => {
                         />
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {dev.status === 'APPROVED' ? (
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {dev.status === 'APPROVED' ? (
+                            <TactileButton
+                              variant="danger"
+                              disabled={updateMut.isPending || deleteMut.isPending}
+                              onClick={() => void handleToggleActive(dev)}
+                              icon="lock"
+                              className="px-3 py-1.5 text-[11px]"
+                            >
+                              Nonaktifkan
+                            </TactileButton>
+                          ) : (
+                            <TactileButton
+                              variant="emerald"
+                              disabled={updateMut.isPending || deleteMut.isPending}
+                              onClick={() => void handleToggleActive(dev)}
+                              icon="unlock"
+                              className="px-3 py-1.5 text-[11px]"
+                            >
+                              Aktifkan
+                            </TactileButton>
+                          )}
                           <TactileButton
-                            variant="danger"
-                            disabled={updateMut.isPending}
-                            onClick={() => void handleToggleActive(dev)}
-                            icon="lock"
-                            className="px-3 py-1.5 text-[11px]"
+                            variant="secondary"
+                            disabled={updateMut.isPending || deleteMut.isPending}
+                            onClick={() => void handleDeleteDevice(dev)}
+                            icon="trash"
+                            title="Hapus Perangkat Permanen"
+                            className="px-2.5 py-1.5 text-[11px] border-red-500/35 text-red-300 hover:bg-red-500/20"
                           >
-                            Nonaktifkan
+                            Hapus
                           </TactileButton>
-                        ) : (
-                          <TactileButton
-                            variant="emerald"
-                            disabled={updateMut.isPending}
-                            onClick={() => void handleToggleActive(dev)}
-                            icon="unlock"
-                            className="px-3 py-1.5 text-[11px]"
-                          >
-                            Aktifkan
-                          </TactileButton>
-                        )}
+                        </div>
                       </td>
                     </tr>
                   );
