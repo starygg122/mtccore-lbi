@@ -2,7 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { isOperationalRole } from '../../lib/rbac';
 import { useTechnicians } from '../../hooks/useCmmsQueries';
-import { ToolMasterRecord, useToolsMaster } from '../../hooks/useMasterDatabaseQueries';
+import {
+  ToolMasterRecord,
+  useSparepartCategories,
+  useToolsMaster,
+} from '../../hooks/useMasterDatabaseQueries';
 import {
   ToolLoanRecord,
   useBorrowOrReturnTool,
@@ -15,7 +19,9 @@ import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
+import { calcNextToolCodes } from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -28,6 +34,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const canOperate = isOperationalRole(currentUser?.role);
 
   const { data: tools = [], isLoading: loadingTools } = useToolsMaster();
+  const { data: toolCategories = [] } = useSparepartCategories();
   const { data: loans = [], isLoading: loadingLoans } = useToolLoans();
   const { data: technicians = [] } = useTechnicians();
   const { data: workOrders = [] } = useWorkOrdersV4();
@@ -53,12 +60,16 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
 
   // Add Tool Drawer (auto-sync to Database -> Master Alat)
   const [addToolOpen, setAddToolOpen] = useState(false);
-  const [newKode, setNewKode] = useState('');
   const [newNama, setNewNama] = useState('');
-  const [newKategori, setNewKategori] = useState('Alat Ukur & Diagnostik');
+  const [newKategori, setNewKategori] = useState('Alat Kerja MTC');
   const [newLokasi, setNewLokasi] = useState('Workshop MTC');
   const [newTotal, setNewTotal] = useState('1');
   const [newKondisi, setNewKondisi] = useState<'Baik' | 'Perlu Perbaikan' | 'Rusak'>('Baik');
+
+  const nextNewToolAuto = useMemo(
+    () => calcNextToolCodes(tools, toolCategories, newKategori),
+    [tools, toolCategories, newKategori]
+  );
 
   const activeLoans = useMemo(
     () => loans.filter((l) => l.status !== 'Dikembalikan'),
@@ -123,10 +134,10 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
 
   const handleAddTool = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canOperate || !newKode.trim() || !newNama.trim()) return;
+    if (!canOperate || !newNama.trim()) return;
     try {
       await createTool.mutateAsync({
-        kode_alat: newKode.trim().toUpperCase(),
+        kode_alat: nextNewToolAuto.kodeAlat,
         nama_alat: newNama.trim(),
         kategori: newKategori.trim(),
         lokasi_simpan: newLokasi.trim(),
@@ -134,7 +145,6 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         kondisi: newKondisi,
       });
       setAddToolOpen(false);
-      setNewKode('');
       setNewNama('');
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Gagal menambah alat baru.');
@@ -297,7 +307,11 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               <TactileButton
                 variant="obsidian"
                 onClick={() => {
-                  setNewKode(`ALT-${String(tools.length + 1).padStart(4, '0')}`);
+                  const defCat =
+                    toolCategories.find((c) => c.kode_prefix.toUpperCase() === 'ALT')?.kategori ||
+                    toolCategories.find((c) => c.kode_prefix.toUpperCase() === 'TL')?.kategori ||
+                    'Alat Kerja MTC';
+                  setNewKategori(defCat);
                   setAddToolOpen(true);
                 }}
                 icon="plus"
@@ -508,29 +522,50 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <form onSubmit={handleAddTool} className="space-y-3 text-xs">
-          <input
-            required
-            type="text"
-            value={newKode}
-            onChange={(e) => setNewKode(e.target.value.toUpperCase())}
-            placeholder="Kode Alat (mis. ALT-0010)"
-            className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
-          />
-          <input
-            required
-            type="text"
-            value={newNama}
-            onChange={(e) => setNewNama(e.target.value)}
-            placeholder="Nama Alat Kerja"
-            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-          />
-          <input
-            type="text"
-            value={newKategori}
-            onChange={(e) => setNewKategori(e.target.value)}
-            placeholder="Kategori"
-            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <AutoCodeField
+              label="ID Alat"
+              value={nextNewToolAuto.idItem}
+              leadingIcon="database"
+            />
+            <AutoCodeField
+              label="Kode Alat"
+              value={nextNewToolAuto.kodeAlat}
+              leadingIcon="qrcode"
+            />
+          </div>
+          <div>
+            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+              Kategori Alat
+            </label>
+            <select
+              value={newKategori}
+              onChange={(e) => setNewKategori(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            >
+              {!toolCategories.some((c) => c.kategori === newKategori) && (
+                <option value={newKategori}>{newKategori}</option>
+              )}
+              {toolCategories.map((c) => (
+                <option key={c.id} value={c.kategori}>
+                  {c.kategori} ({c.kode_prefix})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+              Nama Alat Kerja *
+            </label>
+            <input
+              required
+              type="text"
+              value={newNama}
+              onChange={(e) => setNewNama(e.target.value)}
+              placeholder="Nama Alat Kerja"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
           <input
             type="text"
             value={newLokasi}

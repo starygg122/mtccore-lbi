@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   MasterTechnician,
+  fetchPreviewMasterAutoNumber,
   useDeleteTechnician,
   useEligibleTechnicianUsers,
   useMasterTechnicians,
@@ -14,6 +15,8 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { calcNextTechnicianCode } from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -23,6 +26,7 @@ type TechSecView = 'active' | 'inactive' | 'all';
 
 interface TechFormState {
   id?: string;
+  tech_code: string;
   user_id: string;
   nama: string;
   inisial: string;
@@ -40,6 +44,7 @@ interface TechFormState {
 
 function createEmptyTechForm(): TechFormState {
   return {
+    tech_code: '',
     user_id: '',
     nama: '',
     inisial: '',
@@ -116,6 +121,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       if (secView === 'inactive' && t.is_active) return false;
       if (!q) return true;
       return (
+        (t.tech_code || '').toLowerCase().includes(q) ||
         t.nama.toLowerCase().includes(q) ||
         t.inisial.toLowerCase().includes(q) ||
         t.jabatan.toLowerCase().includes(q) ||
@@ -125,16 +131,26 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
     });
   }, [technicians, secView, search]);
 
+  const localNextTechCode = useMemo(() => calcNextTechnicianCode(technicians), [technicians]);
+
   const openNewDrawer = () => {
     if (!canEdit) return;
-    setFormState(createEmptyTechForm());
+    const empty = createEmptyTechForm();
+    empty.tech_code = localNextTechCode;
+    setFormState(empty);
     setFormDirty(false);
     setDrawerOpen(true);
+    void fetchPreviewMasterAutoNumber('technician').then((res) => {
+      if (res && typeof res.tech_code === 'string') {
+        setFormState((s) => (s.id ? s : { ...s, tech_code: res.tech_code as string }));
+      }
+    });
   };
 
   const openEditDrawer = (tech: MasterTechnician) => {
     setFormState({
       id: tech.id,
+      tech_code: tech.tech_code || localNextTechCode,
       user_id: tech.user_id || '',
       nama: tech.nama,
       inisial: tech.inisial || '',
@@ -162,8 +178,16 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
     }
 
     try {
+      let finalTechCode = formState.tech_code || localNextTechCode;
+      if (!formState.id) {
+        const fresh = await fetchPreviewMasterAutoNumber('technician');
+        if (fresh && typeof fresh.tech_code === 'string' && fresh.tech_code) {
+          finalTechCode = fresh.tech_code;
+        }
+      }
       await saveTech.mutateAsync({
         id: formState.id,
+        tech_code: finalTechCode,
         user_id: formState.user_id || null,
         nama: formState.nama.trim(),
         inisial: formState.inisial.trim().toUpperCase(),
@@ -199,17 +223,27 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
 
   const columns: VirtualColumn<MasterTechnician>[] = [
     {
+      key: 'code',
+      header: 'ID Teknisi',
+      width: '115px',
+      render: (row) => (
+        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+          {row.tech_code || '-'}
+        </span>
+      ),
+    },
+    {
       key: 'nama',
       header: 'Teknisi',
       render: (row) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/14 border border-[#D4AF37]/35 text-[#F3DC99] font-extrabold text-[11px] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/14 border border-[#D4AF37]/35 text-[#F3DC99] font-semibold text-[11px] flex items-center justify-center shrink-0">
             {row.inisial || row.nama.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <p className="font-bold text-[#F8FAFC]">{row.nama}</p>
+            <p className="font-semibold text-[#F8FAFC]">{row.nama}</p>
             <p className="text-[11px] text-[#A1A1AA]">
-              {row.jabatan} • {row.divisi}
+              {row.jabatan} · {row.divisi}
             </p>
           </div>
         </div>
@@ -414,6 +448,14 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <form onSubmit={handleSave} className="space-y-4">
+          <AutoCodeField
+            label="ID Teknisi"
+            value={formState.tech_code || localNextTechCode}
+            leadingIcon="users"
+            badgeText={formState.id ? 'Terkunci' : 'Auto'}
+            helperText="Nomor urut otomatis teknisi (TEK-001, TEK-002, dst. dengan Gap-Filling)"
+          />
+
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
               Tautkan ke Akun Login (Kecuali Super Admin)

@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ToolMasterRecord,
+  fetchPreviewMasterAutoNumber,
   useDeleteToolMaster,
   useSaveToolMaster,
+  useSparepartCategories,
   useToolsMaster,
 } from '../../hooks/useMasterDatabaseQueries';
 import { isAdminOrSuper } from '../../lib/rbac';
@@ -12,6 +14,8 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { calcNextToolCodes, normalizeUppercaseCode } from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -22,17 +26,36 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: tools = [], isLoading } = useToolsMaster();
+  const { data: categories = [] } = useSparepartCategories();
   const saveTool = useSaveToolMaster();
   const deleteTool = useDeleteToolMaster();
 
   const [search, setSearch] = useState('');
-  const [filterKondisi, setFilterKondisi] = useState<'all' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'>('all');
+  const [filterKondisi, setFilterKondisi] = useState<'all' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'>(
+    'all'
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
+  const [serverPreview, setServerPreview] = useState<{
+    scope: string;
+    id_item?: string;
+    kode_alat?: string;
+  } | null>(null);
+
+  const defaultToolCategory = useMemo(() => {
+    const found =
+      categories.find((c) => c.kode_prefix.toUpperCase() === 'ALT') ||
+      categories.find((c) => c.kode_prefix.toUpperCase() === 'TL');
+    return found?.kategori || 'Alat Kerja MTC';
+  }, [categories]);
+
   const [formState, setFormState] = useState<Partial<ToolMasterRecord>>({
+    id_item: '',
     kode_alat: '',
+    kode_prefix: 'ALT',
+    kode_sku_accurate: '',
     nama_alat: '',
-    kategori: 'Alat Ukur & Diagnostik',
+    kategori: 'Alat Kerja MTC',
     lokasi_simpan: 'Workshop MTC',
     jumlah_total: 1,
     jumlah_tersedia: 1,
@@ -45,6 +68,51 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
     setTabDirty(parentTab.id, formDirty);
   }, [formDirty, parentTab.id, setTabDirty]);
 
+  const activeCategoryName = formState.kategori || defaultToolCategory;
+
+  const localAuto = useMemo(
+    () => calcNextToolCodes(tools, categories, activeCategoryName),
+    [tools, categories, activeCategoryName]
+  );
+
+  useEffect(() => {
+    if (!drawerOpen || formState.id) return;
+    let active = true;
+    void fetchPreviewMasterAutoNumber('tool', activeCategoryName).then((res) => {
+      if (!active || !res) return;
+      setServerPreview({
+        scope: activeCategoryName,
+        id_item: typeof res.id_item === 'string' ? res.id_item : undefined,
+        kode_alat: typeof res.kode_alat === 'string' ? res.kode_alat : undefined,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [drawerOpen, formState.id, activeCategoryName, tools.length]);
+
+  const scopedPreview = serverPreview?.scope === activeCategoryName ? serverPreview : null;
+
+  const effectiveIdItem = formState.id
+    ? formState.id_item || localAuto.idItem
+    : scopedPreview?.id_item || localAuto.idItem;
+
+  const effectiveKodeAlat = formState.id
+    ? formState.kode_alat || localAuto.kodeAlat
+    : scopedPreview?.kode_alat || localAuto.kodeAlat;
+
+  const duplicateSkuTool = useMemo(() => {
+    const cleanSku = normalizeUppercaseCode(formState.kode_sku_accurate);
+    if (!cleanSku) return null;
+    return (
+      tools.find(
+        (t) =>
+          t.id !== formState.id &&
+          normalizeUppercaseCode(t.kode_sku_accurate) === cleanSku
+      ) || null
+    );
+  }, [formState.id, formState.kode_sku_accurate, tools]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tools.filter((t) => {
@@ -52,6 +120,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       if (!q) return true;
       return (
         t.kode_alat.toLowerCase().includes(q) ||
+        (t.id_item || '').toLowerCase().includes(q) ||
+        (t.kode_sku_accurate || '').toLowerCase().includes(q) ||
         t.nama_alat.toLowerCase().includes(q) ||
         t.kategori.toLowerCase().includes(q) ||
         t.lokasi_simpan.toLowerCase().includes(q)
@@ -61,10 +131,14 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
 
   const openNew = () => {
     if (!canEdit) return;
+    setServerPreview(null);
     setFormState({
-      kode_alat: `ALT-${String(tools.length + 1).padStart(4, '0')}`,
+      id_item: '',
+      kode_alat: '',
+      kode_prefix: 'ALT',
+      kode_sku_accurate: '',
       nama_alat: '',
-      kategori: 'Alat Ukur & Diagnostik',
+      kategori: defaultToolCategory,
       lokasi_simpan: 'Workshop MTC',
       jumlah_total: 1,
       jumlah_tersedia: 1,
@@ -77,7 +151,10 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   };
 
   const openEdit = (t: ToolMasterRecord) => {
-    setFormState({ ...t });
+    setFormState({
+      ...t,
+      kode_sku_accurate: normalizeUppercaseCode(t.kode_sku_accurate),
+    });
     setFormDirty(false);
     setDrawerOpen(true);
   };
@@ -85,18 +162,38 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
-    if (!formState.kode_alat?.trim() || !formState.nama_alat?.trim()) {
-      alert('Kode alat dan nama alat wajib diisi.');
+    if (!formState.nama_alat?.trim()) {
+      alert('Nama alat kerja wajib diisi.');
       return;
     }
+    if (duplicateSkuTool) {
+      alert(
+        `Kode SKU Accurate "${normalizeUppercaseCode(formState.kode_sku_accurate)}" sudah dipakai pada Alat ${duplicateSkuTool.kode_alat}.`
+      );
+      return;
+    }
+
+    let finalKodeAlat = effectiveKodeAlat;
+    let finalIdItem = effectiveIdItem;
+    if (!formState.id) {
+      const fresh = await fetchPreviewMasterAutoNumber('tool', activeCategoryName);
+      if (fresh) {
+        if (typeof fresh.kode_alat === 'string' && fresh.kode_alat) finalKodeAlat = fresh.kode_alat;
+        if (typeof fresh.id_item === 'string' && fresh.id_item) finalIdItem = fresh.id_item;
+      }
+    }
+
     const total = Math.max(0, Number(formState.jumlah_total ?? 1));
     const avail = Math.max(0, Math.min(total, Number(formState.jumlah_tersedia ?? total)));
     try {
       await saveTool.mutateAsync({
         id: formState.id,
-        kode_alat: formState.kode_alat.trim().toUpperCase(),
+        id_item: finalIdItem,
+        kode_alat: finalKodeAlat.trim().toUpperCase(),
+        kode_prefix: localAuto.prefix,
+        kode_sku_accurate: normalizeUppercaseCode(formState.kode_sku_accurate),
         nama_alat: formState.nama_alat.trim(),
-        kategori: (formState.kategori || 'Alat Umum').trim(),
+        kategori: activeCategoryName.trim(),
         lokasi_simpan: (formState.lokasi_simpan || 'Workshop MTC').trim(),
         jumlah_total: total,
         jumlah_tersedia: avail,
@@ -115,16 +212,24 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   const columns: VirtualColumn<ToolMasterRecord>[] = [
     {
       key: 'code',
-      header: 'Kode Alat',
-      width: '125px',
-      render: (r) => <span className="font-mono font-extrabold text-[#E8C670]">{r.kode_alat}</span>,
+      header: 'Kode / ID Alat',
+      width: '155px',
+      render: (r) => (
+        <div>
+          <p className="font-mono font-semibold text-[#E8C670]">{r.kode_alat}</p>
+          <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
+            {r.id_item || '-'}
+            {r.kode_sku_accurate ? ` · SKU ${r.kode_sku_accurate}` : ''}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'name',
       header: 'Nama Alat Kerja',
       render: (r) => (
         <div>
-          <p className="font-bold text-[#F8FAFC]">{r.nama_alat}</p>
+          <p className="font-semibold text-[#F8FAFC]">{r.nama_alat}</p>
           <p className="text-[11px] text-[#A1A1AA]">{r.kategori}</p>
         </div>
       ),
@@ -141,7 +246,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       width: '130px',
       align: 'center',
       render: (r) => (
-        <span className="font-mono font-bold text-[#F3DC99]">
+        <span className="font-mono font-semibold tabular-nums text-[#F3DC99]">
           {r.jumlah_tersedia} / {r.jumlah_total}
         </span>
       ),
@@ -152,7 +257,9 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       width: '140px',
       render: (r) => (
         <StatusBadge
-          tone={r.kondisi === 'Baik' ? 'normal' : r.kondisi === 'Perlu Perbaikan' ? 'waspada' : 'kritis'}
+          tone={
+            r.kondisi === 'Baik' ? 'normal' : r.kondisi === 'Perlu Perbaikan' ? 'waspada' : 'kritis'
+          }
           dot
           label={r.kondisi}
         />
@@ -183,13 +290,13 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-[11px] font-medium text-[#E8C670]">
-            Sinkron dua arah · Inventaris Alat
+            Indeks Mandiri Master Tools (`TLS-XXXXXX`) · Sinkron Peminjaman Alat
           </span>
           <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
             Master Alat Kerja Maintenance
           </h2>
           <p className="text-xs text-[#A1A1AA]">
-            Katalog alat kerja (`tools_master`) yang terhubung langsung dengan modul Peminjaman Alat.
+            Katalog alat kerja (`tools_master`) terpisah dari Master Sparepart dengan penomoran otomatis anti-duplikat.
           </p>
         </div>
         {canEdit && (
@@ -212,7 +319,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari kode alat, nama, atau lokasi"
+            placeholder="Cari ID alat, kode, SKU, nama, atau lokasi"
             className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
           />
         </div>
@@ -246,7 +353,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
           setFormDirty(false);
           setDrawerOpen(false);
         }}
-        title={formState.id ? `Edit Alat: ${formState.kode_alat}` : 'Tambah Alat Kerja Baru'}
+        title={formState.id ? `Edit Alat: ${effectiveKodeAlat}` : 'Tambah Alat Kerja Baru'}
+        subtitle="Penomoran ID Alat & Kode Alat terkunci otomatis (Gap-Filling)"
         icon="tool-box"
         size="md"
         isDirty={formDirty}
@@ -272,13 +380,13 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
             {canEdit && (
               <TactileButton
                 variant="gold"
-                disabled={saveTool.isPending}
+                disabled={saveTool.isPending || Boolean(duplicateSkuTool)}
                 onClick={handleSave}
                 icon="disk"
                 iconVariant="sr"
                 className="px-5 py-2 text-xs"
               >
-                {saveTool.isPending ? 'Menyimpan...' : 'Simpan Alat'}
+                {saveTool.isPending ? 'Menyimpan' : 'Simpan Alat'}
               </TactileButton>
             )}
           </div>
@@ -286,24 +394,132 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       >
         <form onSubmit={handleSave} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <AutoCodeField
+              label="ID Alat (Index Tools)"
+              value={effectiveIdItem}
+              leadingIcon="database"
+              badgeText={formState.id ? 'Terkunci' : 'Auto'}
+              helperText="Khusus tabel Master Tools (TLS-XXXXXX)"
+            />
+            <AutoCodeField
+              label="Kode Alat (Barcode Fisik)"
+              value={effectiveKodeAlat}
+              leadingIcon="qrcode"
+              badgeText={formState.id ? 'Terkunci' : 'Auto'}
+              helperText={
+                formState.id
+                  ? 'Kode alat dikunci agar histori pinjam tetap utuh'
+                  : `Otomatis per kategori (${localAuto.prefix}-XXX)`
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Kode Alat *
+              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+                Kategori Alat
               </label>
-              <input
-                required
+              <select
                 disabled={!canEdit}
-                type="text"
-                value={formState.kode_alat || ''}
+                value={activeCategoryName}
                 onChange={(e) => {
-                  setFormState((s) => ({ ...s, kode_alat: e.target.value.toUpperCase() }));
+                  const kat = e.target.value;
+                  const catObj = categories.find((c) => c.kategori === kat);
+                  setFormState((s) => ({
+                    ...s,
+                    kategori: kat,
+                    kode_prefix: catObj?.kode_prefix || 'ALT',
+                  }));
                   setFormDirty(true);
                 }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                {categories.length === 0 && (
+                  <option value="Alat Kerja MTC">Alat Kerja MTC (ALT)</option>
+                )}
+                {!categories.some((c) => c.kategori === activeCategoryName) && (
+                  <option value={activeCategoryName}>{activeCategoryName}</option>
+                )}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.kategori}>
+                    {c.kategori} ({c.kode_prefix})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-[#A1A1AA]">
+                  Kode SKU (ID Accurate)
+                </label>
+                <span className="text-[10px] text-[#71717A]">Manual · Opsional</span>
+              </div>
+              <input
+                disabled={!canEdit}
+                type="text"
+                value={formState.kode_sku_accurate || ''}
+                onChange={(e) => {
+                  setFormState((s) => ({
+                    ...s,
+                    kode_sku_accurate: e.target.value.toUpperCase(),
+                  }));
+                  setFormDirty(true);
+                }}
+                onBlur={() =>
+                  setFormState((s) => ({
+                    ...s,
+                    kode_sku_accurate: normalizeUppercaseCode(s.kode_sku_accurate),
+                  }))
+                }
+                placeholder="SKU Accurate (jika ada)"
+                className={`luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono uppercase ${
+                  duplicateSkuTool ? 'border-red-500/60' : ''
+                }`}
+              />
+              {duplicateSkuTool && (
+                <p className="text-[10px] text-red-300 mt-1">
+                  SKU sudah terdaftar pada Alat {duplicateSkuTool.kode_alat}.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+              Nama Alat *
+            </label>
+            <input
+              required
+              disabled={!canEdit}
+              type="text"
+              value={formState.nama_alat || ''}
+              onChange={(e) => {
+                setFormState((s) => ({ ...s, nama_alat: e.target.value }));
+                setFormDirty(true);
+              }}
+              placeholder="Contoh: Tang Ampere Fluke 376"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+                Lokasi Simpan
+              </label>
+              <input
+                disabled={!canEdit}
+                type="text"
+                value={formState.lokasi_simpan || ''}
+                onChange={(e) => {
+                  setFormState((s) => ({ ...s, lokasi_simpan: e.target.value }));
+                  setFormDirty(true);
+                }}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Kondisi</label>
+              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Kondisi</label>
               <select
                 disabled={!canEdit}
                 value={formState.kondisi || 'Baik'}
@@ -323,58 +539,9 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           </div>
 
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Nama Alat *
-            </label>
-            <input
-              required
-              disabled={!canEdit}
-              type="text"
-              value={formState.nama_alat || ''}
-              onChange={(e) => {
-                setFormState((s) => ({ ...s, nama_alat: e.target.value }));
-                setFormDirty(true);
-              }}
-              placeholder="Contoh: Tang Ampere Fluke 376"
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Kategori</label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.kategori || ''}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, kategori: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Lokasi Simpan
-              </label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.lokasi_simpan || ''}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, lokasi_simpan: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-          </div>
-
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
                 Jumlah Total
               </label>
               <input
@@ -386,11 +553,11 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
                   setFormState((s) => ({ ...s, jumlah_total: Number(e.target.value) }));
                   setFormDirty(true);
                 }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold tabular-nums"
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
                 Jumlah Tersedia
               </label>
               <input
@@ -402,13 +569,13 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
                   setFormState((s) => ({ ...s, jumlah_tersedia: Number(e.target.value) }));
                   setFormDirty(true);
                 }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-bold"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold tabular-nums"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
+            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Catatan</label>
             <textarea
               disabled={!canEdit}
               rows={2}

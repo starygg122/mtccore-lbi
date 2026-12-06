@@ -31,6 +31,7 @@ import {
   getSparepartUomOptions,
   resolveSparepartUomOption,
 } from '../../lib/uomUtils';
+import { isSparepartCompatibleWithContext } from '../../lib/masterAutoNumber';
 import {
   ActivityPhotoItem,
   ActivityToolRow,
@@ -210,20 +211,41 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     [jamMulai, jamSelesai]
   );
 
+  const selectedAreaObj = useMemo(
+    () => areas.find((a) => a.id === areaId) || null,
+    [areas, areaId]
+  );
+
   const filteredRooms = useMemo(
-    () => allRooms.filter((r) => r.is_active && (!areaId || r.area_id === areaId)),
-    [allRooms, areaId]
+    () =>
+      allRooms.filter((r) => {
+        if (!r.is_active) return false;
+        if (!areaId) return true;
+        if (r.area_id === areaId) return true;
+        if (
+          selectedAreaObj?.building_id &&
+          r.parent_building_id === selectedAreaObj.building_id &&
+          (!r.area_id || r.area_id === areaId)
+        ) {
+          return true;
+        }
+        return false;
+      }),
+    [allRooms, areaId, selectedAreaObj]
   );
 
   const filteredAssets = useMemo(() => {
-    if (!areaId) return assets;
-    const area = areas.find((a) => a.id === areaId);
-    if (!area) return assets;
+    if (!areaId || !selectedAreaObj) return assets;
     return assets.filter((a) => {
-      if (area.gedung === 'Non-Gedung') return true;
-      return a.facility === area.gedung;
+      if (selectedAreaObj.gedung.startsWith('Non-Gedung')) return true;
+      if (selectedAreaObj.gedung.startsWith('LBI 2')) {
+        return (
+          a.gedung_area === selectedAreaObj.gedung || a.facility === 'LBI 2'
+        );
+      }
+      return a.facility === 'LBI 1';
     });
-  }, [assets, areas, areaId]);
+  }, [assets, areaId, selectedAreaObj]);
 
   const selectedAsset = assets.find((a) => a.id === assetId);
   const activeTypes = activityTypesMaster.filter((t) => t.is_active);
@@ -1095,6 +1117,28 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 ? convertQtyToBase(Number(pickPartQty), activePickOpt.conversion_factor)
                 : null;
 
+            const selectedRoomObj = allRooms.find((r) => r.id === roomId) || null;
+            const actCtx = {
+              assetId: !isNonMachine ? assetId || null : null,
+              assetCode: !isNonMachine ? selectedAsset?.asset_code || null : null,
+              assetName: !isNonMachine ? selectedAsset?.asset_name || null : null,
+              buildingId:
+                selectedRoomObj?.parent_building_id || selectedAreaObj?.building_id || null,
+              buildingName:
+                selectedRoomObj?.master_buildings?.building_name ||
+                selectedAreaObj?.gedung ||
+                null,
+              roomId: roomId || null,
+              roomCode: selectedRoomObj?.room_code || null,
+              roomName: selectedRoomObj?.room_name || null,
+            };
+            const hasContext = Boolean(actCtx.assetId || actCtx.roomId || actCtx.buildingName);
+            const compatParts = hasContext
+              ? spareparts.filter((sp) => isSparepartCompatibleWithContext(sp, actCtx))
+              : [];
+            const compatIdSet = new Set(compatParts.map((sp) => sp.id));
+            const otherParts = spareparts.filter((sp) => !compatIdSet.has(sp.id));
+
             return (
               <>
                 <div className="flex flex-wrap gap-2">
@@ -1110,14 +1154,46 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     className="luxury-input flex-1 min-w-[180px] px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="">-- Pilih Sparepart --</option>
-                    {spareparts.map((sp) => {
-                      const stockDisp = formatStockWithConversions(sp);
-                      return (
-                        <option key={sp.id} value={sp.id}>
-                          {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                        </option>
-                      );
-                    })}
+                    {compatParts.length > 0 ? (
+                      <>
+                        <optgroup
+                          label={`Kompatibel dengan ${
+                            selectedAsset?.asset_code ||
+                            selectedRoomObj?.room_name ||
+                            'Lokasi Ini'
+                          } (${compatParts.length})`}
+                        >
+                          {compatParts.map((sp) => {
+                            const stockDisp = formatStockWithConversions(sp);
+                            return (
+                              <option key={sp.id} value={sp.id}>
+                                [Kompatibel] {sp.part_code} · {sp.part_name} (Stok:{' '}
+                                {stockDisp.compactSummary})
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                        <optgroup label={`Semua Sparepart Lainnya (${otherParts.length})`}>
+                          {otherParts.map((sp) => {
+                            const stockDisp = formatStockWithConversions(sp);
+                            return (
+                              <option key={sp.id} value={sp.id}>
+                                {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
+                              </option>
+                            );
+                          })}
+                        </optgroup>
+                      </>
+                    ) : (
+                      spareparts.map((sp) => {
+                        const stockDisp = formatStockWithConversions(sp);
+                        return (
+                          <option key={sp.id} value={sp.id}>
+                            {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
+                          </option>
+                        );
+                      })
+                    )}
                   </select>
                   <input
                     type="number"

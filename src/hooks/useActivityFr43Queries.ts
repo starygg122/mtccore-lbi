@@ -16,10 +16,22 @@ export type SignatureSlotKey =
   | 'head_dept'
   | 'plant_manager';
 
+export interface MasterBuildingRecord {
+  id: string;
+  building_code: string;
+  building_name: string;
+  facility_group: 'LBI 1' | 'LBI 2' | 'Non-Gedung';
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
 export interface MasterAreaRecord {
   id: string;
   area_code: string;
-  gedung: 'LBI 1' | 'LBI 2' | 'Non-Gedung';
+  system_code?: string | null;
+  building_id?: string | null;
+  gedung: string;
   area_name: string;
   sort_order: number;
   is_active: boolean;
@@ -29,9 +41,11 @@ export interface MasterRoomRecord {
   id: string;
   room_code: string;
   room_name: string;
-  area_id: string;
+  parent_building_id?: string | null;
+  area_id: string | null;
   is_active: boolean;
-  master_areas?: { area_code: string; gedung: string; area_name: string } | null;
+  master_buildings?: { id: string; building_code: string; building_name: string } | null;
+  master_areas?: { area_code: string; gedung: string; area_name: string; building_id?: string | null } | null;
 }
 
 export interface MasterActivityTypeRecord {
@@ -183,19 +197,123 @@ function pickSingle<T>(val: T | T[] | null | undefined): T | null {
 }
 
 // ============================================================================
-// 1. MASTER AREAS, ROOMS & ACTIVITY TYPES
+// 1. MASTER BUILDINGS, AREAS, ROOMS & ACTIVITY TYPES
 // ============================================================================
+const FALLBACK_BUILDINGS: MasterBuildingRecord[] = [
+  {
+    id: 'fallback-gdg-01',
+    building_code: 'GDG-01',
+    building_name: 'LBI 1',
+    facility_group: 'LBI 1',
+    description: 'Gedung Utama Fasilitas LBI 1',
+    sort_order: 1,
+    is_active: true,
+  },
+  {
+    id: 'fallback-gdg-02',
+    building_code: 'GDG-02',
+    building_name: 'LBI 2 - Mandu',
+    facility_group: 'LBI 2',
+    description: 'Gedung Produksi & Utility LBI 2 Area Mandu',
+    sort_order: 2,
+    is_active: true,
+  },
+  {
+    id: 'fallback-gdg-03',
+    building_code: 'GDG-03',
+    building_name: 'LBI 2 - Seaweed',
+    facility_group: 'LBI 2',
+    description: 'Gedung Produksi & Utility LBI 2 Seaweed',
+    sort_order: 3,
+    is_active: true,
+  },
+  {
+    id: 'fallback-gdg-04',
+    building_code: 'GDG-04',
+    building_name: 'Non-Gedung / Outdoor',
+    facility_group: 'Non-Gedung',
+    description: 'Area Luar Gedung, Halaman, WWTP & Sumur',
+    sort_order: 4,
+    is_active: true,
+  },
+];
+
+export function useMasterBuildings() {
+  return useQuery({
+    queryKey: ['master_buildings'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('master_buildings')
+        .select('id, building_code, building_name, facility_group, description, sort_order, is_active')
+        .order('sort_order', { ascending: true })
+        .order('building_code', { ascending: true });
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') {
+          return FALLBACK_BUILDINGS;
+        }
+        throw error;
+      }
+      return (data && data.length > 0 ? data : FALLBACK_BUILDINGS) as MasterBuildingRecord[];
+    },
+  });
+}
+
+export function useSaveMasterBuilding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<MasterBuildingRecord> & { id?: string }) => {
+      const { data, error } = await supabase.rpc('rpc_save_master_building', {
+        p_building: payload,
+      });
+      if (error) throw error;
+      return data as MasterBuildingRecord;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_buildings'] });
+      qc.invalidateQueries({ queryKey: ['master_areas'] });
+      qc.invalidateQueries({ queryKey: ['master_rooms'] });
+    },
+  });
+}
+
+export function useDeleteMasterBuilding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('rpc_delete_master_building', { p_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_buildings'] });
+    },
+  });
+}
+
 export function useMasterAreas() {
   return useQuery({
     queryKey: ['master_areas'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('master_areas')
-        .select('id, area_code, gedung, area_name, sort_order, is_active')
+        .select('id, area_code, system_code, building_id, gedung, area_name, sort_order, is_active')
         .order('sort_order', { ascending: true });
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('master_areas')
+          .select('id, area_code, gedung, area_name, sort_order, is_active')
+          .order('sort_order', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
       if (error) throw error;
-      return (data || []) as MasterAreaRecord[];
+      return (data || []).map((row, idx) => ({
+        ...row,
+        system_code:
+          (row as { system_code?: string | null }).system_code ||
+          `ARE-${String(idx + 1).padStart(2, '0')}`,
+      })) as MasterAreaRecord[];
     },
   });
 }
@@ -204,17 +322,45 @@ export function useSaveMasterArea() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<MasterAreaRecord> & { id?: string }) => {
-      if (payload.id) {
-        const { id, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_master_area', { p_area: payload });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
+      const { id, system_code: _sc, building_id: _bid, ...rest } = payload;
+      const legacyGedung = rest.gedung?.startsWith('LBI 2')
+        ? 'LBI 2'
+        : rest.gedung?.startsWith('Non-Gedung')
+        ? 'Non-Gedung'
+        : 'LBI 1';
+      if (id) {
         const { error } = await supabase
           .from('master_areas')
-          .update({ ...rest, updated_at: new Date().toISOString() })
+          .update({ ...rest, gedung: legacyGedung, updated_at: new Date().toISOString() })
           .eq('id', id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from('master_areas').insert([payload]);
+        const { error } = await supabase
+          .from('master_areas')
+          .insert([{ ...rest, gedung: legacyGedung }]);
         if (error) throw error;
       }
+      return null;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_areas'] });
+    },
+  });
+}
+
+export function useDeleteMasterArea() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const rpcRes = await supabase.rpc('rpc_delete_master_area', { p_id: id });
+      if (!rpcRes.error) return;
+      const { error } = await supabase.from('master_areas').delete().eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_areas'] });
@@ -229,17 +375,36 @@ export function useMasterRooms(areaId?: string | null) {
     queryFn: async () => {
       let q = supabase
         .from('master_rooms')
-        .select('id, room_code, room_name, area_id, is_active, master_areas ( area_code, gedung, area_name )')
-        .order('room_name', { ascending: true });
+        .select(
+          `id, room_code, room_name, parent_building_id, area_id, is_active,
+           master_buildings ( id, building_code, building_name ),
+           master_areas ( area_code, gedung, area_name, building_id )`
+        )
+        .order('room_code', { ascending: true });
       if (areaId) q = q.eq('area_id', areaId);
-      const { data, error } = await q;
+
+      let { data, error } = await q;
+      if (error && (error.code === '42703' || error.code === 'PGRST200')) {
+        let fbQ = supabase
+          .from('master_rooms')
+          .select('id, room_code, room_name, area_id, is_active, master_areas ( area_code, gedung, area_name )')
+          .order('room_code', { ascending: true });
+        if (areaId) fbQ = fbQ.eq('area_id', areaId);
+        const fb = await fbQ;
+        data = fb.data as typeof data;
+        error = fb.error;
+      }
       if (error) throw error;
+
       return (data || []).map((r) => ({
         ...r,
+        master_buildings: pickSingle(
+          (r as { master_buildings?: MasterRoomRecord['master_buildings'] | MasterRoomRecord['master_buildings'][] }).master_buildings
+        ),
         master_areas: pickSingle(
           r.master_areas as
-            | { area_code: string; gedung: string; area_name: string }
-            | { area_code: string; gedung: string; area_name: string }[]
+            | { area_code: string; gedung: string; area_name: string; building_id?: string | null }
+            | { area_code: string; gedung: string; area_name: string; building_id?: string | null }[]
             | null
         ),
       })) as MasterRoomRecord[];
@@ -251,18 +416,38 @@ export function useSaveMasterRoom() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<MasterRoomRecord> & { id?: string }) => {
-      if (payload.id) {
-        const { id, master_areas: _ma, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_master_room', { p_room: payload });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
+      const { id, master_areas: _ma, master_buildings: _mb, parent_building_id: _pb, ...rest } = payload;
+      if (id) {
         const { error } = await supabase
           .from('master_rooms')
           .update({ ...rest, updated_at: new Date().toISOString() })
           .eq('id', id);
         if (error) throw error;
       } else {
-        const { master_areas: _ma, ...rest } = payload;
         const { error } = await supabase.from('master_rooms').insert([rest]);
         if (error) throw error;
       }
+      return null;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_rooms'] });
+    },
+  });
+}
+
+export function useDeleteMasterRoom() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const rpcRes = await supabase.rpc('rpc_delete_master_room', { p_id: id });
+      if (!rpcRes.error) return;
+      const { error } = await supabase.from('master_rooms').delete().eq('id', id);
+      if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_rooms'] });

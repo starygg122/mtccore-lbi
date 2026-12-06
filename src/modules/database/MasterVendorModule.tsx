@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  fetchPreviewMasterAutoNumber,
   useDeleteVendor,
   useSaveVendor,
   useVendors,
@@ -12,6 +13,8 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { calcNextVendorCode } from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -60,9 +63,9 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
 
   const openNew = () => {
     if (!canEdit) return;
-    const nextNum = vendors.length + 1;
+    const autoCode = calcNextVendorCode(vendors);
     setFormState({
-      vendor_code: `VND-${String(nextNum).padStart(4, '0')}`,
+      vendor_code: autoCode,
       nama_vendor: '',
       kontak: '',
       telepon: '',
@@ -73,6 +76,11 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
     });
     setFormDirty(false);
     setDrawerOpen(true);
+    void fetchPreviewMasterAutoNumber('vendor').then((res) => {
+      if (res && typeof res.vendor_code === 'string') {
+        setFormState((s) => (s.id ? s : { ...s, vendor_code: res.vendor_code as string }));
+      }
+    });
   };
 
   const openEdit = (v: VendorRecord) => {
@@ -272,22 +280,13 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       >
         <form onSubmit={handleSave} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                ID Vendor *
-              </label>
-              <input
-                required
-                disabled={!canEdit}
-                type="text"
-                value={formState.vendor_code || ''}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, vendor_code: e.target.value.toUpperCase() }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
-              />
-            </div>
+            <AutoCodeField
+              label="ID Vendor"
+              value={formState.vendor_code || calcNextVendorCode(vendors)}
+              leadingIcon="document"
+              badgeText={formState.id ? 'Terkunci' : 'Auto'}
+              helperText="Otomatis gap-filling (VND-0001)"
+            />
             <div>
               <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Status</label>
               <select

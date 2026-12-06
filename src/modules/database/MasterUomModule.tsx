@@ -4,6 +4,7 @@ import {
   AssetDivisi,
   SparepartCategory,
   UomUnit,
+  fetchPreviewMasterAutoNumber,
   useAssetCategories,
   useDeleteAssetCategory,
   useDeleteSparepartCategory,
@@ -23,6 +24,12 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import {
+  calcNextAssetCategoryCode,
+  calcNextSparepartCategoryCode,
+  calcNextUomCode,
+} from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -141,10 +148,12 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
     );
   }, [assetCats, search]);
 
-  const openAdd = () => {
+   const openAdd = () => {
     if (!canEdit) return;
     if (secView === 'sparepart_cat') {
+      const nextCatCode = calcNextSparepartCategoryCode(spCats);
       setSpForm({
+        category_code: nextCatCode,
         kategori: '',
         kode_prefix: '',
         lacak_stok: true,
@@ -152,9 +161,26 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
         is_active: true,
       });
       setSpDrawerOpen(true);
+      void fetchPreviewMasterAutoNumber('sparepart_category').then((res) => {
+        if (res && typeof res.category_code === 'string') {
+          setSpForm((s) => (s.id ? s : { ...s, category_code: res.category_code as string }));
+        }
+      });
     } else if (secView === 'uom') {
-      setUomForm({ kode_satuan: '', nama_satuan: '', deskripsi: '', is_active: true });
+      const nextUom = calcNextUomCode(uoms);
+      setUomForm({
+        uom_code: nextUom,
+        kode_satuan: '',
+        nama_satuan: '',
+        deskripsi: '',
+        is_active: true,
+      });
       setUomDrawerOpen(true);
+      void fetchPreviewMasterAutoNumber('uom').then((res) => {
+        if (res && typeof res.uom_code === 'string') {
+          setUomForm((s) => (s.id ? s : { ...s, uom_code: res.uom_code as string }));
+        }
+      });
     } else {
       setAcForm({
         pekerjaan: '',
@@ -167,20 +193,35 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
     }
   };
 
+  const duplicatePrefixCat = useMemo(() => {
+    const clean = (spForm.kode_prefix || '').trim().toUpperCase();
+    if (!clean) return null;
+    return (
+      spCats.find(
+        (c) => c.id !== spForm.id && c.kode_prefix.trim().toUpperCase() === clean
+      ) || null
+    );
+  }, [spForm.id, spForm.kode_prefix, spCats]);
+
   const spColumns: VirtualColumn<SparepartCategory>[] = [
     {
-      key: 'urut',
-      header: 'Urut',
-      width: '70px',
-      align: 'center',
-      render: (r) => <span className="font-mono text-[#A1A1AA]">{r.urut}</span>,
+      key: 'cat_code',
+      header: 'ID Kategori',
+      width: '115px',
+      render: (r) => (
+        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+          {r.category_code || '-'}
+        </span>
+      ),
     },
     {
       key: 'prefix',
-      header: 'Prefix Kode',
-      width: '120px',
+      header: 'Singkatan (Prefix)',
+      width: '140px',
       render: (r) => (
-        <span className="font-mono font-extrabold text-[#E8C670]">{r.kode_prefix || '-'}</span>
+        <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/14 border border-[#D4AF37]/30 font-mono font-semibold text-xs text-[#F3DC99]">
+          {r.kode_prefix || '-'}
+        </span>
       ),
     },
     {
@@ -225,10 +266,20 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
 
   const uomColumns: VirtualColumn<UomUnit>[] = [
     {
+      key: 'uom_code',
+      header: 'ID UOM',
+      width: '105px',
+      render: (r) => (
+        <span className="font-mono font-semibold text-[#A1A1AA] tabular-nums">
+          {r.uom_code || '-'}
+        </span>
+      ),
+    },
+    {
       key: 'kode',
-      header: 'Kode Satuan',
+      header: 'Simbol Satuan',
       width: '130px',
-      render: (r) => <span className="font-mono font-extrabold text-[#E8C670]">{r.kode_satuan}</span>,
+      render: (r) => <span className="font-mono font-semibold text-[#E8C670]">{r.kode_satuan}</span>,
     },
     {
       key: 'nama',
@@ -276,6 +327,16 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
   ];
 
   const acColumns: VirtualColumn<AssetCategory>[] = [
+    {
+      key: 'code',
+      header: 'ID Kategori',
+      width: '115px',
+      render: (r) => (
+        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+          {r.category_code || '-'}
+        </span>
+      ),
+    },
     {
       key: 'pekerjaan',
       header: 'Pekerjaan',
@@ -452,16 +513,30 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             </div>
             <TactileButton
               variant="gold"
-              disabled={saveSpCat.isPending}
+              disabled={saveSpCat.isPending || Boolean(duplicatePrefixCat)}
               onClick={async () => {
                 if (!spForm.kategori?.trim()) return alert('Nama kategori wajib diisi.');
+                const cleanPrefix = (spForm.kode_prefix || '')
+                  .trim()
+                  .toUpperCase()
+                  .replace(/[^A-Z]/g, '');
+                if (!/^[A-Z]{2,4}$/.test(cleanPrefix)) {
+                  return alert(
+                    'Kode Singkatan Kategori wajib 2–4 huruf kapital (contoh: FM, EL, PN, UT).'
+                  );
+                }
+                if (duplicatePrefixCat) {
+                  return alert(
+                    `Singkatan "${cleanPrefix}" sudah digunakan pada kategori "${duplicatePrefixCat.kategori}".`
+                  );
+                }
                 try {
                   await saveSpCat.mutateAsync({
                     id: spForm.id,
                     kategori: spForm.kategori.trim(),
-                    kode_prefix: (spForm.kode_prefix || '').trim().toUpperCase(),
+                    kode_prefix: cleanPrefix,
                     lacak_stok: spForm.lacak_stok ?? true,
-                    urut: Number(spForm.urut ?? 10),
+                    urut: Number(spForm.urut ?? spCats.length + 1),
                     is_active: spForm.is_active ?? true,
                   });
                   setSpDrawerOpen(false);
@@ -479,6 +554,13 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
         }
       >
         <div className="space-y-3">
+          <AutoCodeField
+            label="ID Kategori Sistem"
+            value={spForm.category_code || calcNextSparepartCategoryCode(spCats)}
+            leadingIcon="layers"
+            badgeText={spForm.id ? 'Terkunci' : 'Auto'}
+            helperText="Nomor urut otomatis kategori (CAT-01, CAT-02, dst. dengan Gap-Filling)"
+          />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
               Nama Kategori *
@@ -487,33 +569,41 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
               type="text"
               value={spForm.kategori || ''}
               onChange={(e) => setSpForm((s) => ({ ...s, kategori: e.target.value }))}
+              placeholder="Contoh: Pneumatic & Hydraulic"
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Prefix Kode
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                Kode Singkatan Kategori (2–4 Huruf Kapital) *
               </label>
-              <input
-                type="text"
-                value={spForm.kode_prefix || ''}
-                onChange={(e) =>
-                  setSpForm((s) => ({ ...s, kode_prefix: e.target.value.toUpperCase() }))
-                }
-                placeholder="FM"
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
-              />
+              <span className="text-[10px] text-[#E8C670]">Wajib Unik</span>
             </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Urutan</label>
-              <input
-                type="number"
-                value={spForm.urut ?? 10}
-                onChange={(e) => setSpForm((s) => ({ ...s, urut: Number(e.target.value) }))}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
+            <input
+              type="text"
+              maxLength={4}
+              value={spForm.kode_prefix || ''}
+              onChange={(e) =>
+                setSpForm((s) => ({
+                  ...s,
+                  kode_prefix: e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4),
+                }))
+              }
+              placeholder="FM / EL / PN / UT"
+              className={`luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase ${
+                duplicatePrefixCat ? 'border-red-500/60' : ''
+              }`}
+            />
+            {duplicatePrefixCat ? (
+              <p className="text-[10px] text-red-300 mt-1">
+                Singkatan sudah dipakai oleh kategori &ldquo;{duplicatePrefixCat.kategori}&rdquo;.
+              </p>
+            ) : (
+              <p className="text-[10px] text-[#71717A] mt-1">
+                Menjadi awalan otomatis Kode Barang (contoh: {spForm.kode_prefix || 'FM'}-001)
+              </p>
+            )}
           </div>
           <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer pt-1">
             <input
@@ -582,9 +672,16 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
         }
       >
         <div className="space-y-3">
+          <AutoCodeField
+            label="ID Satuan Sistem"
+            value={uomForm.uom_code || calcNextUomCode(uoms)}
+            leadingIcon="database"
+            badgeText={uomForm.id ? 'Terkunci' : 'Auto'}
+            helperText="Nomor urut internal UOM (UOM-01, UOM-02, ...)"
+          />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Kode Satuan *
+              Simbol Satuan *
             </label>
             <input
               type="text"
@@ -675,6 +772,17 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
         }
       >
         <div className="space-y-3">
+          <AutoCodeField
+            label="ID Kategori Pekerjaan"
+            value={
+              acForm.id
+                ? assetCats.find((x) => x.id === acForm.id)?.category_code || 'KPK-01'
+                : calcNextAssetCategoryCode(assetCats)
+            }
+            leadingIcon="microchip"
+            badgeText={acForm.id ? 'Terkunci' : 'Auto'}
+            helperText="Nomor urut otomatis Kategori Pekerjaan (KPK-01, KPK-02, ...)"
+          />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
               Nama Pekerjaan *

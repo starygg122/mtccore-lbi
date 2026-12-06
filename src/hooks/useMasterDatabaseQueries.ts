@@ -33,6 +33,8 @@ export interface AssetSpecRecord {
 
 export interface MasterAssetFull {
   id: string;
+  system_code?: string | null;
+  equipment_prefix?: string | null;
   asset_code: string;
   asset_name: string;
   facility: 'LBI 1' | 'LBI 2';
@@ -43,6 +45,8 @@ export interface MasterAssetFull {
   divisi: AssetDivisi;
   gedung_area: AssetGedungArea;
   lokasi: AssetLokasi;
+  area_id?: string | null;
+  room_id?: string | null;
   area_proses: string;
   no_urut_pm: number | null;
   id_equipment: string;
@@ -51,12 +55,14 @@ export interface MasterAssetFull {
   ikut_pm: boolean;
   tgl_disposan: string | null;
   ket_disposan: string;
+  regenerate_code?: boolean;
   updated_at: string;
   asset_specs?: AssetSpecRecord | null;
 }
 
 export interface AssetCategory {
   id: string;
+  category_code?: string | null;
   legacy_id: string | null;
   pekerjaan: string;
   area: string;
@@ -68,6 +74,7 @@ export interface AssetCategory {
 
 export interface MasterTechnician {
   id: string;
+  tech_code?: string | null;
   legacy_tek_id: string | null;
   user_id: string | null;
   nama: string;
@@ -104,6 +111,7 @@ export interface EligibleTechnicianUser {
 
 export interface SparepartCategory {
   id: string;
+  category_code?: string | null;
   kategori: string;
   kode_prefix: string;
   lacak_stok: boolean;
@@ -113,6 +121,7 @@ export interface SparepartCategory {
 
 export interface UomUnit {
   id: string;
+  uom_code?: string | null;
   kode_satuan: string;
   nama_satuan: string;
   deskripsi: string;
@@ -134,7 +143,10 @@ export interface VendorRecord {
 
 export interface ToolMasterRecord {
   id: string;
+  id_item?: string | null;
   kode_alat: string;
+  kode_prefix?: string | null;
+  kode_sku_accurate?: string | null;
   nama_alat: string;
   kategori: string;
   lokasi_simpan: string;
@@ -204,12 +216,12 @@ export function useMasterAssetsWithSpecs() {
     queryKey: ['master_assets_full'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('master_assets')
         .select(
           `
-          id, asset_code, asset_name, facility, area_zone, category, status,
-          legacy_machine_id, divisi, gedung_area, lokasi, area_proses,
+          id, system_code, equipment_prefix, asset_code, asset_name, facility, area_zone, category, status,
+          legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
           no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
           tgl_disposan, ket_disposan, updated_at,
           asset_specs (
@@ -222,9 +234,34 @@ export function useMasterAssetsWithSpecs() {
         .order('lokasi', { ascending: true })
         .order('asset_code', { ascending: true });
 
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('master_assets')
+          .select(
+            `
+            id, asset_code, asset_name, facility, area_zone, category, status,
+            legacy_machine_id, divisi, gedung_area, lokasi, area_proses,
+            no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
+            tgl_disposan, ket_disposan, updated_at,
+            asset_specs (
+              id, asset_id, id_mesin, kritikalitas, merk, model, no_seri, tahun,
+              kapasitas, daya, tegangan, vendor, tgl_instalasi, manual_url,
+              spek_lain, catatan, komponen_utama, foto_path, foto_url, updated_at
+            )
+          `
+          )
+          .order('lokasi', { ascending: true })
+          .order('asset_code', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
+
       if (error) throw error;
-      return (data || []).map((row) => ({
+      return (data || []).map((row, idx) => ({
         ...row,
+        system_code:
+          (row as { system_code?: string | null }).system_code ||
+          `AST-${String(idx + 1).padStart(4, '0')}`,
         asset_specs: pickSingle(row.asset_specs as AssetSpecRecord | AssetSpecRecord[] | null),
       })) as MasterAssetFull[];
     },
@@ -339,11 +376,11 @@ export function useMasterTechnicians() {
     queryKey: ['master_technicians'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('technicians')
         .select(
           `
-          id, legacy_tek_id, user_id, nama, inisial, jabatan, nik, no_hp,
+          id, tech_code, legacy_tek_id, user_id, nama, inisial, jabatan, nik, no_hp,
           divisi, shift_default, status_kepegawaian, tgl_awal, tgl_akhir,
           catatan, foto_path, is_active, updated_at,
           linked_user:users!technicians_user_id_fkey (
@@ -353,10 +390,31 @@ export function useMasterTechnicians() {
         )
         .order('nama', { ascending: true });
 
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('technicians')
+          .select(
+            `
+            id, legacy_tek_id, user_id, nama, inisial, jabatan, nik, no_hp,
+            divisi, shift_default, status_kepegawaian, tgl_awal, tgl_akhir,
+            catatan, foto_path, is_active, updated_at,
+            linked_user:users!technicians_user_id_fkey (
+              id, username, full_name, role, is_active
+            )
+          `
+          )
+          .order('nama', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
+
       if (error) throw error;
       return (data || [])
-        .map((row) => ({
+        .map((row, idx) => ({
           ...row,
+          tech_code:
+            (row as { tech_code?: string | null }).tech_code ||
+            `TEK-${String(idx + 1).padStart(3, '0')}`,
           linked_user: pickSingle(
             row.linked_user as MasterTechnician['linked_user'] | MasterTechnician['linked_user'][]
           ),
@@ -391,7 +449,14 @@ export function useSaveTechnician() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<MasterTechnician> & { id?: string }) => {
-      const { id, linked_user: _ignored, ...clean } = payload;
+      const { id, linked_user: _ignored, tech_code, ...clean } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_technician', {
+        p_tech: { id, ...clean },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('technicians')
@@ -402,7 +467,11 @@ export function useSaveTechnician() {
         if (error) throw error;
         return data;
       }
-      const { data, error } = await supabase.from('technicians').insert([clean]).select().single();
+      const { data, error } = await supabase
+        .from('technicians')
+        .insert([{ ...clean, legacy_tek_id: tech_code || clean.legacy_tek_id || null }])
+        .select()
+        .single();
       if (error) throw error;
       return data;
     },
@@ -435,13 +504,27 @@ export function useSparepartCategories() {
     queryKey: ['sparepart_categories'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('sparepart_categories')
-        .select('id, kategori, kode_prefix, lacak_stok, urut, is_active')
+        .select('id, category_code, kategori, kode_prefix, lacak_stok, urut, is_active')
         .order('urut', { ascending: true })
         .order('kategori', { ascending: true });
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('sparepart_categories')
+          .select('id, kategori, kode_prefix, lacak_stok, urut, is_active')
+          .order('urut', { ascending: true })
+          .order('kategori', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
       if (error) throw error;
-      return (data || []) as SparepartCategory[];
+      return (data || []).map((row, idx) => ({
+        ...row,
+        category_code:
+          (row as { category_code?: string | null }).category_code ||
+          `CAT-${String(idx + 1).padStart(2, '0')}`,
+      })) as SparepartCategory[];
     },
   });
 }
@@ -450,7 +533,14 @@ export function useSaveSparepartCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<SparepartCategory> & { id?: string }) => {
-      const { id, ...rest } = payload;
+      const { id, category_code: _code, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_sparepart_category', {
+        p_cat: { id, ...rest },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('sparepart_categories')
@@ -493,12 +583,25 @@ export function useUomUnits() {
     queryKey: ['uom_units'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('uom_units')
-        .select('id, kode_satuan, nama_satuan, deskripsi, is_active')
+        .select('id, uom_code, kode_satuan, nama_satuan, deskripsi, is_active')
         .order('kode_satuan', { ascending: true });
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('uom_units')
+          .select('id, kode_satuan, nama_satuan, deskripsi, is_active')
+          .order('kode_satuan', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
       if (error) throw error;
-      return (data || []) as UomUnit[];
+      return (data || []).map((row, idx) => ({
+        ...row,
+        uom_code:
+          (row as { uom_code?: string | null }).uom_code ||
+          `UOM-${String(idx + 1).padStart(2, '0')}`,
+      })) as UomUnit[];
     },
   });
 }
@@ -507,7 +610,14 @@ export function useSaveUomUnit() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<UomUnit> & { id?: string }) => {
-      const { id, ...rest } = payload;
+      const { id, uom_code: _code, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_uom_unit', {
+        p_uom: { id, ...rest },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('uom_units')
@@ -546,12 +656,25 @@ export function useAssetCategories() {
     queryKey: ['asset_categories'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('asset_categories')
-        .select('id, legacy_id, pekerjaan, area, divisi, daftar_mesin, is_active, updated_at')
+        .select('id, category_code, legacy_id, pekerjaan, area, divisi, daftar_mesin, is_active, updated_at')
         .order('pekerjaan', { ascending: true });
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('asset_categories')
+          .select('id, legacy_id, pekerjaan, area, divisi, daftar_mesin, is_active, updated_at')
+          .order('pekerjaan', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
       if (error) throw error;
-      return (data || []) as AssetCategory[];
+      return (data || []).map((row, idx) => ({
+        ...row,
+        category_code:
+          (row as { category_code?: string | null }).category_code ||
+          `KPK-${String(idx + 1).padStart(2, '0')}`,
+      })) as AssetCategory[];
     },
   });
 }
@@ -560,7 +683,14 @@ export function useSaveAssetCategory() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<AssetCategory> & { id?: string }) => {
-      const { id, ...rest } = payload;
+      const { id, category_code: _code, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_asset_category', {
+        p_cat: { id, ...rest },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('asset_categories')
@@ -621,6 +751,13 @@ export function useSaveVendor() {
   return useMutation({
     mutationFn: async (payload: Partial<VendorRecord> & { id?: string }) => {
       const { id, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_vendor', {
+        p_vendor: { id, ...rest },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('vendors')
@@ -662,12 +799,25 @@ export function useToolsMaster() {
     queryKey: ['tools_master'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('tools_master')
-        .select('id, kode_alat, nama_alat, kategori, lokasi_simpan, jumlah_total, jumlah_tersedia, kondisi, catatan, is_active, updated_at')
+        .select('id, id_item, kode_alat, kode_prefix, kode_sku_accurate, nama_alat, kategori, lokasi_simpan, jumlah_total, jumlah_tersedia, kondisi, catatan, is_active, updated_at')
         .order('kode_alat', { ascending: true });
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('tools_master')
+          .select('id, kode_alat, nama_alat, kategori, lokasi_simpan, jumlah_total, jumlah_tersedia, kondisi, catatan, is_active, updated_at')
+          .order('kode_alat', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
       if (error) throw error;
-      return (data || []) as ToolMasterRecord[];
+      return (data || []).map((row, idx) => ({
+        ...row,
+        id_item:
+          (row as { id_item?: string | null }).id_item ||
+          `TLS-${String(idx + 1).padStart(6, '0')}`,
+      })) as ToolMasterRecord[];
     },
   });
 }
@@ -676,7 +826,14 @@ export function useSaveToolMaster() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: Partial<ToolMasterRecord> & { id?: string }) => {
-      const { id, ...rest } = payload;
+      const { id, id_item: _idItem, kode_prefix, kode_sku_accurate, ...rest } = payload;
+      const rpcRes = await supabase.rpc('rpc_save_tool_master', {
+        p_tool: { id, kode_prefix, kode_sku_accurate, ...rest },
+      });
+      if (!rpcRes.error) return rpcRes.data;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       if (id) {
         const { data, error } = await supabase
           .from('tools_master')
@@ -695,6 +852,18 @@ export function useSaveToolMaster() {
       qc.invalidateQueries({ queryKey: ['tools_master'] });
     },
   });
+}
+
+export async function fetchPreviewMasterAutoNumber(
+  entity: string,
+  scope = ''
+): Promise<Record<string, unknown> | null> {
+  const { data, error } = await supabase.rpc('rpc_preview_master_autonumber', {
+    p_entity: entity,
+    p_scope: scope,
+  });
+  if (error) return null;
+  return (data || null) as Record<string, unknown> | null;
 }
 
 export function useDeleteToolMaster() {

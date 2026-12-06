@@ -19,6 +19,9 @@ export interface Sparepart {
   stok_maksimal?: number;
   rack_location: string;
   area_mesin?: string;
+  compatible_asset_ids?: string[];
+  compatible_building_ids?: string[];
+  compatible_room_ids?: string[];
   unit_price: number;
   harga_po_terakhir?: number;
   harga_valid?: number;
@@ -90,13 +93,26 @@ export function useSpareparts() {
     queryKey: ['spareparts'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('master_spareparts')
         .select(
-          `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, sumber, catatan, foto_path, updated_at,
+          `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, compatible_asset_ids, compatible_building_ids, compatible_room_ids, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, sumber, catatan, foto_path, updated_at,
           sparepart_uom_conversions ( id, sparepart_id, uom_id, conversion_factor, level, uom_units ( kode_satuan, nama_satuan ) )`
         )
         .order('part_code', { ascending: true });
+
+      if (error && error.code === '42703') {
+        const fallback = await supabase
+          .from('master_spareparts')
+          .select(
+            `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, sumber, catatan, foto_path, updated_at,
+            sparepart_uom_conversions ( id, sparepart_id, uom_id, conversion_factor, level, uom_units ( kode_satuan, nama_satuan ) )`
+          )
+          .order('part_code', { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
+
       if (error) throw error;
 
       return ((data || []) as Array<Record<string, unknown>>).map((row) => {
@@ -154,6 +170,20 @@ export function useSaveSparepartWithUoms() {
       queryClient.invalidateQueries({ queryKey: ['gudang_po'] });
       queryClient.invalidateQueries({ queryKey: ['gudang_ro'] });
       queryClient.invalidateQueries({ queryKey: ['gudang_requests'] });
+    },
+  });
+}
+
+export function useDeleteSparepart() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('master_spareparts').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['spareparts'] });
+      queryClient.invalidateQueries({ queryKey: ['work_orders'] });
     },
   });
 }

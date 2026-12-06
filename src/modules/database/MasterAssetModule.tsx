@@ -8,6 +8,7 @@ import {
   MachineIssueReport,
   MasterAssetFull,
   QrPrintLogRow,
+  fetchPreviewMasterAutoNumber,
   useDeleteAsset,
   useMachineIssueReports,
   useMasterAssetsWithSpecs,
@@ -25,7 +26,15 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
+import {
+  calcNextAssetCodes,
+  extractSavedEquipmentPrefixes,
+  normalizePrefixToken,
+  normalizeUppercaseCode,
+  parsePrefixFromAssetCode,
+} from '../../lib/masterAutoNumber';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import { QrScannerModal } from '../../components/qr/QrScannerModal';
 import { QrIssueReportScreen } from '../../components/qr/QrIssueReportScreen';
@@ -45,6 +54,9 @@ type AssetSecView =
 
 interface AssetFormState {
   id?: string;
+  system_code: string;
+  equipment_prefix: string;
+  regenerate_code: boolean;
   asset_code: string;
   asset_name: string;
   divisi: AssetDivisi;
@@ -82,6 +94,9 @@ function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): Asset
   const isLbi2 = defaultLokasi.includes('LBI 2');
   const isFac = defaultLokasi.startsWith('Fac');
   return {
+    system_code: '',
+    equipment_prefix: '',
+    regenerate_code: false,
     asset_code: '',
     asset_name: '',
     divisi: isFac ? 'Facility' : 'Mesin Produksi',
@@ -155,6 +170,49 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [formState, setFormState] = useState<AssetFormState>(() => createEmptyAssetForm());
   const [formDirty, setFormDirty] = useState(false);
   const [drawerQrPreview, setDrawerQrPreview] = useState<string>('');
+  const [serverAssetPreview, setServerAssetPreview] = useState<{
+    scope: string;
+    system_code?: string;
+    asset_code?: string;
+  } | null>(null);
+
+  const savedPrefixes = useMemo(() => extractSavedEquipmentPrefixes(assets), [assets]);
+
+  const localAssetAuto = useMemo(
+    () => calcNextAssetCodes(assets, formState.equipment_prefix, formState.id),
+    [assets, formState.equipment_prefix, formState.id]
+  );
+
+  const normalizedPrefixKey = normalizePrefixToken(formState.equipment_prefix);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    if (formState.id && !formState.regenerate_code) return;
+    let active = true;
+    void fetchPreviewMasterAutoNumber('asset', normalizedPrefixKey).then((res) => {
+      if (!active || !res) return;
+      setServerAssetPreview({
+        scope: normalizedPrefixKey,
+        system_code: typeof res.system_code === 'string' ? res.system_code : undefined,
+        asset_code: typeof res.asset_code === 'string' ? res.asset_code : undefined,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [drawerOpen, formState.id, formState.regenerate_code, normalizedPrefixKey, assets.length]);
+
+  const matchedServerAsset =
+    serverAssetPreview?.scope === normalizedPrefixKey ? serverAssetPreview : null;
+
+  const effectiveSystemCode = formState.id
+    ? formState.system_code || localAssetAuto.systemCode
+    : matchedServerAsset?.system_code || localAssetAuto.systemCode;
+
+  const effectiveAssetCode =
+    formState.id && !formState.regenerate_code
+      ? formState.asset_code
+      : matchedServerAsset?.asset_code ?? localAssetAuto.assetCode;
 
   // Scanner & Embedded QR Issue Form
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -166,20 +224,20 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   }, [formDirty, parentTab.id, setTabDirty]);
 
   useEffect(() => {
-    if (!drawerOpen || !formState.asset_code.trim()) {
+    if (!drawerOpen || !effectiveAssetCode.trim()) {
       return;
     }
     let active = true;
-    void generateQrDataUrl(buildMachineIssueQrUrl(formState.asset_code), 220).then((url) => {
+    void generateQrDataUrl(buildMachineIssueQrUrl(effectiveAssetCode), 220).then((url) => {
       if (active) setDrawerQrPreview(url);
     });
     return () => {
       active = false;
     };
-  }, [drawerOpen, formState.asset_code]);
+  }, [drawerOpen, effectiveAssetCode]);
 
   const effectiveDrawerQr =
-    drawerOpen && formState.asset_code.trim() ? drawerQrPreview : '';
+    drawerOpen && effectiveAssetCode.trim() ? drawerQrPreview : '';
 
   const countsByLokasi = useMemo(() => {
     const map: Record<string, number> = {
@@ -273,6 +331,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       if (!q) return true;
       return (
         a.asset_code.toLowerCase().includes(q) ||
+        (a.system_code || '').toLowerCase().includes(q) ||
         a.asset_name.toLowerCase().includes(q) ||
         a.area_proses.toLowerCase().includes(q) ||
         (a.id_equipment || '').toLowerCase().includes(q) ||
@@ -312,6 +371,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     const spec = asset.asset_specs;
     setFormState({
       id: asset.id,
+      system_code: asset.system_code || '',
+      equipment_prefix:
+        asset.equipment_prefix || parsePrefixFromAssetCode(asset.asset_code),
+      regenerate_code: false,
       asset_code: asset.asset_code,
       asset_name: asset.asset_name,
       divisi: asset.divisi || 'Mesin Produksi',
@@ -351,8 +414,32 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const handleSaveAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
-    if (!formState.asset_code.trim() || !formState.asset_name.trim()) {
-      alert('Kode mesin dan nama mesin wajib diisi.');
+    const cleanPrefix = normalizePrefixToken(formState.equipment_prefix);
+    if (!formState.id && !cleanPrefix) {
+      alert('Prefix ID Equipment / Kode Mesin wajib diisi (contoh: CH, ABF, BLR).');
+      return;
+    }
+    if (!formState.asset_name.trim()) {
+      alert('Nama mesin / aset wajib diisi.');
+      return;
+    }
+
+    let finalAssetCode = effectiveAssetCode;
+    let finalSystemCode = effectiveSystemCode;
+    if (!formState.id || formState.regenerate_code) {
+      const fresh = await fetchPreviewMasterAutoNumber('asset', cleanPrefix);
+      if (fresh) {
+        if (typeof fresh.asset_code === 'string' && fresh.asset_code) {
+          finalAssetCode = fresh.asset_code;
+        }
+        if (typeof fresh.system_code === 'string' && fresh.system_code && !formState.id) {
+          finalSystemCode = fresh.system_code;
+        }
+      }
+    }
+
+    if (!finalAssetCode.trim()) {
+      alert('Kode mesin belum terbentuk. Isi Prefix Equipment terlebih dahulu (mis. ABF, CH, BLR).');
       return;
     }
 
@@ -360,7 +447,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       await saveAsset.mutateAsync({
         asset: {
           id: formState.id,
-          asset_code: formState.asset_code.trim().toUpperCase(),
+          system_code: finalSystemCode,
+          equipment_prefix: cleanPrefix,
+          regenerate_code: formState.regenerate_code,
+          asset_code: finalAssetCode.trim().toUpperCase(),
           asset_name: formState.asset_name.trim(),
           divisi: formState.divisi,
           gedung_area: formState.gedung_area,
@@ -369,7 +459,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           status: formState.status,
           ikut_pm: formState.ikut_pm,
           no_urut_pm: formState.no_urut_pm ? Number(formState.no_urut_pm) : null,
-          id_equipment: formState.id_equipment.trim(),
+          id_equipment: normalizeUppercaseCode(formState.id_equipment),
           tgl_nonaktif_pm: formState.tgl_nonaktif_pm || null,
           catatan_pm: formState.catatan_pm.trim(),
           tgl_disposan: formState.tgl_disposan || null,
@@ -450,14 +540,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     },
     {
       key: 'code',
-      header: 'Kode Mesin',
-      width: '130px',
+      header: 'ID Equipment / Sistem',
+      width: '148px',
       render: (row) => (
         <div>
-          <p className="font-mono font-extrabold text-[#E8C670]">{row.asset_code}</p>
-          {row.id_equipment && (
-            <p className="text-[10px] text-[#71717A] font-mono">Eq: {row.id_equipment}</p>
-          )}
+          <p className="font-mono font-semibold text-[#E8C670]">{row.asset_code}</p>
+          <p className="text-[10px] text-[#71717A] font-mono tabular-nums">
+            {row.system_code || '-'}
+            {row.id_equipment ? ` · ${row.id_equipment}` : ''}
+          </p>
         </div>
       ),
     },
@@ -977,58 +1068,174 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           <form onSubmit={handleSaveAsset} className="space-y-4">
             {drawerTab === 'info' && (
               <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
+                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <AutoCodeField
+                      label="ID Sistem (Index Global)"
+                      value={effectiveSystemCode}
+                      leadingIcon="database"
+                      badgeText={formState.id ? 'Terkunci' : 'Auto'}
+                      helperText="Indeks internal Master Mesin (AST-0001)"
+                    />
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-medium text-[#E8C670]">
+                          Prefix ID Equipment *
+                        </label>
+                        {formState.id ? (
+                          <button
+                            type="button"
+                            disabled={!canEdit}
+                            onClick={() => {
+                              setFormState((s) => ({
+                                ...s,
+                                regenerate_code: !s.regenerate_code,
+                              }));
+                              setFormDirty(true);
+                            }}
+                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+                          >
+                            {formState.regenerate_code ? 'Batal ubah prefix' : 'Ubah prefix'}
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-[#71717A]">Ketik / Pilih</span>
+                        )}
+                      </div>
+                      <input
+                        required={!formState.id}
+                        disabled={!canEdit || Boolean(formState.id && !formState.regenerate_code)}
+                        type="text"
+                        list="saved-equipment-prefixes"
+                        value={formState.equipment_prefix}
+                        onChange={(e) => {
+                          const cleaned = e.target.value
+                            .toUpperCase()
+                            .replace(/\s+/g, '')
+                            .replace(/-\d+$/, '');
+                          setFormState((s) => ({
+                            ...s,
+                            equipment_prefix: cleaned,
+                          }));
+                          setFormDirty(true);
+                        }}
+                        onBlur={() =>
+                          setFormState((s) => ({
+                            ...s,
+                            equipment_prefix: normalizePrefixToken(s.equipment_prefix),
+                          }))
+                        }
+                        placeholder="Mis. ABF, CH, BLR"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase disabled:opacity-60"
+                      />
+                      <datalist id="saved-equipment-prefixes">
+                        {savedPrefixes.map((p) => (
+                          <option
+                            key={p.prefix}
+                            value={p.prefix}
+                            label={`${p.count} unit · berikutnya ${p.nextCode}`}
+                          />
+                        ))}
+                      </datalist>
+                      <p className="text-[10px] text-[#71717A] mt-1">
+                        Prefix baru tersimpan otomatis tanpa perlu buat Master Prefix
+                      </p>
+                    </div>
+
+                    <AutoCodeField
+                      label="ID Equipment / Kode Mesin"
+                      value={effectiveAssetCode}
+                      placeholder="Ketik prefix (mis. ABF)"
+                      leadingIcon="qrcode"
+                      badgeText={formState.id && !formState.regenerate_code ? 'Terkunci' : 'Auto'}
+                      helperText={
+                        effectiveAssetCode
+                          ? `Urutan otomatis + Gap-Filling (${effectiveAssetCode})`
+                          : 'Pilih/ketik prefix di samping -> otomatis jadi ABF-01, ABF-02, dst.'
+                      }
+                    />
+                  </div>
+
+                  {/* Quick-Pick Chips Prefix yang Pernah Tersimpan */}
+                  {(!formState.id || formState.regenerate_code) && savedPrefixes.length > 0 && (
+                    <div className="pt-1 border-t border-white/[0.06]">
+                      <p className="text-[10px] font-medium text-[#A1A1AA] mb-1.5">
+                        Klik cepat prefix yang sudah ada (nomor urut otomatis lanjut / isi celah kosong):
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pr-1">
+                        {savedPrefixes.map((p) => {
+                          const isSelected =
+                            normalizePrefixToken(formState.equipment_prefix) === p.prefix;
+                          return (
+                            <button
+                              key={p.prefix}
+                              type="button"
+                              onClick={() => {
+                                setFormState((s) => ({
+                                  ...s,
+                                  equipment_prefix: p.prefix,
+                                }));
+                                setFormDirty(true);
+                              }}
+                              className={`px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer border inline-flex items-center gap-1.5 ${
+                                isSelected
+                                  ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99] font-semibold'
+                                  : 'bg-[#0E1117] border-white/[0.08] hover:border-[#D4AF37]/35 text-[#E4E4E7]'
+                              }`}
+                            >
+                              <span>{p.prefix}</span>
+                              <span className="text-[10px] text-[#E8C670]">→ {p.nextCode}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
                     <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Kode Mesin (ID Mesin) *
+                      Nama Mesin / Equipment *
                     </label>
                     <input
                       required
                       disabled={!canEdit}
                       type="text"
-                      value={formState.asset_code}
+                      value={formState.asset_name}
                       onChange={(e) => {
-                        setFormState((s) => ({ ...s, asset_code: e.target.value.toUpperCase() }));
+                        setFormState((s) => ({ ...s, asset_name: e.target.value }));
                         setFormDirty(true);
                       }}
-                      placeholder="MSN-001"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
+                      placeholder="Contoh: Air Blast Freezer 02 / Chiller Line 1"
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-semibold"
                     />
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      ID Equipment
+                      No. Tag Nameplate (Opsional)
                     </label>
                     <input
                       disabled={!canEdit}
                       type="text"
                       value={formState.id_equipment}
                       onChange={(e) => {
-                        setFormState((s) => ({ ...s, id_equipment: e.target.value }));
+                        setFormState((s) => ({
+                          ...s,
+                          id_equipment: e.target.value.toUpperCase(),
+                        }));
                         setFormDirty(true);
                       }}
-                      placeholder="EQ-LBI-..."
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                      onBlur={() =>
+                        setFormState((s) => ({
+                          ...s,
+                          id_equipment: normalizeUppercaseCode(s.id_equipment),
+                        }))
+                      }
+                      placeholder="EQP/0001/..."
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono uppercase"
                     />
                   </div>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Nama Mesin / Aset *
-                  </label>
-                  <input
-                    required
-                    disabled={!canEdit}
-                    type="text"
-                    value={formState.asset_name}
-                    onChange={(e) => {
-                      setFormState((s) => ({ ...s, asset_name: e.target.value }));
-                      setFormDirty(true);
-                    }}
-                    placeholder="Contoh: Mesin Filling Gyoza Line 1"
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-semibold"
-                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1526,7 +1733,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
             {drawerTab === 'qr' && (
               <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-5 flex flex-col items-center text-center space-y-4">
-                {formState.asset_code.trim() ? (
+                {effectiveAssetCode.trim() ? (
                   <>
                     <div className="bg-white text-black p-3 rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-between">
                       <div className="w-full flex justify-between text-[7pt] font-bold border-b border-slate-800 pb-0.5">
@@ -1536,13 +1743,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       {effectiveDrawerQr && (
                         <img
                           src={effectiveDrawerQr}
-                          alt={`QR ${formState.asset_code}`}
+                          alt={`QR ${effectiveAssetCode}`}
                           className="w-[26mm] h-[26mm] object-contain"
                         />
                       )}
                       <div className="w-full">
                         <p className="font-mono font-extrabold text-[8.5pt] leading-none truncate">
-                          {formState.asset_code}
+                          {effectiveAssetCode}
                         </p>
                         <p className="text-[6.8pt] font-semibold line-clamp-2 mt-0.5">
                           {formState.asset_name || 'Nama Mesin'}
@@ -1553,7 +1760,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     <div className="space-y-1 max-w-md">
                       <p className="text-xs font-bold text-[#F8FAFC]">URL Scan QR Lapor Masalah:</p>
                       <p className="text-[11px] font-mono text-[#E8C670] break-all bg-[#0B0D12] px-3 py-1.5 rounded-lg border border-white/[0.08]">
-                        {buildMachineIssueQrUrl(formState.asset_code)}
+                        {buildMachineIssueQrUrl(effectiveAssetCode)}
                       </p>
                     </div>
 
@@ -1568,7 +1775,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                               {
                                 id: formState.id!,
                                 asset_id: formState.id!,
-                                code: formState.asset_code,
+                                code: effectiveAssetCode,
                                 name: formState.asset_name,
                                 lokasi: formState.gedung_area || formState.lokasi,
                               },
@@ -1583,7 +1790,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         <TactileButton
                           variant="obsidian"
                           icon="shield-exclamation"
-                          onClick={() => setReportMachineCode(formState.asset_code)}
+                          onClick={() => setReportMachineCode(effectiveAssetCode)}
                           className="px-4 py-2 text-xs"
                         >
                           Uji Form Lapor Masalah QR
@@ -1593,7 +1800,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </>
                 ) : (
                   <p className="text-xs text-[#A1A1AA]">
-                    Isi Kode Mesin terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
+                    Isi Prefix ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
                   </p>
                 )}
               </div>

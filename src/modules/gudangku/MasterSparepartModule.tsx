@@ -1,20 +1,35 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
-import { isOperationalRole } from '../../lib/rbac';
+import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import {
+  AreaMesinMultiSelect,
+  AreaMesinSelectionValue,
+  buildAreaMesinSummary,
+  hydrateAreaMesinSelection,
+} from '../../components/ui/AreaMesinMultiSelect';
 import {
   useSpareparts,
   useSaveSparepartWithUoms,
   useRebaseSparepartUom,
+  useDeleteSparepart,
   Sparepart,
 } from '../../hooks/useCmmsQueries';
 import {
+  fetchPreviewMasterAutoNumber,
+  useMasterAssetsWithSpecs,
   useSparepartCategories,
   useUomUnits,
 } from '../../hooks/useMasterDatabaseQueries';
+import { useMasterBuildings, useMasterRooms } from '../../hooks/useActivityFr43Queries';
+import {
+  calcNextSparepartCodes,
+  normalizeUppercaseCode,
+} from '../../lib/masterAutoNumber';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import {
   MAX_EXTRA_UOM_CONVERSIONS,
@@ -141,10 +156,10 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       width: '145px',
       render: (row) => (
         <div>
-          <p className="font-mono font-extrabold text-[#E8C670]">{row.part_code}</p>
-          <p className="text-[10px] font-mono text-[#71717A]">
+          <p className="font-mono font-semibold text-[#E8C670]">{row.part_code}</p>
+          <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
             {row.id_item || '-'}
-            {row.kode_sku_accurate ? ` • SKU ${row.kode_sku_accurate}` : ''}
+            {row.kode_sku_accurate ? ` · SKU ${row.kode_sku_accurate}` : ''}
           </p>
         </div>
       ),
@@ -447,7 +462,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             <div key={sub.id} className={visible ? 'block max-w-4xl mx-auto' : 'hidden'}>
               <SparepartForm
                 initialData={existingItem}
-                totalExistingCount={spareparts.length}
+                allSpareparts={spareparts}
+                canDelete={isAdminOrSuper(currentUser?.role)}
                 onDirtyChange={(dirty) => setSubTabDirty(parentTab.id, sub.id, dirty)}
                 onSaved={() => {
                   setSubTabDirty(parentTab.id, sub.id, false);
@@ -477,22 +493,64 @@ interface ConversionDraftRow {
 
 const SparepartForm: React.FC<{
   initialData?: Sparepart;
-  totalExistingCount: number;
+  allSpareparts: Sparepart[];
+  canDelete: boolean;
   onDirtyChange: (dirty: boolean) => void;
   onSaved: () => void;
-}> = ({ initialData, totalExistingCount, onDirtyChange, onSaved }) => {
+}> = ({ initialData, allSpareparts, canDelete, onDirtyChange, onSaved }) => {
   const saveMutation = useSaveSparepartWithUoms();
   const rebaseMutation = useRebaseSparepartUom();
+  const deleteMutation = useDeleteSparepart();
   const { data: categories = [] } = useSparepartCategories();
   const { data: uoms = [] } = useUomUnits();
+  const { data: masterAssets = [] } = useMasterAssetsWithSpecs();
+  const { data: masterBuildings = [] } = useMasterBuildings();
+  const { data: masterRooms = [] } = useMasterRooms();
 
-  const [idItem, setIdItem] = useState(
-    initialData?.id_item || `ITM-${String(totalExistingCount + 1).padStart(6, '0')}`
+  const defaultCategory = initialData?.category || categories[0]?.kategori || 'Sparepart';
+
+  const [category, setCategory] = useState(defaultCategory);
+  const localAutoCodes = useMemo(
+    () => calcNextSparepartCodes(allSpareparts, categories, category),
+    [allSpareparts, categories, category]
   );
-  const [partCode, setPartCode] = useState(initialData?.part_code || '');
-  const [skuAccurate, setSkuAccurate] = useState(initialData?.kode_sku_accurate || '');
+
+  const [serverPreview, setServerPreview] = useState<{
+    scope: string;
+    id_item?: string;
+    part_code?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (initialData?.id) return;
+    let active = true;
+    void fetchPreviewMasterAutoNumber('sparepart', category).then((res) => {
+      if (!active || !res) return;
+      setServerPreview({
+        scope: category,
+        id_item: typeof res.id_item === 'string' ? res.id_item : undefined,
+        part_code: typeof res.part_code === 'string' ? res.part_code : undefined,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialData?.id, category, allSpareparts.length]);
+
+  const scopedPreview = serverPreview?.scope === category ? serverPreview : null;
+
+  const effectiveIdItem = initialData?.id
+    ? initialData.id_item || localAutoCodes.idItem
+    : scopedPreview?.id_item || localAutoCodes.idItem;
+
+  const effectivePartCode = initialData?.id
+    ? initialData.part_code
+    : scopedPreview?.part_code || localAutoCodes.partCode;
+
+  const [skuAccurate, setSkuAccurate] = useState(
+    normalizeUppercaseCode(initialData?.kode_sku_accurate || '')
+  );
   const [partName, setPartName] = useState(initialData?.part_name || '');
-  const [category, setCategory] = useState(initialData?.category || 'Sparepart Mesin');
   const [jenis, setJenis] = useState<Sparepart['jenis']>(initialData?.jenis || 'Sparepart');
   const [selectedBaseUomId, setSelectedBaseUomId] = useState<string>(initialData?.base_uom_id || '');
   const [conversions, setConversions] = useState<ConversionDraftRow[]>(() =>
@@ -512,6 +570,80 @@ const SparepartForm: React.FC<{
   const [rackLocation, setRackLocation] = useState(initialData?.rack_location || 'Rak A-01');
   const [areaMesin, setAreaMesin] = useState(initialData?.area_mesin || '');
   const [lacakStok, setLacakStok] = useState(initialData?.lacak_stok ?? true);
+
+  const assetOptions = useMemo(
+    () =>
+      masterAssets.map((a) => ({
+        id: a.id,
+        code: a.asset_code,
+        name: a.asset_name,
+        gedung: a.gedung_area || a.lokasi,
+      })),
+    [masterAssets]
+  );
+
+  const buildingOptions = useMemo(
+    () =>
+      masterBuildings.map((b) => ({
+        id: b.id,
+        code: b.building_code,
+        name: b.building_name,
+      })),
+    [masterBuildings]
+  );
+
+  const roomOptions = useMemo(
+    () =>
+      masterRooms.map((r) => ({
+        id: r.id,
+        code: r.room_code,
+        name: r.room_name,
+        buildingName:
+          r.master_buildings?.building_name || r.master_areas?.gedung || 'LBI 1',
+      })),
+    [masterRooms]
+  );
+
+  const [compatOverride, setCompatOverride] = useState<AreaMesinSelectionValue | null>(null);
+
+  const effectiveCompatSelection = useMemo(
+    () =>
+      compatOverride ??
+      hydrateAreaMesinSelection(
+        initialData?.area_mesin,
+        initialData?.compatible_asset_ids,
+        initialData?.compatible_building_ids,
+        initialData?.compatible_room_ids,
+        assetOptions,
+        buildingOptions,
+        roomOptions
+      ),
+    [
+      compatOverride,
+      initialData?.area_mesin,
+      initialData?.compatible_asset_ids,
+      initialData?.compatible_building_ids,
+      initialData?.compatible_room_ids,
+      assetOptions,
+      buildingOptions,
+      roomOptions,
+    ]
+  );
+
+  const duplicateSkuMatch = useMemo(() => {
+    const cleanSku = normalizeUppercaseCode(skuAccurate);
+    if (!cleanSku) return null;
+    const origSku = normalizeUppercaseCode(initialData?.kode_sku_accurate || '');
+    // Abaikan jika sedang mengedit row histori lama tanpa mengubah SKU-nya
+    if (initialData?.id && cleanSku === origSku) return null;
+    return (
+      allSpareparts.find(
+        (sp) =>
+          sp.id !== initialData?.id &&
+          normalizeUppercaseCode(sp.kode_sku_accurate) === cleanSku
+      ) || null
+    );
+  }, [skuAccurate, initialData?.id, initialData?.kode_sku_accurate, allSpareparts]);
   const [status, setStatus] = useState<'Aktif' | 'Nonaktif'>(initialData?.status || 'Aktif');
   const [verifikasi, setVerifikasi] = useState<'Belum' | 'Terverifikasi'>(
     initialData?.verifikasi || 'Belum'
@@ -764,15 +896,41 @@ const SparepartForm: React.FC<{
       validatedConversions.push({ uom_id: row.uom_id, conversion_factor: factor });
     }
 
+    const normalizedSku = normalizeUppercaseCode(skuAccurate);
+    if (duplicateSkuMatch) {
+      setFormNotice({
+        type: 'err',
+        text: `Kode SKU Accurate "${normalizedSku}" sudah dipakai pada Sparepart ${duplicateSkuMatch.part_code} (${duplicateSkuMatch.part_name}).`,
+      });
+      return;
+    }
+
+    // Re-check kode terbaru dari database tepat sebelum simpan untuk mencegah bentrok paralel
+    let finalIdItem = effectiveIdItem;
+    let finalPartCode = effectivePartCode;
+    if (!initialData?.id) {
+      const fresh = await fetchPreviewMasterAutoNumber('sparepart', category);
+      if (fresh) {
+        if (typeof fresh.id_item === 'string' && fresh.id_item) finalIdItem = fresh.id_item;
+        if (typeof fresh.part_code === 'string' && fresh.part_code) finalPartCode = fresh.part_code;
+      }
+    }
+
+    const formattedCompatSummary =
+      compatOverride !== null
+        ? buildAreaMesinSummary(effectiveCompatSelection, assetOptions, buildingOptions, roomOptions)
+        : areaMesin.trim() ||
+          buildAreaMesinSummary(effectiveCompatSelection, assetOptions, buildingOptions, roomOptions);
+
     try {
       await saveMutation.mutateAsync({
         sparepart: {
           id: initialData?.id,
-          id_item: idItem.trim(),
-          part_code: partCode.trim().toUpperCase(),
-          kode_sku_accurate: skuAccurate.trim(),
+          id_item: finalIdItem.trim(),
+          part_code: finalPartCode.trim().toUpperCase(),
+          kode_sku_accurate: normalizedSku,
           part_name: partName.trim(),
-          category: category.trim() || 'Sparepart Mesin',
+          category: category.trim() || 'Sparepart',
           jenis: jenis || 'Sparepart',
           unit: baseUomCode,
           merk_spek: merkSpek.trim(),
@@ -781,7 +939,10 @@ const SparepartForm: React.FC<{
           stok_maksimal: Number.isFinite(parsedMaxStock) ? parsedMaxStock : 0,
           unit_price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
           rack_location: rackLocation.trim(),
-          area_mesin: areaMesin.trim(),
+          area_mesin: formattedCompatSummary,
+          compatible_asset_ids: effectiveCompatSelection.assetIds.filter((x) => !x.startsWith('fallback-')),
+          compatible_building_ids: effectiveCompatSelection.buildingIds.filter((x) => !x.startsWith('fallback-')),
+          compatible_room_ids: effectiveCompatSelection.roomIds.filter((x) => !x.startsWith('fallback-')),
           lacak_stok: lacakStok,
           status,
           verifikasi,
@@ -842,45 +1003,60 @@ const SparepartForm: React.FC<{
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <AutoCodeField
+          label="ID Item (Global Index)"
+          value={effectiveIdItem}
+          leadingIcon="database"
+          badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
+          helperText="Indeks urut otomatis Master Sparepart (ITM-XXXXXX)"
+        />
+        <AutoCodeField
+          label="Kode Barang (QR Rak)"
+          value={effectivePartCode}
+          leadingIcon="qrcode"
+          badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
+          helperText={
+            initialData?.id
+              ? 'Kode QR fisik dikunci agar histori WO tetap konsisten'
+              : `Otomatis mengikuti kategori (${localAutoCodes.prefix}-XXX)`
+          }
+        />
         <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">ID Item</label>
-          <input
-            type="text"
-            value={idItem}
-            onChange={(e) => {
-              setIdItem(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs font-mono"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Kode Barang *</label>
-          <input
-            required
-            type="text"
-            value={partCode}
-            onChange={(e) => {
-              setPartCode(e.target.value.toUpperCase());
-              markDirty();
-            }}
-            placeholder="FM-001"
-            className="luxury-input w-full p-2.5 rounded-xl text-xs font-mono font-semibold"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Kode SKU (ID Accurate)
-          </label>
-          <input
-            type="text"
-            value={skuAccurate}
-            onChange={(e) => {
-              setSkuAccurate(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs font-mono"
-          />
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-[11px] font-medium text-[#A1A1AA]">
+              Kode SKU (ID Accurate)
+            </label>
+            <span className="text-[10px] text-[#71717A]">Manual · Opsional</span>
+          </div>
+          <div className="relative flex items-center">
+            <FlaticonIcon
+              name="document"
+              size="xs"
+              className="text-[#71717A] absolute left-3 pointer-events-none"
+            />
+            <input
+              type="text"
+              value={skuAccurate}
+              onChange={(e) => {
+                setSkuAccurate(e.target.value.toUpperCase());
+                markDirty();
+              }}
+              onBlur={() => setSkuAccurate((prev) => normalizeUppercaseCode(prev))}
+              placeholder="Contoh: 14047100-SEE-201"
+              className={`luxury-input w-full pl-8 pr-3 py-2 rounded-xl text-xs font-mono uppercase ${
+                duplicateSkuMatch ? 'border-red-500/60 ring-1 ring-red-500/30' : ''
+              }`}
+            />
+          </div>
+          {duplicateSkuMatch ? (
+            <p className="text-[10px] text-red-300 mt-1">
+              SKU sudah dipakai pada {duplicateSkuMatch.part_code} ({duplicateSkuMatch.part_name}).
+            </p>
+          ) : (
+            <p className="text-[10px] text-[#71717A] mt-1">
+              Otomatis UPPERCASE &amp; divalidasi anti-duplikat
+            </p>
+          )}
         </div>
       </div>
 
@@ -1305,58 +1481,70 @@ const SparepartForm: React.FC<{
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+      <div className="space-y-3">
         <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Lokasi / Rak</label>
-          <input
-            type="text"
-            value={rackLocation}
-            onChange={(e) => {
-              setRackLocation(e.target.value);
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-medium text-[#A1A1AA]">
+              Kompatibilitas Area / Mesin (Master Equipment &amp; Gedung/Ruangan)
+            </label>
+            <span className="text-[10px] text-[#E8C670]">
+              Terhubung ke pilihan part di WO &amp; Activity Log
+            </span>
+          </div>
+          <AreaMesinMultiSelect
+            assets={assetOptions}
+            buildings={buildingOptions}
+            rooms={roomOptions}
+            value={effectiveCompatSelection}
+            onChange={(next, summary) => {
+              setCompatOverride(next);
+              setAreaMesin(summary);
               markDirty();
             }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
           />
         </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Area / Mesin</label>
-          <input
-            type="text"
-            value={areaMesin}
-            onChange={(e) => {
-              setAreaMesin(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Status</label>
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as 'Aktif' | 'Nonaktif');
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          >
-            <option value="Aktif">Aktif</option>
-            <option value="Nonaktif">Nonaktif</option>
-          </select>
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Verifikasi</label>
-          <select
-            value={verifikasi}
-            onChange={(e) => {
-              setVerifikasi(e.target.value as 'Belum' | 'Terverifikasi');
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          >
-            <option value="Belum">Belum</option>
-            <option value="Terverifikasi">Terverifikasi</option>
-          </select>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Lokasi / Rak</label>
+            <input
+              type="text"
+              value={rackLocation}
+              onChange={(e) => {
+                setRackLocation(e.target.value);
+                markDirty();
+              }}
+              className="luxury-input w-full p-2.5 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Status</label>
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as 'Aktif' | 'Nonaktif');
+                markDirty();
+              }}
+              className="luxury-input w-full p-2.5 rounded-xl text-xs"
+            >
+              <option value="Aktif">Aktif</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Verifikasi</label>
+            <select
+              value={verifikasi}
+              onChange={(e) => {
+                setVerifikasi(e.target.value as 'Belum' | 'Terverifikasi');
+                markDirty();
+              }}
+              className="luxury-input w-full p-2.5 rounded-xl text-xs"
+            >
+              <option value="Belum">Belum</option>
+              <option value="Terverifikasi">Terverifikasi</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -1387,11 +1575,46 @@ const SparepartForm: React.FC<{
         </label>
       </div>
 
-      <div className="pt-2 flex justify-end">
+      <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          {canDelete && initialData?.id && Number(initialData.current_stock || 0) <= 0 && (
+            <TactileButton
+              type="button"
+              variant="danger"
+              disabled={deleteMutation.isPending}
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    `Hapus sparepart ${initialData.part_code} (${initialData.part_name})? Nomor kode yang kosong akan otomatis tersedia kembali (Gap-Filling) untuk input berikutnya.`
+                  )
+                ) {
+                  return;
+                }
+                try {
+                  await deleteMutation.mutateAsync(initialData.id);
+                  onSaved();
+                } catch (err: unknown) {
+                  setFormNotice({
+                    type: 'err',
+                    text:
+                      err instanceof Error
+                        ? `Tidak dapat menghapus sparepart: ${err.message}`
+                        : 'Gagal menghapus sparepart.',
+                  });
+                }
+              }}
+              icon="trash"
+              iconSize="sm"
+              className="px-4 py-2.5 text-xs"
+            >
+              {deleteMutation.isPending ? 'Menghapus' : 'Hapus Sparepart'}
+            </TactileButton>
+          )}
+        </div>
         <TactileButton
           type="submit"
           variant="gold"
-          disabled={saveMutation.isPending}
+          disabled={saveMutation.isPending || Boolean(duplicateSkuMatch)}
           icon="disk"
           iconVariant="sr"
           iconSize="sm"
