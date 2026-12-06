@@ -69,6 +69,8 @@ export interface InteractiveAreaLineChartProps {
   selectedIndex?: number | null;
   onSelectIndex?: (index: number) => void;
   renderActiveTooltip?: (activeIndex: number) => React.ReactNode;
+  yTickFormatter?: (value: number) => string;
+  valueFormatter?: (value: number) => string;
   emptyMessage?: string;
 }
 
@@ -81,6 +83,8 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
   selectedIndex = null,
   onSelectIndex,
   renderActiveTooltip,
+  yTickFormatter,
+  valueFormatter,
   emptyMessage = 'Belum ada titik data pada rentang waktu yang dipilih.',
 }) => {
   const uid = useId().replace(/:/g, '');
@@ -195,7 +199,11 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                 const pt = s.points[activeIdx];
                 const valStr =
                   pt && pt.value !== null && Number.isFinite(pt.value)
-                    ? `${pt.value.toLocaleString('id-ID', { maximumFractionDigits: 2 })} ${s.unit ?? unit}`
+                    ? valueFormatter
+                      ? valueFormatter(pt.value)
+                      : `${pt.value.toLocaleString('id-ID', { maximumFractionDigits: 2 })}${
+                          s.unit ?? unit ? ` ${s.unit ?? unit}` : ''
+                        }`
                     : pt?.status === 'OFF'
                     ? 'OFF'
                     : '—';
@@ -261,7 +269,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
-                  {fmtAxisNum(tick)}
+                  {yTickFormatter ? yTickFormatter(tick) : fmtAxisNum(tick)}
                 </text>
               </g>
             );

@@ -27,6 +27,17 @@ export const ALL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Sumur',
 ];
 
+/** Urutan tumpukan Stacked Bar dari bawah ke atas (operasional rutin di dasar, proyek/CAPEX di atas) */
+export const STACKED_CATEGORY_ORDER: ExpenseCategory[] = [
+  'Sparepart',
+  'Consumable',
+  'Tool',
+  'Jasa',
+  'Sumur',
+  'Boiler',
+  'CAPEX',
+];
+
 export const OPERATIONAL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Sparepart',
   'Consumable',
@@ -36,7 +47,7 @@ export const OPERATIONAL_EXPENSE_CATEGORIES: ExpenseCategory[] = [
 ];
 
 /**
- * Warna identitas kategori belanja sesuai badge Komposisi Kategori:
+ * Warna identitas kategori belanja sesuai legenda Komposisi Kategori:
  * CAPEX = Biru, Boiler = Oranye/Merah Bata, Sparepart = Hijau,
  * Consumable = Kuning/Amber, Tool = Pink, Jasa = Hijau Tua, Sumur = Ungu.
  */
@@ -95,10 +106,7 @@ export const EXPENSE_CATEGORY_META: Record<
   },
 };
 
-/** Warna seragam ketika lebih dari 1 kategori aktif bersamaan pada bar FILTER (Aturan 2) */
-export const NEUTRAL_MULTI_CATEGORY_COLOR = '#F59E0B';
-
-/** Warna abu-abu netral untuk batang pembanding historis di luar periode aktif (Aturan 5) */
+/** Warna abu-abu netral untuk batang pembanding historis di luar periode aktif */
 export const OUT_OF_PERIOD_BAR_COLOR = '#D1D5DB';
 
 /** Daftar tahun standar untuk dropdown Tahun (2024 - 2030) */
@@ -152,46 +160,95 @@ export interface MasterTimelineBucket {
   activeTotal: number;
   /** Total nominal (Rp) khusus kategori yang sedang di-highlight dari Komposisi Kategori */
   highlightTotal: number;
-  /** Total seluruh kategori (non-filter) untuk konteks bila diperlukan */
+  /** Rincian nominal (Rp) per kategori untuk rendering Stacked Bar Chart */
+  categoryTotals: Record<ExpenseCategory, number>;
   poCount: number;
   rowCount: number;
   highlightPoCount: number;
   highlightRowCount: number;
 }
 
-export function formatCompactRupiah(val: number): string {
+function createEmptyCategoryTotals(): Record<ExpenseCategory, number> {
+  return {
+    CAPEX: 0,
+    Boiler: 0,
+    Sparepart: 0,
+    Consumable: 0,
+    Tool: 0,
+    Jasa: 0,
+    Sumur: 0,
+  };
+}
+
+function formatDecimalId(val: number, maxDigits: number): string {
+  const fixed = val.toFixed(maxDigits);
+  const trimmed = fixed.replace(/\.?0+$/, '');
+  return trimmed.replace('.', ',');
+}
+
+/**
+ * Formatter Rupiah auto-scaling presisi (`rb`, `jt`, `M`, `T`) — tidak pernah menghasilkan "2.000 jt":
+ * - < 1.000.000: nominal penuh (`Rp750.000`) atau `Rp750 rb` jika `compactUnderMillion = true`
+ * - 1.000.000 .. 999.999.999 (6 nol): bagi 1e6 -> `Rp251 jt`, `Rp12,5 jt`
+ * - 1.000.000.000 .. 999.999.999.999 (9 nol): bagi 1e9 -> `Rp2,08 M`
+ * - >= 1.000.000.000.000 (12 nol): bagi 1e12 -> `Rp1,2 T`
+ */
+export function formatCompactRupiah(val: number, compactUnderMillion = false): string {
   const num = Number(val || 0);
   if (!Number.isFinite(num) || num === 0) return 'Rp0';
   const sign = num < 0 ? '-' : '';
   const abs = Math.abs(num);
-  if (abs >= 1_000_000_000) {
-    return `${sign}Rp${(abs / 1_000_000_000).toFixed(2).replace('.', ',')} M`;
+
+  // Guard promosi skala agar pembulatan tidak menghasilkan "1000 jt" atau "1000 M"
+  if (abs >= 999_500_000_000) {
+    const t = abs / 1_000_000_000_000;
+    return `${sign}Rp${formatDecimalId(t, t >= 100 ? 0 : t >= 10 ? 1 : 2)} T`;
+  }
+  if (abs >= 999_500_000) {
+    const m = abs / 1_000_000_000;
+    return `${sign}Rp${formatDecimalId(m, m >= 100 ? 0 : 2)} M`;
   }
   if (abs >= 1_000_000) {
     const jt = abs / 1_000_000;
-    const formatted = jt >= 100 ? Math.round(jt).toString() : jt.toFixed(1).replace('.', ',').replace(/,0$/, '');
-    return `${sign}Rp${formatted} jt`;
+    return `${sign}Rp${formatDecimalId(jt, jt >= 100 ? 0 : jt >= 10 ? 1 : 2)} jt`;
   }
-  if (abs >= 1_000) {
+  if (compactUnderMillion && abs >= 1_000) {
     return `${sign}Rp${Math.round(abs / 1_000).toLocaleString('id-ID')} rb`;
   }
   return `${sign}Rp${Math.round(abs).toLocaleString('id-ID')}`;
 }
 
+/**
+ * Formatter ringkas untuk label angka di atas batang grafik & sumbu-Y (tanpa prefix Rp agar padat & rapi).
+ */
 export function formatBarNominalLabel(val: number): string {
   const num = Number(val || 0);
   if (!Number.isFinite(num) || num <= 0) return '';
-  if (num >= 1_000_000_000) {
-    return `${(num / 1_000_000_000).toFixed(2).replace('.', ',').replace(/,00$/, '')} M`;
+  if (num >= 999_500_000_000) {
+    const t = num / 1_000_000_000_000;
+    return `${formatDecimalId(t, t >= 100 ? 0 : 2)} T`;
+  }
+  if (num >= 999_500_000) {
+    const m = num / 1_000_000_000;
+    return `${formatDecimalId(m, m >= 100 ? 0 : 2)} M`;
   }
   if (num >= 1_000_000) {
     const jt = num / 1_000_000;
-    return `${jt >= 100 ? Math.round(jt) : jt.toFixed(1).replace('.', ',').replace(/,0$/, '')} jt`;
+    return `${formatDecimalId(jt, jt >= 100 ? 0 : 1)} jt`;
   }
   if (num >= 1_000) {
     return `${Math.round(num / 1_000)} rb`;
   }
   return `${Math.round(num)}`;
+}
+
+/**
+ * Formatter sumbu-Y grafik nominal Rupiah (`0`, `500 rb`, `250 jt`, `1,5 M`, `1,2 T`).
+ */
+export function formatRupiahAxisTick(val: number): string {
+  const num = Number(val || 0);
+  if (!Number.isFinite(num) || num <= 0) return '0';
+  return formatBarNominalLabel(num);
 }
 
 export function formatPercentId(value: number, fractionDigits = 1): string {
@@ -329,7 +386,7 @@ export function computeExpenseQuickCards(
   avgPerDay: number;
 }> {
   const defs: Array<{ preset: ExpensePeriodPreset; label: string; days: number }> = [
-    { preset: '1d', label: '1 Hari', days: 1 },
+    { preset: '1d', label: 'Hari Ini', days: 1 },
     { preset: '7d', label: '7 Hari', days: 7 },
     { preset: '30d', label: '30 Hari', days: 30 },
     { preset: '3m', label: '3 Bulan', days: 90 },
@@ -386,7 +443,7 @@ export function getIsoWeekLabel(isoDate: string): string {
   return `W${match[2]} '${match[1].slice(2)}`;
 }
 
-function enumerateYearMonths(startYm: string, endYm: string): string[] {
+export function enumerateYearMonths(startYm: string, endYm: string): string[] {
   if (!startYm || !endYm || startYm > endYm) return [];
   const list: string[] = [];
   let cursor = startYm;
@@ -399,7 +456,7 @@ function enumerateYearMonths(startYm: string, endYm: string): string[] {
   return list;
 }
 
-function formatMonthAxisLabel(ym: string, singleYear: boolean): string {
+export function formatMonthAxisLabel(ym: string, singleYear: boolean): string {
   const m = ym.match(/^(\d{4})-(\d{2})$/);
   if (!m) return ym;
   const monthIdx = Number(m[2]) - 1;
@@ -409,11 +466,10 @@ function formatMonthAxisLabel(ym: string, singleYear: boolean): string {
 
 /**
  * Membangun array `masterTimeline` utuh (seluruh bucket waktu dengan nilai default `total: 0`)
- * lalu memetakan transaksi terfilter ke dalam bucket tersebut.
+ * beserta rincian per kategori (`categoryTotals`) untuk Stacked Bar Chart.
  * Bucket kosong TIDAK PERNAH dihapus agar label sumbu-X tetap lengkap & tidak bergeser.
  */
 export function buildMasterTimeline(params: {
-  /** Baris PO yang sudah difilter kategori/vendor/group/project/search, TANPA filter tanggal agar konteks historis di luar periode tetap bisa dirender (Aturan 5) */
   allContextLines: FlattenedPoLine[];
   preset: ExpensePeriodPreset;
   bounds: { from: string; to: string; daysSpan: number };
@@ -437,7 +493,6 @@ export function buildMasterTimeline(params: {
   const safeAnchor = anchorDate || new Date().toISOString().slice(0, 10);
   const anchorYm = safeAnchor.slice(0, 7);
 
-  // 1. Tentukan master slots (key, label, fullLabel, isOutOfPeriod)
   const slots: Array<{ key: string; label: string; fullLabel: string; isOutOfPeriod: boolean }> = [];
 
   if (chartMode === 'monthly' || chartMode === 'timeline') {
@@ -449,14 +504,11 @@ export function buildMasterTimeline(params: {
       const yr = selectedYear && selectedYear !== 'all' ? selectedYear : safeAnchor.slice(0, 4);
       months = Array.from({ length: 12 }, (_, i) => `${yr}-${String(i + 1).padStart(2, '0')}`);
     } else if (preset === 'month' && selectedMonth) {
-      // Tampilkan 12 bulan penuh tahun tersebut agar bulan terpilih terlihat posisinya dalam Jan-Des,
-      // sementara 11 bulan lain menjadi konteks pembanding historis (abu-abu netral - Aturan 5).
       const yr = selectedMonth.slice(0, 4);
       months = Array.from({ length: 12 }, (_, i) => `${yr}-${String(i + 1).padStart(2, '0')}`);
     } else if (preset === 'range' && activeStartYm && activeEndYm) {
       const spanMonths = enumerateYearMonths(activeStartYm, activeEndYm);
       if (spanMonths.length === 1) {
-        // Rentang berada dalam 1 bulan → tampilkan 12 bulan tahun tsb dengan bulan lain sebagai konteks abu-abu
         const yr = activeStartYm.slice(0, 4);
         months = Array.from({ length: 12 }, (_, i) => `${yr}-${String(i + 1).padStart(2, '0')}`);
       } else {
@@ -470,11 +522,9 @@ export function buildMasterTimeline(params: {
       preset === '6m' ||
       preset === '1y'
     ) {
-      // Tampilkan 12 bulan bergulir berakhir di bulan anchorDate; bulan di luar rentang bounds jadi abu-abu historis
       const start12 = shiftYearMonth(anchorYm, -11);
       months = enumerateYearMonths(start12, anchorYm);
     } else {
-      // preset === 'all'
       let minYm = '';
       let maxYm = '';
       for (const l of allContextLines) {
@@ -487,7 +537,6 @@ export function buildMasterTimeline(params: {
         months = Array.from({ length: 12 }, (_, i) => `${yr}-${String(i + 1).padStart(2, '0')}`);
       } else {
         const allSpan = enumerateYearMonths(minYm, maxYm);
-        // Jika rentang sangat panjang (>36 bulan), ambil 36 bulan terakhir agar tetap terbaca
         months = allSpan.length > 36 ? allSpan.slice(-36) : allSpan;
       }
     }
@@ -511,11 +560,9 @@ export function buildMasterTimeline(params: {
     const msDiff =
       new Date(`${endDate}T00:00:00Z`).getTime() - new Date(`${startDate}T00:00:00Z`).getTime();
     const totalDays = Math.round(msDiff / 86400000) + 1;
-    // Jika rentang > 31 hari, fokuskan ke 31 hari terakhir agar setiap tanggal terbaca rapi
     if (totalDays > 31) {
       startDate = shiftIsoDate(endDate, -30);
     } else if (totalDays < 7) {
-      // Berikan minimal 7 hari konteks historis (hari sebelum bounds.from ditandai out-of-period)
       startDate = shiftIsoDate(endDate, -6);
     }
 
@@ -538,14 +585,14 @@ export function buildMasterTimeline(params: {
     }
   } else if (chartMode === 'weekly') {
     const endDate = bounds.to || safeAnchor;
-    let startDate = bounds.from || shiftIsoDate(endDate, -112); // 16 minggu
+    let startDate = bounds.from || shiftIsoDate(endDate, -112);
     const msDiff =
       new Date(`${endDate}T00:00:00Z`).getTime() - new Date(`${startDate}T00:00:00Z`).getTime();
     const totalDays = Math.round(msDiff / 86400000) + 1;
     if (totalDays > 182) {
-      startDate = shiftIsoDate(endDate, -175); // maks 26 minggu terakhir
+      startDate = shiftIsoDate(endDate, -175);
     } else if (totalDays < 42) {
-      startDate = shiftIsoDate(endDate, -41); // min 6 minggu konteks
+      startDate = shiftIsoDate(endDate, -41);
     }
 
     const seenWeeks = new Set<string>();
@@ -579,7 +626,6 @@ export function buildMasterTimeline(params: {
     }
   }
 
-  // 2. Map data transaksi ke dalam masterTimeline (dengan nilai default 0)
   const bucketMap = new Map<
     string,
     MasterTimelineBucket & { _poSet: Set<string>; _hlPoSet: Set<string> }
@@ -592,6 +638,7 @@ export function buildMasterTimeline(params: {
       isOutOfPeriod: s.isOutOfPeriod,
       activeTotal: 0,
       highlightTotal: 0,
+      categoryTotals: createEmptyCategoryTotals(),
       poCount: 0,
       rowCount: 0,
       highlightPoCount: 0,
@@ -609,8 +656,7 @@ export function buildMasterTimeline(params: {
     const bucket = bucketMap.get(key);
     if (!bucket) continue;
 
-    // Untuk batang dalam periode yang dibatasi tanggal harian (misal 1d/7d/range parsial dalam bulan),
-    // pastikan transaksi di dalam bulan yang sedang aktif hanya menghitung transaksi yang masuk bounds jika preset parsial
+    // Untuk rentang harian parsial (Hari Ini, 7 Hari, 30 Hari, Rentang parsial), hanya hitung transaksi yang masuk bounds
     if (
       !bucket.isOutOfPeriod &&
       preset !== 'all' &&
@@ -622,6 +668,7 @@ export function buildMasterTimeline(params: {
     }
 
     bucket.activeTotal += line.total;
+    bucket.categoryTotals[line.category] = (bucket.categoryTotals[line.category] || 0) + line.total;
     bucket.rowCount += 1;
     bucket._poSet.add(line.nomorPo);
 
@@ -641,6 +688,7 @@ export function buildMasterTimeline(params: {
       isOutOfPeriod: b.isOutOfPeriod,
       activeTotal: b.activeTotal,
       highlightTotal: b.highlightTotal,
+      categoryTotals: b.categoryTotals,
       poCount: b._poSet.size,
       rowCount: b.rowCount,
       highlightPoCount: b._hlPoSet.size,

@@ -158,8 +158,8 @@ const NAV_GROUPS: NavGroup[] = [
       {
         tabId: 'tab-gdk-summary',
         moduleKey: 'gdk_summary',
-        title: 'Ringkasan Gudangku',
-        description: 'Ringkasan gudang, belanja RO per Jenis & rating harga vendor',
+        title: 'Money Expense & Gudangku',
+        description: 'Money Expense (Belanja MTC), Gudangku (Stok & Part MTC) & rating harga vendor',
         icon: 'chart-histogram',
       },
       {

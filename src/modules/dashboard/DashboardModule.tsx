@@ -11,7 +11,6 @@ import {
 } from '../../hooks/useMaintenanceQueries';
 import { useActivityLogsFr43 } from '../../hooks/useActivityFr43Queries';
 import { useLatestMonitoringSnapshot } from '../../hooks/useMonitoringQueries';
-import { useRoSpendingByJenis } from '../../hooks/useGudangkuQueries';
 import { useLbiItemsHealth } from '../../hooks/useLayoutLbiQueries';
 import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
 import { SplitWordHeading } from '../../components/ui/MotionPrimitives';
@@ -29,11 +28,20 @@ import {
   DashboardWoView,
   DashboardPmView,
   DashboardTeknisiView,
+  DashboardMoneyExpenseView,
   DashboardGudangView,
   DashboardLayoutLbiView,
 } from './DashboardKpiViews';
 
-type DashboardSecView = 'home' | 'suhu' | 'wo' | 'pm' | 'teknisi' | 'gudang' | 'layout';
+type DashboardSecView =
+  | 'home'
+  | 'suhu'
+  | 'wo'
+  | 'pm'
+  | 'teknisi'
+  | 'money_expense'
+  | 'gudang'
+  | 'layout';
 
 const VIEW_META: Record<DashboardSecView, { title: string; subtitle: string }> = {
   home: {
@@ -56,9 +64,13 @@ const VIEW_META: Record<DashboardSecView, { title: string; subtitle: string }> =
     title: 'Kurva Kinerja Teknisi Lapangan',
     subtitle: 'Perbandingan penyelesaian WO, eksekusi PM, dan Activity Shift per personel (tanpa Super Admin).',
   },
+  money_expense: {
+    title: 'Money Expense — Belanja MTC',
+    subtitle: 'Pengeluaran pembelian MTC per kategori (Stacked Bar), komposisi biaya, dan ranking dinamis real-time.',
+  },
   gudang: {
-    title: 'Telemetri Gudangku & Belanja RO',
-    subtitle: 'Kurva belanja RO bulanan, komposisi per Jenis, dan grafik perbandingan item stok kritis.',
+    title: 'Gudangku — Stok & Pemakaian Part MTC',
+    subtitle: 'Ringkasan angka stok gudang, Top 5 Consumable kritis perlu order, kesehatan stok tipis, dan tren pemakaian part.',
   },
   layout: {
     title: 'Monitoring Kesehatan Layout LBI',
@@ -75,7 +87,6 @@ export const DashboardModule: React.FC = () => {
   const { data: pmHistories = [] } = usePmHistories();
   const { data: activities = [] } = useActivityLogsFr43();
   const { data: suhuSnapshots = [] } = useLatestMonitoringSnapshot();
-  const { data: roSpending = [] } = useRoSpendingByJenis();
   const { data: lbiItems = [] } = useLbiItemsHealth();
 
   const [secView, setSecView] = useState<DashboardSecView>('home');
@@ -250,9 +261,15 @@ export const DashboardModule: React.FC = () => {
       badgeTone: 'gold',
     },
     {
+      id: 'money_expense',
+      label: 'Money Expense',
+      description: 'Belanja MTC',
+      icon: 'shopping-cart',
+    },
+    {
       id: 'gudang',
-      label: 'Gudang (Gudangku)',
-      description: 'Belanja RO & stok kritis',
+      label: 'Gudangku',
+      description: 'Stok & pemakaian part MTC',
       icon: 'boxes',
       badge: kpi.lowStockCount > 0 ? kpi.lowStockCount : undefined,
       badgeTone: kpi.lowStockCount > 0 ? 'kritis' : 'normal',
@@ -275,7 +292,7 @@ export const DashboardModule: React.FC = () => {
         {/* Zona 3 — Secondary Sidebar (Tanpa footer Status Pabrik & tanpa lg:w-auto agar collapse mulus) */}
         <SecondarySidebar
           title="Sec-bar Utama"
-          subtitle="Komando KPI 7 dimensi"
+          subtitle="Komando KPI 8 dimensi"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as DashboardSecView)}
@@ -530,9 +547,9 @@ export const DashboardModule: React.FC = () => {
             />
           )}
 
-          {secView === 'gudang' && (
-            <DashboardGudangView spareparts={parts} roSpending={roSpending} />
-          )}
+          {secView === 'money_expense' && <DashboardMoneyExpenseView spareparts={parts} />}
+
+          {secView === 'gudang' && <DashboardGudangView spareparts={parts} />}
 
           {secView === 'layout' && <DashboardLayoutLbiView items={lbiItems} />}
         </div>

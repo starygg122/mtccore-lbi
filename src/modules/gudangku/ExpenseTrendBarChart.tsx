@@ -2,10 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { formatRupiah } from '../../lib/accurateParser';
 import {
   EXPENSE_CATEGORY_META,
-  NEUTRAL_MULTI_CATEGORY_COLOR,
   OUT_OF_PERIOD_BAR_COLOR,
+  STACKED_CATEGORY_ORDER,
   formatBarNominalLabel,
   formatCompactRupiah,
+  formatRupiahAxisTick,
   type ExpenseCategory,
   type MasterTimelineBucket,
 } from '../../utils/gudangExpenseAnalytics';
@@ -19,23 +20,16 @@ interface ExpenseTrendBarChartProps {
   height?: number;
 }
 
-function fmtYAxis(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return '0';
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace('.', ',')}M`;
-  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}jt`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}rb`;
-  return `${Math.round(n)}`;
-}
-
 /**
- * Grafik Batang Tren Belanja Gudangku yang mematuhi penuh:
- * - Master Timeline utuh (slot 0 tetap dirender, label sumbu-X tidak pernah hilang/bergeser)
- * - Aturan 1: 1 kategori filter aktif -> warna identitas kategori
- * - Aturan 2: >1 kategori filter aktif -> 1 warna netral seragam (#F59E0B)
- * - Aturan 3: Highlight dari Komposisi Kategori -> kategori disorot warna identitas (opacity 1),
- *             batang/komponen non-terpilih tetap dirender pada posisinya dengan fillOpacity 0.3
- * - Aturan 4: Tinggi batang & angka label di atasnya = nominal khusus kategori terpilih/aktif
- * - Aturan 5: Batang di luar rentang periode aktif -> abu-abu netral (#D1D5DB)
+ * Stacked Bar Chart Tren Belanja MTC (Money Expense):
+ * - Kondisi default: Stacked Bar warna-warni sesuai warna identitas masing-masing kategori
+ *   (CAPEX = Biru, Boiler = Oranye/Merah Bata, Sparepart = Hijau, Consumable = Kuning/Amber,
+ *   Tool = Pink, Jasa = Hijau Tua, Sumur = Ungu).
+ * - Kondisi highlight kategori (klik di Komposisi Kategori): segmen kategori terpilih menyala
+ *   terang (`fillOpacity = 1`), sementara seluruh segmen kategori lain tetap dirender di posisinya
+ *   dengan `fillOpacity = 0.28` (tidak di-hide dan label sumbu-X tidak bergeser).
+ * - Menggunakan `masterTimeline` utuh sehingga bucket Rp0 tetap tampil penuh di sumbu-X.
+ * - Sumbu-Y & label atas batang memakai formatter auto-scaling presisi (`rb`, `jt`, `M`, `T`).
  */
 export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
   buckets,
@@ -43,23 +37,14 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
   focusCategory,
   focusPeriodKey,
   onSelectPeriodKey,
-  height = 285,
+  height = 295,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const singleFilterCategory: ExpenseCategory | null = useMemo(() => {
-    if (selectedCategories.size === 1) {
-      return [...selectedCategories][0] ?? null;
-    }
-    return null;
-  }, [selectedCategories]);
-
-  // Warna dasar batang in-period sesuai Aturan 1 & Aturan 2
-  const baseInPeriodColor = singleFilterCategory
-    ? EXPENSE_CATEGORY_META[singleFilterCategory].color
-    : NEUTRAL_MULTI_CATEGORY_COLOR;
-
-  const highlightColor = focusCategory ? EXPENSE_CATEGORY_META[focusCategory].color : baseInPeriodColor;
+  const activeCategoryOrder = useMemo(
+    () => STACKED_CATEGORY_ORDER.filter((cat) => selectedCategories.has(cat)),
+    [selectedCategories]
+  );
 
   const count = buckets.length;
   const selectedIdx = useMemo(
@@ -71,11 +56,18 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
 
   const hasOutOfPeriod = useMemo(() => buckets.some((b) => b.isOutOfPeriod), [buckets]);
 
+  // Kategori yang benar-benar punya kontribusi > 0 di periode saat ini untuk legenda ringkas
+  const legendCategories = useMemo(() => {
+    const present = activeCategoryOrder.filter((cat) =>
+      buckets.some((b) => !b.isOutOfPeriod && (b.categoryTotals[cat] || 0) > 0)
+    );
+    return present.length > 0 ? present : activeCategoryOrder;
+  }, [activeCategoryOrder, buckets]);
+
   const { maxVal, yTicks } = useMemo(() => {
     let hi = 0;
     for (const b of buckets) {
-      const candidate = Math.max(b.activeTotal, b.highlightTotal);
-      if (candidate > hi) hi = candidate;
+      if (b.activeTotal > hi) hi = b.activeTotal;
     }
     const ceilMax = hi <= 0 ? 10_000_000 : hi * 1.22;
     return {
@@ -83,6 +75,16 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
       yTicks: [0, ceilMax * 0.25, ceilMax * 0.5, ceilMax * 0.75, ceilMax],
     };
   }, [buckets]);
+
+  // Rincian top 3 kategori pada bucket yang sedang di-hover/dipilih (dipanggil sebelum early return)
+  const activeBucketBreakdown = useMemo(() => {
+    if (!activeBucket || activeBucket.isOutOfPeriod) return [];
+    return activeCategoryOrder
+      .map((cat) => ({ cat, val: activeBucket.categoryTotals[cat] || 0 }))
+      .filter((x) => x.val > 0)
+      .sort((a, b) => b.val - a.val)
+      .slice(0, 3);
+  }, [activeBucket, activeCategoryOrder]);
 
   if (count === 0) {
     return (
@@ -95,12 +97,11 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
     );
   }
 
-  // Lebar SVG adaptif: jika bucket > 16, gunakan min-width lebih lebar dalam kontainer scroll horizontal agar label tidak bertabrakan
   const vw = Math.max(760, count > 14 ? count * 52 : 760);
   const vh = height;
-  const padL = 54;
+  const padL = 62;
   const padR = 16;
-  const padT = 26;
+  const padT = 28;
   const padB = 40;
   const plotW = vw - padL - padR;
   const plotH = vh - padT - padB;
@@ -109,74 +110,84 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
 
   const yFor = (v: number) => padT + plotH - (Math.max(0, v) / Math.max(1e-6, maxVal)) * plotH;
 
-  const legendMainLabel = focusCategory
-    ? `Sorotan: ${EXPENSE_CATEGORY_META[focusCategory].label}`
-    : singleFilterCategory
-    ? `Kategori: ${EXPENSE_CATEGORY_META[singleFilterCategory].label}`
-    : `Belanja Filter Aktif (${selectedCategories.size} kategori)`;
-
-  const legendMainColor = focusCategory ? highlightColor : baseInPeriodColor;
-
   return (
     <div className="space-y-2.5">
-      {/* Legend & Live Active Readout */}
+      {/* Legend Kategori Stacked Bar & Live Active Readout */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[#E4E4E7] font-medium">
-            <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: legendMainColor }} />
-            {legendMainLabel}
-          </span>
-          {focusCategory && (
-            <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {legendCategories.map((cat) => {
+            const meta = EXPENSE_CATEGORY_META[cat];
+            const isDim = focusCategory !== null && focusCategory !== cat;
+            return (
               <span
-                className="w-2.5 h-2.5 rounded-xs shrink-0 opacity-30"
-                style={{ backgroundColor: baseInPeriodColor }}
-              />
-              Non-sorotan (dimmed 30%)
-            </span>
-          )}
+                key={cat}
+                className={`inline-flex items-center gap-1.5 font-medium transition-opacity duration-200 ${
+                  isDim ? 'text-[#71717A] opacity-40' : 'text-[#E4E4E7] opacity-100'
+                }`}
+              >
+                <span
+                  className="w-2.5 h-2.5 rounded-xs shrink-0"
+                  style={{ backgroundColor: meta.color }}
+                />
+                {meta.label}
+              </span>
+            );
+          })}
           {hasOutOfPeriod && (
             <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
               <span
-                className="w-2.5 h-2.5 rounded-xs shrink-0 opacity-45"
+                className="w-2.5 h-2.5 rounded-xs shrink-0 opacity-40"
                 style={{ backgroundColor: OUT_OF_PERIOD_BAR_COLOR }}
               />
-              Di luar periode aktif
+              Di luar periode
             </span>
           )}
         </div>
 
         {activeBucket && (
-          <div className="inline-flex flex-wrap items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 tabular-nums">
+          <div className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 tabular-nums">
             <span className="font-semibold text-[#F3DC99]">{activeBucket.fullLabel}</span>
             {activeBucket.isOutOfPeriod && (
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#A1A1AA]">
-                Konteks Historis
+                Historis
               </span>
             )}
             {focusCategory ? (
               <>
-                <span className="text-[#F8FAFC] font-semibold">
+                <span className="text-[#F8FAFC] font-semibold" title={formatRupiah(activeBucket.highlightTotal)}>
                   <span className="text-[#A1A1AA] font-normal mr-1">{focusCategory}:</span>
-                  {formatRupiah(activeBucket.highlightTotal)}
+                  {formatCompactRupiah(activeBucket.highlightTotal)}
                 </span>
                 <span className="text-[#94A3B8]">
                   ({activeBucket.highlightPoCount} PO · {activeBucket.highlightRowCount} baris)
                 </span>
                 {activeBucket.activeTotal > activeBucket.highlightTotal && (
                   <span className="text-[#71717A]">
-                    Total filter: {formatCompactRupiah(activeBucket.activeTotal)}
+                    Total: {formatCompactRupiah(activeBucket.activeTotal)}
                   </span>
                 )}
               </>
             ) : (
               <>
-                <span className="text-[#F8FAFC] font-semibold">
-                  {formatRupiah(activeBucket.activeTotal)}
+                <span className="text-[#F8FAFC] font-semibold" title={formatRupiah(activeBucket.activeTotal)}>
+                  {formatCompactRupiah(activeBucket.activeTotal)}
                 </span>
                 <span className="text-[#94A3B8]">
                   ({activeBucket.poCount} PO · {activeBucket.rowCount} baris)
                 </span>
+                {activeBucketBreakdown.length > 1 && (
+                  <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-[#94A3B8] border-l border-white/[0.10] pl-2">
+                    {activeBucketBreakdown.map((item) => (
+                      <span key={item.cat} className="inline-flex items-center gap-1">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full"
+                          style={{ backgroundColor: EXPENSE_CATEGORY_META[item.cat].color }}
+                        />
+                        {item.cat} {formatCompactRupiah(item.val, true)}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </>
             )}
           </div>
@@ -190,10 +201,10 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
           style={{ minWidth: count > 14 ? `${vw}px` : undefined }}
           className="w-full h-auto block select-none"
           role="img"
-          aria-label="Grafik tren belanja bulanan"
+          aria-label="Grafik stacked bar tren belanja MTC per kategori"
           onMouseLeave={() => setHoveredIdx(null)}
         >
-          {/* Horizontal Gridlines & Y Ticks */}
+          {/* Horizontal Gridlines & Y Ticks (Auto-scaled rb / jt / M / T) */}
           {yTicks.map((t, i) => {
             const y = yFor(t);
             return (
@@ -214,7 +225,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
-                  {fmtYAxis(t)}
+                  {formatRupiahAxisTick(t)}
                 </text>
               </g>
             );
@@ -237,30 +248,46 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
             const isHov = hoveredIdx === idx;
             const isPeriodDimmed = selectedIdx >= 0 && !isSel;
 
-            const activeH = Math.max(0, padT + plotH - yFor(bucket.activeTotal));
-            const activeY = yFor(bucket.activeTotal);
-            const hlH = Math.max(0, padT + plotH - yFor(bucket.highlightTotal));
-            const hlY = yFor(bucket.highlightTotal);
+            const activeTotalY = yFor(bucket.activeTotal);
+            const activeTotalH = Math.max(0, padT + plotH - activeTotalY);
 
-            // Tentukan label angka di atas batang sesuai Aturan 4
             const hasHighlightValue = Boolean(focusCategory && bucket.highlightTotal > 0);
-            const displayLabelVal = focusCategory
-              ? bucket.highlightTotal
-              : bucket.activeTotal;
+            const displayLabelVal = focusCategory ? bucket.highlightTotal : bucket.activeTotal;
             const labelText =
               !bucket.isOutOfPeriod && displayLabelVal > 0
                 ? formatBarNominalLabel(displayLabelVal)
                 : '';
-            const labelY = Math.max(
-              padT - 6,
-              (focusCategory ? hlY : activeY) - 6
-            );
 
-            // Opacity rules (Requirement 2, Aturan 3, Aturan 5, Requirement 5)
-            const outOfPeriodOpacity = isHov || isSel ? 0.55 : focusCategory || isPeriodDimmed ? 0.22 : 0.38;
-            const baseOpacityWhenNoHighlight = isPeriodDimmed && !isHov ? 0.3 : 1;
-            const dimmedNonSelectedOpacity = isHov ? 0.45 : 0.3;
-            const highlightedOpacity = isPeriodDimmed && !isHov ? 0.35 : 1;
+            // Hitung segmen Stacked Bar per kategori (hanya kategori terpilih di FILTER dengan nilai > 0)
+            let accum = 0;
+            const segments: Array<{
+              cat: ExpenseCategory;
+              y: number;
+              h: number;
+              color: string;
+              isHighlightedSeg: boolean;
+            }> = [];
+
+            if (!bucket.isOutOfPeriod) {
+              for (const cat of activeCategoryOrder) {
+                const v = Math.max(0, bucket.categoryTotals[cat] || 0);
+                if (v <= 0) continue;
+                const yTop = yFor(accum + v);
+                const yBot = yFor(accum);
+                accum += v;
+                const segH = Math.max(1.5, yBot - yTop);
+                segments.push({
+                  cat,
+                  y: yTop,
+                  h: segH,
+                  color: EXPENSE_CATEGORY_META[cat].color,
+                  isHighlightedSeg: focusCategory === cat,
+                });
+              }
+            }
+
+            const labelY = Math.max(padT - 8, activeTotalY - 6);
+            const outOfPeriodOpacity = isHov || isSel ? 0.5 : focusCategory || isPeriodDimmed ? 0.2 : 0.34;
 
             return (
               <g
@@ -288,58 +315,53 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                 />
 
                 {bucket.isOutOfPeriod ? (
-                  /* ATURAN 5: Batang di luar rentang periode aktif -> abu-abu netral (#D1D5DB) */
+                  /* Batang historis di luar rentang periode aktif -> abu-abu netral */
                   <rect
                     x={bx}
-                    y={activeY}
+                    y={activeTotalY}
                     width={barW}
-                    height={activeH}
+                    height={activeTotalH}
                     rx="3"
                     fill={OUT_OF_PERIOD_BAR_COLOR}
                     fillOpacity={outOfPeriodOpacity}
                     className="transition-opacity duration-200"
                   />
-                ) : focusCategory ? (
-                  /* ATURAN 3 & REQ 2: Mode highlight kategori dari Komposisi Kategori */
-                  <>
-                    {/* Latar/batang non-terpilih tetap dirender pada posisinya dengan fillOpacity 0.3 */}
-                    <rect
-                      x={bx}
-                      y={activeY}
-                      width={barW}
-                      height={activeH}
-                      rx="3"
-                      fill={baseInPeriodColor}
-                      fillOpacity={hasHighlightValue ? 0.25 : dimmedNonSelectedOpacity}
-                      className="transition-opacity duration-200"
-                    />
-                    {/* Batang kategori yang disorot tampil penuh (opacity 1) dengan warna identitasnya */}
-                    <rect
-                      x={bx}
-                      y={hlY}
-                      width={barW}
-                      height={hlH}
-                      rx="3"
-                      fill={highlightColor}
-                      fillOpacity={hasHighlightValue ? highlightedOpacity : 0}
-                      className="transition-opacity duration-200"
-                    />
-                  </>
                 ) : (
-                  /* ATURAN 1 & ATURAN 2: Filter 1 kategori = warna identitas; >1 kategori = 1 warna seragam */
-                  <rect
-                    x={bx}
-                    y={activeY}
-                    width={barW}
-                    height={activeH}
-                    rx="3"
-                    fill={baseInPeriodColor}
-                    fillOpacity={baseOpacityWhenNoHighlight}
-                    className="transition-opacity duration-200"
-                  />
+                  /* Stacked Bar berwarna identitas per kategori; highlight kategori menyala (1), lainnya dimmed (0.28) */
+                  segments.map((seg, sIdx) => {
+                    const isTop = sIdx === segments.length - 1;
+                    let segOpacity = 0.96;
+                    if (focusCategory) {
+                      segOpacity = seg.isHighlightedSeg
+                        ? isPeriodDimmed && !isHov
+                          ? 0.4
+                          : 1
+                        : isHov
+                        ? 0.35
+                        : 0.28;
+                    } else if (isPeriodDimmed && !isHov) {
+                      segOpacity = 0.28;
+                    }
+
+                    return (
+                      <rect
+                        key={seg.cat}
+                        x={bx}
+                        y={seg.y}
+                        width={barW}
+                        height={seg.h}
+                        rx={isTop ? 2.5 : 0.5}
+                        fill={seg.color}
+                        fillOpacity={segOpacity}
+                        stroke={seg.isHighlightedSeg ? 'rgba(255,255,255,0.45)' : 'none'}
+                        strokeWidth={seg.isHighlightedSeg ? 0.75 : 0}
+                        className="transition-opacity duration-200"
+                      />
+                    );
+                  })
                 )}
 
-                {/* ATURAN 4: Label nominal khusus kategori aktif/terpilih di atas batang */}
+                {/* Label nominal auto-scaled di atas batang */}
                 {labelText && (count <= 16 || isHov || isSel || hasHighlightValue) && (
                   <text
                     x={x0 + slotW / 2}
@@ -352,7 +374,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                         ? '#F3DC99'
                         : '#CBD5E1'
                     }
-                    fillOpacity={isPeriodDimmed && !isHov ? 0.35 : 0.95}
+                    fillOpacity={isPeriodDimmed && !isHov ? 0.35 : 0.96}
                     fontSize={count > 12 ? '8.5' : '9.5'}
                     fontWeight="600"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -366,7 +388,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                   </text>
                 )}
 
-                {/* Label Sumbu-X (selalu dirender utuh untuk seluruh bucket masterTimeline) */}
+                {/* Label Sumbu-X (selalu tampil utuh untuk seluruh bucket masterTimeline) */}
                 <text
                   x={x0 + slotW / 2}
                   y={vh - 14}

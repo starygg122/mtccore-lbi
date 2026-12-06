@@ -6,13 +6,12 @@ import {
   usePurchaseOrders,
   usePurchaseRequests,
   useReceivingOrders,
-  type RoSpendingByJenis,
 } from '../../hooks/useGudangkuQueries';
 import type { LbiLayoutItemHealth } from '../../hooks/useLayoutLbiQueries';
-import { formatStockWithConversions } from '../../lib/uomUtils';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
 import { GudangkuExpenseDashboard } from '../gudangku/GudangkuExpenseDashboard';
+import { DashboardGudangkuStockView } from '../gudangku/DashboardGudangkuStockView';
 import {
   InteractiveAreaLineChart,
   InteractiveBarChart,
@@ -21,10 +20,6 @@ import {
 } from '../../components/charts/TelemetryCharts';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
-
-function formatRupiah(n: number): string {
-  return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
-}
 
 function buildLast6Months(anchorMs: number): Array<{ key: string; label: string }> {
   const now = new Date(anchorMs);
@@ -758,60 +753,26 @@ export const DashboardTeknisiView: React.FC<{
 };
 
 // ============================================================================
-// SEC-BAR 6: GUDANG (GUDANGKU) — EXPENSE DASHBOARD + BAR STOK KRITIS
+// SEC-BAR 6: MONEY EXPENSE — SUB-MENU TUNGGAL "BELANJA MTC"
 // ============================================================================
-export const DashboardGudangView: React.FC<{
+export const DashboardMoneyExpenseView: React.FC<{
   spareparts: Sparepart[];
-  roSpending?: RoSpendingByJenis[];
 }> = ({ spareparts }) => {
-  const [selectedCriticalIdx, setSelectedCriticalIdx] = useState<number | null>(null);
   const { data: purchaseOrders = [], isLoading: loadingPos } = usePurchaseOrders(1000);
   const { data: purchaseRequests = [], isLoading: loadingPrs } = usePurchaseRequests(1000);
   const { data: receivingOrders = [], isLoading: loadingRos } = useReceivingOrders(1000);
 
-  const totalInventoryVal = useMemo(
-    () =>
-      spareparts.reduce(
-        (acc, s) =>
-          acc +
-          Math.max(0, Number(s.current_stock || 0)) *
-            Number(s.harga_valid || s.unit_price || s.harga_po_terakhir || 0),
-        0
-      ),
-    [spareparts]
-  );
-
-  const lowStockItems = useMemo(() => {
-    const trackedWithMin = spareparts
-      .filter(
-        (s) =>
-          s.lacak_stok !== false &&
-          Number(s.min_stock || 0) > 0 &&
-          Number(s.current_stock || 0) <= Number(s.min_stock || 0)
-      )
-      .sort((a, b) => a.current_stock - b.current_stock);
-    if (trackedWithMin.length > 0) return trackedWithMin;
-    return spareparts
-      .filter((s) => s.lacak_stok !== false && Number(s.current_stock || 0) <= Number(s.min_stock || 0))
-      .sort((a, b) => a.current_stock - b.current_stock);
-  }, [spareparts]);
-
-  const topCritical = lowStockItems.slice(0, 8);
-  const inspectedCritical =
-    selectedCriticalIdx !== null ? topCritical[selectedCriticalIdx] ?? null : topCritical[0] ?? null;
-
   return (
     <div className="space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/20 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold text-[#E8C670]">Valuasi Persediaan Aktif Gudangku</p>
-          <p className="text-[11px] text-[#A1A1AA]">
-            {spareparts.length} SKU terdaftar • {lowStockItems.length} item perlu perhatian stok
-          </p>
+      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-xs font-semibold text-[#F3DC99]">
+            Belanja MTC
+          </span>
+          <span className="text-[11px] text-[#94A3B8]">
+            Analitik pengeluaran pembelian MTC per kategori &amp; tren real-time
+          </span>
         </div>
-        <span className="text-base font-semibold font-mono text-[#F3DC99] tabular-nums">
-          {formatRupiah(totalInventoryVal)}
-        </span>
       </div>
 
       <GudangkuExpenseDashboard
@@ -821,87 +782,17 @@ export const DashboardGudangView: React.FC<{
         spareparts={spareparts}
         isLoading={loadingPos || loadingPrs || loadingRos}
       />
-
-      {/* Grafik Batang Item Stok Kritis vs Stok Minimum + Detail SKU */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-[#FCA5A5]">
-                Grafik Item Stok Kritis vs Batas Minimum (Top {topCritical.length} dari {lowStockItems.length})
-              </p>
-              <p className="text-[11px] text-[#71717A]">Klik batang SKU untuk melihat lokasi rak &amp; konversi multi-satuan.</p>
-            </div>
-          </div>
-          <InteractiveBarChart
-            categories={topCritical.map((s) => s.part_code)}
-            series={[
-              {
-                key: 'actual',
-                label: 'Stok Aktual',
-                color: '#EF4444',
-                values: topCritical.map((s) => Math.max(0, Number(s.current_stock || 0))),
-              },
-              {
-                key: 'min',
-                label: 'Stok Min',
-                color: '#F59E0B',
-                values: topCritical.map((s) => Math.max(0, Number(s.min_stock || 0))),
-              },
-            ]}
-            mode="grouped"
-            height={240}
-            selectedIndex={selectedCriticalIdx ?? 0}
-            onSelectIndex={(idx) => setSelectedCriticalIdx(idx)}
-            emptyMessage="Semua stok sparepart dalam kondisi aman di atas batas minimum."
-          />
-        </div>
-
-        <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <p className="text-xs font-semibold text-[#E8C670]">Detail SKU Stok Kritis Terpilih</p>
-          {inspectedCritical ? (
-            (() => {
-              const disp = formatStockWithConversions(inspectedCritical);
-              return (
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3.5 rounded-xl bg-[#141821] border border-white/[0.08]">
-                    <p className="font-mono text-[11px] text-[#E8C670]">{inspectedCritical.part_code}</p>
-                    <p className="text-sm font-semibold text-[#F8FAFC] mt-0.5">
-                      {inspectedCritical.part_name}
-                    </p>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                    <span className="text-[#A1A1AA]">Stok Aktual</span>
-                    <span className="font-mono font-semibold text-[#FCA5A5]" title={disp.tooltip}>
-                      {disp.compactSummary}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                    <span className="text-[#A1A1AA]">Batas Minimum</span>
-                    <span className="font-mono text-[#FCD34D]">
-                      {inspectedCritical.min_stock} {inspectedCritical.unit}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                    <span className="text-[#A1A1AA]">Lokasi Rak</span>
-                    <span className="font-mono text-[#F8FAFC]">{inspectedCritical.rack_location || '-'}</span>
-                  </div>
-                  <div className="flex justify-between py-1.5">
-                    <span className="text-[#A1A1AA]">Jenis / Harga Satuan</span>
-                    <span className="font-mono text-[#CBD5E1]">
-                      {inspectedCritical.jenis || 'Sparepart'} · {formatRupiah(inspectedCritical.unit_price || 0)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })()
-          ) : (
-            <p className="text-xs text-[#6EE7B7]">Seluruh stok aman di atas batas minimum.</p>
-          )}
-        </div>
-      </div>
     </div>
   );
+};
+
+// ============================================================================
+// SEC-BAR 7: GUDANGKU — STOK & PEMAKAIAN PART MTC (TERPISAH DARI MONEY EXPENSE)
+// ============================================================================
+export const DashboardGudangView: React.FC<{
+  spareparts: Sparepart[];
+}> = ({ spareparts }) => {
+  return <DashboardGudangkuStockView sparepartsOverride={spareparts} />;
 };
 
 // ============================================================================

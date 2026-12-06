@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Sparepart } from '../../hooks/useCmmsQueries';
 import type { PurchaseOrder, PurchaseRequest, ReceivingOrder } from '../../hooks/useGudangkuQueries';
+import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
 import {
   SHORT_MONTHS_ID,
   formatDateIdStandard,
@@ -10,7 +11,6 @@ import { formatQty, formatRupiah } from '../../lib/accurateParser';
 import {
   ALL_EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_META,
-  NEUTRAL_MULTI_CATEGORY_COLOR,
   OPERATIONAL_EXPENSE_CATEGORIES,
   STANDARD_YEAR_OPTIONS,
   buildMasterTimeline,
@@ -19,6 +19,7 @@ import {
   flattenPoLines,
   formatCompactRupiah,
   formatPercentId,
+  formatRupiahAxisTick,
   getIsoWeekKey,
   getPresetDateBounds,
   type ExpenseCategory,
@@ -43,7 +44,7 @@ interface GudangkuExpenseDashboardProps {
 type RankingTab = 'part' | 'vendor' | 'group' | 'category' | 'month' | 'pic';
 
 const QUICK_RANGE_PRESETS: Array<{ id: ExpensePeriodPreset; label: string }> = [
-  { id: '1d', label: '1 Hari' },
+  { id: '1d', label: 'Hari Ini' },
   { id: '7d', label: '7 Hari' },
   { id: '30d', label: '30 Hari' },
   { id: '3m', label: '3 Bulan' },
@@ -63,41 +64,34 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     [purchaseOrders, spareparts, purchaseRequests]
   );
 
-  const [todayFallback] = useState(() => new Date().toISOString().slice(0, 10));
-
-  // Tanggal PO terbaru sebagai jangkar otomatis bila user belum mengganti input "Per tanggal"
-  const latestPoDate = useMemo(() => {
-    let maxDate = '';
-    for (const l of allLines) {
-      if (l.tglPo > maxDate) maxDate = l.tglPo;
-    }
-    return maxDate || todayFallback;
-  }, [allLines, todayFallback]);
+  // Tanggal aktual WIB (server time tersinkronisasi) — TIDAK pernah fallback diam-diam ke tanggal PO lama
+  const [serverTodayWib] = useState(() => formatWibDate(getSyncedServerNowMs()));
 
   const yearOptions = useMemo(() => {
     const yrs = new Set<string>(STANDARD_YEAR_OPTIONS);
+    yrs.add(serverTodayWib.slice(0, 4));
     for (const l of allLines) {
       if (l.year && /^\d{4}$/.test(l.year)) yrs.add(l.year);
     }
     return [...yrs].sort((a, b) => Number(a) - Number(b));
-  }, [allLines]);
+  }, [allLines, serverTodayWib]);
 
   const [preset, setPreset] = useState<ExpensePeriodPreset>('all');
   const [customRefDate, setCustomRefDate] = useState<string | null>(null);
-  const effectiveAnchorDate = customRefDate || latestPoDate;
+  const effectiveAnchorDate = customRefDate || serverTodayWib;
 
   const [customYear, setCustomYear] = useState<string | null>(null);
   const selectedYear = useMemo(() => {
     if (customYear) return customYear;
-    const y = latestPoDate.slice(0, 4);
-    return STANDARD_YEAR_OPTIONS.includes(y as (typeof STANDARD_YEAR_OPTIONS)[number]) ? y : '2026';
-  }, [customYear, latestPoDate]);
+    const y = serverTodayWib.slice(0, 4);
+    return yearOptions.includes(y) ? y : '2026';
+  }, [customYear, serverTodayWib, yearOptions]);
 
   // 'all' = semua bulan dalam tahun terpilih (mode year), '01'..'12' = bulan spesifik (mode month)
   const [selectedMonthNum, setSelectedMonthNum] = useState<string>('all');
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
-  const rangeFrom = customRange?.from ?? `${latestPoDate.slice(0, 4)}-01-01`;
-  const rangeTo = customRange?.to ?? latestPoDate;
+  const rangeFrom = customRange?.from ?? `${serverTodayWib.slice(0, 4)}-01-01`;
+  const rangeTo = customRange?.to ?? serverTodayWib;
 
   const [selectedCategories, setSelectedCategories] = useState<Set<ExpenseCategory>>(
     () => new Set(ALL_EXPENSE_CATEGORIES)
@@ -142,8 +136,21 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     [preset, effectiveAnchorDate, selectedMonthIso, selectedYear, rangeFrom, rangeTo]
   );
 
-  // Baris PO yang terfilter kategori + vendor + group + project + search (TANPA batas tanggal)
-  // Dipakai oleh masterTimeline agar batang konteks historis di luar periode (Aturan 5) tetap terisi akurat
+  // Label human-readable periode aktif untuk sinkronisasi visual Ranking & KPI
+  const activePeriodBadge = useMemo(() => {
+    if (preset === 'all') return 'Semua Data';
+    if (preset === '1d') return `Hari Ini (${formatDateIdStandard(bounds.from)})`;
+    if (preset === 'month' && selectedMonthNum !== 'all') {
+      return `${SHORT_MONTHS_ID[Number(selectedMonthNum) - 1]} ${selectedYear}`;
+    }
+    if (preset === 'year') return `Tahun ${selectedYear}`;
+    if (bounds.from && bounds.to) {
+      return `${formatDateIdStandard(bounds.from)} – ${formatDateIdStandard(bounds.to)}`;
+    }
+    return 'Periode Terpilih';
+  }, [preset, bounds, selectedMonthNum, selectedYear]);
+
+  // Baris PO terfilter kategori + vendor + group + project + search (tanpa batas tanggal)
   const contextLinesWithoutDate = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allLines.filter((l) => {
@@ -162,7 +169,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     });
   }, [allLines, selectedCategories, vendorFilter, groupFilter, projectFilter, searchQuery]);
 
-  // Base-filtered lines (periode + kategori + dropdowns + search, sebelum drill-down focus)
+  // Base-filtered lines murni berdasarkan bounds tanggal aktual (tanpa data hantu)
   const baseFilteredLines = useMemo(() => {
     return contextLinesWithoutDate.filter((l) => {
       if (bounds.from && l.tglPo < bounds.from) return false;
@@ -171,7 +178,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     });
   }, [contextLinesWithoutDate, bounds]);
 
-  // Master Timeline utuh (Requirement 2 & 5 — tidak pernah membuang slot 0)
+  // Master Timeline utuh (slot 0 tetap dirender di sumbu-X)
   const masterTimeline = useMemo(
     () =>
       buildMasterTimeline({
@@ -196,8 +203,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     ]
   );
 
-  // Bila user mengklik batang konteks historis (di luar rentang periode aktif), tarik data dari contextLinesWithoutDate
-  // agar KPI, Komposisi Kategori, & Ranking cocok 100% dengan batang yang diklik (bukan Rp0).
+  // Bila user mengklik batang konteks historis di luar periode aktif, izinkan inspeksi batang tersebut
   const isFocusedBucketOutOfPeriod = useMemo(() => {
     if (!focusPeriodKey) return false;
     return masterTimeline.some((b) => b.key === focusPeriodKey && b.isOutOfPeriod);
@@ -205,7 +211,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
   const periodScopedSource = isFocusedBucketOutOfPeriod ? contextLinesWithoutDate : baseFilteredLines;
 
-  // Lines after interactive highlight/drill-down focus (click chart point or Komposisi Kategori)
+  // Lines setelah fokus interaktif (klik batang grafik atau kategori Komposisi Kategori)
   const focusedLines = useMemo(() => {
     return periodScopedSource.filter((l) => {
       if (focusCategory && l.category !== focusCategory) return false;
@@ -226,7 +232,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     [contextLinesWithoutDate, effectiveAnchorDate]
   );
 
-  // KPI Metrics (dari focusedLines)
+  // KPI Metrics (dari focusedLines — murni 0 jika tidak ada transaksi pada periode terpilih)
   const kpi = useMemo(() => {
     let totalBelanja = 0;
     const poTotals = new Map<string, number>();
@@ -276,13 +282,13 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     const pendingPoRows = allLines.filter((l) => !l.ditutup && l.statusTerima !== 'Diterima');
     const pendingPoValue = pendingPoRows.reduce((acc, l) => acc + l.total, 0);
 
-    // Total RO terverifikasi pada periode sama
-    let totalRoValue = 0;
+    // Total penerimaan barang pada periode yang sama
+    let totalReceivedValue = 0;
     for (const ro of receivingOrders) {
       const tgl = String(ro.tgl_ro || '').slice(0, 10);
       if (bounds.from && tgl < bounds.from) continue;
       if (bounds.to && tgl > bounds.to) continue;
-      for (const it of ro.items || []) totalRoValue += Number(it.nilai_ro || 0);
+      for (const it of ro.items || []) totalReceivedValue += Number(it.nilai_ro || 0);
     }
 
     return {
@@ -301,11 +307,11 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       openPrItems,
       pendingPoCount: new Set(pendingPoRows.map((p) => p.nomorPo)).size,
       pendingPoValue,
-      totalRoValue,
+      totalReceivedValue,
     };
   }, [focusedLines, bounds, preset, purchaseRequests, allLines, receivingOrders]);
 
-  // Komposisi Kategori (Requirement 4: tampilkan warna identitas, nominal ringkas + tooltip penuh, % kontribusi & jumlah baris transaksi)
+  // Komposisi Kategori (nama + warna, nominal auto-scaled + tooltip penuh, % & jumlah baris)
   const categoryBreakdown = useMemo(() => {
     const map = new Map<ExpenseCategory, { total: number; count: number; pos: Set<string> }>();
     for (const cat of ALL_EXPENSE_CATEGORIES) {
@@ -341,14 +347,14 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       }));
   }, [periodScopedSource, selectedCategories, focusPeriodKey, chartMode]);
 
-  // Data Grafik untuk mode Garis Waktu & Bandingkan Tahun (tetap menggunakan masterTimeline penuh)
+  // Data Grafik untuk mode Garis Waktu & Bandingkan Tahun (nilai Rupiah mentah + formatter auto-scaling jt/M/T)
   const lineChartData = useMemo(() => {
     const singleFilterCat = selectedCategories.size === 1 ? [...selectedCategories][0] : null;
     const activeColor = focusCategory
       ? EXPENSE_CATEGORY_META[focusCategory].color
       : singleFilterCat
       ? EXPENSE_CATEGORY_META[singleFilterCat].color
-      : NEUTRAL_MULTI_CATEGORY_COLOR;
+      : '#D4AF37';
 
     if (chartMode === 'compare_years') {
       const sourceForCompare = contextLinesWithoutDate.filter(
@@ -357,19 +363,18 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       const years = [...new Set(sourceForCompare.map((l) => l.year))].filter(Boolean).sort().slice(-3);
       const effectiveYears = years.length > 0 ? years : [selectedYear];
       const months = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
-      const palette = [activeColor, '#38BDF8', '#10B981'];
+      const palette = [activeColor, '#38BDF8', '#22C55E'];
       const series = effectiveYears.map((yr, idx) => ({
         key: yr,
         label: `Tahun ${yr}`,
         color: palette[idx % palette.length],
-        unit: 'jt',
         points: months.map((mm, mIdx) => {
           const sum = sourceForCompare
             .filter((l) => l.year === yr && l.yearMonth.slice(5, 7) === mm)
             .reduce((acc, l) => acc + l.total, 0);
           return {
             xLabel: SHORT_MONTHS_ID[mIdx],
-            value: Math.round((sum / 1_000_000) * 100) / 100,
+            value: sum,
           };
         }),
       }));
@@ -385,23 +390,21 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         {
           key: 'total',
           label: focusCategory
-            ? `Sorotan ${focusCategory} (Rp Juta)`
+            ? `Sorotan ${focusCategory}`
             : singleFilterCat
-            ? `${singleFilterCat} (Rp Juta)`
-            : 'Total Belanja Filter Aktif (Rp Juta)',
+            ? singleFilterCat
+            : 'Total Belanja MTC',
           color: activeColor,
-          unit: 'jt',
           points: masterTimeline.map((b) => ({
             xLabel: b.label,
-            value:
-              Math.round(((focusCategory ? b.highlightTotal : b.activeTotal) / 1_000_000) * 100) / 100,
+            value: focusCategory ? b.highlightTotal : b.activeTotal,
           })),
         },
       ],
     };
   }, [chartMode, contextLinesWithoutDate, focusCategory, masterTimeline, selectedCategories, selectedYear]);
 
-  // 3-Column Bottom Rankings
+  // 3-Column Bottom Rankings (terikat langsung ke `focusedLines` sesuai filter waktu aktif)
   const topPurchases = useMemo(
     () => [...focusedLines].sort((a, b) => b.total - a.total).slice(0, 10),
     [focusedLines]
@@ -529,14 +532,14 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
   if (isLoading) {
     return (
       <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-6 text-xs text-[#94A3B8]">
-        Memuat data analitik pembelian PO/RO Gudangku
+        Memuat data Belanja MTC
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {/* 1. HEADER FILTER TERSTRUKTUR (3 GRUP KONTROL PERIODE + SEMUA + PER TANGGAL) */}
+      {/* 1. HEADER FILTER TERSTRUKTUR (3 GRUP KONTROL PERIODE + SEMUA + PER TANGGAL REAL-TIME) */}
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* 3 Grup Kontrol Periode */}
@@ -640,7 +643,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             </div>
           </div>
 
-          {/* Kanan: Tombol Reset/Opsi "Semua" + Input Referensi "Per tanggal" */}
+          {/* Kanan: Tombol Reset/Opsi "Semua" + Input Referensi "Per tanggal" (Default: Hari Ini WIB) */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -650,7 +653,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
                   : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.22] hover:text-white'
               }`}
-              title="Reset periode untuk menampilkan seluruh data historis"
+              title="Reset periode untuk menampilkan akumulasi keseluruhan data"
             >
               Semua
             </button>
@@ -662,13 +665,13 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 setFocusPeriodKey(null);
               }}
               label="Per tanggal"
-              ariaLabel="Tanggal referensi perhitungan rentang"
+              ariaLabel="Tanggal referensi real-time (default hari ini WIB)"
               allowClear={Boolean(customRefDate)}
             />
           </div>
         </div>
 
-        {/* Bar FILTER Kategori (Aturan 1 & 2) + Shortcut Operasional */}
+        {/* Bar FILTER Kategori + Shortcut Operasional */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[11px] font-semibold text-[#94A3B8] mr-1">Filter:</span>
@@ -771,7 +774,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         </div>
       </div>
 
-      {/* 2. Kartu Rentang Belanja (Quick Summary Cards) */}
+      {/* 2. Kartu Rentang Belanja Real-Time (Quick Summary Cards, murni terhadap Per tanggal / Hari Ini) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
         {quickCards.map((c) => {
           const isSelected = preset === c.preset;
@@ -791,7 +794,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             >
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-[#E8C670]">{c.label}</span>
-                <span className="text-[10px] text-[#71717A] tabular-nums">{c.poCount} PO</span>
+                <span className="text-[10px] text-[#71717A] tabular-nums">{c.poCount} transaksi</span>
               </div>
               <p
                 className="text-sm font-semibold text-[#F8FAFC] mt-1 tabular-nums"
@@ -800,7 +803,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 {formatCompactRupiah(c.total)}
               </p>
               <p className="text-[10px] text-[#94A3B8] mt-1 tabular-nums">
-                {c.rowCount} baris · {formatCompactRupiah(c.avgPerDay)}/hr
+                {c.rowCount} baris · {formatCompactRupiah(c.avgPerDay, true)}/hr
               </p>
             </button>
           );
@@ -846,20 +849,26 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         </div>
       )}
 
-      {/* 3. Ringkasan 6 KPI Utama */}
+      {/* 3. Ringkasan 6 KPI Utama Belanja MTC */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/30 p-4">
-          <p className="text-[11px] font-medium text-[#E8C670]">Total Belanja (PO)</p>
-          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums" title={formatRupiah(kpi.totalBelanja)}>
+          <p className="text-[11px] font-medium text-[#E8C670]">Total Belanja MTC</p>
+          <p
+            className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums"
+            title={formatRupiah(kpi.totalBelanja)}
+          >
             {formatCompactRupiah(kpi.totalBelanja)}
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
-            RO diterima: {formatCompactRupiah(kpi.totalRoValue)}
+          <p
+            className="text-[11px] text-[#94A3B8] mt-1 tabular-nums"
+            title={`Realisasi barang diterima: ${formatRupiah(kpi.totalReceivedValue)}`}
+          >
+            Realisasi diterima: {formatCompactRupiah(kpi.totalReceivedValue)}
           </p>
         </div>
 
         <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-          <p className="text-[11px] font-medium text-[#94A3B8]">Jumlah PO / Baris</p>
+          <p className="text-[11px] font-medium text-[#94A3B8]">Jumlah Transaksi</p>
           <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
             {kpi.poCount.toLocaleString('id-ID')} PO
           </p>
@@ -870,7 +879,10 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
         <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
           <p className="text-[11px] font-medium text-[#94A3B8]">Rata-rata per PO</p>
-          <p className="text-lg font-semibold text-emerald-300 mt-1 tabular-nums" title={formatRupiah(kpi.avgPerPo)}>
+          <p
+            className="text-lg font-semibold text-emerald-300 mt-1 tabular-nums"
+            title={formatRupiah(kpi.avgPerPo)}
+          >
             {formatCompactRupiah(kpi.avgPerPo)}
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
@@ -880,11 +892,14 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
         <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
           <p className="text-[11px] font-medium text-[#94A3B8]">Laju Belanja Rata-rata</p>
-          <p className="text-lg font-semibold text-sky-300 mt-1 tabular-nums" title={formatRupiah(kpi.perMonth)}>
+          <p
+            className="text-lg font-semibold text-sky-300 mt-1 tabular-nums"
+            title={formatRupiah(kpi.perMonth)}
+          >
             {formatCompactRupiah(kpi.perMonth)}/bln
           </p>
           <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
-            {formatCompactRupiah(kpi.perDay)}/hr · {formatCompactRupiah(kpi.perWeek)}/mg
+            {formatCompactRupiah(kpi.perDay, true)}/hr · {formatCompactRupiah(kpi.perWeek, true)}/mg
           </p>
         </div>
 
@@ -903,22 +918,25 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
           <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
             {kpi.pendingPoCount} PO · {kpi.openPrItems} PR
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
+          <p
+            className="text-[11px] text-[#94A3B8] mt-1 tabular-nums"
+            title={formatRupiah(kpi.pendingPoValue)}
+          >
             Nilai PO terbuka: {formatCompactRupiah(kpi.pendingPoValue)}
           </p>
         </div>
       </div>
 
-      {/* 4. Grafik Tren Belanja Interaktif + Panel Komposisi Kategori */}
+      {/* 4. Grafik Tren Belanja MTC (Stacked Bar Kategori) + Panel Komposisi Kategori */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#E8C670]">
-                Grafik Tren Belanja PO
+                Grafik Tren Belanja MTC (Stacked Kategori)
               </p>
               <p className="text-[11px] text-[#94A3B8]">
-                Klik batang periode untuk memfokuskan KPI; sorot kategori di panel kanan tanpa menyembunyikan sumbu waktu.
+                Setiap batang menampilkan komposisi warna kategori. Klik kategori di panel kanan untuk menyorot tanpa menyembunyikan sumbu waktu.
               </p>
             </div>
             <div className="flex flex-wrap gap-1">
@@ -953,8 +971,9 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
           {chartMode === 'timeline' || chartMode === 'compare_years' ? (
             <InteractiveAreaLineChart
               series={lineChartData.series}
-              unit="jt"
-              height={280}
+              height={290}
+              yTickFormatter={formatRupiahAxisTick}
+              valueFormatter={(val) => formatCompactRupiah(val)}
               selectedIndex={focusPeriodKey ? lineChartData.keys.indexOf(focusPeriodKey) : null}
               onSelectIndex={(idx: number) => {
                 const key = lineChartData.keys[idx];
@@ -968,18 +987,18 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               focusCategory={focusCategory}
               focusPeriodKey={focusPeriodKey}
               onSelectPeriodKey={(key) => setFocusPeriodKey((prev) => (prev === key ? null : key))}
-              height={285}
+              height={295}
             />
           )}
         </div>
 
-        {/* Panel Komposisi Kategori (Requirement 4: warna identitas, nominal ringkas + tooltip penuh, % & jumlah baris) */}
+        {/* Panel Komposisi Kategori */}
         <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-[#E8C670]">Komposisi Kategori</p>
               <p className="text-[11px] text-[#94A3B8]">
-                Klik baris untuk menyorot distribusi kategori di grafik
+                Klik kategori untuk menyorot segmennya pada grafik
               </p>
             </div>
             {focusCategory && (
@@ -1062,143 +1081,159 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         </div>
       </div>
 
-      {/* 5. Panel Ranking & Top Lists (3 Kolom Bawah) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Kolom 1: Pembelian Terbesar */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Pembelian Terbesar (Top 10)</p>
-            <p className="text-[11px] text-[#94A3B8]">Item PO bernilai tertinggi pada filter aktif</p>
-          </div>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {topPurchases.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-6 text-center">
-                Tidak ada transaksi pada filter terpilih.
-              </p>
-            ) : (
-              topPurchases.map((item, i) => (
-                <div
-                  key={item.id}
-                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-[#F8FAFC] line-clamp-1">
-                      {i + 1}. {item.namaBarang}
-                    </span>
-                    <span
-                      className="font-semibold text-[#E8C670] tabular-nums shrink-0"
-                      title={formatRupiah(item.total)}
-                    >
-                      {formatRupiah(item.total)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
-                    <span className="truncate">
-                      {item.nomorPo} · {item.vendor}
-                    </span>
-                    <span className="shrink-0">{formatDateIdStandard(item.tglPo)}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+      {/* 5. Panel Ranking Dinamis Mengikuti Filter Waktu Aktif */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <p className="text-xs font-semibold text-[#F8FAFC]">
+            Peringkat Belanja Dinamis
+          </p>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[11px] text-[#A1A1AA] tabular-nums">
+            <FlaticonIcon name="calendar-check" size="xs" className="text-[#E8C670]" />
+            <span>Periode:</span>
+            <strong className="text-[#F3DC99] font-medium">{activePeriodBadge}</strong>
+          </span>
         </div>
 
-        {/* Kolom 2: Paling Sering Dibeli */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Paling Sering Dibeli</p>
-            <p className="text-[11px] text-[#94A3B8]">Frekuensi pembelian, total qty &amp; tgl terakhir</p>
-          </div>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {mostFrequentParts.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-6 text-center">
-                Belum ada histori pembelian part pada periode ini.
-              </p>
-            ) : (
-              mostFrequentParts.map((item, i) => (
-                <div
-                  key={item.key}
-                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-semibold text-[#F8FAFC] line-clamp-1">
-                      {i + 1}. {item.name}
-                    </span>
-                    <span className="font-semibold text-emerald-300 tabular-nums shrink-0">
-                      {item.freq}× PO
-                    </span>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Kolom 1: Pembelian Terbesar */}
+          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-[#E8C670]">Pembelian Terbesar (Top 10)</p>
+              <p className="text-[11px] text-[#94A3B8]">Item bernilai tertinggi pada periode aktif</p>
+            </div>
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {topPurchases.length === 0 ? (
+                <p className="text-xs text-[#71717A] py-6 text-center">
+                  Belum ada transaksi belanja pada periode terpilih.
+                </p>
+              ) : (
+                topPurchases.map((item, i) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                        {i + 1}. {item.namaBarang}
+                      </span>
+                      <span
+                        className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                        title={formatRupiah(item.total)}
+                      >
+                        {formatCompactRupiah(item.total)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                      <span className="truncate">
+                        {item.nomorPo} · {item.vendor}
+                      </span>
+                      <span className="shrink-0">{formatDateIdStandard(item.tglPo)}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
-                    <span>
-                      Qty: {formatQty(item.totalQty)} {item.unit} · {formatCompactRupiah(item.totalVal)}
-                    </span>
-                    <span>Akhir: {formatDateIdStandard(item.lastDate)}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Kolom 3: Ranking Lainnya (Tab Switcher) */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-          <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Ranking Lainnya</p>
-            <div className="flex flex-wrap gap-1 mt-2">
-              {(
-                [
-                  { id: 'part', label: 'Nilai per Part' },
-                  { id: 'vendor', label: 'Vendor' },
-                  { id: 'group', label: 'Kelompok Part' },
-                  { id: 'category', label: 'Kategori' },
-                  { id: 'month', label: 'Bulan' },
-                  { id: 'pic', label: 'PIC / Teknisi' },
-                ] as const
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setRankingTab(t.id)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer transition-colors ${
-                    rankingTab === t.id
-                      ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+                ))
+              )}
             </div>
           </div>
-          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-            {otherRankingRows.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-6 text-center">
-                Belum ada data ranking pada filter terpilih.
-              </p>
-            ) : (
-              otherRankingRows.map((row, i) => (
-                <div
-                  key={`${row.label}-${i}`}
-                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[#F8FAFC] truncate">
-                      {i + 1}. {row.label}
-                    </p>
-                    <p className="text-[10px] text-[#94A3B8] tabular-nums">
-                      {row.sub} · {row.count} baris
-                    </p>
-                  </div>
-                  <span
-                    className="font-semibold text-[#E8C670] tabular-nums shrink-0"
-                    title={formatRupiah(row.total)}
+
+          {/* Kolom 2: Paling Sering Dibeli */}
+          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-[#E8C670]">Paling Sering Dibeli</p>
+              <p className="text-[11px] text-[#94A3B8]">Frekuensi pembelian, total qty &amp; tgl terakhir</p>
+            </div>
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {mostFrequentParts.length === 0 ? (
+                <p className="text-xs text-[#71717A] py-6 text-center">
+                  Belum ada pembelian part pada periode terpilih.
+                </p>
+              ) : (
+                mostFrequentParts.map((item, i) => (
+                  <div
+                    key={item.key}
+                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
                   >
-                    {formatCompactRupiah(row.total)}
-                  </span>
-                </div>
-              ))
-            )}
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                        {i + 1}. {item.name}
+                      </span>
+                      <span className="font-semibold text-emerald-300 tabular-nums shrink-0">
+                        {item.freq}× beli
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                      <span>
+                        Qty: {formatQty(item.totalQty)} {item.unit} ·{' '}
+                        <span title={formatRupiah(item.totalVal)}>
+                          {formatCompactRupiah(item.totalVal)}
+                        </span>
+                      </span>
+                      <span>Akhir: {formatDateIdStandard(item.lastDate)}</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Kolom 3: Ranking Lainnya (Tab Switcher) */}
+          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-[#E8C670]">Ranking Lainnya</p>
+              <div className="flex flex-wrap gap-1 mt-2">
+                {(
+                  [
+                    { id: 'part', label: 'Nilai per Part' },
+                    { id: 'vendor', label: 'Top Vendor' },
+                    { id: 'group', label: 'Kelompok Part' },
+                    { id: 'category', label: 'Kategori' },
+                    { id: 'month', label: 'Bulan' },
+                    { id: 'pic', label: 'PIC / Teknisi' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setRankingTab(t.id)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer transition-colors ${
+                      rankingTab === t.id
+                        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
+                        : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              {otherRankingRows.length === 0 ? (
+                <p className="text-xs text-[#71717A] py-6 text-center">
+                  Belum ada data ranking pada periode terpilih.
+                </p>
+              ) : (
+                otherRankingRows.map((row, i) => (
+                  <div
+                    key={`${row.label}-${i}`}
+                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#F8FAFC] truncate">
+                        {i + 1}. {row.label}
+                      </p>
+                      <p className="text-[10px] text-[#94A3B8] tabular-nums">
+                        {row.sub} · {row.count} baris
+                      </p>
+                    </div>
+                    <span
+                      className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                      title={formatRupiah(row.total)}
+                    >
+                      {formatCompactRupiah(row.total)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       </div>
