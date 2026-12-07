@@ -561,13 +561,27 @@ export const DashboardTeknisiView: React.FC<{
 
     return eligible
       .map((tech) => {
-        const lowerName = tech.full_name.trim().toLowerCase();
+        const fullName = String(tech.full_name || tech.username || '').trim();
+        const lowerName = fullName.toLowerCase();
+        const matchesPicEntry = (entry: unknown): boolean => {
+          if (!entry) return false;
+          if (typeof entry === 'string') {
+            return lowerName !== '' && entry.trim().toLowerCase() === lowerName;
+          }
+          if (typeof entry === 'object') {
+            const rec = entry as { id?: unknown; nama?: unknown; full_name?: unknown; name?: unknown };
+            if (rec.id && rec.id === tech.id) return true;
+            const rawNama = rec.nama ?? rec.full_name ?? rec.name ?? '';
+            const picName = String(rawNama || '').trim().toLowerCase();
+            return lowerName !== '' && picName === lowerName;
+          }
+          return false;
+        };
+
         const myWos = workOrders.filter((w) => {
           if (w.assigned_technician_id === tech.id) return true;
           if (Array.isArray(w.multi_pic)) {
-            return w.multi_pic.some(
-              (m) => m.id === tech.id || m.nama.trim().toLowerCase() === lowerName
-            );
+            return w.multi_pic.some(matchesPicEntry);
           }
           return false;
         });
@@ -576,26 +590,26 @@ export const DashboardTeknisiView: React.FC<{
           (acc, w) => acc + Math.max(0, Number(w.menit_kerja || w.downtime_minutes || 0)),
           0
         );
-        const pmDone = pmHistories.filter(
-          (h) =>
-            h.teknisi_1?.trim().toLowerCase() === lowerName ||
-            h.teknisi_2?.trim().toLowerCase() === lowerName ||
-            h.teknisi_3?.trim().toLowerCase() === lowerName
-        ).length;
+        const pmDone =
+          lowerName === ''
+            ? 0
+            : pmHistories.filter(
+                (h) =>
+                  String(h.teknisi_1 || '').trim().toLowerCase() === lowerName ||
+                  String(h.teknisi_2 || '').trim().toLowerCase() === lowerName ||
+                  String(h.teknisi_3 || '').trim().toLowerCase() === lowerName
+              ).length;
         const activityCount = activities.filter((a) => {
-          if (
-            Array.isArray(a.pic) &&
-            a.pic.some((p) => p.id === tech.id || p.nama.trim().toLowerCase() === lowerName)
-          ) {
+          if (Array.isArray(a.pic) && a.pic.some(matchesPicEntry)) {
             return true;
           }
-          return (a.pic_names || '').toLowerCase().includes(lowerName);
+          return lowerName !== '' && String(a.pic_names || '').toLowerCase().includes(lowerName);
         }).length;
 
         return {
           id: tech.id,
-          full_name: tech.full_name,
-          username: tech.username,
+          full_name: fullName || '-',
+          username: tech.username || '-',
           role: tech.role,
           department: tech.department || 'Maintenance',
           woAssigned: myWos.length,
@@ -680,7 +694,7 @@ export const DashboardTeknisiView: React.FC<{
             </p>
           </div>
           <InteractiveBarChart
-            categories={topChartRows.map((t) => t.full_name.split(' ')[0])}
+            categories={topChartRows.map((t) => (t.full_name || t.username || '-').split(' ')[0])}
             series={[
               { key: 'wo', label: 'WO Selesai', color: '#D4AF37', values: topChartRows.map((t) => t.woDone) },
               { key: 'pm', label: 'Eksekusi PM', color: '#10B981', values: topChartRows.map((t) => t.pmDone) },

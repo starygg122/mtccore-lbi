@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
-import type { ActivityUsedPart, PicMember } from './useMaintenanceQueries';
+import { normalizePicMembers, type ActivityUsedPart, type PicMember } from './useMaintenanceQueries';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
@@ -528,7 +528,7 @@ export function useActivityLogsFr43() {
       return (data || []).map((r) => ({
         ...r,
         activity_code: r.activity_code || `ACT-#${r.no_log}`,
-        pic: Array.isArray(r.pic) ? (r.pic as PicMember[]) : [],
+        pic: normalizePicMembers(r.pic),
         activity_types: Array.isArray(r.activity_types) ? (r.activity_types as string[]) : [],
         issue_photos: Array.isArray(r.issue_photos) ? (r.issue_photos as ActivityPhotoItem[]) : [],
         action_photos: Array.isArray(r.action_photos) ? (r.action_photos as ActivityPhotoItem[]) : [],

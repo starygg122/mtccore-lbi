@@ -16,6 +16,7 @@ import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
 import { SplitWordHeading } from '../../components/ui/MotionPrimitives';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
 import {
   IndustrialRadialGauge,
   InteractiveAreaLineChart,
@@ -532,26 +533,28 @@ export const DashboardModule: React.FC = () => {
             </>
           )}
 
-          {secView === 'suhu' && <DashboardSuhuEnergyView snapshots={suhuSnapshots} />}
+          <ErrorBoundary key={secView} title={`Gagal memuat ${VIEW_META[secView].title}`}>
+            {secView === 'suhu' && <DashboardSuhuEnergyView snapshots={suhuSnapshots} />}
 
-          {secView === 'wo' && <DashboardWoView workOrders={wos} />}
+            {secView === 'wo' && <DashboardWoView workOrders={wos} />}
 
-          {secView === 'pm' && <DashboardPmView plans={pmPlans} histories={pmHistories} />}
+            {secView === 'pm' && <DashboardPmView plans={pmPlans} histories={pmHistories} />}
 
-          {secView === 'teknisi' && (
-            <DashboardTeknisiView
-              technicians={technicians}
-              workOrders={wos}
-              pmHistories={pmHistories}
-              activities={activities}
-            />
-          )}
+            {secView === 'teknisi' && (
+              <DashboardTeknisiView
+                technicians={technicians}
+                workOrders={wos}
+                pmHistories={pmHistories}
+                activities={activities}
+              />
+            )}
 
-          {secView === 'money_expense' && <DashboardMoneyExpenseView spareparts={parts} />}
+            {secView === 'money_expense' && <DashboardMoneyExpenseView spareparts={parts} />}
 
-          {secView === 'gudang' && <DashboardGudangView spareparts={parts} />}
+            {secView === 'gudang' && <DashboardGudangView spareparts={parts} />}
 
-          {secView === 'layout' && <DashboardLayoutLbiView items={lbiItems} />}
+            {secView === 'layout' && <DashboardLayoutLbiView items={lbiItems} />}
+          </ErrorBoundary>
         </div>
       </div>
     </div>

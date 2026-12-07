@@ -22,6 +22,31 @@ export interface PicMember {
   nama: string;
 }
 
+/**
+ * Menormalkan array PIC / multi_pic dari database agar aman jika berisi string polos,
+ * null, atau objek legacy dengan key `name` / `full_name`.
+ */
+export function normalizePicMembers(raw: unknown): PicMember[] {
+  if (!Array.isArray(raw)) return [];
+  const result: PicMember[] = [];
+  for (const item of raw) {
+    if (!item) continue;
+    if (typeof item === 'string') {
+      const nama = item.trim();
+      if (nama) result.push({ id: '', nama });
+      continue;
+    }
+    if (typeof item === 'object') {
+      const rec = item as Record<string, unknown>;
+      const id = typeof rec.id === 'string' ? rec.id : rec.id != null ? String(rec.id) : '';
+      const rawNama = rec.nama ?? rec.full_name ?? rec.name ?? '';
+      const nama = typeof rawNama === 'string' ? rawNama.trim() : String(rawNama || '').trim();
+      if (id || nama) result.push({ id, nama });
+    }
+  }
+  return result;
+}
+
 export interface WorkOrderPartItem {
   id: string;
   work_order_id: string;
@@ -313,7 +338,7 @@ export function useWorkOrdersV4() {
       if (error) throw error;
       return (data || []).map((row) => ({
         ...row,
-        multi_pic: Array.isArray(row.multi_pic) ? (row.multi_pic as PicMember[]) : [],
+        multi_pic: normalizePicMembers(row.multi_pic),
         master_assets: pickOne(
           row.master_assets as
             | { asset_code: string; asset_name: string; facility: string; lokasi: string }
@@ -572,7 +597,7 @@ export function useActivityLogs() {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
-        pic: Array.isArray(r.pic) ? (r.pic as PicMember[]) : [],
+        pic: normalizePicMembers(r.pic),
         part_used: Array.isArray(r.part_used) ? (r.part_used as ActivityUsedPart[]) : [],
       })) as ActivityLogRecord[];
     },
