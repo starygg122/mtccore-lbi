@@ -80,7 +80,7 @@ export function parseQrScanPayload(rawText: string): ParsedQrPayload {
     return { kind: 'machine', code: decodeURIComponent(queryMatch[1]).trim() };
   }
 
-  if (/^[A-Za-z0-9._/-]{2,40}$/.test(trimmed)) {
+  if (/^[A-Za-z0-9._/-]{2,80}$/.test(trimmed)) {
     return { kind: 'machine', code: trimmed };
   }
 

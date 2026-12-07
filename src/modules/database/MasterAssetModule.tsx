@@ -5,6 +5,7 @@ import {
   AssetGedungArea,
   AssetKritikalitas,
   AssetLokasi,
+  EquipmentNumberingMode,
   MachineIssueReport,
   MasterAssetFull,
   QrPrintLogRow,
@@ -12,10 +13,13 @@ import {
   useDeleteAsset,
   useMachineIssueReports,
   useMasterAssetsWithSpecs,
+  useMigrateLegacyAssetCodes,
   useQrPrintLogs,
   useSaveAssetWithSpec,
+  useToggleAssetNumberingMode,
   useVendors,
 } from '../../hooks/useMasterDatabaseQueries';
+import { useMasterBuildings } from '../../hooks/useActivityFr43Queries';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { buildMachineIssueQrUrl, generateQrDataUrl } from '../../lib/qrUtils';
 import { supabase } from '../../lib/supabase';
@@ -29,11 +33,17 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import {
-  calcNextAssetCodes,
-  extractSavedEquipmentPrefixes,
-  normalizePrefixToken,
+  buildEquipmentBuildingOptions,
+  calcNextEquipmentPreview,
+  deriveBuildingShortCode,
+  extractEqpSequenceNumber,
+  findSmallestMissingSeq,
+  formatProcurementPeriodFromMonthInput,
+  generateMachineAbbr,
+  isStandardEqpCode,
+  normalizeMachineAbbr,
   normalizeUppercaseCode,
-  parsePrefixFromAssetCode,
+  parseMonthInputFromProcurementPeriod,
 } from '../../lib/masterAutoNumber';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import { QrScannerModal } from '../../components/qr/QrScannerModal';
@@ -55,8 +65,10 @@ type AssetSecView =
 interface AssetFormState {
   id?: string;
   system_code: string;
-  equipment_prefix: string;
-  regenerate_code: boolean;
+  numbering_mode: EquipmentNumberingMode;
+  procurement_month: string; // format HTML month input 'YYYY-MM' (kosong => '000000')
+  machine_abbr: string;
+  building_code: string;
   asset_code: string;
   asset_name: string;
   divisi: AssetDivisi;
@@ -93,14 +105,18 @@ interface AssetFormState {
 function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): AssetFormState {
   const isLbi2 = defaultLokasi.includes('LBI 2');
   const isFac = defaultLokasi.startsWith('Fac');
+  const defaultGedung: AssetGedungArea = isLbi2 ? 'LBI 2 - Mandu' : 'LBI 1';
+  const defaultDivisi: AssetDivisi = isFac ? 'Facility' : 'Mesin Produksi';
   return {
     system_code: '',
-    equipment_prefix: '',
-    regenerate_code: false,
+    numbering_mode: 'manual',
+    procurement_month: '',
+    machine_abbr: '',
+    building_code: deriveBuildingShortCode(defaultGedung, defaultDivisi),
     asset_code: '',
     asset_name: '',
-    divisi: isFac ? 'Facility' : 'Mesin Produksi',
-    gedung_area: isLbi2 ? 'LBI 2 - Mandu' : 'LBI 1',
+    divisi: defaultDivisi,
+    gedung_area: defaultGedung,
     lokasi: defaultLokasi,
     area_proses: '',
     status: 'Operasional',
@@ -146,11 +162,17 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const canOperate = isOperationalRole(currentUser?.role);
 
   const { data: assets = [], isLoading } = useMasterAssetsWithSpecs();
+  const { data: buildings = [] } = useMasterBuildings();
   const { data: issueReports = [], isLoading: loadingReports } = useMachineIssueReports();
   const { data: printLogs = [], isLoading: loadingLogs } = useQrPrintLogs();
   const { data: vendors = [] } = useVendors();
   const saveAsset = useSaveAssetWithSpec();
   const deleteAsset = useDeleteAsset();
+  const toggleNumberingMode = useToggleAssetNumberingMode();
+  const migrateLegacyCodes = useMigrateLegacyAssetCodes();
+
+  const [togglingAssetId, setTogglingAssetId] = useState<string | null>(null);
+  const [migrateModalOpen, setMigrateModalOpen] = useState(false);
 
   const [secView, setSecView] = useState<AssetSecView>('all');
   const [secCollapsed, setSecCollapsed] = useState(false);
@@ -171,48 +193,87 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [formDirty, setFormDirty] = useState(false);
   const [drawerQrPreview, setDrawerQrPreview] = useState<string>('');
   const [serverAssetPreview, setServerAssetPreview] = useState<{
-    scope: string;
     system_code?: string;
-    asset_code?: string;
+    next_eqp_seq?: number;
   } | null>(null);
 
-  const savedPrefixes = useMemo(() => extractSavedEquipmentPrefixes(assets), [assets]);
-
-  const localAssetAuto = useMemo(
-    () => calcNextAssetCodes(assets, formState.equipment_prefix, formState.id),
-    [assets, formState.equipment_prefix, formState.id]
+  const buildingOptions = useMemo(
+    () => buildEquipmentBuildingOptions(buildings),
+    [buildings]
   );
 
-  const normalizedPrefixKey = normalizePrefixToken(formState.equipment_prefix);
+  const procurementPeriod = useMemo(
+    () => formatProcurementPeriodFromMonthInput(formState.procurement_month),
+    [formState.procurement_month]
+  );
+
+  const existingEqpSeq = useMemo(
+    () => (formState.id ? extractEqpSequenceNumber(formState.asset_code) : null),
+    [formState.id, formState.asset_code]
+  );
 
   useEffect(() => {
     if (!drawerOpen) return;
-    if (formState.id && !formState.regenerate_code) return;
     let active = true;
-    void fetchPreviewMasterAutoNumber('asset', normalizedPrefixKey).then((res) => {
+    void fetchPreviewMasterAutoNumber('asset', '').then((res) => {
       if (!active || !res) return;
       setServerAssetPreview({
-        scope: normalizedPrefixKey,
         system_code: typeof res.system_code === 'string' ? res.system_code : undefined,
-        asset_code: typeof res.asset_code === 'string' ? res.asset_code : undefined,
+        next_eqp_seq: typeof res.next_eqp_seq === 'number' ? res.next_eqp_seq : undefined,
       });
     });
     return () => {
       active = false;
     };
-  }, [drawerOpen, formState.id, formState.regenerate_code, normalizedPrefixKey, assets.length]);
+  }, [drawerOpen, assets.length]);
 
-  const matchedServerAsset =
-    serverAssetPreview?.scope === normalizedPrefixKey ? serverAssetPreview : null;
+  const localEquipmentPreview = useMemo(
+    () =>
+      calcNextEquipmentPreview(assets, {
+        machineName: formState.asset_name,
+        machineAbbr: formState.machine_abbr,
+        procurementPeriod,
+        buildingCode: formState.building_code,
+        mode: formState.numbering_mode,
+        excludeAssetId: formState.id,
+        overrideSeq:
+          formState.id && existingEqpSeq
+            ? existingEqpSeq
+            : !formState.id
+            ? serverAssetPreview?.next_eqp_seq
+            : undefined,
+      }),
+    [
+      assets,
+      formState.asset_name,
+      formState.machine_abbr,
+      procurementPeriod,
+      formState.building_code,
+      formState.numbering_mode,
+      formState.id,
+      existingEqpSeq,
+      serverAssetPreview?.next_eqp_seq,
+    ]
+  );
 
   const effectiveSystemCode = formState.id
-    ? formState.system_code || localAssetAuto.systemCode
-    : matchedServerAsset?.system_code || localAssetAuto.systemCode;
+    ? formState.system_code || localEquipmentPreview.systemCode
+    : serverAssetPreview?.system_code || localEquipmentPreview.systemCode;
+
+  const effectiveMachineAbbr =
+    formState.numbering_mode === 'auto'
+      ? generateMachineAbbr(formState.asset_name)
+      : formState.machine_abbr;
 
   const effectiveAssetCode =
-    formState.id && !formState.regenerate_code
-      ? formState.asset_code
-      : matchedServerAsset?.asset_code ?? localAssetAuto.assetCode;
+    formState.numbering_mode === 'auto'
+      ? localEquipmentPreview.assetCode
+      : formState.asset_code;
+
+  const legacyNonEqpAssets = useMemo(
+    () => assets.filter((a) => !isStandardEqpCode(a.asset_code)),
+    [assets]
+  );
 
   // Scanner & Embedded QR Issue Form
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -332,6 +393,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       return (
         a.asset_code.toLowerCase().includes(q) ||
         (a.system_code || '').toLowerCase().includes(q) ||
+        (a.legacy_machine_id || '').toLowerCase().includes(q) ||
+        (a.machine_abbr || '').toLowerCase().includes(q) ||
+        (a.building_code || '').toLowerCase().includes(q) ||
+        (a.procurement_period || '').toLowerCase().includes(q) ||
         a.asset_name.toLowerCase().includes(q) ||
         a.area_proses.toLowerCase().includes(q) ||
         (a.id_equipment || '').toLowerCase().includes(q) ||
@@ -369,16 +434,20 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
   const openAssetDetailDrawer = (asset: MasterAssetFull, initialTab: 'info' | 'spek' | 'qr' = 'info') => {
     const spec = asset.asset_specs;
+    const gedungArea = asset.gedung_area || 'LBI 1';
+    const divisi = asset.divisi || 'Mesin Produksi';
     setFormState({
       id: asset.id,
       system_code: asset.system_code || '',
-      equipment_prefix:
-        asset.equipment_prefix || parsePrefixFromAssetCode(asset.asset_code),
-      regenerate_code: false,
+      numbering_mode: asset.numbering_mode === 'auto' ? 'auto' : 'manual',
+      procurement_month: parseMonthInputFromProcurementPeriod(asset.procurement_period),
+      machine_abbr: asset.machine_abbr || generateMachineAbbr(asset.asset_name),
+      building_code:
+        asset.building_code || deriveBuildingShortCode(gedungArea, divisi),
       asset_code: asset.asset_code,
       asset_name: asset.asset_name,
-      divisi: asset.divisi || 'Mesin Produksi',
-      gedung_area: asset.gedung_area || 'LBI 1',
+      divisi,
+      gedung_area: gedungArea,
       lokasi: asset.lokasi || 'Mesin LBI 1',
       area_proses: asset.area_proses || '',
       status: asset.status || 'Operasional',
@@ -411,35 +480,66 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setDrawerOpen(true);
   };
 
+  const handleQuickToggleMode = async (asset: MasterAssetFull) => {
+    if (!canEdit || togglingAssetId) return;
+    const nextMode: EquipmentNumberingMode = asset.numbering_mode === 'auto' ? 'manual' : 'auto';
+    setTogglingAssetId(asset.id);
+    try {
+      await toggleNumberingMode.mutateAsync({ assetId: asset.id, mode: nextMode });
+    } catch (err: unknown) {
+      alert(
+        'Gagal mengubah mode penomoran: ' +
+          (err instanceof Error ? err.message : 'Error tidak diketahui')
+      );
+    } finally {
+      setTogglingAssetId(null);
+    }
+  };
+
+  const handleConfirmMigrateLegacy = async () => {
+    if (!canEdit) return;
+    try {
+      const res = await migrateLegacyCodes.mutateAsync(true);
+      setMigrateModalOpen(false);
+      alert(
+        `Berhasil mengonversi ${res?.migrated_count ?? 0} mesin ke format standar EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG dengan mode tetap Manual.`
+      );
+    } catch (err: unknown) {
+      alert(
+        'Gagal mengonversi format ID lama: ' +
+          (err instanceof Error ? err.message : 'Error tidak diketahui')
+      );
+    }
+  };
+
   const handleSaveAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
-    const cleanPrefix = normalizePrefixToken(formState.equipment_prefix);
-    if (!formState.id && !cleanPrefix) {
-      alert('Prefix ID Equipment / Kode Mesin wajib diisi (contoh: CH, ABF, BLR).');
-      return;
-    }
     if (!formState.asset_name.trim()) {
       alert('Nama mesin / aset wajib diisi.');
       return;
     }
-
-    let finalAssetCode = effectiveAssetCode;
-    let finalSystemCode = effectiveSystemCode;
-    if (!formState.id || formState.regenerate_code) {
-      const fresh = await fetchPreviewMasterAutoNumber('asset', cleanPrefix);
-      if (fresh) {
-        if (typeof fresh.asset_code === 'string' && fresh.asset_code) {
-          finalAssetCode = fresh.asset_code;
-        }
-        if (typeof fresh.system_code === 'string' && fresh.system_code && !formState.id) {
-          finalSystemCode = fresh.system_code;
-        }
-      }
+    if (!formState.building_code.trim()) {
+      alert('Gedung (Kode ID Equipment) wajib dipilih.');
+      return;
     }
 
-    if (!finalAssetCode.trim()) {
-      alert('Kode mesin belum terbentuk. Isi Prefix Equipment terlebih dahulu (mis. ABF, CH, BLR).');
+    const finalMode: EquipmentNumberingMode = formState.numbering_mode;
+    const finalPeriod = formatProcurementPeriodFromMonthInput(formState.procurement_month);
+    const finalAbbr =
+      finalMode === 'auto'
+        ? generateMachineAbbr(formState.asset_name) || 'EQ'
+        : normalizeMachineAbbr(formState.machine_abbr) || generateMachineAbbr(formState.asset_name) || 'EQ';
+    const finalBuildingCode = formState.building_code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+    const finalAssetCode =
+      finalMode === 'auto'
+        ? effectiveAssetCode.trim().toUpperCase()
+        : formState.asset_code.trim().toUpperCase();
+
+    if (finalMode === 'manual' && !finalAssetCode) {
+      alert(
+        'ID Equipment wajib diisi pada mode Manual. Anda juga dapat menekan tombol "Isi Rekomendasi" atau beralih ke mode Auto.'
+      );
       return;
     }
 
@@ -447,10 +547,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       await saveAsset.mutateAsync({
         asset: {
           id: formState.id,
-          system_code: finalSystemCode,
-          equipment_prefix: cleanPrefix,
-          regenerate_code: formState.regenerate_code,
-          asset_code: finalAssetCode.trim().toUpperCase(),
+          system_code: effectiveSystemCode,
+          numbering_mode: finalMode,
+          procurement_period: finalPeriod,
+          machine_abbr: finalAbbr,
+          building_code: finalBuildingCode,
+          equipment_prefix: finalAbbr,
+          asset_code: finalAssetCode,
           asset_name: formState.asset_name.trim(),
           divisi: formState.divisi,
           gedung_area: formState.gedung_area,
@@ -541,16 +644,75 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'code',
       header: 'ID Equipment / Sistem',
-      width: '148px',
+      width: '235px',
       render: (row) => (
-        <div>
-          <p className="font-mono font-semibold text-[#E8C670]">{row.asset_code}</p>
-          <p className="text-[10px] text-[#71717A] font-mono tabular-nums">
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-semibold text-[#E8C670] truncate" title={row.asset_code}>
+            {row.asset_code}
+          </p>
+          <p className="text-[10px] text-[#71717A] font-mono tabular-nums truncate">
             {row.system_code || '-'}
+            {row.legacy_machine_id ? ` · Lama: ${row.legacy_machine_id}` : ''}
             {row.id_equipment ? ` · ${row.id_equipment}` : ''}
           </p>
         </div>
       ),
+    },
+    {
+      key: 'numbering_mode',
+      header: 'Mode ID',
+      width: '124px',
+      align: 'center',
+      render: (row) => {
+        const isAuto = row.numbering_mode === 'auto';
+        const isBusy = togglingAssetId === row.id;
+        if (!canEdit) {
+          return (
+            <StatusBadge
+              tone={isAuto ? 'gold' : 'neutral'}
+              icon={false}
+              label={isAuto ? 'Auto' : 'Manual'}
+            />
+          );
+        }
+        return (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center rounded-lg bg-[#080A0E] border border-white/[0.08] p-0.5"
+          >
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => {
+                if (isAuto) void handleQuickToggleMode(row);
+              }}
+              title="Mode Manual: ID Equipment bebas diedit & tidak ditimpa saat re-index"
+              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                !isAuto
+                  ? 'bg-[#1F2430] text-[#F8FAFC] border border-white/[0.12]'
+                  : 'text-[#71717A] hover:text-[#E4E4E7]'
+              }`}
+            >
+              Manual
+            </button>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => {
+                if (!isAuto) void handleQuickToggleMode(row);
+              }}
+              title="Mode Auto: ID Equipment otomatis mengikuti EQP/XXX/YYYYMM/Singkatan-XX/ME/GEDUNG"
+              className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                isAuto
+                  ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
+                  : 'text-[#71717A] hover:text-[#E8C670]'
+              }`}
+            >
+              Auto
+            </button>
+          </div>
+        );
+      },
     },
     {
       key: 'name',
@@ -865,6 +1027,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       Cetak QR 50×50 mm ({selectedPrintableAssets.length})
                     </TactileButton>
                   )}
+                  {canEdit && legacyNonEqpAssets.length > 0 && (
+                    <TactileButton
+                      variant="obsidian"
+                      onClick={() => setMigrateModalOpen(true)}
+                      icon="refresh"
+                      className="px-3.5 py-2 text-xs"
+                    >
+                      Konversi ID Lama ({legacyNonEqpAssets.length})
+                    </TactileButton>
+                  )}
                   {canEdit && (
                     <TactileButton
                       variant="gold"
@@ -1068,8 +1240,201 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           <form onSubmit={handleSaveAsset} className="space-y-4">
             {drawerTab === 'info' && (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3">
+                {/* Panel Identitas & Mode Penomoran ID Equipment */}
+                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+                    <div>
+                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                        Format &amp; Mode Penomoran ID Equipment
+                      </p>
+                      <p className="text-[10px] text-[#A1A1AA] font-mono mt-0.5">
+                        EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center rounded-xl bg-[#080A0E] border border-white/[0.10] p-1">
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => {
+                          setFormState((s) => ({
+                            ...s,
+                            numbering_mode: 'manual',
+                            asset_code: s.asset_code || effectiveAssetCode,
+                            machine_abbr: s.machine_abbr || generateMachineAbbr(s.asset_name),
+                          }));
+                          setFormDirty(true);
+                        }}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          formState.numbering_mode === 'manual'
+                            ? 'bg-[#1F2430] text-[#F8FAFC] border border-white/[0.12]'
+                            : 'text-[#71717A] hover:text-[#E4E4E7]'
+                        }`}
+                      >
+                        Manual (Default)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        onClick={() => {
+                          setFormState((s) => ({
+                            ...s,
+                            numbering_mode: 'auto',
+                            machine_abbr: generateMachineAbbr(s.asset_name),
+                          }));
+                          setFormDirty(true);
+                        }}
+                        className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          formState.numbering_mode === 'auto'
+                            ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/45'
+                            : 'text-[#71717A] hover:text-[#E8C670]'
+                        }`}
+                      >
+                        Auto
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Nama Mesin + Singkatan Mesin + Bulan/Tahun Pengadaan + Gedung */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Nama Mesin / Equipment *
+                      </label>
+                      <input
+                        required
+                        disabled={!canEdit}
+                        type="text"
+                        value={formState.asset_name}
+                        onChange={(e) => {
+                          const nextName = e.target.value;
+                          setFormState((s) => ({
+                            ...s,
+                            asset_name: nextName,
+                            machine_abbr:
+                              s.numbering_mode === 'auto'
+                                ? generateMachineAbbr(nextName)
+                                : s.machine_abbr,
+                          }));
+                          setFormDirty(true);
+                        }}
+                        placeholder="Contoh: Kompresor angin 02 / Air blast chiller 1 / Boiler"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                          Singkatan Mesin (SingkatanMesin-XX)
+                        </label>
+                        {formState.numbering_mode === 'manual' && canEdit ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const autoAbbr = generateMachineAbbr(formState.asset_name);
+                              setFormState((s) => ({ ...s, machine_abbr: autoAbbr }));
+                              setFormDirty(true);
+                            }}
+                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+                          >
+                            Auto Singkatan
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-[#E8C670]">Real-time Auto</span>
+                        )}
+                      </div>
+                      <input
+                        disabled={!canEdit || formState.numbering_mode === 'auto'}
+                        type="text"
+                        value={effectiveMachineAbbr}
+                        onChange={(e) => {
+                          setFormState((s) => ({
+                            ...s,
+                            machine_abbr: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+                          }));
+                          setFormDirty(true);
+                        }}
+                        onBlur={() =>
+                          setFormState((s) => ({
+                            ...s,
+                            machine_abbr: normalizeMachineAbbr(s.machine_abbr),
+                          }))
+                        }
+                        placeholder="Mis. KA-02, ABC-01, BO"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase disabled:opacity-75"
+                      />
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                          Bulan &amp; Tahun Pengadaan
+                        </label>
+                        <span className="text-[10px] font-mono text-[#71717A]">
+                          {procurementPeriod}
+                        </span>
+                      </div>
+                      <input
+                        disabled={!canEdit}
+                        type="month"
+                        value={formState.procurement_month}
+                        onChange={(e) => {
+                          setFormState((s) => ({ ...s, procurement_month: e.target.value }));
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                      />
+                      <p className="text-[10px] text-[#71717A] mt-1">
+                        Kosongkan untuk fallback <span className="font-mono">000000</span>
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Kode Gedung (GEDUNG) *
+                      </label>
+                      <select
+                        required
+                        disabled={!canEdit}
+                        value={formState.building_code}
+                        onChange={(e) => {
+                          const code = e.target.value;
+                          const matched = buildingOptions.find((b) => b.code === code);
+                          setFormState((s) => {
+                            const nextGedungArea: AssetGedungArea =
+                              matched?.gedungArea === 'LBI 1' ||
+                              matched?.gedungArea === 'LBI 2 - Mandu' ||
+                              matched?.gedungArea === 'LBI 2 - Seaweed'
+                                ? matched.gedungArea
+                                : s.gedung_area;
+                            return {
+                              ...s,
+                              building_code: code,
+                              gedung_area: nextGedungArea,
+                              lokasi: deriveLokasi(nextGedungArea, s.divisi),
+                            };
+                          });
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      >
+                        {!buildingOptions.some((b) => b.code === formState.building_code) &&
+                          formState.building_code && (
+                            <option value={formState.building_code}>
+                              {formState.building_code}
+                            </option>
+                          )}
+                        {buildingOptions.map((opt) => (
+                          <option key={opt.code} value={opt.code}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     <AutoCodeField
                       label="ID Sistem (Index Global)"
                       value={effectiveSystemCode}
@@ -1077,143 +1442,70 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       badgeText={formState.id ? 'Terkunci' : 'Auto'}
                       helperText="Indeks internal Master Mesin (AST-0001)"
                     />
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-medium text-[#E8C670]">
-                          Prefix ID Equipment *
-                        </label>
-                        {formState.id ? (
-                          <button
-                            type="button"
-                            disabled={!canEdit}
-                            onClick={() => {
-                              setFormState((s) => ({
-                                ...s,
-                                regenerate_code: !s.regenerate_code,
-                              }));
-                              setFormDirty(true);
-                            }}
-                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
-                          >
-                            {formState.regenerate_code ? 'Batal ubah prefix' : 'Ubah prefix'}
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-[#71717A]">Ketik / Pilih</span>
-                        )}
-                      </div>
-                      <input
-                        required={!formState.id}
-                        disabled={!canEdit || Boolean(formState.id && !formState.regenerate_code)}
-                        type="text"
-                        list="saved-equipment-prefixes"
-                        value={formState.equipment_prefix}
-                        onChange={(e) => {
-                          const cleaned = e.target.value
-                            .toUpperCase()
-                            .replace(/\s+/g, '')
-                            .replace(/-\d+$/, '');
-                          setFormState((s) => ({
-                            ...s,
-                            equipment_prefix: cleaned,
-                          }));
-                          setFormDirty(true);
-                        }}
-                        onBlur={() =>
-                          setFormState((s) => ({
-                            ...s,
-                            equipment_prefix: normalizePrefixToken(s.equipment_prefix),
-                          }))
-                        }
-                        placeholder="Mis. ABF, CH, BLR"
-                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase disabled:opacity-60"
-                      />
-                      <datalist id="saved-equipment-prefixes">
-                        {savedPrefixes.map((p) => (
-                          <option
-                            key={p.prefix}
-                            value={p.prefix}
-                            label={`${p.count} unit · berikutnya ${p.nextCode}`}
-                          />
-                        ))}
-                      </datalist>
-                      <p className="text-[10px] text-[#71717A] mt-1">
-                        Prefix baru tersimpan otomatis tanpa perlu buat Master Prefix
-                      </p>
-                    </div>
-
-                    <AutoCodeField
-                      label="ID Equipment / Kode Mesin"
-                      value={effectiveAssetCode}
-                      placeholder="Ketik prefix (mis. ABF)"
-                      leadingIcon="qrcode"
-                      badgeText={formState.id && !formState.regenerate_code ? 'Terkunci' : 'Auto'}
-                      helperText={
-                        effectiveAssetCode
-                          ? `Urutan otomatis + Gap-Filling (${effectiveAssetCode})`
-                          : 'Pilih/ketik prefix di samping -> otomatis jadi ABF-01, ABF-02, dst.'
-                      }
-                    />
                   </div>
 
-                  {/* Quick-Pick Chips Prefix yang Pernah Tersimpan */}
-                  {(!formState.id || formState.regenerate_code) && savedPrefixes.length > 0 && (
-                    <div className="pt-1 border-t border-white/[0.06]">
-                      <p className="text-[10px] font-medium text-[#A1A1AA] mb-1.5">
-                        Klik cepat prefix yang sudah ada (nomor urut otomatis lanjut / isi celah kosong):
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pr-1">
-                        {savedPrefixes.map((p) => {
-                          const isSelected =
-                            normalizePrefixToken(formState.equipment_prefix) === p.prefix;
-                          return (
+                  {/* Preview / Input ID Equipment */}
+                  <div className="pt-2 border-t border-white/[0.06]">
+                    {formState.numbering_mode === 'auto' ? (
+                      <AutoCodeField
+                        label="ID Equipment (Otomatis — Terkunci)"
+                        value={effectiveAssetCode}
+                        placeholder="Ketik Nama Mesin untuk membentuk ID Equipment"
+                        leadingIcon="qrcode"
+                        badgeText="Auto"
+                        helperText={`Nomor urut #${localEquipmentPreview.seqStr} otomatis re-index saat hapus & ter-update jika nama, periode, atau gedung berubah`}
+                      />
+                    ) : (
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <label className="text-[11px] font-medium text-[#E8C670]">
+                            ID Equipment (Mode Manual — Bebas Diedit) *
+                          </label>
+                          {canEdit && (
                             <button
-                              key={p.prefix}
                               type="button"
                               onClick={() => {
                                 setFormState((s) => ({
                                   ...s,
-                                  equipment_prefix: p.prefix,
+                                  machine_abbr:
+                                    s.machine_abbr || generateMachineAbbr(s.asset_name),
+                                  asset_code: localEquipmentPreview.assetCode,
                                 }));
                                 setFormDirty(true);
                               }}
-                              className={`px-2 py-1 rounded-lg text-[11px] font-mono cursor-pointer border inline-flex items-center gap-1.5 ${
-                                isSelected
-                                  ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99] font-semibold'
-                                  : 'bg-[#0E1117] border-white/[0.08] hover:border-[#D4AF37]/35 text-[#E4E4E7]'
-                              }`}
+                              className="px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/35 hover:bg-[#D4AF37]/25 text-[10px] font-semibold text-[#F3DC99] cursor-pointer"
                             >
-                              <span>{p.prefix}</span>
-                              <span className="text-[10px] text-[#E8C670]">→ {p.nextCode}</span>
+                              Isi Rekomendasi: {localEquipmentPreview.assetCode}
                             </button>
-                          );
-                        })}
+                          )}
+                        </div>
+                        <input
+                          required
+                          disabled={!canEdit}
+                          type="text"
+                          value={formState.asset_code}
+                          onChange={(e) => {
+                            setFormState((s) => ({
+                              ...s,
+                              asset_code: e.target.value.toUpperCase(),
+                            }));
+                            setFormDirty(true);
+                          }}
+                          placeholder="EQP/001/202707/KA-02/ME/LBI1"
+                          className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase"
+                        />
+                        <p className="text-[10px] text-[#71717A] mt-1">
+                          Mode Manual tidak akan ditimpa otomatis saat terjadi re-index urutan mesin lain.
+                        </p>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Nama Mesin / Equipment *
-                    </label>
-                    <input
-                      required
-                      disabled={!canEdit}
-                      type="text"
-                      value={formState.asset_name}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, asset_name: e.target.value }));
-                        setFormDirty(true);
-                      }}
-                      placeholder="Contoh: Air Blast Freezer 02 / Chiller Line 1"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-semibold"
-                    />
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      No. Tag Nameplate (Opsional)
+                      No. Tag Nameplate / Referensi Lama (Opsional)
                     </label>
                     <input
                       disabled={!canEdit}
@@ -1232,9 +1524,29 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           id_equipment: normalizeUppercaseCode(s.id_equipment),
                         }))
                       }
-                      placeholder="EQP/0001/..."
+                      placeholder="Tag fisik pabrik / kode lama opsional"
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono uppercase"
                     />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Status Mesin
+                    </label>
+                    <select
+                      disabled={!canEdit}
+                      value={formState.status}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, status: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                    >
+                      <option value="Operasional">Operasional</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Breakdown">Breakdown</option>
+                      <option value="Standby">Standby</option>
+                      <option value="Disposed">Disposed</option>
+                    </select>
                   </div>
                 </div>
 
@@ -1275,6 +1587,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         setFormState((s) => ({
                           ...s,
                           gedung_area,
+                          building_code: deriveBuildingShortCode(gedung_area, s.divisi),
                           lokasi: deriveLokasi(gedung_area, s.divisi),
                         }));
                         setFormDirty(true);
@@ -1308,43 +1621,21 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Area Proses / Ruangan
-                    </label>
-                    <input
-                      disabled={!canEdit}
-                      type="text"
-                      value={formState.area_proses}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, area_proses: e.target.value }));
-                        setFormDirty(true);
-                      }}
-                      placeholder="Mis. Ruang Filling / Boiler Room"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Status Mesin
-                    </label>
-                    <select
-                      disabled={!canEdit}
-                      value={formState.status}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, status: e.target.value }));
-                        setFormDirty(true);
-                      }}
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                    >
-                      <option value="Operasional">Operasional</option>
-                      <option value="Maintenance">Maintenance</option>
-                      <option value="Breakdown">Breakdown</option>
-                      <option value="Standby">Standby</option>
-                      <option value="Disposed">Disposed</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    Area Proses / Ruangan
+                  </label>
+                  <input
+                    disabled={!canEdit}
+                    type="text"
+                    value={formState.area_proses}
+                    onChange={(e) => {
+                      setFormState((s) => ({ ...s, area_proses: e.target.value }));
+                      setFormDirty(true);
+                    }}
+                    placeholder="Mis. Ruang Filling / Boiler Room"
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  />
                 </div>
 
                 {/* Pengaturan PM */}
@@ -1800,7 +2091,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </>
                 ) : (
                   <p className="text-xs text-[#A1A1AA]">
-                    Isi Prefix ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
+                    Isi ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
                   </p>
                 )}
               </div>
@@ -1901,6 +2192,97 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         preset="MESIN_50MM"
         items={qrPrintItems || []}
       />
+
+      {/* SlideOver Konfirmasi Konversi Format ID Equipment Lama */}
+      <SlideOverLayer
+        open={migrateModalOpen}
+        onClose={() => setMigrateModalOpen(false)}
+        title="Konversi Format ID Equipment Lama"
+        subtitle={`${legacyNonEqpAssets.length} mesin belum menggunakan format standar EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG`}
+        icon="refresh"
+        size="md"
+        footer={
+          <div className="w-full flex items-center justify-end gap-2">
+            <TactileButton
+              variant="secondary"
+              onClick={() => setMigrateModalOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={migrateLegacyCodes.isPending || legacyNonEqpAssets.length === 0}
+              onClick={() => void handleConfirmMigrateLegacy()}
+              icon="check"
+              className="px-4 py-2 text-xs"
+            >
+              {migrateLegacyCodes.isPending
+                ? 'Mengonversi...'
+                : `Konversi ${legacyNonEqpAssets.length} Mesin`}
+            </TactileButton>
+          </div>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-2">
+            <p className="font-semibold text-[#F3DC99]">Jaminan Integritas Data</p>
+            <ul className="space-y-1.5 text-[#D4D4D8] list-disc pl-4">
+              <li>
+                Mode penomoran seluruh mesin yang dikonversi <strong>tetap Manual</strong>.
+              </li>
+              <li>
+                Kode mesin lama otomatis disimpan di kolom <span className="font-mono">legacy_machine_id</span> agar QR lama yang sudah tercetak tetap terhubung.
+              </li>
+              <li>
+                Seluruh histori Work Order, Activity Logbook, PM, Sparepart, dan Layout LBI terhubung via UUID internal sehingga tidak pernah terputus.
+              </li>
+              <li>
+                Data lama tanpa bulan/tahun pengadaan otomatis memakai fallback <span className="font-mono">000000</span>.
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-white/[0.08] bg-[#0E1117] p-4 space-y-2.5">
+            <p className="font-semibold text-[#F8FAFC]">
+              Contoh Pratinjau Konversi (5 data pertama)
+            </p>
+            <div className="space-y-2">
+              {(() => {
+                const usedSeqs = assets
+                  .map((a) => extractEqpSequenceNumber(a.asset_code))
+                  .filter((n): n is number => n !== null);
+                return legacyNonEqpAssets.slice(0, 5).map((item) => {
+                  const nextSeq = findSmallestMissingSeq(usedSeqs);
+                  usedSeqs.push(nextSeq);
+                  const abbr = generateMachineAbbr(item.asset_name) || 'EQ';
+                  const bldg =
+                    item.building_code || deriveBuildingShortCode(item.gedung_area, item.divisi);
+                  const period =
+                    item.procurement_period && /^\d{6}$/.test(item.procurement_period)
+                      ? item.procurement_period
+                      : '000000';
+                  const seqStr = String(nextSeq).padStart(Math.max(3, String(nextSeq).length), '0');
+                  const previewCode = `EQP/${seqStr}/${period}/${abbr}/ME/${bldg}`;
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl bg-[#141821] border border-white/[0.06] p-2.5 space-y-1"
+                    >
+                      <p className="text-[#F8FAFC] font-semibold truncate">{item.asset_name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                        <span className="text-[#A1A1AA]">{item.asset_code}</span>
+                        <span className="text-[#71717A]">→</span>
+                        <span className="text-[#E8C670] font-semibold">{previewCode}</span>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          </div>
+        </div>
+      </SlideOverLayer>
 
       {/* Modal Scanner QR */}
       <QrScannerModal

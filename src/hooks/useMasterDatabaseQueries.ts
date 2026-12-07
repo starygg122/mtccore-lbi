@@ -31,12 +31,18 @@ export interface AssetSpecRecord {
   updated_at: string;
 }
 
+export type EquipmentNumberingMode = 'manual' | 'auto';
+
 export interface MasterAssetFull {
   id: string;
   system_code?: string | null;
   equipment_prefix?: string | null;
   asset_code: string;
   asset_name: string;
+  numbering_mode?: EquipmentNumberingMode;
+  procurement_period?: string;
+  machine_abbr?: string;
+  building_code?: string;
   facility: 'LBI 1' | 'LBI 2';
   area_zone: string;
   category: string;
@@ -220,7 +226,9 @@ export function useMasterAssetsWithSpecs() {
         .from('master_assets')
         .select(
           `
-          id, system_code, equipment_prefix, asset_code, asset_name, facility, area_zone, category, status,
+          id, system_code, equipment_prefix, asset_code, asset_name,
+          numbering_mode, procurement_period, machine_abbr, building_code,
+          facility, area_zone, category, status,
           legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
           no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
           tgl_disposan, ket_disposan, updated_at,
@@ -239,7 +247,7 @@ export function useMasterAssetsWithSpecs() {
           .from('master_assets')
           .select(
             `
-            id, asset_code, asset_name, facility, area_zone, category, status,
+            id, system_code, equipment_prefix, asset_code, asset_name, facility, area_zone, category, status,
             legacy_machine_id, divisi, gedung_area, lokasi, area_proses,
             no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
             tgl_disposan, ket_disposan, updated_at,
@@ -262,6 +270,14 @@ export function useMasterAssetsWithSpecs() {
         system_code:
           (row as { system_code?: string | null }).system_code ||
           `AST-${String(idx + 1).padStart(4, '0')}`,
+        numbering_mode:
+          ((row as { numbering_mode?: EquipmentNumberingMode | null }).numbering_mode === 'auto'
+            ? 'auto'
+            : 'manual') as EquipmentNumberingMode,
+        procurement_period:
+          (row as { procurement_period?: string | null }).procurement_period || '000000',
+        machine_abbr: (row as { machine_abbr?: string | null }).machine_abbr || '',
+        building_code: (row as { building_code?: string | null }).building_code || '',
         asset_specs: pickSingle(row.asset_specs as AssetSpecRecord | AssetSpecRecord[] | null),
       })) as MasterAssetFull[];
     },
@@ -294,12 +310,56 @@ export function useDeleteAsset() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (assetId: string) => {
+      const rpcRes = await supabase.rpc('rpc_delete_asset', { p_asset_id: assetId });
+      if (!rpcRes.error) return rpcRes.data as { deleted: boolean; reindexed_count?: number };
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       const { error } = await supabase.from('master_assets').delete().eq('id', assetId);
       if (error) throw error;
+      return { deleted: true, reindexed_count: 0 };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_assets_full'] });
       qc.invalidateQueries({ queryKey: ['assets'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+    },
+  });
+}
+
+export function useToggleAssetNumberingMode() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { assetId: string; mode: EquipmentNumberingMode }) => {
+      const { data, error } = await supabase.rpc('rpc_toggle_asset_numbering_mode', {
+        p_asset_id: params.assetId,
+        p_mode: params.mode,
+      });
+      if (error) throw error;
+      return data as MasterAssetFull;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['assets'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+    },
+  });
+}
+
+export function useMigrateLegacyAssetCodes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (onlyNonEqp: boolean) => {
+      const { data, error } = await supabase.rpc('rpc_migrate_legacy_asset_codes', {
+        p_only_non_eqp: onlyNonEqp,
+      });
+      if (error) throw error;
+      return data as { migrated_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['assets'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
     },
   });
 }

@@ -35,12 +35,26 @@ export interface AutoNumberRoomInput {
   master_buildings?: { id: string; building_name: string } | null;
 }
 
+export type EquipmentNumberingMode = 'manual' | 'auto';
+
 export interface AutoNumberAssetInput {
   id: string;
   system_code?: string | null;
   equipment_prefix?: string | null;
   asset_code: string;
   asset_name?: string;
+  numbering_mode?: EquipmentNumberingMode | null;
+  procurement_period?: string | null;
+  machine_abbr?: string | null;
+  building_code?: string | null;
+  gedung_area?: string | null;
+  divisi?: string | null;
+}
+
+export interface EquipmentBuildingOption {
+  code: string;
+  label: string;
+  gedungArea?: string;
 }
 
 export interface SavedEquipmentPrefixOption {
@@ -412,6 +426,232 @@ export function extractSavedEquipmentPrefixes(
   }
 
   return out.sort((a, b) => a.prefix.localeCompare(b.prefix));
+}
+
+/**
+ * 4B. Standar Baru ID Equipment / Mesin:
+ *     `EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG`
+ *     - 1 kata (tanpa angka): 2 huruf pertama kapital (`Boiler` -> `BO`, `Chiller` -> `CH`)
+ *     - 2 atau 3+ kata (tanpa angka): huruf depan tiap kata kapital (`Kompresor angin` -> `KA`, `Air blast chiller` -> `ABC`, `Planetary Mixer` -> `PM`)
+ *     - Ada angka: ekstrak angka & format 2 digit (`Kompresor angin 02` -> `KA-02`, `Air blast chiller 1` -> `ABC-01`, `Boiler 1` -> `BO-01`)
+ *     - Abaikan simbol seperti `/` atau `&`
+ */
+export function generateMachineAbbr(machineName: string | null | undefined): string {
+  const cleaned = (machineName || '')
+    .replace(/[^A-Za-z0-9]+/g, ' ')
+    .replace(/([A-Za-z])([0-9])/g, '$1 $2')
+    .replace(/([0-9])([A-Za-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return '';
+
+  const tokens = cleaned.split(' ');
+  const words: string[] = [];
+  let lastNum: string | null = null;
+
+  for (const tok of tokens) {
+    if (/^\d+$/.test(tok)) {
+      lastNum = tok.replace(/^0+/, '') || '0';
+    } else if (/^[A-Za-z]+$/.test(tok)) {
+      words.push(tok.toUpperCase());
+    }
+  }
+
+  let abbr = 'EQ';
+  if (words.length === 1) {
+    abbr = words[0].slice(0, 2);
+  } else if (words.length >= 2) {
+    abbr = words.map((w) => w[0]).join('');
+  }
+
+  if (lastNum !== null) {
+    const numStr = lastNum.padStart(Math.max(2, lastNum.length), '0');
+    return `${abbr}-${numStr}`;
+  }
+
+  return abbr;
+}
+
+export function normalizeMachineAbbr(raw: string | null | undefined): string {
+  return (raw || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]+/g, '')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function deriveBuildingShortCode(
+  gedungName: string | null | undefined,
+  divisi?: string | null
+): string {
+  const raw = (gedungName || '').trim();
+  const upper = raw.toUpperCase();
+  if (!raw) {
+    return (divisi || '').trim().toUpperCase() === 'UTILITY' ? 'UTL' : 'LBI1';
+  }
+  if (/^[A-Z0-9]{2,10}$/.test(upper) && !upper.startsWith('GDG')) {
+    return upper;
+  }
+  if (upper.includes('SEAWEED')) return 'LBI2S';
+  if (upper.includes('MANDU') || upper.startsWith('LBI 2') || upper.startsWith('LBI2')) {
+    return 'LBI2';
+  }
+  if (upper.includes('NON-GEDUNG') || upper.includes('OUTDOOR') || upper.includes('LUAR')) {
+    return 'OUT';
+  }
+  if (upper.includes('UTIL')) return 'UTL';
+  if (upper.startsWith('LBI 1') || upper.startsWith('LBI1')) return 'LBI1';
+
+  const alnum = raw.replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
+  return alnum ? alnum.slice(0, 8) : 'LBI1';
+}
+
+export function buildEquipmentBuildingOptions(
+  buildings: AutoNumberBuildingInput[]
+): EquipmentBuildingOption[] {
+  const map = new Map<string, EquipmentBuildingOption>();
+
+  // Prioritaskan data Master Gedung dari database
+  for (const b of buildings) {
+    const code = deriveBuildingShortCode(b.building_name);
+    if (!map.has(code)) {
+      map.set(code, {
+        code,
+        label: `${code} — ${b.building_name}`,
+        gedungArea: b.building_name,
+      });
+    }
+  }
+
+  // Pastikan opsi standar penting selalu tersedia
+  const defaults: EquipmentBuildingOption[] = [
+    { code: 'LBI1', label: 'LBI1 — LBI 1', gedungArea: 'LBI 1' },
+    { code: 'LBI2', label: 'LBI2 — LBI 2 (Mandu)', gedungArea: 'LBI 2 - Mandu' },
+    { code: 'LBI2S', label: 'LBI2S — LBI 2 (Seaweed)', gedungArea: 'LBI 2 - Seaweed' },
+    { code: 'UTL', label: 'UTL — Utility / Fasilitas' },
+    { code: 'OUT', label: 'OUT — Non-Gedung / Outdoor' },
+  ];
+
+  for (const opt of defaults) {
+    if (!map.has(opt.code)) {
+      map.set(opt.code, opt);
+    }
+  }
+
+  return Array.from(map.values());
+}
+
+export function formatProcurementPeriodFromMonthInput(monthVal: string | null | undefined): string {
+  const clean = (monthVal || '').trim();
+  const m = clean.match(/^(\d{4})-(\d{2})$/);
+  if (m) return `${m[1]}${m[2]}`;
+  if (/^\d{6}$/.test(clean)) return clean;
+  return '000000';
+}
+
+export function parseMonthInputFromProcurementPeriod(period: string | null | undefined): string {
+  const clean = (period || '').trim();
+  if (!/^\d{6}$/.test(clean) || clean === '000000') return '';
+  const yyyy = clean.slice(0, 4);
+  const mm = clean.slice(4, 6);
+  const mNum = Number.parseInt(mm, 10);
+  if (mNum < 1 || mNum > 12) return '';
+  return `${yyyy}-${mm}`;
+}
+
+export function extractEqpSequenceNumber(assetCode: string | null | undefined): number | null {
+  const clean = (assetCode || '').trim().toUpperCase();
+  const m = clean.match(/^EQP\/(\d+)\//);
+  if (!m?.[1]) return null;
+  const n = Number.parseInt(m[1], 10);
+  return Number.isFinite(n) && n >= 1 ? n : null;
+}
+
+export function isStandardEqpCode(assetCode: string | null | undefined): boolean {
+  return /^EQP\/\d{3,}\/\d{6}\/[A-Z0-9-]+\/ME\/[A-Z0-9]+$/i.test((assetCode || '').trim());
+}
+
+export function buildStandardEquipmentId(params: {
+  seq: number;
+  procurementPeriod?: string | null;
+  machineAbbr?: string | null;
+  buildingCode?: string | null;
+}): string {
+  const safeSeq = Math.max(1, Math.trunc(params.seq || 1));
+  const seqStr = String(safeSeq).padStart(Math.max(3, String(safeSeq).length), '0');
+  const rawPeriod = (params.procurementPeriod || '').trim();
+  const period = /^\d{6}$/.test(rawPeriod) ? rawPeriod : '000000';
+  const abbr = normalizeMachineAbbr(params.machineAbbr) || 'EQ';
+  const bldg =
+    (params.buildingCode || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '') || 'LBI1';
+  return `EQP/${seqStr}/${period}/${abbr}/ME/${bldg}`;
+}
+
+export function calcNextEquipmentPreview(
+  assets: AutoNumberAssetInput[],
+  params: {
+    machineName: string;
+    machineAbbr?: string;
+    procurementPeriod?: string;
+    buildingCode?: string;
+    mode: EquipmentNumberingMode;
+    excludeAssetId?: string;
+    overrideSeq?: number;
+  }
+): {
+  systemCode: string;
+  seq: number;
+  seqStr: string;
+  machineAbbr: string;
+  assetCode: string;
+} {
+  const sysNums = extractSeqForPrefix(
+    assets.map((a) => a.system_code),
+    'AST'
+  );
+  const sysSeq = sysNums.length > 0 ? findSmallestMissingSeq(sysNums) : assets.length + 1;
+  const systemCode = formatAutoCode('AST', sysSeq, 4);
+
+  const pool = params.excludeAssetId
+    ? assets.filter((a) => a.id !== params.excludeAssetId)
+    : assets;
+
+  const usedEqpNums: number[] = [];
+  for (const a of pool) {
+    const seqNum = extractEqpSequenceNumber(a.asset_code);
+    if (seqNum !== null) usedEqpNums.push(seqNum);
+  }
+
+  const seq =
+    typeof params.overrideSeq === 'number' && params.overrideSeq >= 1
+      ? params.overrideSeq
+      : findSmallestMissingSeq(usedEqpNums);
+  const seqStr = String(seq).padStart(Math.max(3, String(seq).length), '0');
+
+  const autoAbbr = generateMachineAbbr(params.machineName);
+  const effectiveAbbr =
+    params.mode === 'auto'
+      ? autoAbbr || 'EQ'
+      : normalizeMachineAbbr(params.machineAbbr) || autoAbbr || 'EQ';
+
+  const assetCode = buildStandardEquipmentId({
+    seq,
+    procurementPeriod: params.procurementPeriod,
+    machineAbbr: effectiveAbbr,
+    buildingCode: params.buildingCode,
+  });
+
+  return {
+    systemCode,
+    seq,
+    seqStr,
+    machineAbbr: effectiveAbbr,
+    assetCode,
+  };
 }
 
 /**

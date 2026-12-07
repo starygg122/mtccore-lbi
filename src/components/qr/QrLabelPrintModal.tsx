@@ -243,7 +243,13 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
                         )}
 
                         <div className="w-full space-y-[0.4mm]">
-                          <p className="font-mono font-extrabold text-[8.5pt] leading-none truncate">
+                          <p
+                            className={`font-mono font-bold ${
+                              item.code.length > 20
+                                ? 'text-[6pt] leading-tight break-all'
+                                : 'text-[8.5pt] leading-none truncate'
+                            }`}
+                          >
                             {item.code}
                           </p>
                           <p className="text-[6.8pt] font-semibold leading-tight line-clamp-2">
