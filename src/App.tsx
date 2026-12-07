@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
@@ -21,6 +21,11 @@ import { ShiftGateModal } from './components/shift/ShiftGateModal';
 import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
 import { useServerShiftClock } from './hooks/useServerShiftClock';
 import { useShiftSessionStore } from './store/useShiftSessionStore';
+import { useDynamicFavicon } from './hooks/useDynamicFavicon';
+import {
+  useNotifications,
+  isNotificationReadByUser,
+} from './hooks/useSystemAndNotifQueries';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,6 +40,18 @@ const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
   useServerShiftClock();
   const { isAddAccountModalOpen, setAddAccountModalOpen, openTab, currentUser } = useTabStore();
+  const { data: notifications = [] } = useNotifications(60);
+
+  const unreadNotifCount = useMemo(() => {
+    const uid = currentUser?.id;
+    let unread = 0;
+    for (const n of notifications) {
+      if (!isNotificationReadByUser(n, uid)) unread += 1;
+    }
+    return unread;
+  }, [notifications, currentUser?.id]);
+
+  useDynamicFavicon(unreadNotifCount);
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const operationalDate = useShiftSessionStore((s) => s.operationalDate);
   const serverWibTimeFull = useShiftSessionStore((s) => s.serverWibTimeFull);
@@ -355,17 +372,5 @@ export default function App() {
         <WorkspaceShell />
       </QueryClientProvider>
     </MotionConfig>
-  );
-}
-import { useDynamicFavicon } from './hooks/useDynamicFavicon';
-
-function App() {
-  // Ambil jumlah notif belum dibaca (misal WO baru / shift handover) dari store Anda
-  const unreadNotifCount = useNotificationStore((state) => state.unreadCount);
-
-  useDynamicFavicon(unreadNotifCount);
-
-  return (
-    // ... komponen aplikasi mtccore-lbi
   );
 }
