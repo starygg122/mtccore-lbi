@@ -33,6 +33,16 @@ export interface AssetSpecRecord {
 
 export type EquipmentNumberingMode = 'manual' | 'auto';
 
+export interface MachineInitialRecord {
+  id: string;
+  keyword_nama_mesin: string;
+  inisial: string;
+  keterangan: string;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface MasterAssetFull {
   id: string;
   system_code?: string | null;
@@ -43,6 +53,8 @@ export interface MasterAssetFull {
   procurement_period?: string;
   machine_abbr?: string;
   building_code?: string;
+  room_code?: string;
+  physical_position?: string;
   facility: 'LBI 1' | 'LBI 2';
   area_zone: string;
   category: string;
@@ -63,6 +75,7 @@ export interface MasterAssetFull {
   ket_disposan: string;
   regenerate_code?: boolean;
   updated_at: string;
+  master_rooms?: { id: string; room_code: string; room_name: string; building_code?: string } | null;
   asset_specs?: AssetSpecRecord | null;
 }
 
@@ -228,10 +241,12 @@ export function useMasterAssetsWithSpecs() {
           `
           id, system_code, equipment_prefix, asset_code, asset_name,
           numbering_mode, procurement_period, machine_abbr, building_code,
+          room_code, physical_position,
           facility, area_zone, category, status,
           legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
           no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
           tgl_disposan, ket_disposan, updated_at,
+          master_rooms ( id, room_code, room_name, building_code ),
           asset_specs (
             id, asset_id, id_mesin, kritikalitas, merk, model, no_seri, tahun,
             kapasitas, daya, tegangan, vendor, tgl_instalasi, manual_url,
@@ -242,13 +257,15 @@ export function useMasterAssetsWithSpecs() {
         .order('lokasi', { ascending: true })
         .order('asset_code', { ascending: true });
 
-      if (error && error.code === '42703') {
+      if (error && (error.code === '42703' || error.code === 'PGRST200')) {
         const fallback = await supabase
           .from('master_assets')
           .select(
             `
-            id, system_code, equipment_prefix, asset_code, asset_name, facility, area_zone, category, status,
-            legacy_machine_id, divisi, gedung_area, lokasi, area_proses,
+            id, system_code, equipment_prefix, asset_code, asset_name,
+            numbering_mode, procurement_period, machine_abbr, building_code,
+            facility, area_zone, category, status,
+            legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
             no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
             tgl_disposan, ket_disposan, updated_at,
             asset_specs (
@@ -265,21 +282,34 @@ export function useMasterAssetsWithSpecs() {
       }
 
       if (error) throw error;
-      return (data || []).map((row, idx) => ({
-        ...row,
-        system_code:
-          (row as { system_code?: string | null }).system_code ||
-          `AST-${String(idx + 1).padStart(4, '0')}`,
-        numbering_mode:
-          ((row as { numbering_mode?: EquipmentNumberingMode | null }).numbering_mode === 'auto'
-            ? 'auto'
-            : 'manual') as EquipmentNumberingMode,
-        procurement_period:
-          (row as { procurement_period?: string | null }).procurement_period || '000000',
-        machine_abbr: (row as { machine_abbr?: string | null }).machine_abbr || '',
-        building_code: (row as { building_code?: string | null }).building_code || '',
-        asset_specs: pickSingle(row.asset_specs as AssetSpecRecord | AssetSpecRecord[] | null),
-      })) as MasterAssetFull[];
+      return (data || []).map((row, idx) => {
+        const linkedRoom = pickSingle(
+          (row as { master_rooms?: MasterAssetFull['master_rooms'] | MasterAssetFull['master_rooms'][] })
+            .master_rooms
+        );
+        return {
+          ...row,
+          system_code:
+            (row as { system_code?: string | null }).system_code ||
+            `AST-${String(idx + 1).padStart(4, '0')}`,
+          numbering_mode:
+            ((row as { numbering_mode?: EquipmentNumberingMode | null }).numbering_mode === 'auto'
+              ? 'auto'
+              : 'manual') as EquipmentNumberingMode,
+          procurement_period:
+            (row as { procurement_period?: string | null }).procurement_period || '000000',
+          machine_abbr: (row as { machine_abbr?: string | null }).machine_abbr || '',
+          building_code: (row as { building_code?: string | null }).building_code || '',
+          room_code:
+            linkedRoom?.room_code ||
+            (row as { room_code?: string | null }).room_code ||
+            'RM00',
+          physical_position:
+            (row as { physical_position?: string | null }).physical_position || '',
+          master_rooms: linkedRoom,
+          asset_specs: pickSingle(row.asset_specs as AssetSpecRecord | AssetSpecRecord[] | null),
+        };
+      }) as MasterAssetFull[];
     },
   });
 }
@@ -360,6 +390,57 @@ export function useMigrateLegacyAssetCodes() {
       qc.invalidateQueries({ queryKey: ['master_assets_full'] });
       qc.invalidateQueries({ queryKey: ['assets'] });
       qc.invalidateQueries({ queryKey: ['work_orders'] });
+    },
+  });
+}
+
+// ============================================================================
+// 1B. MASTER INISIAL MESIN (`master_machine_initials`)
+// ============================================================================
+export function useMachineInitials() {
+  return useQuery({
+    queryKey: ['master_machine_initials'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('master_machine_initials')
+        .select('id, keyword_nama_mesin, inisial, keterangan, is_active, created_at, updated_at')
+        .order('inisial', { ascending: true })
+        .order('keyword_nama_mesin', { ascending: true });
+      if (error) {
+        if (error.code === '42P01' || error.code === 'PGRST205') return [];
+        throw error;
+      }
+      return (data || []) as MachineInitialRecord[];
+    },
+  });
+}
+
+export function useSaveMachineInitial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: Partial<MachineInitialRecord> & { id?: string }) => {
+      const { data, error } = await supabase.rpc('rpc_save_machine_initial', {
+        p_item: payload,
+      });
+      if (error) throw error;
+      return data as MachineInitialRecord;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_machine_initials'] });
+    },
+  });
+}
+
+export function useDeleteMachineInitial() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('rpc_delete_machine_initial', { p_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_machine_initials'] });
     },
   });
 }

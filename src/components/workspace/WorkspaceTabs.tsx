@@ -106,6 +106,11 @@ const MasterAssetToolHubModule = lazy(() =>
     default: m.MasterAssetToolHubModule,
   }))
 );
+const MasterInitialModule = lazy(() =>
+  import('../../modules/database/MasterInitialModule').then((m) => ({
+    default: m.MasterInitialModule,
+  }))
+);
 const MasterTeknisiHubModule = lazy(() =>
   import('../../modules/database/MasterTeknisiHubModule').then((m) => ({
     default: m.MasterTeknisiHubModule,
@@ -280,6 +285,8 @@ export const WorkspaceTabs: React.FC = () => {
         return <AturShiftModule />;
       case 'master_asset':
         return <MasterAssetToolHubModule parentTab={tab} />;
+      case 'master_initials':
+        return <MasterInitialModule />;
       case 'master_tech':
         return <MasterTeknisiHubModule parentTab={tab} />;
       case 'master_uom':

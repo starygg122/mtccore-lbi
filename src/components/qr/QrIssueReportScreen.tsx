@@ -15,6 +15,9 @@ interface QrLookupAsset {
   gedung_area: string;
   divisi?: string;
   status?: string;
+  room_code?: string;
+  room_name?: string;
+  physical_position?: string;
 }
 
 interface QrIssueReportScreenProps {
@@ -300,13 +303,23 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
             ) : selectedAsset ? (
               <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#D4AF37]/30 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-mono font-semibold text-[#F3DC99]">
+                  <p className="text-xs font-mono font-semibold text-[#F3DC99] break-all">
                     {selectedAsset.asset_code}
                   </p>
                   <p className="text-sm font-bold text-[#F8FAFC]">{selectedAsset.asset_name}</p>
                   <p className="text-[11px] text-[#A1A1AA]">
                     {selectedAsset.lokasi} • {selectedAsset.gedung_area}
+                    {selectedAsset.room_code && selectedAsset.room_code !== 'RM00'
+                      ? ` • ${selectedAsset.room_code}${selectedAsset.room_name ? ` - ${selectedAsset.room_name}` : ''}`
+                      : selectedAsset.room_name
+                      ? ` • ${selectedAsset.room_name}`
+                      : ''}
                   </p>
+                  {selectedAsset.physical_position && (
+                    <p className="text-[11px] text-[#E8C670] mt-0.5">
+                      Posisi Fisik: {selectedAsset.physical_position}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"

@@ -113,6 +113,7 @@ const OPERATIONAL_MODULES: ReadonlySet<ModuleKey> = new Set([
   'gdk_stock',
   'gdk_opname',
   'master_asset',
+  'master_initials',
   'master_tech',
   'gdk_sparepart',
   'master_uom',
@@ -134,6 +135,7 @@ const READ_ONLY_MODULES: ReadonlySet<ModuleKey> = new Set([
   'lbi_layout',
   'gdk_summary',
   'master_asset',
+  'master_initials',
   'notif_center',
 ]);
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AssetDivisi,
@@ -11,18 +11,20 @@ import {
   QrPrintLogRow,
   fetchPreviewMasterAutoNumber,
   useDeleteAsset,
+  useMachineInitials,
   useMachineIssueReports,
   useMasterAssetsWithSpecs,
   useMigrateLegacyAssetCodes,
   useQrPrintLogs,
   useSaveAssetWithSpec,
+  useSaveMachineInitial,
   useToggleAssetNumberingMode,
   useVendors,
 } from '../../hooks/useMasterDatabaseQueries';
-import { useMasterBuildings } from '../../hooks/useActivityFr43Queries';
+import { useMasterBuildings, useMasterRooms } from '../../hooks/useActivityFr43Queries';
+import { getErrorMessage, supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { buildMachineIssueQrUrl, generateQrDataUrl } from '../../lib/qrUtils';
-import { supabase } from '../../lib/supabase';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
@@ -32,18 +34,22 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
+import { RoomSearchCombobox } from '../../components/ui/RoomSearchCombobox';
 import {
   buildEquipmentBuildingOptions,
   calcNextEquipmentPreview,
   deriveBuildingShortCode,
   extractEqpSequenceNumber,
+  extractInitialPrefixFromAbbr,
   findSmallestMissingSeq,
   formatProcurementPeriodFromMonthInput,
-  generateMachineAbbr,
   isStandardEqpCode,
+  lookupMachineInitial,
   normalizeMachineAbbr,
+  normalizeRoomCodeNoDash,
   normalizeUppercaseCode,
   parseMonthInputFromProcurementPeriod,
+  resolveMachineAbbrV2,
 } from '../../lib/masterAutoNumber';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import { QrScannerModal } from '../../components/qr/QrScannerModal';
@@ -67,6 +73,9 @@ interface AssetFormState {
   system_code: string;
   numbering_mode: EquipmentNumberingMode;
   procurement_month: string; // format HTML month input 'YYYY-MM' (kosong => '000000')
+  room_id: string | null;
+  room_code: string; // format tanpa strip: 'RM01', fallback 'RM00'
+  physical_position: string;
   machine_abbr: string;
   building_code: string;
   asset_code: string;
@@ -111,6 +120,9 @@ function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): Asset
     system_code: '',
     numbering_mode: 'manual',
     procurement_month: '',
+    room_id: null,
+    room_code: 'RM00',
+    physical_position: '',
     machine_abbr: '',
     building_code: deriveBuildingShortCode(defaultGedung, defaultDivisi),
     asset_code: '',
@@ -163,6 +175,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
   const { data: assets = [], isLoading } = useMasterAssetsWithSpecs();
   const { data: buildings = [] } = useMasterBuildings();
+  const { data: rooms = [] } = useMasterRooms();
+  const { data: machineInitials = [] } = useMachineInitials();
   const { data: issueReports = [], isLoading: loadingReports } = useMachineIssueReports();
   const { data: printLogs = [], isLoading: loadingLogs } = useQrPrintLogs();
   const { data: vendors = [] } = useVendors();
@@ -170,15 +184,26 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const deleteAsset = useDeleteAsset();
   const toggleNumberingMode = useToggleAssetNumberingMode();
   const migrateLegacyCodes = useMigrateLegacyAssetCodes();
+  const saveMachineInitial = useSaveMachineInitial();
 
   const [togglingAssetId, setTogglingAssetId] = useState<string | null>(null);
   const [migrateModalOpen, setMigrateModalOpen] = useState(false);
+
+  // Quick-Add Inisial (+) langsung di dalam form Kartu Mesin
+  const [quickInitialOpen, setQuickInitialOpen] = useState(false);
+  const [quickInitialForm, setQuickInitialForm] = useState({
+    keyword_nama_mesin: '',
+    inisial: '',
+    keterangan: '',
+  });
 
   const [secView, setSecView] = useState<AssetSecView>('all');
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   const [search, setSearch] = useState('');
   const [filterArea, setFilterArea] = useState<string>('all');
+  const [filterRoom, setFilterRoom] = useState<string>('all');
+  const [filterInitial, setFilterInitial] = useState<string>('all');
   const [filterDivisi, setFilterDivisi] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
@@ -201,6 +226,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     () => buildEquipmentBuildingOptions(buildings),
     [buildings]
   );
+
+  const roomByIdMap = useMemo(() => {
+    const map = new Map<string, (typeof rooms)[number]>();
+    for (const r of rooms) map.set(r.id, r);
+    return map;
+  }, [rooms]);
 
   const procurementPeriod = useMemo(
     () => formatProcurementPeriodFromMonthInput(formState.procurement_month),
@@ -233,8 +264,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         machineName: formState.asset_name,
         machineAbbr: formState.machine_abbr,
         procurementPeriod,
+        roomCode: formState.room_code,
         buildingCode: formState.building_code,
         mode: formState.numbering_mode,
+        initials: machineInitials,
         excludeAssetId: formState.id,
         overrideSeq:
           formState.id && existingEqpSeq
@@ -248,8 +281,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       formState.asset_name,
       formState.machine_abbr,
       procurementPeriod,
+      formState.room_code,
       formState.building_code,
       formState.numbering_mode,
+      machineInitials,
       formState.id,
       existingEqpSeq,
       serverAssetPreview?.next_eqp_seq,
@@ -262,7 +297,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
   const effectiveMachineAbbr =
     formState.numbering_mode === 'auto'
-      ? generateMachineAbbr(formState.asset_name)
+      ? localEquipmentPreview.machineAbbr
       : formState.machine_abbr;
 
   const effectiveAssetCode =
@@ -274,6 +309,38 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     () => assets.filter((a) => !isStandardEqpCode(a.asset_code)),
     [assets]
   );
+
+  const filterRoomOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const r of rooms) {
+      const code = normalizeRoomCodeNoDash(r.room_code);
+      if (code === 'RM00') continue;
+      if (!map.has(code)) {
+        map.set(code, `${code} - ${r.room_name}`);
+      }
+    }
+    for (const a of assets) {
+      const code = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
+      if (code !== 'RM00' && !map.has(code)) {
+        map.set(code, a.master_rooms?.room_name ? `${code} - ${a.master_rooms.room_name}` : code);
+      }
+    }
+    return Array.from(map.entries())
+      .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
+      .map(([code, label]) => ({ code, label }));
+  }, [rooms, assets]);
+
+  const filterInitialOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const init of machineInitials) {
+      if (init.inisial) set.add(init.inisial.toUpperCase());
+    }
+    for (const a of assets) {
+      const p = extractInitialPrefixFromAbbr(a.machine_abbr);
+      if (p) set.add(p);
+    }
+    return Array.from(set).sort();
+  }, [machineInitials, assets]);
 
   // Scanner & Embedded QR Issue Form
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -386,16 +453,33 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       ) {
         return false;
       }
-      if (filterArea !== 'all' && a.gedung_area !== filterArea) return false;
+      if (filterArea !== 'all') {
+        const bCode = (a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi)).toUpperCase();
+        if (a.gedung_area !== filterArea && bCode !== filterArea) return false;
+      }
+      if (filterRoom !== 'all') {
+        const rCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
+        if (rCode !== filterRoom) return false;
+      }
+      if (filterInitial !== 'all') {
+        const initPrefix = extractInitialPrefixFromAbbr(a.machine_abbr);
+        if (initPrefix !== filterInitial) return false;
+      }
       if (filterDivisi !== 'all' && a.divisi !== filterDivisi) return false;
       if (filterStatus !== 'all' && a.status !== filterStatus) return false;
       if (!q) return true;
+      const linkedRoomName =
+        a.master_rooms?.room_name || (a.room_id ? roomByIdMap.get(a.room_id)?.room_name || '' : '');
+      const linkedRoomCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
       return (
         a.asset_code.toLowerCase().includes(q) ||
         (a.system_code || '').toLowerCase().includes(q) ||
         (a.legacy_machine_id || '').toLowerCase().includes(q) ||
         (a.machine_abbr || '').toLowerCase().includes(q) ||
         (a.building_code || '').toLowerCase().includes(q) ||
+        linkedRoomCode.toLowerCase().includes(q) ||
+        linkedRoomName.toLowerCase().includes(q) ||
+        (a.physical_position || '').toLowerCase().includes(q) ||
         (a.procurement_period || '').toLowerCase().includes(q) ||
         a.asset_name.toLowerCase().includes(q) ||
         a.area_proses.toLowerCase().includes(q) ||
@@ -403,7 +487,29 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         (a.asset_specs?.merk || '').toLowerCase().includes(q)
       );
     });
-  }, [assets, secView, filterArea, filterDivisi, filterStatus, search]);
+  }, [
+    assets,
+    secView,
+    filterArea,
+    filterRoom,
+    filterInitial,
+    filterDivisi,
+    filterStatus,
+    search,
+    roomByIdMap,
+  ]);
+
+  const buildQrSubLabel = useCallback(
+    (a: MasterAssetFull): string => {
+      const rCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
+      const rName =
+        a.master_rooms?.room_name || (a.room_id ? roomByIdMap.get(a.room_id)?.room_name || '' : '');
+      const roomPart =
+        rCode !== 'RM00' ? (rName ? `${rCode} - ${rName}` : rCode) : a.area_proses || '';
+      return [roomPart, a.physical_position].filter(Boolean).join(' · ');
+    },
+    [roomByIdMap]
+  );
 
   const selectedPrintableAssets: QrPrintableItem[] = useMemo(() => {
     return filteredAssets
@@ -413,9 +519,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         asset_id: a.id,
         code: a.asset_code,
         name: a.asset_name,
-        lokasi: a.gedung_area || a.lokasi,
+        lokasi: a.building_code || a.gedung_area || a.lokasi,
+        subLabel: buildQrSubLabel(a),
       }));
-  }, [filteredAssets, selectedIds]);
+  }, [filteredAssets, selectedIds, buildQrSubLabel]);
 
   const openNewAssetDrawer = () => {
     if (!canEdit) return;
@@ -427,6 +534,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         ? secView
         : 'Mesin LBI 1';
     setFormState(createEmptyAssetForm(defaultLoc));
+    setQuickInitialOpen(false);
     setFormDirty(false);
     setDrawerTab('info');
     setDrawerOpen(true);
@@ -436,20 +544,34 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     const spec = asset.asset_specs;
     const gedungArea = asset.gedung_area || 'LBI 1';
     const divisi = asset.divisi || 'Mesin Produksi';
+    const bldgCode = asset.building_code || deriveBuildingShortCode(gedungArea, divisi);
+    const resolvedRoomCode = normalizeRoomCodeNoDash(
+      asset.master_rooms?.room_code || asset.room_code
+    );
+    const resolvedAbbr =
+      asset.machine_abbr ||
+      resolveMachineAbbrV2(asset.asset_name, machineInitials, {
+        assets,
+        buildingCode: bldgCode,
+        roomCode: resolvedRoomCode,
+        excludeAssetId: asset.id,
+      }).abbr;
     setFormState({
       id: asset.id,
       system_code: asset.system_code || '',
       numbering_mode: asset.numbering_mode === 'auto' ? 'auto' : 'manual',
       procurement_month: parseMonthInputFromProcurementPeriod(asset.procurement_period),
-      machine_abbr: asset.machine_abbr || generateMachineAbbr(asset.asset_name),
-      building_code:
-        asset.building_code || deriveBuildingShortCode(gedungArea, divisi),
+      room_id: asset.room_id || asset.master_rooms?.id || null,
+      room_code: resolvedRoomCode,
+      physical_position: asset.physical_position || '',
+      machine_abbr: resolvedAbbr,
+      building_code: bldgCode,
       asset_code: asset.asset_code,
       asset_name: asset.asset_name,
       divisi,
       gedung_area: gedungArea,
       lokasi: asset.lokasi || 'Mesin LBI 1',
-      area_proses: asset.area_proses || '',
+      area_proses: asset.area_proses || asset.master_rooms?.room_name || '',
       status: asset.status || 'Operasional',
       ikut_pm: asset.ikut_pm !== false,
       no_urut_pm: asset.no_urut_pm !== null && asset.no_urut_pm !== undefined ? String(asset.no_urut_pm) : '',
@@ -475,9 +597,61 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       foto_path: spec?.foto_path || '',
       foto_url: spec?.foto_url || '',
     });
+    setQuickInitialOpen(false);
     setFormDirty(false);
     setDrawerTab(initialTab);
     setDrawerOpen(true);
+  };
+
+  const handleOpenQuickInitial = () => {
+    const cleanKeyword = formState.asset_name
+      .replace(/\b\d+\b/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const suggested = lookupMachineInitial(cleanKeyword || formState.asset_name, []).inisial;
+    setQuickInitialForm({
+      keyword_nama_mesin: cleanKeyword,
+      inisial: suggested || '',
+      keterangan: '',
+    });
+    setQuickInitialOpen(true);
+  };
+
+  const handleSaveQuickInitial = async () => {
+    const kw = quickInitialForm.keyword_nama_mesin.trim();
+    const ini = quickInitialForm.inisial.trim().toUpperCase().replace(/[^A-Z]/g, '');
+    if (!kw) {
+      alert('Kata kunci nama mesin wajib diisi.');
+      return;
+    }
+    if (!/^[A-Z]{3}$/.test(ini)) {
+      alert('Inisial wajib tepat 3 huruf kapital (contoh: CMP, BOI, ACU).');
+      return;
+    }
+    try {
+      const saved = await saveMachineInitial.mutateAsync({
+        keyword_nama_mesin: kw,
+        inisial: ini,
+        keterangan: quickInitialForm.keterangan.trim(),
+        is_active: true,
+      });
+      const updatedInitials = [...machineInitials, saved];
+      const recomputed = resolveMachineAbbrV2(formState.asset_name || kw, updatedInitials, {
+        assets,
+        buildingCode: formState.building_code,
+        roomCode: formState.room_code,
+        excludeAssetId: formState.id,
+        overrideInitial: saved.inisial,
+      });
+      setFormState((s) => ({
+        ...s,
+        machine_abbr: recomputed.abbr || saved.inisial,
+      }));
+      setFormDirty(true);
+      setQuickInitialOpen(false);
+    } catch (err: unknown) {
+      alert('Gagal menambah Master Inisial: ' + getErrorMessage(err));
+    }
   };
 
   const handleQuickToggleMode = async (asset: MasterAssetFull) => {
@@ -502,7 +676,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       const res = await migrateLegacyCodes.mutateAsync(true);
       setMigrateModalOpen(false);
       alert(
-        `Berhasil mengonversi ${res?.migrated_count ?? 0} mesin ke format standar EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG dengan mode tetap Manual.`
+        `Berhasil mengonversi ${res?.migrated_count ?? 0} mesin ke format standar EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG dengan mode tetap Manual.`
       );
     } catch (err: unknown) {
       alert(
@@ -526,11 +700,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
     const finalMode: EquipmentNumberingMode = formState.numbering_mode;
     const finalPeriod = formatProcurementPeriodFromMonthInput(formState.procurement_month);
+    const finalRoomCode = normalizeRoomCodeNoDash(formState.room_code);
+    const finalBuildingCode = formState.building_code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
     const finalAbbr =
       finalMode === 'auto'
-        ? generateMachineAbbr(formState.asset_name) || 'EQ'
-        : normalizeMachineAbbr(formState.machine_abbr) || generateMachineAbbr(formState.asset_name) || 'EQ';
-    const finalBuildingCode = formState.building_code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+        ? localEquipmentPreview.machineAbbr || 'EQP'
+        : normalizeMachineAbbr(formState.machine_abbr) || localEquipmentPreview.machineAbbr || 'EQP';
     const finalAssetCode =
       finalMode === 'auto'
         ? effectiveAssetCode.trim().toUpperCase()
@@ -538,7 +713,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
     if (finalMode === 'manual' && !finalAssetCode) {
       alert(
-        'ID Equipment wajib diisi pada mode Manual. Anda juga dapat menekan tombol "Isi Rekomendasi" atau beralih ke mode Auto.'
+        'ID Equipment wajib diisi pada mode Manual. Klik "Auto-Fill Format Baru" atau beralih ke mode Auto.'
       );
       return;
     }
@@ -550,6 +725,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           system_code: effectiveSystemCode,
           numbering_mode: finalMode,
           procurement_period: finalPeriod,
+          room_id: formState.room_id,
+          room_code: finalRoomCode,
+          physical_position: formState.physical_position.trim(),
           machine_abbr: finalAbbr,
           building_code: finalBuildingCode,
           equipment_prefix: finalAbbr,
@@ -644,16 +822,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'code',
       header: 'ID Equipment / Sistem',
-      width: '235px',
+      width: '268px',
       render: (row) => (
         <div className="min-w-0">
-          <p className="font-mono text-xs font-semibold text-[#E8C670] truncate" title={row.asset_code}>
+          <p className="font-mono text-[11px] font-semibold text-[#E8C670] truncate" title={row.asset_code}>
             {row.asset_code}
           </p>
           <p className="text-[10px] text-[#71717A] font-mono tabular-nums truncate">
             {row.system_code || '-'}
+            {row.machine_abbr ? ` · ${row.machine_abbr}` : ''}
             {row.legacy_machine_id ? ` · Lama: ${row.legacy_machine_id}` : ''}
-            {row.id_equipment ? ` · ${row.id_equipment}` : ''}
           </p>
         </div>
       ),
@@ -701,7 +879,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               onClick={() => {
                 if (!isAuto) void handleQuickToggleMode(row);
               }}
-              title="Mode Auto: ID Equipment otomatis mengikuti EQP/XXX/YYYYMM/Singkatan-XX/ME/GEDUNG"
+              title="Mode Auto: ID Equipment otomatis mengikuti EQP/XXX/YYYYMM/RMXX/AAA-XX/ME/GEDUNG"
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 isAuto
                   ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
@@ -718,9 +896,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'name',
       header: 'Nama Mesin & Spek',
       render: (row) => (
-        <div className="min-w-[180px]">
+        <div className="min-w-[175px]">
           <p className="font-semibold text-[#F8FAFC]">{row.asset_name}</p>
-          <p className="text-[11px] text-[#A1A1AA]">
+          <p className="text-[11px] text-[#A1A1AA] truncate">
             {[row.asset_specs?.merk, row.asset_specs?.model, row.asset_specs?.kapasitas]
               .filter(Boolean)
               .join(' • ') || 'Belum ada spek terisi'}
@@ -730,23 +908,48 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     },
     {
       key: 'lokasi',
-      header: 'Lokasi & Gedung',
-      width: '165px',
-      render: (row) => (
-        <div>
-          <p className="text-xs font-semibold text-[#E4E4E7]">{row.lokasi}</p>
-          <p className="text-[11px] text-[#71717A]">{row.gedung_area}</p>
-        </div>
-      ),
+      header: 'Gedung & Ruangan',
+      width: '215px',
+      render: (row) => {
+        const rCode = normalizeRoomCodeNoDash(row.master_rooms?.room_code || row.room_code);
+        const rName =
+          row.master_rooms?.room_name ||
+          (row.room_id ? roomByIdMap.get(row.room_id)?.room_name || '' : '') ||
+          row.area_proses;
+        const bCode = row.building_code || deriveBuildingShortCode(row.gedung_area, row.divisi);
+        return (
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#141821] border border-white/[0.10] text-[#E8C670]">
+                {bCode}
+              </span>
+              <span className="text-xs font-semibold text-[#E4E4E7] truncate">
+                {rCode !== 'RM00'
+                  ? rName
+                    ? `${rCode} - ${rName}`
+                    : rCode
+                  : rName || row.gedung_area}
+              </span>
+            </div>
+            <p className="text-[10px] text-[#71717A] truncate mt-0.5">
+              {row.physical_position ? `Posisi: ${row.physical_position}` : row.lokasi}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'divisi',
-      header: 'Divisi / Proses',
-      width: '150px',
+      header: 'Divisi',
+      width: '125px',
       render: (row) => (
         <div>
           <p className="text-xs text-[#E4E4E7]">{row.divisi}</p>
-          <p className="text-[11px] text-[#71717A]">{row.area_proses || '-'}</p>
+          <p className="text-[10px] text-[#71717A] font-mono">
+            {row.procurement_period && row.procurement_period !== '000000'
+              ? row.procurement_period
+              : '000000'}
+          </p>
         </div>
       ),
     },
@@ -803,7 +1006,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   asset_id: row.id,
                   code: row.asset_code,
                   name: row.asset_name,
-                  lokasi: row.gedung_area || row.lokasi,
+                  lokasi: row.building_code || row.gedung_area || row.lokasi,
+                  subLabel: buildQrSubLabel(row),
                 },
               ])
             }
@@ -1077,66 +1281,95 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             />
           ) : (
             <>
-              {/* Bar Filter & Seleksi */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 items-center">
-                <div className="relative xl:col-span-2">
-                  <FlaticonIcon
-                    name="search"
-                    size="sm"
-                    className="text-[#71717A] absolute left-3 top-2.5"
-                  />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari kode mesin, nama, equipment, atau merk..."
-                    className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
-                  />
-                </div>
+              {/* Bar Filter & Seleksi (Gedung, Ruangan RMXX, Inisial AAA, Divisi, Status) */}
+              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 items-center">
+                  <div className="relative sm:col-span-2">
+                    <FlaticonIcon
+                      name="search"
+                      size="sm"
+                      className="text-[#71717A] absolute left-3 top-2.5"
+                    />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Cari ID EQP, nama mesin, ruangan (RM01/Cooking), posisi, merk..."
+                      className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
 
-                <select
-                  value={filterArea}
-                  onChange={(e) => setFilterArea(e.target.value)}
-                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                >
-                  <option value="all">Semua Gedung/Area</option>
-                  <option value="LBI 1">LBI 1</option>
-                  <option value="LBI 2 - Mandu">LBI 2 - Mandu</option>
-                  <option value="LBI 2 - Seaweed">LBI 2 - Seaweed</option>
-                </select>
-
-                <select
-                  value={filterDivisi}
-                  onChange={(e) => setFilterDivisi(e.target.value)}
-                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                >
-                  <option value="all">Semua Divisi</option>
-                  <option value="Mesin Produksi">Mesin Produksi</option>
-                  <option value="Facility">Facility</option>
-                  <option value="Utility">Utility</option>
-                </select>
-
-                <div className="flex items-center gap-2">
                   <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs"
+                    value={filterArea}
+                    onChange={(e) => setFilterArea(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
-                    <option value="all">Semua Status</option>
-                    <option value="Operasional">Operasional</option>
-                    <option value="Maintenance">Maintenance</option>
-                    <option value="Breakdown">Breakdown</option>
-                    <option value="Standby">Standby</option>
-                    <option value="Disposed">Disposed</option>
+                    <option value="all">Semua Gedung</option>
+                    {buildingOptions.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
-                  <button
-                    type="button"
-                    onClick={handleToggleAllFiltered}
-                    title="Pilih/batal pilih semua hasil filter untuk cetak QR"
-                    className="luxury-tactile px-2.5 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] font-semibold text-[#E8C670] shrink-0 cursor-pointer"
+
+                  <select
+                    value={filterRoom}
+                    onChange={(e) => setFilterRoom(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
-                    Pilih QR
-                  </button>
+                    <option value="all">Semua Ruangan (RMXX)</option>
+                    {filterRoomOptions.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={filterInitial}
+                    onChange={(e) => setFilterInitial(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                  >
+                    <option value="all">Semua Inisial (AAA)</option>
+                    {filterInitialOptions.map((init) => (
+                      <option key={init} value={init}>
+                        Inisial: {init}
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={filterDivisi}
+                      onChange={(e) => setFilterDivisi(e.target.value)}
+                      className="luxury-input flex-1 px-2.5 py-2 rounded-xl text-xs"
+                    >
+                      <option value="all">Semua Divisi</option>
+                      <option value="Mesin Produksi">Mesin Produksi</option>
+                      <option value="Facility">Facility</option>
+                      <option value="Utility">Utility</option>
+                    </select>
+                    <select
+                      value={filterStatus}
+                      onChange={(e) => setFilterStatus(e.target.value)}
+                      className="luxury-input flex-1 px-2.5 py-2 rounded-xl text-xs"
+                    >
+                      <option value="all">Status</option>
+                      <option value="Operasional">Operasional</option>
+                      <option value="Maintenance">Maintenance</option>
+                      <option value="Breakdown">Breakdown</option>
+                      <option value="Standby">Standby</option>
+                      <option value="Disposed">Disposed</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleToggleAllFiltered}
+                      title="Pilih/batal pilih semua hasil filter untuk cetak QR"
+                      className="luxury-tactile px-2.5 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] font-semibold text-[#E8C670] shrink-0 cursor-pointer"
+                    >
+                      Pilih QR
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1240,7 +1473,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           <form onSubmit={handleSaveAsset} className="space-y-4">
             {drawerTab === 'info' && (
               <div className="space-y-4">
-                {/* Panel Identitas & Mode Penomoran ID Equipment */}
+                {/* Panel Identitas & Mode Penomoran ID Equipment (7 Segmen) */}
                 <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
                     <div>
@@ -1248,7 +1481,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         Format &amp; Mode Penomoran ID Equipment
                       </p>
                       <p className="text-[10px] text-[#A1A1AA] font-mono mt-0.5">
-                        EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG
+                        EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG
                       </p>
                     </div>
 
@@ -1261,7 +1494,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             ...s,
                             numbering_mode: 'manual',
                             asset_code: s.asset_code || effectiveAssetCode,
-                            machine_abbr: s.machine_abbr || generateMachineAbbr(s.asset_name),
+                            machine_abbr: s.machine_abbr || localEquipmentPreview.machineAbbr,
                           }));
                           setFormDirty(true);
                         }}
@@ -1280,7 +1513,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           setFormState((s) => ({
                             ...s,
                             numbering_mode: 'auto',
-                            machine_abbr: generateMachineAbbr(s.asset_name),
+                            machine_abbr: localEquipmentPreview.machineAbbr,
                           }));
                           setFormDirty(true);
                         }}
@@ -1295,79 +1528,118 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
                   </div>
 
-                  {/* Nama Mesin + Singkatan Mesin + Bulan/Tahun Pengadaan + Gedung */}
+                  {/* Baris 1: Gedung (GEDUNG) + Searchable Combobox Ruangan (RMXX) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                        Nama Mesin / Equipment *
+                        Gedung (Kode GEDUNG) *
                       </label>
-                      <input
+                      <select
                         required
                         disabled={!canEdit}
-                        type="text"
-                        value={formState.asset_name}
+                        value={formState.building_code}
                         onChange={(e) => {
-                          const nextName = e.target.value;
-                          setFormState((s) => ({
-                            ...s,
-                            asset_name: nextName,
-                            machine_abbr:
-                              s.numbering_mode === 'auto'
-                                ? generateMachineAbbr(nextName)
-                                : s.machine_abbr,
-                          }));
+                          const code = e.target.value;
+                          const matched = buildingOptions.find((b) => b.code === code);
+                          setFormState((s) => {
+                            const nextGedungArea: AssetGedungArea =
+                              matched?.gedungArea === 'LBI 1' ||
+                              matched?.gedungArea === 'LBI 2 - Mandu' ||
+                              matched?.gedungArea === 'LBI 2 - Seaweed'
+                                ? matched.gedungArea
+                                : s.gedung_area;
+                            const currentRoom = s.room_id ? roomByIdMap.get(s.room_id) : null;
+                            const currentRoomBldg = currentRoom
+                              ? currentRoom.building_code ||
+                                deriveBuildingShortCode(
+                                  currentRoom.master_buildings?.building_name ||
+                                    currentRoom.master_areas?.gedung ||
+                                    ''
+                                )
+                              : '';
+                            const resetRoom = Boolean(
+                              currentRoom && currentRoomBldg && currentRoomBldg !== code
+                            );
+                            return {
+                              ...s,
+                              building_code: code,
+                              gedung_area: nextGedungArea,
+                              lokasi: deriveLokasi(nextGedungArea, s.divisi),
+                              room_id: resetRoom ? null : s.room_id,
+                              room_code: resetRoom ? 'RM00' : s.room_code,
+                            };
+                          });
                           setFormDirty(true);
                         }}
-                        placeholder="Contoh: Kompresor angin 02 / Air blast chiller 1 / Boiler"
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                      />
+                      >
+                        {!buildingOptions.some((b) => b.code === formState.building_code) &&
+                          formState.building_code && (
+                            <option value={formState.building_code}>
+                              {formState.building_code}
+                            </option>
+                          )}
+                        {buildingOptions.map((opt) => (
+                          <option key={opt.code} value={opt.code}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-semibold text-[#A1A1AA]">
-                          Singkatan Mesin (SingkatanMesin-XX)
+                          Ruangan / Area (Kode RMXX)
                         </label>
-                        {formState.numbering_mode === 'manual' && canEdit ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const autoAbbr = generateMachineAbbr(formState.asset_name);
-                              setFormState((s) => ({ ...s, machine_abbr: autoAbbr }));
-                              setFormDirty(true);
-                            }}
-                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
-                          >
-                            Auto Singkatan
-                          </button>
-                        ) : (
-                          <span className="text-[10px] text-[#E8C670]">Real-time Auto</span>
-                        )}
+                        <span className="text-[10px] font-mono text-[#E8C670]">
+                          ID: {normalizeRoomCodeNoDash(formState.room_code)}
+                        </span>
                       </div>
-                      <input
-                        disabled={!canEdit || formState.numbering_mode === 'auto'}
-                        type="text"
-                        value={effectiveMachineAbbr}
-                        onChange={(e) => {
+                      <RoomSearchCombobox
+                        rooms={rooms}
+                        selectedBuildingCode={formState.building_code}
+                        valueRoomId={formState.room_id}
+                        valueRoomCode={formState.room_code}
+                        disabled={!canEdit}
+                        onChange={(sel) => {
                           setFormState((s) => ({
                             ...s,
-                            machine_abbr: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+                            room_id: sel.roomId,
+                            room_code: sel.roomCode,
+                            area_proses: sel.roomName || s.area_proses,
                           }));
                           setFormDirty(true);
                         }}
-                        onBlur={() =>
-                          setFormState((s) => ({
-                            ...s,
-                            machine_abbr: normalizeMachineAbbr(s.machine_abbr),
-                          }))
-                        }
-                        placeholder="Mis. KA-02, ABC-01, BO"
-                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase disabled:opacity-75"
                       />
+                      <p className="text-[10px] text-[#71717A] mt-1">
+                        Ketik nama ruangan (&ldquo;Cooking&rdquo;) atau kode (&ldquo;RM01&rdquo;). Hanya kode <span className="font-mono">RMXX</span> yang masuk ke ID.
+                      </p>
                     </div>
                   </div>
 
+                  {/* Baris 2: Posisi / Titik Lokasi Fisik (Opsional) + Bulan & Tahun Pengadaan + ID Sistem */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Posisi / Titik Lokasi Fisik (Opsional)
+                      </label>
+                      <input
+                        disabled={!canEdit}
+                        type="text"
+                        value={formState.physical_position}
+                        onChange={(e) => {
+                          setFormState((s) => ({ ...s, physical_position: e.target.value }));
+                          setFormDirty(true);
+                        }}
+                        placeholder="Mis. Dinding Utara dekat pintu"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      />
+                      <p className="text-[10px] text-[#71717A] mt-1">
+                        Tampil di kartu mesin &amp; hasil scan QR (tidak masuk string ID).
+                      </p>
+                    </div>
+
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-semibold text-[#A1A1AA]">
@@ -1392,49 +1664,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </p>
                     </div>
 
-                    <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                        Kode Gedung (GEDUNG) *
-                      </label>
-                      <select
-                        required
-                        disabled={!canEdit}
-                        value={formState.building_code}
-                        onChange={(e) => {
-                          const code = e.target.value;
-                          const matched = buildingOptions.find((b) => b.code === code);
-                          setFormState((s) => {
-                            const nextGedungArea: AssetGedungArea =
-                              matched?.gedungArea === 'LBI 1' ||
-                              matched?.gedungArea === 'LBI 2 - Mandu' ||
-                              matched?.gedungArea === 'LBI 2 - Seaweed'
-                                ? matched.gedungArea
-                                : s.gedung_area;
-                            return {
-                              ...s,
-                              building_code: code,
-                              gedung_area: nextGedungArea,
-                              lokasi: deriveLokasi(nextGedungArea, s.divisi),
-                            };
-                          });
-                          setFormDirty(true);
-                        }}
-                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                      >
-                        {!buildingOptions.some((b) => b.code === formState.building_code) &&
-                          formState.building_code && (
-                            <option value={formState.building_code}>
-                              {formState.building_code}
-                            </option>
-                          )}
-                        {buildingOptions.map((opt) => (
-                          <option key={opt.code} value={opt.code}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
                     <AutoCodeField
                       label="ID Sistem (Index Global)"
                       value={effectiveSystemCode}
@@ -1444,7 +1673,200 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
 
-                  {/* Preview / Input ID Equipment */}
+                  {/* Baris 3: Nama Mesin + Singkatan Mesin (AAA-XX) & Quick-Add Master Inisial (+) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Nama Mesin / Equipment *
+                      </label>
+                      <input
+                        required
+                        disabled={!canEdit}
+                        type="text"
+                        value={formState.asset_name}
+                        onChange={(e) => {
+                          const nextName = e.target.value;
+                          const nextResolved = resolveMachineAbbrV2(nextName, machineInitials, {
+                            assets,
+                            buildingCode: formState.building_code,
+                            roomCode: formState.room_code,
+                            excludeAssetId: formState.id,
+                          });
+                          setFormState((s) => ({
+                            ...s,
+                            asset_name: nextName,
+                            machine_abbr:
+                              s.numbering_mode === 'auto'
+                                ? nextResolved.abbr
+                                : s.machine_abbr,
+                          }));
+                          setFormDirty(true);
+                        }}
+                        placeholder="Contoh: Kompresor 02 / AC Indoor 01 / Boiler"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      />
+                      {formState.asset_name.trim() && (
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                          {localEquipmentPreview.isFromMasterInitial ? (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-300">
+                              Master Inisial: &ldquo;{localEquipmentPreview.matchedKeyword}&rdquo; → {localEquipmentPreview.machineAbbr}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-200">
+                              Belum ada di Master Inisial (fallback: {localEquipmentPreview.machineAbbr})
+                            </span>
+                          )}
+                          {localEquipmentPreview.isSmartDuplicateSuggested && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99]">
+                              Smart Suggest: {localEquipmentPreview.existingSameRoomCount} unit kembar di {localEquipmentPreview.roomCode} → {localEquipmentPreview.machineAbbr}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                          Singkatan Mesin (AAA-XX)
+                        </label>
+                        {formState.numbering_mode === 'manual' && canEdit ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFormState((s) => ({
+                                ...s,
+                                machine_abbr: localEquipmentPreview.machineAbbr,
+                              }));
+                              setFormDirty(true);
+                            }}
+                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+                          >
+                            Auto Inisial
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-[#E8C670]">Real-time Auto</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          disabled={!canEdit || formState.numbering_mode === 'auto'}
+                          type="text"
+                          value={effectiveMachineAbbr}
+                          onChange={(e) => {
+                            setFormState((s) => ({
+                              ...s,
+                              machine_abbr: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+                            }));
+                            setFormDirty(true);
+                          }}
+                          onBlur={() =>
+                            setFormState((s) => ({
+                              ...s,
+                              machine_abbr: normalizeMachineAbbr(s.machine_abbr),
+                            }))
+                          }
+                          placeholder="Mis. CMP-02, ACU-01, BOI"
+                          className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase disabled:opacity-75"
+                        />
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              quickInitialOpen
+                                ? setQuickInitialOpen(false)
+                                : handleOpenQuickInitial()
+                            }
+                            title="Quick-Add Inisial (3 huruf kapital) ke Master Inisial Mesin"
+                            className={`luxury-tactile px-2.5 py-2 rounded-xl border text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1 ${
+                              quickInitialOpen
+                                ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99]'
+                                : 'bg-[#0E1117] border-white/[0.12] hover:border-[#D4AF37]/45 text-[#E8C670]'
+                            }`}
+                          >
+                            <FlaticonIcon name="plus" size="xs" />
+                            <span className="hidden sm:inline text-[10px]">Inisial</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick-Add Master Inisial Inline Panel */}
+                  {quickInitialOpen && canEdit && (
+                    <div className="rounded-xl border border-[#D4AF37]/35 bg-[#0E1117] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <p className="text-[11px] font-semibold text-[#F3DC99]">
+                          Quick-Add Master Inisial Baru (3 Huruf Kapital)
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQuickInitialOpen(false)}
+                          className="text-[10px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                        <div className="sm:col-span-5">
+                          <input
+                            type="text"
+                            value={quickInitialForm.keyword_nama_mesin}
+                            onChange={(e) =>
+                              setQuickInitialForm((p) => ({
+                                ...p,
+                                keyword_nama_mesin: e.target.value,
+                              }))
+                            }
+                            placeholder="Kata kunci (mis. Retort)"
+                            className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+                          />
+                        </div>
+                        <div className="sm:col-span-3">
+                          <input
+                            type="text"
+                            maxLength={3}
+                            value={quickInitialForm.inisial}
+                            onChange={(e) =>
+                              setQuickInitialForm((p) => ({
+                                ...p,
+                                inisial: e.target.value
+                                  .toUpperCase()
+                                  .replace(/[^A-Z]/g, '')
+                                  .slice(0, 3),
+                              }))
+                            }
+                            placeholder="3 Huruf (RTR)"
+                            className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono font-bold uppercase tracking-wider"
+                          />
+                        </div>
+                        <div className="sm:col-span-4 flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={quickInitialForm.keterangan}
+                            onChange={(e) =>
+                              setQuickInitialForm((p) => ({
+                                ...p,
+                                keterangan: e.target.value,
+                              }))
+                            }
+                            placeholder="Keterangan (opsional)"
+                            className="luxury-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
+                          />
+                          <button
+                            type="button"
+                            disabled={saveMachineInitial.isPending}
+                            onClick={() => void handleSaveQuickInitial()}
+                            className="px-3 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#E8C670] text-[#080A0E] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                          >
+                            {saveMachineInitial.isPending ? '...' : 'Simpan'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Live Preview / Input ID Equipment */}
                   <div className="pt-2 border-t border-white/[0.06]">
                     {formState.numbering_mode === 'auto' ? (
                       <AutoCodeField
@@ -1453,7 +1875,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         placeholder="Ketik Nama Mesin untuk membentuk ID Equipment"
                         leadingIcon="qrcode"
                         badgeText="Auto"
-                        helperText={`Nomor urut #${localEquipmentPreview.seqStr} otomatis re-index saat hapus & ter-update jika nama, periode, atau gedung berubah`}
+                        helperText={`Urutan #${localEquipmentPreview.seqStr} otomatis re-index saat hapus & ter-update jika periode, ruangan, inisial, atau gedung berubah`}
                       />
                     ) : (
                       <div>
@@ -1468,14 +1890,14 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                                 setFormState((s) => ({
                                   ...s,
                                   machine_abbr:
-                                    s.machine_abbr || generateMachineAbbr(s.asset_name),
+                                    s.machine_abbr || localEquipmentPreview.machineAbbr,
                                   asset_code: localEquipmentPreview.assetCode,
                                 }));
                                 setFormDirty(true);
                               }}
                               className="px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/35 hover:bg-[#D4AF37]/25 text-[10px] font-semibold text-[#F3DC99] cursor-pointer"
                             >
-                              Isi Rekomendasi: {localEquipmentPreview.assetCode}
+                              Auto-Fill Format Baru: {localEquipmentPreview.assetCode}
                             </button>
                           )}
                         </div>
@@ -1491,7 +1913,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             }));
                             setFormDirty(true);
                           }}
-                          placeholder="EQP/001/202707/KA-02/ME/LBI1"
+                          placeholder="EQP/001/202707/RM01/CMP-02/ME/LBI1"
                           className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase"
                         />
                         <p className="text-[10px] text-[#71717A] mt-1">
@@ -2198,7 +2620,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         open={migrateModalOpen}
         onClose={() => setMigrateModalOpen(false)}
         title="Konversi Format ID Equipment Lama"
-        subtitle={`${legacyNonEqpAssets.length} mesin belum menggunakan format standar EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG`}
+        subtitle={`${legacyNonEqpAssets.length} mesin belum menggunakan format standar EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG`}
         icon="refresh"
         size="md"
         footer={
@@ -2238,7 +2660,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 Seluruh histori Work Order, Activity Logbook, PM, Sparepart, dan Layout LBI terhubung via UUID internal sehingga tidak pernah terputus.
               </li>
               <li>
-                Data lama tanpa bulan/tahun pengadaan otomatis memakai fallback <span className="font-mono">000000</span>.
+                Data lama tanpa bulan/tahun pengadaan memakai fallback <span className="font-mono">000000</span> dan ruangan kosong memakai <span className="font-mono">RM00</span>.
               </li>
             </ul>
           </div>
@@ -2250,20 +2672,30 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             <div className="space-y-2">
               {(() => {
                 const usedSeqs = assets
+                  .filter((a) => isStandardEqpCode(a.asset_code))
                   .map((a) => extractEqpSequenceNumber(a.asset_code))
                   .filter((n): n is number => n !== null);
                 return legacyNonEqpAssets.slice(0, 5).map((item) => {
                   const nextSeq = findSmallestMissingSeq(usedSeqs);
                   usedSeqs.push(nextSeq);
-                  const abbr = generateMachineAbbr(item.asset_name) || 'EQ';
                   const bldg =
                     item.building_code || deriveBuildingShortCode(item.gedung_area, item.divisi);
+                  const room = normalizeRoomCodeNoDash(
+                    item.master_rooms?.room_code || item.room_code
+                  );
+                  const abbr =
+                    resolveMachineAbbrV2(item.asset_name, machineInitials, {
+                      assets,
+                      buildingCode: bldg,
+                      roomCode: room,
+                      excludeAssetId: item.id,
+                    }).abbr || 'EQP';
                   const period =
                     item.procurement_period && /^\d{6}$/.test(item.procurement_period)
                       ? item.procurement_period
                       : '000000';
                   const seqStr = String(nextSeq).padStart(Math.max(3, String(nextSeq).length), '0');
-                  const previewCode = `EQP/${seqStr}/${period}/${abbr}/ME/${bldg}`;
+                  const previewCode = `EQP/${seqStr}/${period}/${room}/${abbr}/ME/${bldg}`;
                   return (
                     <div
                       key={item.id}
@@ -2273,7 +2705,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
                         <span className="text-[#A1A1AA]">{item.asset_code}</span>
                         <span className="text-[#71717A]">→</span>
-                        <span className="text-[#E8C670] font-semibold">{previewCode}</span>
+                        <span className="text-[#E8C670] font-semibold break-all">{previewCode}</span>
                       </div>
                     </div>
                   );

@@ -46,9 +46,19 @@ export interface AutoNumberAssetInput {
   numbering_mode?: EquipmentNumberingMode | null;
   procurement_period?: string | null;
   machine_abbr?: string | null;
+  room_id?: string | null;
+  room_code?: string | null;
   building_code?: string | null;
   gedung_area?: string | null;
   divisi?: string | null;
+}
+
+export interface MachineInitialRule {
+  id?: string;
+  keyword_nama_mesin: string;
+  inisial: string;
+  keterangan?: string;
+  is_active?: boolean;
 }
 
 export interface EquipmentBuildingOption {
@@ -256,6 +266,23 @@ export function calcNextAreaCode(areas: AutoNumberAreaInput[]): string {
   return formatAutoCode('ARE', seq, 2);
 }
 
+/**
+ * Normalisasi kode ruangan ke format standar tanpa strip (`RM01`, `RM02`, ..., `RM10`).
+ * Contoh: `RM-001` -> `RM01`, `RM-12` -> `RM12`, `""` -> `RM00`.
+ */
+export function normalizeRoomCodeNoDash(raw: string | null | undefined): string {
+  const clean = (raw || '').trim().toUpperCase();
+  if (!clean) return 'RM00';
+  const m = clean.match(/^RM-?(\d+)$/);
+  if (m && m[1]) {
+    const trimmed = m[1].replace(/^0+/, '');
+    if (!trimmed) return 'RM00';
+    return `RM${trimmed.padStart(Math.max(2, trimmed.length), '0')}`;
+  }
+  const stripped = clean.replace(/[^A-Z0-9]+/g, '');
+  return stripped ? stripped.slice(0, 10) : 'RM00';
+}
+
 export function calcNextRoomCode(
   rooms: AutoNumberRoomInput[],
   parentBuildingId: string,
@@ -277,13 +304,17 @@ export function calcNextRoomCode(
     return false;
   });
 
-  const seq = findSmallestMissingSeq(
-    extractSeqForPrefix(
-      scopedRooms.map((r) => r.room_code),
-      'RM'
-    )
-  );
-  return formatAutoCode('RM', seq, 3);
+  const usedNums: number[] = [];
+  for (const r of scopedRooms) {
+    const m = (r.room_code || '').trim().toUpperCase().match(/^RM-?(\d+)$/);
+    if (m && m[1]) {
+      const n = Number.parseInt(m[1], 10);
+      if (Number.isFinite(n) && n >= 1) usedNums.push(n);
+    }
+  }
+
+  const seq = findSmallestMissingSeq(usedNums);
+  return `RM${String(seq).padStart(Math.max(2, String(seq).length), '0')}`;
 }
 
 /**
@@ -429,14 +460,17 @@ export function extractSavedEquipmentPrefixes(
 }
 
 /**
- * 4B. Standar Baru ID Equipment / Mesin:
- *     `EQP/XXX/YYYYMM/SingkatanMesin-XX/ME/GEDUNG`
- *     - 1 kata (tanpa angka): 2 huruf pertama kapital (`Boiler` -> `BO`, `Chiller` -> `CH`)
- *     - 2 atau 3+ kata (tanpa angka): huruf depan tiap kata kapital (`Kompresor angin` -> `KA`, `Air blast chiller` -> `ABC`, `Planetary Mixer` -> `PM`)
- *     - Ada angka: ekstrak angka & format 2 digit (`Kompresor angin 02` -> `KA-02`, `Air blast chiller 1` -> `ABC-01`, `Boiler 1` -> `BO-01`)
- *     - Abaikan simbol seperti `/` atau `&`
+ * 4B. Standar Baru ID Equipment / Mesin (7 Segmen):
+ *     `EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG`
+ *     - `AAA` (3 huruf inisial): cocokkan kata kunci di Master Inisial (prioritas keyword terpanjang);
+ *       fallback 3 huruf kapital dari Nama Mesin bila belum ada di Master Inisial.
+ *     - `-XX` (2 digit unit):
+ *       1. Jika Nama Mesin mengandung angka (`Kompresor 2`, `AC Indoor 01`) -> `CMP-02`, `ACU-01`.
+ *       2. Smart Auto-Suggest Nomor Kembar: jika di Gedung + Ruangan (`RMXX`) yang sama sudah ada
+ *          unit dengan inisial `AAA` (mis. `ACU-01` & `ACU-02`), otomatis sarankan nomor berikutnya (`ACU-03`).
+ *       3. Jika mesin hanya 1 unit & tidak mengandung angka (`Boiler`) -> hilangkan `-XX` -> `BOI`.
  */
-export function generateMachineAbbr(machineName: string | null | undefined): string {
+export function extractMachineUnitNumber(machineName: string | null | undefined): string | null {
   const cleaned = (machineName || '')
     .replace(/[^A-Za-z0-9]+/g, ' ')
     .replace(/([A-Za-z])([0-9])/g, '$1 $2')
@@ -444,33 +478,195 @@ export function generateMachineAbbr(machineName: string | null | undefined): str
     .replace(/\s+/g, ' ')
     .trim();
 
-  if (!cleaned) return '';
+  if (!cleaned) return null;
 
-  const tokens = cleaned.split(' ');
-  const words: string[] = [];
   let lastNum: string | null = null;
-
-  for (const tok of tokens) {
+  for (const tok of cleaned.split(' ')) {
     if (/^\d+$/.test(tok)) {
       lastNum = tok.replace(/^0+/, '') || '0';
-    } else if (/^[A-Za-z]+$/.test(tok)) {
-      words.push(tok.toUpperCase());
+    }
+  }
+  if (lastNum === null) return null;
+  return lastNum.padStart(Math.max(2, lastNum.length), '0');
+}
+
+export function lookupMachineInitial(
+  machineName: string | null | undefined,
+  initials: MachineInitialRule[] = []
+): { inisial: string; matchedKeyword: string | null; isFromMaster: boolean } {
+  const raw = (machineName || '').trim();
+  if (!raw) {
+    return { inisial: '', matchedKeyword: null, isFromMaster: false };
+  }
+
+  const lower = raw.toLowerCase();
+  const activeSorted = [...initials]
+    .filter((item) => item.is_active !== false && item.keyword_nama_mesin?.trim() && /^[A-Z]{3}$/i.test(item.inisial?.trim() || ''))
+    .sort((a, b) => b.keyword_nama_mesin.trim().length - a.keyword_nama_mesin.trim().length);
+
+  for (const rule of activeSorted) {
+    const kw = rule.keyword_nama_mesin.trim();
+    if (lower.includes(kw.toLowerCase())) {
+      return {
+        inisial: rule.inisial.trim().toUpperCase(),
+        matchedKeyword: kw,
+        isFromMaster: true,
+      };
     }
   }
 
-  let abbr = 'EQ';
+  // Fallback deterministik 3 huruf kapital jika kata kunci belum terdaftar di Master Inisial
+  const words = raw
+    .replace(/[^A-Za-z]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.toUpperCase());
+
+  if (words.length === 0) {
+    return { inisial: 'EQP', matchedKeyword: null, isFromMaster: false };
+  }
+
+  let fallback = '';
   if (words.length === 1) {
-    abbr = words[0].slice(0, 2);
-  } else if (words.length >= 2) {
-    abbr = words.map((w) => w[0]).join('');
+    fallback = words[0].slice(0, 3);
+  } else if (words.length === 2) {
+    fallback = words[0].slice(0, 2) + words[1].slice(0, 1);
+  } else {
+    fallback = words[0][0] + words[1][0] + words[2][0];
   }
 
-  if (lastNum !== null) {
-    const numStr = lastNum.padStart(Math.max(2, lastNum.length), '0');
-    return `${abbr}-${numStr}`;
+  return {
+    inisial: fallback.slice(0, 3).padEnd(3, 'X'),
+    matchedKeyword: null,
+    isFromMaster: false,
+  };
+}
+
+export function extractInitialPrefixFromAbbr(abbr: string | null | undefined): string {
+  const clean = (abbr || '').trim().toUpperCase();
+  const m = clean.match(/^([A-Z]{2,5})(?:-\d+)?$/);
+  return m ? m[1] : clean.replace(/[^A-Z]/g, '').slice(0, 3);
+}
+
+export function resolveMachineAbbrV2(
+  machineName: string | null | undefined,
+  initials: MachineInitialRule[] = [],
+  context?: {
+    assets?: AutoNumberAssetInput[];
+    buildingCode?: string | null;
+    roomCode?: string | null;
+    excludeAssetId?: string;
+    overrideInitial?: string;
+  }
+): {
+  abbr: string;
+  inisial: string;
+  matchedKeyword: string | null;
+  isFromMaster: boolean;
+  unitNumber: string | null;
+  isSmartDuplicateSuggested: boolean;
+  existingSameRoomCount: number;
+} {
+  const lookup = lookupMachineInitial(machineName, initials);
+  const effectiveInitial =
+    context?.overrideInitial && /^[A-Z]{3}$/i.test(context.overrideInitial.trim())
+      ? context.overrideInitial.trim().toUpperCase()
+      : lookup.inisial;
+
+  if (!effectiveInitial) {
+    return {
+      abbr: '',
+      inisial: '',
+      matchedKeyword: null,
+      isFromMaster: false,
+      unitNumber: null,
+      isSmartDuplicateSuggested: false,
+      existingSameRoomCount: 0,
+    };
   }
 
-  return abbr;
+  const explicitNum = extractMachineUnitNumber(machineName);
+  const normBldg = (context?.buildingCode || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  const normRoom = normalizeRoomCodeNoDash(context?.roomCode);
+
+  const sameRoomMatches =
+    context?.assets && normBldg && normRoom !== 'RM00'
+      ? context.assets.filter((a) => {
+          if (context.excludeAssetId && a.id === context.excludeAssetId) return false;
+          const aBldg = (a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi))
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9]+/g, '');
+          const aRoom = normalizeRoomCodeNoDash(a.room_code);
+          if (aBldg !== normBldg || aRoom !== normRoom) return false;
+          const aAbbr = (a.machine_abbr || '').trim().toUpperCase();
+          return (
+            aAbbr === effectiveInitial ||
+            new RegExp(`^${escapeRegex(effectiveInitial)}-\\d+$`).test(aAbbr)
+          );
+        })
+      : [];
+
+  if (explicitNum !== null) {
+    return {
+      abbr: `${effectiveInitial}-${explicitNum}`,
+      inisial: effectiveInitial,
+      matchedKeyword: lookup.matchedKeyword,
+      isFromMaster: lookup.isFromMaster,
+      unitNumber: explicitNum,
+      isSmartDuplicateSuggested: false,
+      existingSameRoomCount: sameRoomMatches.length,
+    };
+  }
+
+  // Smart Auto-Suggest Nomor Kembar di Gedung + Ruangan + Inisial yang sama
+  if (sameRoomMatches.length > 0) {
+    const usedUnits: number[] = [];
+    const unitRe = new RegExp(`^${escapeRegex(effectiveInitial)}-(\\d+)$`);
+    for (const m of sameRoomMatches) {
+      const aAbbr = (m.machine_abbr || '').trim().toUpperCase();
+      if (aAbbr === effectiveInitial) {
+        usedUnits.push(1);
+      } else {
+        const match = aAbbr.match(unitRe);
+        if (match?.[1]) {
+          const parsed = Number.parseInt(match[1], 10);
+          if (Number.isFinite(parsed) && parsed >= 1) usedUnits.push(parsed);
+        }
+      }
+    }
+    const nextUnit = findSmallestMissingSeq(usedUnits);
+    const unitStr = String(nextUnit).padStart(Math.max(2, String(nextUnit).length), '0');
+    return {
+      abbr: `${effectiveInitial}-${unitStr}`,
+      inisial: effectiveInitial,
+      matchedKeyword: lookup.matchedKeyword,
+      isFromMaster: lookup.isFromMaster,
+      unitNumber: unitStr,
+      isSmartDuplicateSuggested: true,
+      existingSameRoomCount: sameRoomMatches.length,
+    };
+  }
+
+  // Unit tunggal tanpa angka -> tanpa suffix -XX
+  return {
+    abbr: effectiveInitial,
+    inisial: effectiveInitial,
+    matchedKeyword: lookup.matchedKeyword,
+    isFromMaster: lookup.isFromMaster,
+    unitNumber: null,
+    isSmartDuplicateSuggested: false,
+    existingSameRoomCount: 0,
+  };
+}
+
+/** Alias kompatibilitas untuk pemanggil sederhana tanpa context Master Inisial */
+export function generateMachineAbbr(
+  machineName: string | null | undefined,
+  initials: MachineInitialRule[] = []
+): string {
+  return resolveMachineAbbrV2(machineName, initials).abbr;
 }
 
 export function normalizeMachineAbbr(raw: string | null | undefined): string {
@@ -569,12 +765,15 @@ export function extractEqpSequenceNumber(assetCode: string | null | undefined): 
 }
 
 export function isStandardEqpCode(assetCode: string | null | undefined): boolean {
-  return /^EQP\/\d{3,}\/\d{6}\/[A-Z0-9-]+\/ME\/[A-Z0-9]+$/i.test((assetCode || '').trim());
+  return /^EQP\/\d{3,}\/\d{6}\/RM\d{2,}\/[A-Z0-9-]+\/ME\/[A-Z0-9]+$/i.test(
+    (assetCode || '').trim()
+  );
 }
 
 export function buildStandardEquipmentId(params: {
   seq: number;
   procurementPeriod?: string | null;
+  roomCode?: string | null;
   machineAbbr?: string | null;
   buildingCode?: string | null;
 }): string {
@@ -582,13 +781,14 @@ export function buildStandardEquipmentId(params: {
   const seqStr = String(safeSeq).padStart(Math.max(3, String(safeSeq).length), '0');
   const rawPeriod = (params.procurementPeriod || '').trim();
   const period = /^\d{6}$/.test(rawPeriod) ? rawPeriod : '000000';
-  const abbr = normalizeMachineAbbr(params.machineAbbr) || 'EQ';
+  const room = normalizeRoomCodeNoDash(params.roomCode);
+  const abbr = normalizeMachineAbbr(params.machineAbbr) || 'EQP';
   const bldg =
     (params.buildingCode || '')
       .trim()
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '') || 'LBI1';
-  return `EQP/${seqStr}/${period}/${abbr}/ME/${bldg}`;
+  return `EQP/${seqStr}/${period}/${room}/${abbr}/ME/${bldg}`;
 }
 
 export function calcNextEquipmentPreview(
@@ -597,8 +797,10 @@ export function calcNextEquipmentPreview(
     machineName: string;
     machineAbbr?: string;
     procurementPeriod?: string;
+    roomCode?: string;
     buildingCode?: string;
     mode: EquipmentNumberingMode;
+    initials?: MachineInitialRule[];
     excludeAssetId?: string;
     overrideSeq?: number;
   }
@@ -606,7 +808,12 @@ export function calcNextEquipmentPreview(
   systemCode: string;
   seq: number;
   seqStr: string;
+  roomCode: string;
   machineAbbr: string;
+  matchedKeyword: string | null;
+  isFromMasterInitial: boolean;
+  isSmartDuplicateSuggested: boolean;
+  existingSameRoomCount: number;
   assetCode: string;
 } {
   const sysNums = extractSeqForPrefix(
@@ -631,16 +838,24 @@ export function calcNextEquipmentPreview(
       ? params.overrideSeq
       : findSmallestMissingSeq(usedEqpNums);
   const seqStr = String(seq).padStart(Math.max(3, String(seq).length), '0');
+  const normRoom = normalizeRoomCodeNoDash(params.roomCode);
 
-  const autoAbbr = generateMachineAbbr(params.machineName);
+  const resolved = resolveMachineAbbrV2(params.machineName, params.initials || [], {
+    assets,
+    buildingCode: params.buildingCode,
+    roomCode: normRoom,
+    excludeAssetId: params.excludeAssetId,
+  });
+
   const effectiveAbbr =
     params.mode === 'auto'
-      ? autoAbbr || 'EQ'
-      : normalizeMachineAbbr(params.machineAbbr) || autoAbbr || 'EQ';
+      ? resolved.abbr || 'EQP'
+      : normalizeMachineAbbr(params.machineAbbr) || resolved.abbr || 'EQP';
 
   const assetCode = buildStandardEquipmentId({
     seq,
     procurementPeriod: params.procurementPeriod,
+    roomCode: normRoom,
     machineAbbr: effectiveAbbr,
     buildingCode: params.buildingCode,
   });
@@ -649,7 +864,12 @@ export function calcNextEquipmentPreview(
     systemCode,
     seq,
     seqStr,
+    roomCode: normRoom,
     machineAbbr: effectiveAbbr,
+    matchedKeyword: resolved.matchedKeyword,
+    isFromMasterInitial: resolved.isFromMaster,
+    isSmartDuplicateSuggested: resolved.isSmartDuplicateSuggested,
+    existingSameRoomCount: resolved.existingSameRoomCount,
     assetCode,
   };
 }

@@ -242,20 +242,27 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
                           />
                         )}
 
-                        <div className="w-full space-y-[0.4mm]">
+                        <div className="w-full space-y-[0.35mm]">
                           <p
                             className={`font-mono font-bold ${
-                              item.code.length > 20
+                              item.code.length > 26
+                                ? 'text-[5.4pt] leading-tight break-all'
+                                : item.code.length > 20
                                 ? 'text-[6pt] leading-tight break-all'
                                 : 'text-[8.5pt] leading-none truncate'
                             }`}
                           >
                             {item.code}
                           </p>
-                          <p className="text-[6.8pt] font-semibold leading-tight line-clamp-2">
+                          <p className="text-[6.4pt] font-semibold leading-tight line-clamp-1">
                             {item.name}
                           </p>
-                          <p className="text-[5.8pt] font-bold uppercase tracking-wider border-t border-slate-300 pt-[0.5mm]">
+                          {item.subLabel && (
+                            <p className="text-[5.4pt] text-slate-700 leading-tight truncate">
+                              {item.subLabel}
+                            </p>
+                          )}
+                          <p className="text-[5.5pt] font-bold uppercase tracking-wider border-t border-slate-300 pt-[0.4mm]">
                             SCAN LAPOR MASALAH
                           </p>
                         </div>

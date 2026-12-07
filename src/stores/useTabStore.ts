@@ -69,6 +69,7 @@ export type ModuleKey =
   | 'gdk_opname'
   // Database (1 Master Data Terpadu)
   | 'master_asset'
+  | 'master_initials'
   | 'master_tech'
   | 'gdk_sparepart'
   | 'master_uom'

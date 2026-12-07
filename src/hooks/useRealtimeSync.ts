@@ -361,6 +361,14 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'master_rooms' },
         () => {
           scheduleInvalidate('master_rooms');
+          scheduleInvalidate('master_assets_full');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'master_machine_initials' },
+        () => {
+          scheduleInvalidate('master_machine_initials');
         }
       )
       .on(

@@ -45,6 +45,7 @@ export interface MasterRoomRecord {
   room_name: string;
   location_type?: RoomLocationType;
   parent_building_id?: string | null;
+  building_code?: string | null;
   area_id: string | null;
   is_active: boolean;
   master_buildings?: { id: string; building_code: string; building_name: string } | null;
@@ -379,7 +380,7 @@ export function useMasterRooms(areaId?: string | null) {
       let q = supabase
         .from('master_rooms')
         .select(
-          `id, room_code, room_name, location_type, parent_building_id, area_id, is_active,
+          `id, room_code, room_name, location_type, parent_building_id, building_code, area_id, is_active,
            master_buildings ( id, building_code, building_name ),
            master_areas ( area_code, gedung, area_name, building_id )`
         )
@@ -390,7 +391,11 @@ export function useMasterRooms(areaId?: string | null) {
       if (error && (error.code === '42703' || error.code === 'PGRST200')) {
         let fbQ = supabase
           .from('master_rooms')
-          .select('id, room_code, room_name, area_id, is_active, master_areas ( area_code, gedung, area_name )')
+          .select(
+            `id, room_code, room_name, location_type, parent_building_id, area_id, is_active,
+             master_buildings ( id, building_code, building_name ),
+             master_areas ( area_code, gedung, area_name, building_id )`
+          )
           .order('room_code', { ascending: true });
         if (areaId) fbQ = fbQ.eq('area_id', areaId);
         const fb = await fbQ;

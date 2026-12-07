@@ -17,7 +17,11 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
-import { calcNextRoomCode } from '../../lib/masterAutoNumber';
+import {
+  calcNextRoomCode,
+  deriveBuildingShortCode,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
 
 export const MasterRoomModule: React.FC = () => {
   const { currentUser } = useTabStore();
@@ -127,20 +131,27 @@ export const MasterRoomModule: React.FC = () => {
       key: 'gedung',
       header: 'Gedung',
       width: '180px',
-      render: (r) => (
-        <StatusBadge
-          tone="gold"
-          icon={false}
-          label={r.master_buildings?.building_name || r.master_areas?.gedung || '-'}
-        />
-      ),
+      render: (r) => {
+        const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '-';
+        const bCode = r.building_code || deriveBuildingShortCode(bName);
+        return (
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#141821] border border-white/[0.10] text-[#E8C670]">
+              {bCode}
+            </span>
+            <StatusBadge tone="gold" icon={false} label={bName} />
+          </div>
+        );
+      },
     },
     {
       key: 'code',
-      header: 'Kode',
-      width: '115px',
+      header: 'Kode (RMXX)',
+      width: '110px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">{r.room_code}</span>
+        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+          {normalizeRoomCodeNoDash(r.room_code)}
+        </span>
       ),
     },
     {
@@ -419,8 +430,8 @@ export const MasterRoomModule: React.FC = () => {
             badgeText={form.id ? 'Terkunci' : 'Auto'}
             helperText={
               selectedBuilding
-                ? `Urutan independen di Gedung "${selectedBuilding.building_name}" (Gap-Filling aktif)`
-                : 'Setiap gedung mulai dari RM-001, RM-002 secara independen'
+                ? `Format 2 digit tanpa strip (RM01, RM02...) di Gedung "${selectedBuilding.building_name}" (Gap-Filling aktif)`
+                : 'Setiap gedung mulai dari RM01, RM02 secara independen (dipakai pada ID Equipment)'
             }
           />
 
