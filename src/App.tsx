@@ -357,3 +357,15 @@ export default function App() {
     </MotionConfig>
   );
 }
+import { useDynamicFavicon } from './hooks/useDynamicFavicon';
+
+function App() {
+  // Ambil jumlah notif belum dibaca (misal WO baru / shift handover) dari store Anda
+  const unreadNotifCount = useNotificationStore((state) => state.unreadCount);
+
+  useDynamicFavicon(unreadNotifCount);
+
+  return (
+    // ... komponen aplikasi mtccore-lbi
+  );
+}
