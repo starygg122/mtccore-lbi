@@ -7,7 +7,7 @@ import {
   type AppSettingRecord,
 } from '../../hooks/useSystemAndNotifQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { LuxuryInput, TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -251,7 +251,7 @@ export const SystemSettingsModule: React.FC = () => {
         </div>
       </div>
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={isNewKey ? 'Tambah Parameter Sistem' : `Ubah Parameter: ${editKey}`}
@@ -331,7 +331,7 @@ export const SystemSettingsModule: React.FC = () => {
             </TactileButton>
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

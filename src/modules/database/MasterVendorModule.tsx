@@ -8,7 +8,7 @@ import {
 } from '../../hooks/useMasterDatabaseQueries';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -234,7 +234,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
         onRowClick={openEdit}
       />
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => {
           setFormDirty(false);
@@ -244,25 +244,36 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
         icon="document"
         size="md"
         isDirty={formDirty}
+        footerLeft={
+          canEdit && formState.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm(`Hapus vendor "${formState.nama_vendor}"?`)) return;
+                await deleteVendor.mutateAsync(formState.id!);
+                setFormDirty(false);
+                setDrawerOpen(false);
+              }}
+              icon="trash"
+              className="px-3.5 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && formState.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (!window.confirm(`Hapus vendor "${formState.nama_vendor}"?`)) return;
-                    await deleteVendor.mutateAsync(formState.id!);
-                    setFormDirty(false);
-                    setDrawerOpen(false);
-                  }}
-                  icon="trash"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => {
+                if (formDirty && !window.confirm('Buang perubahan data vendor?')) return;
+                setFormDirty(false);
+                setDrawerOpen(false);
+              }}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             {canEdit && (
               <TactileButton
                 variant="gold"
@@ -275,7 +286,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
                 {saveVendor.isPending ? 'Menyimpan...' : 'Simpan Vendor'}
               </TactileButton>
             )}
-          </div>
+          </>
         }
       >
         <form onSubmit={handleSave} className="space-y-3.5">
@@ -396,7 +407,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

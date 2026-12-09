@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -51,7 +52,7 @@ const JENIS_OPTIONS: Array<'Sparepart' | 'Consumable' | 'Tool' | 'Jasa' | 'Proje
 ];
 
 export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, openSubTab, setActiveSubTab, closeSubTab, setSubTabDirty } = useTabStore();
+  const { currentUser, setTabDirty } = useTabStore();
   const canMutate = isOperationalRole(currentUser?.role);
   const { data: spareparts = [], isLoading } = useSpareparts();
   const { data: categories = [] } = useSparepartCategories();
@@ -63,27 +64,24 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
 
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [qrPrintItems, setQrPrintItems] = useState<QrPrintableItem[] | null>(null);
-
-  const activeSub =
-    parentTab.subTabs.find((s) => s.id === parentTab.activeSubTabId) || parentTab.subTabs[0];
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Sparepart | undefined>(undefined);
+  const [formDirty, setFormDirty] = useState(false);
 
   const handleNewForm = () => {
     if (!canMutate) return;
-    openSubTab(parentTab.id, {
-      id: `${parentTab.id}-new-${Date.now()}`,
-      title: 'Sparepart Baru',
-      type: 'form',
-    });
+    setEditingItem(undefined);
+    setFormDirty(false);
+    setTabDirty(parentTab.id, false);
+    setModalOpen(true);
   };
 
   const handleEditForm = (item: Sparepart) => {
     if (!canMutate) return;
-    openSubTab(parentTab.id, {
-      id: `${parentTab.id}-edit-${item.id}`,
-      title: `Edit: ${item.part_code}`,
-      type: 'form',
-      recordId: item.id,
-    });
+    setEditingItem(item);
+    setFormDirty(false);
+    setTabDirty(parentTab.id, false);
+    setModalOpen(true);
   };
 
   const filtered = useMemo(() => {
@@ -288,192 +286,146 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
 
   return (
     <div className="flex flex-col h-full w-full">
-      {/* Nested Sub-Tabs Bar Keep-Alive — Obsidian Luxury */}
-      <div className="bg-[#0E1117] border-b border-white/[0.08] px-4 pt-2 flex items-center gap-1.5 overflow-x-auto shrink-0">
-        {parentTab.subTabs.map((sub) => {
-          const isSubActive = sub.id === activeSub?.id;
-          return (
-            <div
-              key={sub.id}
-              onClick={() => setActiveSubTab(parentTab.id, sub.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-t-lg text-xs font-semibold cursor-pointer border-b-2 transition ${
-                isSubActive
-                  ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/10'
-                  : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
-              }`}
+      {/* Full-Width Master Sparepart Workspace */}
+      <div className="flex-1 px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4 w-full">
+        <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className="text-[11px] font-medium text-[#E8C670]">
+              Katalog Gudangku · QR 35×35 mm
+            </span>
+            <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
+              Master Sparepart &amp; Stok Gudang
+            </h2>
+            <p className="text-xs text-[#A1A1AA]">
+              Virtualisasi tabel 650+ item, kode SKU Accurate, status verifikasi, dan cetak label QR rak 35×35 mm.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedPrintableParts.length > 0 && (
+              <TactileButton
+                variant="emerald"
+                onClick={() => setQrPrintItems(selectedPrintableParts)}
+                icon="qrcode"
+                iconVariant="sr"
+                className="px-3.5 py-2 text-xs"
+              >
+                Cetak QR 35×35 mm ({selectedPrintableParts.length})
+              </TactileButton>
+            )}
+            <button
+              type="button"
+              onClick={handleToggleAllFiltered}
+              className="luxury-tactile px-3 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#E8C670] cursor-pointer"
             >
-              <FlaticonIcon
-                name={sub.type === 'list' ? 'list' : 'edit'}
-                variant={isSubActive ? 'sr' : 'rr'}
-                size="sm"
-                className={isSubActive ? 'text-[#E8C670]' : ''}
-              />
-              <span>{sub.title}</span>
-              {sub.isDirty && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
-              {sub.type === 'form' && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (
-                      sub.isDirty &&
-                      !window.confirm('Perubahan form belum disimpan. Tutup sub-tab?')
-                    ) {
-                      return;
-                    }
-                    closeSubTab(parentTab.id, sub.id);
-                  }}
-                  className="luxury-tactile ml-1 p-0.5 rounded hover:bg-red-500/20 hover:text-red-300 cursor-pointer inline-flex items-center justify-center"
-                >
-                  <FlaticonIcon name="cross-small" size="xs" />
-                </button>
-              )}
-            </div>
-          );
-        })}
+              Pilih Semua QR
+            </button>
+            {canMutate && (
+              <TactileButton
+                variant="gold"
+                onClick={handleNewForm}
+                icon="plus"
+                iconSize="xs"
+                className="px-3.5 py-2 rounded-xl text-xs"
+              >
+                Sparepart Baru
+              </TactileButton>
+            )}
+          </div>
+        </div>
 
-        {canMutate && (
-          <TactileButton
-            variant="gold"
-            onClick={handleNewForm}
-            icon="plus"
-            iconSize="xs"
-            className="ml-auto mb-1 px-3 py-1.5 rounded-lg text-xs"
+        {/* Bar Filter */}
+        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
+          <div className="relative xl:col-span-2">
+            <FlaticonIcon
+              name="search"
+              size="sm"
+              className="text-[#71717A] absolute left-3 top-2.5"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari kode part, SKU Accurate, atau nama"
+              className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+
+          <select
+            value={filterJenis}
+            onChange={(e) => setFilterJenis(e.target.value)}
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           >
-            Sparepart Baru
-          </TactileButton>
-        )}
+            <option value="all">Semua Jenis</option>
+            {JENIS_OPTIONS.map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterKategori}
+            onChange={(e) => setFilterKategori(e.target.value)}
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+          >
+            <option value="all">Semua Kategori</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.kategori}>
+                {c.kategori} ({c.kode_prefix})
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filterAlert}
+            onChange={(e) =>
+              setFilterAlert(e.target.value as 'all' | 'low' | 'unverified')
+            }
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+          >
+            <option value="all">Semua Status ({spareparts.length})</option>
+            <option value="low">Stok Menipis (&le; Min)</option>
+            <option value="unverified">Belum Verifikasi</option>
+          </select>
+        </div>
+
+        <VirtualTable
+          data={filtered}
+          columns={columns}
+          getRowKey={(r) => r.id}
+          isLoading={isLoading}
+          emptyIcon="package"
+          emptyTitle="Tidak ada sparepart yang cocok"
+          emptyDescription="Tambahkan item baru atau sesuaikan pencarian dan filter kategori."
+          onRowClick={canMutate ? handleEditForm : undefined}
+        />
       </div>
 
-      {/* Keep-Alive Sub-Tab Content (Fluid Full-Width) */}
-      <div className="flex-1 px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
-        {parentTab.subTabs.map((sub) => {
-          const visible = sub.id === activeSub?.id;
-          if (sub.type === 'list') {
-            return (
-              <div key={sub.id} className={visible ? 'block space-y-4 w-full' : 'hidden'}>
-                <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="text-[11px] font-medium text-[#E8C670]">
-                      Katalog Gudangku · QR 35×35 mm
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                      Master Sparepart &amp; Stok Gudang
-                    </h2>
-                    <p className="text-xs text-[#A1A1AA]">
-                      Virtualisasi tabel 650+ item, kode SKU Accurate, status verifikasi, dan cetak label QR rak 35×35 mm.
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {selectedPrintableParts.length > 0 && (
-                      <TactileButton
-                        variant="emerald"
-                        onClick={() => setQrPrintItems(selectedPrintableParts)}
-                        icon="qrcode"
-                        iconVariant="sr"
-                        className="px-3.5 py-2 text-xs"
-                      >
-                        Cetak QR 35×35 mm ({selectedPrintableParts.length})
-                      </TactileButton>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleToggleAllFiltered}
-                      className="luxury-tactile px-3 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#E8C670] cursor-pointer"
-                    >
-                      Pilih Semua QR
-                    </button>
-                  </div>
-                </div>
-
-                {/* Bar Filter */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
-                  <div className="relative xl:col-span-2">
-                    <FlaticonIcon
-                      name="search"
-                      size="sm"
-                      className="text-[#71717A] absolute left-3 top-2.5"
-                    />
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Cari kode part, SKU Accurate, atau nama"
-                      className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
-                    />
-                  </div>
-
-                  <select
-                    value={filterJenis}
-                    onChange={(e) => setFilterJenis(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="all">Semua Jenis</option>
-                    {JENIS_OPTIONS.map((j) => (
-                      <option key={j} value={j}>
-                        {j}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={filterKategori}
-                    onChange={(e) => setFilterKategori(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="all">Semua Kategori</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.kategori}>
-                        {c.kategori} ({c.kode_prefix})
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={filterAlert}
-                    onChange={(e) =>
-                      setFilterAlert(e.target.value as 'all' | 'low' | 'unverified')
-                    }
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="all">Semua Status ({spareparts.length})</option>
-                    <option value="low">Stok Menipis (&le; Min)</option>
-                    <option value="unverified">Belum Verifikasi</option>
-                  </select>
-                </div>
-
-                <VirtualTable
-                  data={filtered}
-                  columns={columns}
-                  getRowKey={(r) => r.id}
-                  isLoading={isLoading}
-                  emptyIcon="package"
-                  emptyTitle="Tidak ada sparepart yang cocok"
-                  emptyDescription="Tambahkan item baru atau sesuaikan pencarian dan filter kategori."
-                  onRowClick={canMutate ? handleEditForm : undefined}
-                />
-              </div>
-            );
-          }
-
-          const existingItem = spareparts.find((p) => p.id === sub.recordId);
-          return (
-            <div key={sub.id} className={visible ? 'block max-w-4xl mx-auto' : 'hidden'}>
-              <SparepartForm
-                initialData={existingItem}
-                allSpareparts={spareparts}
-                canDelete={isAdminOrSuper(currentUser?.role)}
-                onDirtyChange={(dirty) => setSubTabDirty(parentTab.id, sub.id, dirty)}
-                onSaved={() => {
-                  setSubTabDirty(parentTab.id, sub.id, false);
-                  closeSubTab(parentTab.id, sub.id);
-                }}
-              />
-            </div>
-          );
-        })}
-      </div>
+      {modalOpen && (
+        <SparepartFormModal
+          key={editingItem?.id || 'new'}
+          open={modalOpen}
+          initialData={editingItem}
+          allSpareparts={spareparts}
+          canDelete={isAdminOrSuper(currentUser?.role)}
+          isDirty={formDirty}
+          onDirtyChange={(dirty) => {
+            setFormDirty(dirty);
+            setTabDirty(parentTab.id, dirty);
+          }}
+          onClose={() => {
+            setFormDirty(false);
+            setTabDirty(parentTab.id, false);
+            setModalOpen(false);
+          }}
+          onSaved={() => {
+            setFormDirty(false);
+            setTabDirty(parentTab.id, false);
+            setModalOpen(false);
+          }}
+        />
+      )}
 
       <QrLabelPrintModal
         open={Boolean(qrPrintItems && qrPrintItems.length > 0)}
@@ -491,13 +443,17 @@ interface ConversionDraftRow {
   conversion_factor: string;
 }
 
-const SparepartForm: React.FC<{
+const SparepartFormModal: React.FC<{
+  open: boolean;
   initialData?: Sparepart;
   allSpareparts: Sparepart[];
   canDelete: boolean;
+  isDirty: boolean;
   onDirtyChange: (dirty: boolean) => void;
+  onClose: () => void;
   onSaved: () => void;
-}> = ({ initialData, allSpareparts, canDelete, onDirtyChange, onSaved }) => {
+}> = ({ open, initialData, allSpareparts, canDelete, isDirty, onDirtyChange, onClose, onSaved }) => {
+  const [activeTabId, setActiveTabId] = useState<'rincian' | 'stok' | 'info'>('rincian');
   const saveMutation = useSaveSparepartWithUoms();
   const rebaseMutation = useRebaseSparepartUom();
   const deleteMutation = useDeleteSparepart();
@@ -829,9 +785,17 @@ const SparepartForm: React.FC<{
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitSparepart = async () => {
     setFormNotice(null);
+
+    if (!partName.trim()) {
+      setActiveTabId('rincian');
+      setFormNotice({
+        type: 'err',
+        text: 'Nama Sparepart wajib diisi.',
+      });
+      return;
+    }
 
     const parsedStock = Number(currentStock);
     const parsedMinStock = Number(minStock);
@@ -847,6 +811,7 @@ const SparepartForm: React.FC<{
         type: 'err',
         text: 'Stok saat ini dan minimum stok harus berupa angka >= 0.',
       });
+      setActiveTabId('stok');
       return;
     }
 
@@ -855,6 +820,7 @@ const SparepartForm: React.FC<{
         type: 'err',
         text: 'Satuan Dasar (satuan terkecil) wajib dipilih dari daftar UOM.',
       });
+      setActiveTabId('rincian');
       return;
     }
 
@@ -863,6 +829,7 @@ const SparepartForm: React.FC<{
         type: 'err',
         text: 'Maksimal 3 satuan per SKU (1 Satuan Dasar + 2 Satuan Konversi).',
       });
+      setActiveTabId('rincian');
       return;
     }
 
@@ -876,6 +843,7 @@ const SparepartForm: React.FC<{
           type: 'err',
           text: `Baris Satuan Konversi #${i + 2} belum memilih satuan.`,
         });
+        setActiveTabId('rincian');
         return;
       }
       if (seen.has(row.uom_id)) {
@@ -883,6 +851,7 @@ const SparepartForm: React.FC<{
           type: 'err',
           text: 'Terdapat duplikasi satuan dalam 1 SKU. Pilih satuan berbeda untuk setiap baris.',
         });
+        setActiveTabId('rincian');
         return;
       }
       const factor = Number(row.conversion_factor);
@@ -891,6 +860,7 @@ const SparepartForm: React.FC<{
           type: 'err',
           text: `Nilai konversi pada Satuan #${i + 2} harus angka lebih besar dari 0.`,
         });
+        setActiveTabId('rincian');
         return;
       }
       seen.add(row.uom_id);
@@ -903,6 +873,7 @@ const SparepartForm: React.FC<{
         type: 'err',
         text: `Kode SKU Accurate "${normalizedSku}" sudah dipakai pada Sparepart ${duplicateSkuMatch.part_code} (${duplicateSkuMatch.part_name}).`,
       });
+      setActiveTabId('rincian');
       return;
     }
 
@@ -970,660 +941,731 @@ const SparepartForm: React.FC<{
     Number.isFinite(parsedRebaseMult) &&
     parsedRebaseMult > 1;
 
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-[#0E1117] p-6 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] space-y-4"
+  const noticeBanner = formNotice ? (
+    <div
+      className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+        formNotice.type === 'ok'
+          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+          : 'bg-red-500/10 border-red-500/30 text-red-300'
+      }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-semibold text-[#F8FAFC]">
-          {initialData
-            ? `Edit Sparepart (${initialData.part_code})`
-            : 'Tambah Master Sparepart Baru'}
-        </h3>
+      <FlaticonIcon
+        name={formNotice.type === 'ok' ? 'check-circle' : 'exclamation'}
+        size="sm"
+      />
+      <span>{formNotice.text}</span>
+    </div>
+  ) : null;
+
+  return (
+    <DraggableModal
+      open={open}
+      onClose={onClose}
+      title={
+        initialData
+          ? `Edit Sparepart · ${initialData.part_code}`
+          : 'Tambah Master Sparepart Baru'
+      }
+      subtitle={
+        initialData
+          ? `${initialData.part_name} • ${initialData.category}`
+          : 'Isi rincian barang, satuan bertingkat, batas stok & kompatibilitas mesin'
+      }
+      icon="package"
+      size="xl"
+      isDirty={isDirty}
+      activeTabId={activeTabId}
+      onTabChange={(id) => setActiveTabId(id as 'rincian' | 'stok' | 'info')}
+      badge={
         <StatusBadge
           tone={verifikasi === 'Terverifikasi' ? 'normal' : 'waspada'}
           label={verifikasi}
         />
-      </div>
-
-      {formNotice && (
-        <div
-          className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 ${
-            formNotice.type === 'ok'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-red-500/10 border-red-500/30 text-red-300'
-          }`}
-        >
-          <FlaticonIcon
-            name={formNotice.type === 'ok' ? 'check-circle' : 'exclamation'}
-            size="sm"
-          />
-          <span>{formNotice.text}</span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <AutoCodeField
-          label="ID Item (Global Index)"
-          value={effectiveIdItem}
-          leadingIcon="database"
-          badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
-          helperText="Indeks urut otomatis Master Sparepart (ITM-XXXXXX)"
-        />
-        <AutoCodeField
-          label="Kode Barang (QR Rak)"
-          value={effectivePartCode}
-          leadingIcon="qrcode"
-          badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
-          helperText={
-            initialData?.id
-              ? 'Kode QR fisik dikunci agar histori WO tetap konsisten'
-              : `Otomatis mengikuti kategori (${localAutoCodes.prefix}-XXX)`
-          }
-        />
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-[11px] font-medium text-[#A1A1AA]">
-              Kode SKU (ID Accurate)
-            </label>
-            <span className="text-[10px] text-[#71717A]">Manual · Opsional</span>
-          </div>
-          <div className="relative flex items-center">
-            <FlaticonIcon
-              name="document"
-              size="xs"
-              className="text-[#71717A] absolute left-3 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={skuAccurate}
-              onChange={(e) => {
-                setSkuAccurate(e.target.value.toUpperCase());
-                markDirty();
-              }}
-              onBlur={() => setSkuAccurate((prev) => normalizeUppercaseCode(prev))}
-              placeholder="Contoh: 14047100-SEE-201"
-              className={`luxury-input w-full pl-8 pr-3 py-2 rounded-xl text-xs font-mono uppercase ${
-                duplicateSkuMatch ? 'border-red-500/60 ring-1 ring-red-500/30' : ''
-              }`}
-            />
-          </div>
-          {duplicateSkuMatch ? (
-            <p className="text-[10px] text-red-300 mt-1">
-              SKU sudah dipakai pada {duplicateSkuMatch.part_code} ({duplicateSkuMatch.part_name}).
-            </p>
-          ) : (
-            <p className="text-[10px] text-[#71717A] mt-1">
-              Otomatis UPPERCASE &amp; divalidasi anti-duplikat
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Nama Sparepart *
-          </label>
-          <input
-            required
-            type="text"
-            value={partName}
-            onChange={(e) => {
-              setPartName(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Merk / Spesifikasi
-          </label>
-          <input
-            type="text"
-            value={merkSpek}
-            onChange={(e) => {
-              setMerkSpek(e.target.value);
-              markDirty();
-            }}
-            placeholder="SKF 6204-2RS / Omron 24VDC"
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Kategori</label>
-          <select
-            value={category}
-            onChange={(e) => {
-              const val = e.target.value;
-              setCategory(val);
-              const catObj = categories.find((c) => c.kategori === val);
-              if (catObj) setLacakStok(catObj.lacak_stok);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          >
-            {categories.length === 0 && <option value="Sparepart Mesin">Sparepart Mesin</option>}
-            {categories.map((c) => (
-              <option key={c.id} value={c.kategori}>
-                {c.kategori} ({c.kode_prefix})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Jenis</label>
-          <select
-            value={jenis}
-            onChange={(e) => {
-              setJenis(e.target.value as Sparepart['jenis']);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          >
-            {JENIS_OPTIONS.map((j) => (
-              <option key={j} value={j}>
-                {j}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Bagian Multi-Satuan & Konversi Bertingkat (Maks. 3 Satuan per SKU ala Accurate) */}
-      <div className="rounded-xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <FlaticonIcon name="scale" size="sm" className="text-[#E8C670]" />
-              <span className="text-xs font-semibold text-[#F8FAFC]">
-                Satuan &amp; Konversi Bertingkat
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/15 text-[10px] font-medium text-[#F3DC99] tabular-nums">
-                {totalUnitsCount} / {MAX_SPAREPART_UOMS} Satuan
-              </span>
-            </div>
-            <p className="text-[11px] text-[#A1A1AA] mt-0.5">
-              Saldo stok gudang selalu disimpan dalam Satuan Dasar (satuan terkecil). Maksimal 2 satuan konversi tambahan.
-            </p>
-          </div>
-
-          {initialData?.id && (initialData.uom_conversions?.length || 0) < MAX_EXTRA_UOM_CONVERSIONS && (
-            <button
-              type="button"
-              onClick={() => setShowRebasePanel((v) => !v)}
-              className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 hover:bg-[#D4AF37]/15 text-[11px] font-medium text-[#F3DC99] cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <FlaticonIcon name="refresh" size="xs" />
-              {showRebasePanel ? 'Tutup Re-base' : 'Ubah ke Satuan Lebih Kecil (Re-base)'}
-            </button>
-          )}
-        </div>
-
-        {/* Baris 1: Satuan Dasar / Terkecil */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-[#0E1117] p-3 rounded-xl border border-white/[0.08]">
-          <div className="sm:col-span-4">
-            <span className="text-[11px] font-medium text-[#E8C670] block">
-              Satuan 1 · Satuan Dasar *
-            </span>
-            <span className="text-[10px] text-[#71717A]">Patokan terkecil stok gudang</span>
-          </div>
-          <div className="sm:col-span-5">
-            <select
-              required
-              disabled={isBaseUomLockedByStock}
-              value={effectiveBaseUomId}
-              onChange={(e) => handleBaseUomChange(e.target.value)}
-              title={
-                isBaseUomLockedByStock
-                  ? 'Gunakan tombol Re-base untuk mengubah Satuan Dasar pada SKU yang sudah memiliki stok'
-                  : undefined
+      }
+      footerLeft={
+        canDelete && initialData?.id && Number(initialData.current_stock || 0) <= 0 ? (
+          <TactileButton
+            type="button"
+            variant="danger"
+            disabled={deleteMutation.isPending}
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  `Hapus sparepart ${initialData.part_code} (${initialData.part_name})? Nomor kode yang kosong akan otomatis tersedia kembali (Gap-Filling) untuk input berikutnya.`
+                )
+              ) {
+                return;
               }
-              className="luxury-input w-full px-3 py-2 rounded-lg text-xs font-medium disabled:opacity-65 disabled:cursor-not-allowed"
-            >
-              {uoms.length === 0 && <option value="">Belum ada Master Satuan</option>}
-              {uoms.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.kode_satuan} — {u.nama_satuan}
-                </option>
-              ))}
-            </select>
-            {isBaseUomLockedByStock && (
-              <p className="text-[10px] text-[#A1A1AA] mt-1">
-                Terkunci karena stok aktif &gt; 0. Gunakan tombol Re-base untuk menurunkan ke satuan lebih kecil.
-              </p>
-            )}
-          </div>
-          <div className="sm:col-span-3 text-right">
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300 tabular-nums">
-              1 {baseUomCode} = 1 {baseUomCode}
-            </span>
-          </div>
-        </div>
+              try {
+                await deleteMutation.mutateAsync(initialData.id);
+                onSaved();
+              } catch (err: unknown) {
+                setFormNotice({
+                  type: 'err',
+                  text:
+                    err instanceof Error
+                      ? `Tidak dapat menghapus sparepart: ${err.message}`
+                      : 'Gagal menghapus sparepart.',
+                });
+              }
+            }}
+            icon="trash"
+            iconSize="sm"
+            className="px-4 py-2 text-xs"
+          >
+            {deleteMutation.isPending ? 'Menghapus' : 'Hapus'}
+          </TactileButton>
+        ) : undefined
+      }
+      footer={
+        <>
+          <TactileButton
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              if (isDirty && !window.confirm('Ada perubahan yang belum disimpan. Tutup modal ini?')) {
+                return;
+              }
+              onClose();
+            }}
+            className="px-4 py-2 text-xs"
+          >
+            Batal
+          </TactileButton>
+          <TactileButton
+            type="button"
+            variant="gold"
+            disabled={saveMutation.isPending || Boolean(duplicateSkuMatch)}
+            onClick={() => void submitSparepart()}
+            icon="disk"
+            iconVariant="sr"
+            iconSize="sm"
+            className="px-5 py-2 text-xs"
+          >
+            {saveMutation.isPending ? 'Menyimpan...' : 'Simpan & Sinkronkan'}
+          </TactileButton>
+        </>
+      }
+      tabs={[
+        {
+          id: 'rincian',
+          label: 'Rincian Barang',
+          icon: 'package',
+          content: (
+            <div className="space-y-4">
+              {noticeBanner}
 
-        {/* Panel Re-base Otomatis ke Satuan Lebih Kecil */}
-        {showRebasePanel && initialData?.id && (
-          <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] p-3.5 space-y-3">
-            <div className="flex items-start gap-2">
-              <FlaticonIcon name="info" size="sm" className="text-amber-300 mt-0.5 shrink-0" />
-              <div className="text-[11px] text-[#E4E4E7] space-y-0.5">
-                <p className="font-semibold text-amber-200">
-                  Re-base Satuan Dasar ke Satuan Lebih Kecil
-                </p>
-                <p className="text-[#A1A1AA]">
-                  Sistem akan mengalikan stok aktual, min/max, reservasi, dan histori dasar secara atomik, membagi harga satuan dasar, serta menyimpan <strong className="text-[#F8FAFC]">{baseUomCode}</strong> sebagai Satuan Konversi.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-              <div className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#0E1117] border border-white/[0.08] text-xs font-semibold text-[#F8FAFC] text-center">
-                1 {baseUomCode} =
-              </div>
-              <div className="sm:col-span-3">
-                <input
-                  type="number"
-                  step="any"
-                  min="1.0001"
-                  value={rebaseMultiplier}
-                  onChange={(e) => setRebaseMultiplier(e.target.value)}
-                  placeholder="1000"
-                  className="luxury-input w-full px-2.5 py-2 rounded-lg text-xs font-mono tabular-nums"
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <AutoCodeField
+                  label="ID Item (Global Index)"
+                  value={effectiveIdItem}
+                  leadingIcon="database"
+                  badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
+                  helperText="Indeks urut otomatis Master Sparepart (ITM-XXXXXX)"
                 />
+                <AutoCodeField
+                  label="Kode Barang (QR Rak)"
+                  value={effectivePartCode}
+                  leadingIcon="qrcode"
+                  badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
+                  helperText={
+                    initialData?.id
+                      ? 'Kode QR fisik dikunci agar histori WO tetap konsisten'
+                      : `Otomatis mengikuti kategori (${localAutoCodes.prefix}-XXX)`
+                  }
+                />
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-medium text-[#A1A1AA]">
+                      Kode SKU (ID Accurate)
+                    </label>
+                    <span className="text-[10px] text-[#71717A]">Manual · Opsional</span>
+                  </div>
+                  <div className="relative flex items-center">
+                    <FlaticonIcon
+                      name="document"
+                      size="xs"
+                      className="text-[#71717A] absolute left-3 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={skuAccurate}
+                      onChange={(e) => {
+                        setSkuAccurate(e.target.value.toUpperCase());
+                        markDirty();
+                      }}
+                      onBlur={() => setSkuAccurate((prev) => normalizeUppercaseCode(prev))}
+                      placeholder="Contoh: 14047100-SEE-201"
+                      className={`luxury-input w-full pl-8 pr-3 py-2 rounded-xl text-xs font-mono uppercase ${
+                        duplicateSkuMatch ? 'border-red-500/60 ring-1 ring-red-500/30' : ''
+                      }`}
+                    />
+                  </div>
+                  {duplicateSkuMatch ? (
+                    <p className="text-[10px] text-red-300 mt-1">
+                      SKU sudah dipakai pada {duplicateSkuMatch.part_code} ({duplicateSkuMatch.part_name}).
+                    </p>
+                  ) : (
+                    <p className="text-[10px] text-[#71717A] mt-1">
+                      Otomatis UPPERCASE &amp; divalidasi anti-duplikat
+                    </p>
+                  )}
+                </div>
               </div>
-              <div className="sm:col-span-4">
-                <select
-                  value={rebaseTargetUomId}
-                  onChange={(e) => setRebaseTargetUomId(e.target.value)}
-                  className="luxury-input w-full px-2.5 py-2 rounded-lg text-xs"
-                >
-                  <option value="">Pilih Satuan Dasar Baru (lebih kecil)</option>
-                  {uoms
-                    .filter((u) => u.id !== effectiveBaseUomId)
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.kode_satuan} — {u.nama_satuan}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
+                    Nama Sparepart *
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={partName}
+                    onChange={(e) => {
+                      setPartName(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
+                    Merk / Spesifikasi
+                  </label>
+                  <input
+                    type="text"
+                    value={merkSpek}
+                    onChange={(e) => {
+                      setMerkSpek(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder="SKF 6204-2RS / Omron 24VDC"
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Kategori</label>
+                  <select
+                    value={category}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCategory(val);
+                      const catObj = categories.find((c) => c.kategori === val);
+                      if (catObj) setLacakStok(catObj.lacak_stok);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  >
+                    {categories.length === 0 && <option value="Sparepart Mesin">Sparepart Mesin</option>}
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.kategori}>
+                        {c.kategori} ({c.kode_prefix})
                       </option>
                     ))}
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <TactileButton
-                  type="button"
-                  variant="gold"
-                  disabled={!isRebasePreviewValid || rebaseMutation.isPending}
-                  onClick={handleExecuteRebase}
-                  className="w-full px-2.5 py-2 text-[11px] justify-center"
-                >
-                  {rebaseMutation.isPending ? 'Proses' : 'Terapkan'}
-                </TactileButton>
-              </div>
-            </div>
-
-            {isRebasePreviewValid && rebaseTargetObj && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-[#0E1117] px-3 py-2 rounded-lg border border-white/[0.06] tabular-nums">
-                <div className="text-[#A1A1AA]">
-                  Saldo Stok:{' '}
-                  <span className="text-[#E4E4E7]">
-                    {formatNumberId(Number(currentStock || 0), 2)} {baseUomCode}
-                  </span>{' '}
-                  →{' '}
-                  <span className="text-emerald-300 font-semibold">
-                    {formatNumberId(Number(currentStock || 0) * parsedRebaseMult, 2)}{' '}
-                    {rebaseTargetObj.kode_satuan}
-                  </span>
+                  </select>
                 </div>
-                <div className="text-[#A1A1AA]">
-                  Harga Dasar:{' '}
-                  <span className="text-[#E4E4E7]">
-                    Rp {formatNumberId(Number(unitPrice || 0), 0)}/{baseUomCode}
-                  </span>{' '}
-                  →{' '}
-                  <span className="text-[#F3DC99] font-semibold">
-                    Rp {formatNumberId(Number(unitPrice || 0) / parsedRebaseMult, 2)}/
-                    {rebaseTargetObj.kode_satuan}
-                  </span>
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Jenis</label>
+                  <select
+                    value={jenis}
+                    onChange={(e) => {
+                      setJenis(e.target.value as Sparepart['jenis']);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  >
+                    {JENIS_OPTIONS.map((j) => (
+                      <option key={j} value={j}>
+                        {j}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
-            )}
-          </div>
-        )}
 
-        {/* Baris Satuan Konversi Tambahan (Level 2 & 3) */}
-        {conversions.length > 0 && (
-          <div className="space-y-2">
-            {conversions.map((row, idx) => {
-              const otherSelectedIds = new Set<string>();
-              if (effectiveBaseUomId) otherSelectedIds.add(effectiveBaseUomId);
-              conversions.forEach((other) => {
-                if (other.localKey !== row.localKey && other.uom_id) {
-                  otherSelectedIds.add(other.uom_id);
-                }
-              });
-
-              return (
-                <div
-                  key={row.localKey}
-                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#0E1117] p-2.5 rounded-xl border border-white/[0.08]"
-                >
-                  <div className="sm:col-span-5 flex items-center gap-2">
-                    <span className="text-[11px] font-medium text-[#A1A1AA] shrink-0">
-                      Satuan {idx + 2} · 1
-                    </span>
-                    <select
-                      required
-                      value={row.uom_id}
-                      onChange={(e) =>
-                        handleUpdateConversionRow(row.localKey, { uom_id: e.target.value })
-                      }
-                      className="luxury-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
-                    >
-                      <option value="">Pilih Satuan</option>
-                      {uoms
-                        .filter((u) => !otherSelectedIds.has(u.id))
-                        .map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.kode_satuan} — {u.nama_satuan}
-                          </option>
-                        ))}
-                    </select>
+              {/* Bagian Multi-Satuan & Konversi Bertingkat (Maks. 3 Satuan per SKU ala Accurate) */}
+              <div className="rounded-xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <FlaticonIcon name="scale" size="sm" className="text-[#E8C670]" />
+                      <span className="text-xs font-semibold text-[#F8FAFC]">
+                        Satuan &amp; Konversi Bertingkat
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/15 text-[10px] font-medium text-[#F3DC99] tabular-nums">
+                        {totalUnitsCount} / {MAX_SPAREPART_UOMS} Satuan
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                      Saldo stok gudang selalu disimpan dalam Satuan Dasar (satuan terkecil). Maksimal 2 satuan konversi tambahan.
+                    </p>
                   </div>
 
-                  <div className="sm:col-span-6 flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#E8C670]">=</span>
-                    <input
-                      required
-                      type="number"
-                      step="any"
-                      min="0.0001"
-                      value={row.conversion_factor}
-                      onChange={(e) =>
-                        handleUpdateConversionRow(row.localKey, {
-                          conversion_factor: e.target.value,
-                        })
-                      }
-                      placeholder="1000"
-                      className="luxury-input w-28 sm:w-32 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums"
-                    />
-                    <span className="text-xs font-medium text-[#E4E4E7] truncate">
-                      {baseUomCode}
-                    </span>
-                  </div>
-
-                  <div className="sm:col-span-1 flex justify-end">
+                  {initialData?.id && (initialData.uom_conversions?.length || 0) < MAX_EXTRA_UOM_CONVERSIONS && (
                     <button
                       type="button"
-                      title="Hapus baris satuan"
-                      onClick={() => handleRemoveConversionRow(row.localKey)}
-                      className="luxury-tactile p-1.5 rounded-lg bg-[#151922] border border-white/[0.08] hover:border-red-500/40 hover:text-red-300 text-[#A1A1AA] cursor-pointer"
+                      onClick={() => setShowRebasePanel((v) => !v)}
+                      className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 hover:bg-[#D4AF37]/15 text-[11px] font-medium text-[#F3DC99] cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <FlaticonIcon name="trash" size="xs" />
+                      <FlaticonIcon name="refresh" size="xs" />
+                      {showRebasePanel ? 'Tutup Re-base' : 'Ubah ke Satuan Lebih Kecil (Re-base)'}
                     </button>
+                  )}
+                </div>
+
+                {/* Baris 1: Satuan Dasar / Terkecil */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-[#0E1117] p-3 rounded-xl border border-white/[0.08]">
+                  <div className="sm:col-span-4">
+                    <span className="text-[11px] font-medium text-[#E8C670] block">
+                      Satuan 1 · Satuan Dasar *
+                    </span>
+                    <span className="text-[10px] text-[#71717A]">Patokan terkecil stok gudang</span>
+                  </div>
+                  <div className="sm:col-span-5">
+                    <select
+                      required
+                      disabled={isBaseUomLockedByStock}
+                      value={effectiveBaseUomId}
+                      onChange={(e) => handleBaseUomChange(e.target.value)}
+                      title={
+                        isBaseUomLockedByStock
+                          ? 'Gunakan tombol Re-base untuk mengubah Satuan Dasar pada SKU yang sudah memiliki stok'
+                          : undefined
+                      }
+                      className="luxury-input w-full px-3 py-2 rounded-lg text-xs font-medium disabled:opacity-65 disabled:cursor-not-allowed"
+                    >
+                      {uoms.length === 0 && <option value="">Belum ada Master Satuan</option>}
+                      {uoms.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.kode_satuan} — {u.nama_satuan}
+                        </option>
+                      ))}
+                    </select>
+                    {isBaseUomLockedByStock && (
+                      <p className="text-[10px] text-[#A1A1AA] mt-1">
+                        Terkunci karena stok aktif &gt; 0. Gunakan tombol Re-base untuk menurunkan ke satuan lebih kecil.
+                      </p>
+                    )}
+                  </div>
+                  <div className="sm:col-span-3 text-right">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300 tabular-nums">
+                      1 {baseUomCode} = 1 {baseUomCode}
+                    </span>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
 
-        {/* Deteksi Cerdas apabila konversi < 1 (satuan baru lebih kecil dari satuan dasar) */}
-        {subUnitWarningRow && (
-          <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              Nilai konversi &lt; 1 menandakan satuan tambahan lebih kecil dari Satuan Dasar ({baseUomCode}). Disarankan menjadikan satuan terkecil sebagai Satuan Dasar agar stok bebas pembulatan.
-            </span>
-            {initialData?.id && (
-              <button
-                type="button"
-                onClick={handleOpenRebaseFromWarning}
-                className="px-2.5 py-1 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-100 font-medium cursor-pointer"
-              >
-                Gunakan Re-base Otomatis
-              </button>
-            )}
-          </div>
-        )}
+                {/* Panel Re-base Otomatis ke Satuan Lebih Kecil */}
+                {showRebasePanel && initialData?.id && (
+                  <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] p-3.5 space-y-3">
+                    <div className="flex items-start gap-2">
+                      <FlaticonIcon name="info" size="sm" className="text-amber-300 mt-0.5 shrink-0" />
+                      <div className="text-[11px] text-[#E4E4E7] space-y-0.5">
+                        <p className="font-semibold text-amber-200">
+                          Re-base Satuan Dasar ke Satuan Lebih Kecil
+                        </p>
+                        <p className="text-[#A1A1AA]">
+                          Sistem akan mengalikan stok aktual, min/max, reservasi, dan histori dasar secara atomik, membagi harga satuan dasar, serta menyimpan <strong className="text-[#F8FAFC]">{baseUomCode}</strong> sebagai Satuan Konversi.
+                        </p>
+                      </div>
+                    </div>
 
-        {/* Tombol + Tambah Satuan (Otomatis disable saat mencapai 3 satuan) */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!canAddUnit}
-              onClick={handleAddConversionRow}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition ${
-                canAddUnit
-                  ? 'luxury-tactile bg-[#D4AF37]/12 border-[#D4AF37]/35 text-[#F3DC99] hover:bg-[#D4AF37]/20 cursor-pointer'
-                  : 'bg-[#151922] border-white/[0.06] text-[#71717A] cursor-not-allowed'
-              }`}
-            >
-              <FlaticonIcon name="plus" size="xs" />
-              <span>+ Tambah Satuan</span>
-            </button>
-            {!canAddUnit && (
-              <span className="text-[11px] text-[#A1A1AA]">(Maks. {MAX_SPAREPART_UOMS} satuan)</span>
-            )}
-          </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#0E1117] border border-white/[0.08] text-xs font-semibold text-[#F8FAFC] text-center">
+                        1 {baseUomCode} =
+                      </div>
+                      <div className="sm:col-span-3">
+                        <input
+                          type="number"
+                          step="any"
+                          min="1.0001"
+                          value={rebaseMultiplier}
+                          onChange={(e) => setRebaseMultiplier(e.target.value)}
+                          placeholder="1000"
+                          className="luxury-input w-full px-2.5 py-2 rounded-lg text-xs font-mono tabular-nums"
+                        />
+                      </div>
+                      <div className="sm:col-span-4">
+                        <select
+                          value={rebaseTargetUomId}
+                          onChange={(e) => setRebaseTargetUomId(e.target.value)}
+                          className="luxury-input w-full px-2.5 py-2 rounded-lg text-xs"
+                        >
+                          <option value="">Pilih Satuan Dasar Baru (lebih kecil)</option>
+                          {uoms
+                            .filter((u) => u.id !== effectiveBaseUomId)
+                            .map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.kode_satuan} — {u.nama_satuan}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <TactileButton
+                          type="button"
+                          variant="gold"
+                          disabled={!isRebasePreviewValid || rebaseMutation.isPending}
+                          onClick={handleExecuteRebase}
+                          className="w-full px-2.5 py-2 text-[11px] justify-center"
+                        >
+                          {rebaseMutation.isPending ? 'Proses' : 'Terapkan'}
+                        </TactileButton>
+                      </div>
+                    </div>
 
-          {conversions.length > 0 && (
-            <span className="text-[11px] text-[#71717A] tabular-nums">
-              Contoh stok 1 {uoms.find((u) => u.id === conversions[0]?.uom_id)?.kode_satuan || 'Satuan 2'} ={' '}
-              {formatNumberId(Number(conversions[0]?.conversion_factor || 0), 4)} {baseUomCode}
-            </span>
-          )}
-        </div>
-      </div>
+                    {isRebasePreviewValid && rebaseTargetObj && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-[#0E1117] px-3 py-2 rounded-lg border border-white/[0.06] tabular-nums">
+                        <div className="text-[#A1A1AA]">
+                          Saldo Stok:{' '}
+                          <span className="text-[#E4E4E7]">
+                            {formatNumberId(Number(currentStock || 0), 2)} {baseUomCode}
+                          </span>{' '}
+                          →{' '}
+                          <span className="text-emerald-300 font-semibold">
+                            {formatNumberId(Number(currentStock || 0) * parsedRebaseMult, 2)}{' '}
+                            {rebaseTargetObj.kode_satuan}
+                          </span>
+                        </div>
+                        <div className="text-[#A1A1AA]">
+                          Harga Dasar:{' '}
+                          <span className="text-[#E4E4E7]">
+                            Rp {formatNumberId(Number(unitPrice || 0), 0)}/{baseUomCode}
+                          </span>{' '}
+                          →{' '}
+                          <span className="text-[#F3DC99] font-semibold">
+                            Rp {formatNumberId(Number(unitPrice || 0) / parsedRebaseMult, 2)}/
+                            {rebaseTargetObj.kode_satuan}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Stok Saat Ini ({baseUomCode})
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={currentStock}
-            onChange={(e) => {
-              setCurrentStock(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs font-semibold tabular-nums"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Minimum Stok ({baseUomCode})
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={minStock}
-            onChange={(e) => {
-              setMinStock(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs tabular-nums"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Maksimal Stok ({baseUomCode})
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={maxStock}
-            onChange={(e) => {
-              setMaxStock(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs tabular-nums"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
-            Harga Standar (Rp / {baseUomCode})
-          </label>
-          <input
-            type="number"
-            step="any"
-            value={unitPrice}
-            onChange={(e) => {
-              setUnitPrice(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs tabular-nums"
-          />
-        </div>
-      </div>
+                {/* Baris Satuan Konversi Tambahan (Level 2 & 3) */}
+                {conversions.length > 0 && (
+                  <div className="space-y-2">
+                    {conversions.map((row, idx) => {
+                      const otherSelectedIds = new Set<string>();
+                      if (effectiveBaseUomId) otherSelectedIds.add(effectiveBaseUomId);
+                      conversions.forEach((other) => {
+                        if (other.localKey !== row.localKey && other.uom_id) {
+                          otherSelectedIds.add(other.uom_id);
+                        }
+                      });
 
-      <div className="space-y-3">
-        <div>
-          <div className="flex items-center justify-between mb-1">
-            <label className="text-xs font-medium text-[#A1A1AA]">
-              Kompatibilitas Area / Mesin (Master Equipment &amp; Gedung/Ruangan)
-            </label>
-            <span className="text-[10px] text-[#E8C670]">
-              Terhubung ke pilihan part di WO &amp; Activity Log
-            </span>
-          </div>
-          <AreaMesinMultiSelect
-            assets={assetOptions}
-            buildings={buildingOptions}
-            rooms={roomOptions}
-            value={effectiveCompatSelection}
-            onChange={(next, summary) => {
-              setCompatOverride(next);
-              setAreaMesin(summary);
-              markDirty();
-            }}
-          />
-        </div>
+                      return (
+                        <div
+                          key={row.localKey}
+                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#0E1117] p-2.5 rounded-xl border border-white/[0.08]"
+                        >
+                          <div className="sm:col-span-5 flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-[#A1A1AA] shrink-0">
+                              Satuan {idx + 2} · 1
+                            </span>
+                            <select
+                              required
+                              value={row.uom_id}
+                              onChange={(e) =>
+                                handleUpdateConversionRow(row.localKey, { uom_id: e.target.value })
+                              }
+                              className="luxury-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
+                            >
+                              <option value="">Pilih Satuan</option>
+                              {uoms
+                                .filter((u) => !otherSelectedIds.has(u.id))
+                                .map((u) => (
+                                  <option key={u.id} value={u.id}>
+                                    {u.kode_satuan} — {u.nama_satuan}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Lokasi / Rak</label>
-            <input
-              type="text"
-              value={rackLocation}
-              onChange={(e) => {
-                setRackLocation(e.target.value);
-                markDirty();
-              }}
-              className="luxury-input w-full p-2.5 rounded-xl text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Status</label>
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value as 'Aktif' | 'Nonaktif');
-                markDirty();
-              }}
-              className="luxury-input w-full p-2.5 rounded-xl text-xs"
-            >
-              <option value="Aktif">Aktif</option>
-              <option value="Nonaktif">Nonaktif</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Verifikasi</label>
-            <select
-              value={verifikasi}
-              onChange={(e) => {
-                setVerifikasi(e.target.value as 'Belum' | 'Terverifikasi');
-                markDirty();
-              }}
-              className="luxury-input w-full p-2.5 rounded-xl text-xs"
-            >
-              <option value="Belum">Belum</option>
-              <option value="Terverifikasi">Terverifikasi</option>
-            </select>
-          </div>
-        </div>
-      </div>
+                          <div className="sm:col-span-6 flex items-center gap-2">
+                            <span className="text-xs font-semibold text-[#E8C670]">=</span>
+                            <input
+                              required
+                              type="number"
+                              step="any"
+                              min="0.0001"
+                              value={row.conversion_factor}
+                              onChange={(e) =>
+                                handleUpdateConversionRow(row.localKey, {
+                                  conversion_factor: e.target.value,
+                                })
+                              }
+                              placeholder="1000"
+                              className="luxury-input w-28 sm:w-32 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums"
+                            />
+                            <span className="text-xs font-medium text-[#E4E4E7] truncate">
+                              {baseUomCode}
+                            </span>
+                          </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <div>
-          <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Catatan</label>
-          <input
-            type="text"
-            value={catatan}
-            onChange={(e) => {
-              setCatatan(e.target.value);
-              markDirty();
-            }}
-            className="luxury-input w-full p-2.5 rounded-xl text-xs"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] pt-4 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={lacakStok}
-            onChange={(e) => {
-              setLacakStok(e.target.checked);
-              markDirty();
-            }}
-            className="rounded accent-[#D4AF37]"
-          />
-          Lacak Pergerakan Stok (RO / WO / Activity)
-        </label>
-      </div>
+                          <div className="sm:col-span-1 flex justify-end">
+                            <button
+                              type="button"
+                              title="Hapus baris satuan"
+                              onClick={() => handleRemoveConversionRow(row.localKey)}
+                              className="luxury-tactile p-1.5 rounded-lg bg-[#151922] border border-white/[0.08] hover:border-red-500/40 hover:text-red-300 text-[#A1A1AA] cursor-pointer"
+                            >
+                              <FlaticonIcon name="trash" size="xs" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
-      <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          {canDelete && initialData?.id && Number(initialData.current_stock || 0) <= 0 && (
-            <TactileButton
-              type="button"
-              variant="danger"
-              disabled={deleteMutation.isPending}
-              onClick={async () => {
-                if (
-                  !window.confirm(
-                    `Hapus sparepart ${initialData.part_code} (${initialData.part_name})? Nomor kode yang kosong akan otomatis tersedia kembali (Gap-Filling) untuk input berikutnya.`
-                  )
-                ) {
-                  return;
-                }
-                try {
-                  await deleteMutation.mutateAsync(initialData.id);
-                  onSaved();
-                } catch (err: unknown) {
-                  setFormNotice({
-                    type: 'err',
-                    text:
-                      err instanceof Error
-                        ? `Tidak dapat menghapus sparepart: ${err.message}`
-                        : 'Gagal menghapus sparepart.',
-                  });
-                }
-              }}
-              icon="trash"
-              iconSize="sm"
-              className="px-4 py-2.5 text-xs"
-            >
-              {deleteMutation.isPending ? 'Menghapus' : 'Hapus Sparepart'}
-            </TactileButton>
-          )}
-        </div>
-        <TactileButton
-          type="submit"
-          variant="gold"
-          disabled={saveMutation.isPending || Boolean(duplicateSkuMatch)}
-          icon="disk"
-          iconVariant="sr"
-          iconSize="sm"
-          className="px-5 py-2.5 text-xs"
-        >
-          {saveMutation.isPending ? 'Menyimpan' : 'Simpan & Sinkronkan'}
-        </TactileButton>
-      </div>
-    </form>
+                {/* Deteksi Cerdas apabila konversi < 1 (satuan baru lebih kecil dari satuan dasar) */}
+                {subUnitWarningRow && (
+                  <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Nilai konversi &lt; 1 menandakan satuan tambahan lebih kecil dari Satuan Dasar ({baseUomCode}). Disarankan menjadikan satuan terkecil sebagai Satuan Dasar agar stok bebas pembulatan.
+                    </span>
+                    {initialData?.id && (
+                      <button
+                        type="button"
+                        onClick={handleOpenRebaseFromWarning}
+                        className="px-2.5 py-1 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-100 font-medium cursor-pointer"
+                      >
+                        Gunakan Re-base Otomatis
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Tombol + Tambah Satuan (Otomatis disable saat mencapai 3 satuan) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={!canAddUnit}
+                      onClick={handleAddConversionRow}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition ${
+                        canAddUnit
+                          ? 'luxury-tactile bg-[#D4AF37]/12 border-[#D4AF37]/35 text-[#F3DC99] hover:bg-[#D4AF37]/20 cursor-pointer'
+                          : 'bg-[#151922] border-white/[0.06] text-[#71717A] cursor-not-allowed'
+                      }`}
+                    >
+                      <FlaticonIcon name="plus" size="xs" />
+                      <span>+ Tambah Satuan</span>
+                    </button>
+                    {!canAddUnit && (
+                      <span className="text-[11px] text-[#A1A1AA]">(Maks. {MAX_SPAREPART_UOMS} satuan)</span>
+                    )}
+                  </div>
+
+                  {conversions.length > 0 && (
+                    <span className="text-[11px] text-[#71717A] tabular-nums">
+                      Contoh stok 1 {uoms.find((u) => u.id === conversions[0]?.uom_id)?.kode_satuan || 'Satuan 2'} ={' '}
+                      {formatNumberId(Number(conversions[0]?.conversion_factor || 0), 4)} {baseUomCode}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ),
+        },
+        {
+          id: 'stok',
+          label: 'Stok & Min/Max',
+          icon: 'chart-histogram',
+          content: (
+            <div className="space-y-4">
+              {noticeBanner}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                    Stok Saat Ini ({baseUomCode})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={currentStock}
+                    onChange={(e) => {
+                      setCurrentStock(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold tabular-nums"
+                  />
+                  <p className="text-[10px] text-[#71717A] mt-1">
+                    Saldo stok aktual tersimpan dalam Satuan Dasar ({baseUomCode}).
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                    Harga Standar (Rp / {baseUomCode})
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={unitPrice}
+                    onChange={(e) => {
+                      setUnitPrice(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold tabular-nums"
+                  />
+                  <p className="text-[10px] text-[#71717A] mt-1">
+                    Referensi nilai persediaan gudang per satuan dasar.
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                    Minimum Stok ({baseUomCode})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={minStock}
+                    onChange={(e) => {
+                      setMinStock(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-sm tabular-nums"
+                  />
+                  <p className="text-[10px] text-[#71717A] mt-1">
+                    Memicu status &ldquo;Stok Menipis&rdquo; bila saldo &le; minimum.
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                    Maksimal Stok ({baseUomCode})
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={maxStock}
+                    onChange={(e) => {
+                      setMaxStock(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-sm tabular-nums"
+                  />
+                  <p className="text-[10px] text-[#71717A] mt-1">
+                    Batas kapasitas simpan rak / buffer maksimum gudang.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
+                <label className="flex items-center gap-2.5 text-xs font-medium text-[#F8FAFC] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={lacakStok}
+                    onChange={(e) => {
+                      setLacakStok(e.target.checked);
+                      markDirty();
+                    }}
+                    className="rounded accent-[#D4AF37]"
+                  />
+                  <span>Lacak Pergerakan Stok (RO / WO / Activity)</span>
+                </label>
+              </div>
+            </div>
+          ),
+        },
+        {
+          id: 'info',
+          label: 'Info Lainnya',
+          icon: 'layers',
+          content: (
+            <div className="space-y-4">
+              {noticeBanner}
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-medium text-[#A1A1AA]">
+                    Kompatibilitas Area / Mesin (Master Equipment &amp; Gedung/Ruangan)
+                  </label>
+                  <span className="text-[10px] text-[#E8C670]">
+                    Terhubung ke pilihan part di WO &amp; Activity Log
+                  </span>
+                </div>
+                <AreaMesinMultiSelect
+                  assets={assetOptions}
+                  buildings={buildingOptions}
+                  rooms={roomOptions}
+                  value={effectiveCompatSelection}
+                  onChange={(next, summary) => {
+                    setCompatOverride(next);
+                    setAreaMesin(summary);
+                    markDirty();
+                  }}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Lokasi / Rak</label>
+                  <input
+                    type="text"
+                    value={rackLocation}
+                    onChange={(e) => {
+                      setRackLocation(e.target.value);
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Status</label>
+                  <select
+                    value={status}
+                    onChange={(e) => {
+                      setStatus(e.target.value as 'Aktif' | 'Nonaktif');
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  >
+                    <option value="Aktif">Aktif</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Verifikasi</label>
+                  <select
+                    value={verifikasi}
+                    onChange={(e) => {
+                      setVerifikasi(e.target.value as 'Belum' | 'Terverifikasi');
+                      markDirty();
+                    }}
+                    className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                  >
+                    <option value="Belum">Belum</option>
+                    <option value="Terverifikasi">Terverifikasi</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Catatan</label>
+                <textarea
+                  rows={3}
+                  value={catatan}
+                  onChange={(e) => {
+                    setCatatan(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="Catatan tambahan spesifikasi, alternatif substitusi, dll."
+                  className="luxury-input w-full p-2.5 rounded-xl text-xs"
+                />
+              </div>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 };

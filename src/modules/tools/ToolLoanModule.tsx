@@ -15,7 +15,7 @@ import {
   useWorkOrdersV4,
 } from '../../hooks/useMaintenanceQueries';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -358,8 +358,8 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       </div>
 
-      {/* Drawer Pinjam Alat */}
-      <SlideOverLayer
+      {/* Modal Pinjam Alat */}
+      <DraggableModal
         open={Boolean(borrowTool)}
         onClose={() => setBorrowTool(null)}
         title={borrowTool ? `Pinjam Alat · ${borrowTool.kode_alat}` : ''}
@@ -367,16 +367,21 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         icon="tool-box"
         size="sm"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={borrowOrReturn.isPending}
-            onClick={handleBorrowSubmit}
-            icon="check"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            {borrowOrReturn.isPending ? 'Memproses...' : 'Konfirmasi Pinjam'}
-          </TactileButton>
+          <>
+            <TactileButton variant="secondary" onClick={() => setBorrowTool(null)} className="px-4 py-2 text-xs">
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={borrowOrReturn.isPending}
+              onClick={handleBorrowSubmit}
+              icon="check"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {borrowOrReturn.isPending ? 'Memproses...' : 'Konfirmasi Pinjam'}
+            </TactileButton>
+          </>
         }
       >
         {borrowTool && (
@@ -451,10 +456,10 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           </form>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer Kembalikan Alat */}
-      <SlideOverLayer
+      {/* Modal Kembalikan Alat */}
+      <DraggableModal
         open={Boolean(returnLoan)}
         onClose={() => setReturnLoan(null)}
         title={returnLoan ? `Kembalikan · ${returnLoan.loan_code}` : ''}
@@ -462,16 +467,21 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         icon="check-circle"
         size="sm"
         footer={
-          <TactileButton
-            variant="emerald"
-            disabled={borrowOrReturn.isPending}
-            onClick={handleReturnSubmit}
-            icon="check"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            {borrowOrReturn.isPending ? 'Menyimpan...' : 'Konfirmasi Kembali'}
-          </TactileButton>
+          <>
+            <TactileButton variant="secondary" onClick={() => setReturnLoan(null)} className="px-4 py-2 text-xs">
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="emerald"
+              disabled={borrowOrReturn.isPending}
+              onClick={handleReturnSubmit}
+              icon="check"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {borrowOrReturn.isPending ? 'Menyimpan...' : 'Konfirmasi Kembali'}
+            </TactileButton>
+          </>
         }
       >
         {returnLoan && (
@@ -499,26 +509,31 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             />
           </form>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer Tambah Alat Baru -> Sinkron Master Alat */}
-      <SlideOverLayer
+      {/* Modal Tambah Alat Baru -> Sinkron Master Alat */}
+      <DraggableModal
         open={addToolOpen}
         onClose={() => setAddToolOpen(false)}
         title="Tambah Alat Baru (Sinkron ke Master Alat)"
         icon="tool-box"
         size="sm"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={createTool.isPending}
-            onClick={handleAddTool}
-            icon="disk"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            {createTool.isPending ? 'Menyimpan...' : 'Simpan ke Master Alat'}
-          </TactileButton>
+          <>
+            <TactileButton variant="secondary" onClick={() => setAddToolOpen(false)} className="px-4 py-2 text-xs">
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={createTool.isPending}
+              onClick={handleAddTool}
+              icon="disk"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {createTool.isPending ? 'Menyimpan...' : 'Simpan ke Master Alat'}
+            </TactileButton>
+          </>
         }
       >
         <form onSubmit={handleAddTool} className="space-y-3 text-xs">
@@ -592,7 +607,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             </select>
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

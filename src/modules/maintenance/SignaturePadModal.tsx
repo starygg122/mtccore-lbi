@@ -8,7 +8,7 @@ import {
   SignatureSlotKey,
   useSignActivityFr43,
 } from '../../hooks/useActivityFr43Queries';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -125,13 +125,18 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   };
 
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open}
       onClose={onClose}
       title={`Tanda Tangan & Verifikasi · ${activity.activity_code}`}
       subtitle={`Bagian: ${activity.bagian_dept} · Status Approval: ${activity.approval_status}`}
       icon="edit"
       size="xl"
+      footer={
+        <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
+          Selesai
+        </TactileButton>
+      }
     >
       <div className="space-y-4">
         {/* Progress 6 Tingkat */}
@@ -295,12 +300,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
           />
         </div>
 
-        <div className="flex justify-end pt-2">
-          <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
-            Selesai
-          </TactileButton>
-        </div>
       </div>
-    </SlideOverLayer>
+    </DraggableModal>
   );
 };

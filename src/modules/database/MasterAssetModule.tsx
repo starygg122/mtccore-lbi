@@ -27,7 +27,7 @@ import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { buildMachineIssueQrUrl, generateQrDataUrl } from '../../lib/qrUtils';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -1398,8 +1398,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       </div>
 
-      {/* Zona 4 SlideOverLayer — Kartu Mesin + Spek Mesin + Preview QR */}
-      <SlideOverLayer
+      {/* DraggableModal — Kartu Mesin + Spek Mesin + Riwayat & QR */}
+      <DraggableModal
         open={drawerOpen}
         onClose={() => {
           setFormDirty(false);
@@ -1409,80 +1409,59 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         subtitle={
           formState.id
             ? `${formState.asset_name} • ${formState.lokasi}`
-            : 'Lengkapi data aset, rencana PM, dan spesifikasi teknis mesin'
+            : 'Lengkapi data aset, spesifikasi lokasi, rencana PM, dan QR mesin'
         }
         icon="microchip"
         size="xl"
         isDirty={formDirty}
-        footer={
-          <div className="w-full flex flex-wrap items-center justify-between gap-2">
-            <div>
-              {canEdit && formState.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={handleDeleteCurrentAsset}
-                  icon="trash"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Hapus Mesin
-                </TactileButton>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <TactileButton
-                variant="secondary"
-                onClick={() => {
-                  if (formDirty && !window.confirm('Buang perubahan pada kartu mesin?')) return;
-                  setFormDirty(false);
-                  setDrawerOpen(false);
-                }}
-                className="px-4 py-2 text-xs"
-              >
-                Tutup
-              </TactileButton>
-              {canEdit && (
-                <TactileButton
-                  variant="gold"
-                  disabled={saveAsset.isPending}
-                  onClick={handleSaveAsset}
-                  icon="disk"
-                  iconVariant="sr"
-                  className="px-5 py-2 text-xs"
-                >
-                  {saveAsset.isPending ? 'Menyimpan...' : 'Simpan Kartu & Spek'}
-                </TactileButton>
-              )}
-            </div>
-          </div>
+        activeTabId={drawerTab}
+        onTabChange={(id) => setDrawerTab(id as 'info' | 'spek' | 'qr')}
+        footerLeft={
+          canEdit && formState.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={handleDeleteCurrentAsset}
+              icon="trash"
+              className="px-3.5 py-2 text-xs"
+            >
+              Hapus Mesin
+            </TactileButton>
+          ) : undefined
         }
-      >
-        <div className="space-y-4">
-          {/* Sub-navigasi Tab Kartu Mesin */}
-          <div className="flex flex-wrap gap-1.5 border-b border-white/[0.08] pb-3">
-            {[
-              { id: 'info' as const, label: 'Info Dasar, PM & Disposan', icon: 'microchip' },
-              { id: 'spek' as const, label: 'Spek Mesin & Foto', icon: 'settings-sliders' },
-              { id: 'qr' as const, label: 'Label QR 50×50 mm', icon: 'qrcode' },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setDrawerTab(t.id)}
-                className={`luxury-tactile px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer border ${
-                  drawerTab === t.id
-                    ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-                    : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
-                }`}
+        footer={
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => {
+                if (formDirty && !window.confirm('Buang perubahan pada kartu mesin?')) return;
+                setFormDirty(false);
+                setDrawerOpen(false);
+              }}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            {canEdit && (
+              <TactileButton
+                variant="gold"
+                disabled={saveAsset.isPending}
+                onClick={handleSaveAsset}
+                icon="disk"
+                iconVariant="sr"
+                className="px-5 py-2 text-xs"
               >
-                <FlaticonIcon name={t.icon} variant={drawerTab === t.id ? 'sr' : 'rr'} size="sm" />
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSaveAsset} className="space-y-4">
-            {drawerTab === 'info' && (
-              <div className="space-y-4">
+                {saveAsset.isPending ? 'Menyimpan...' : 'Simpan Kartu & Spek'}
+              </TactileButton>
+            )}
+          </>
+        }
+        tabs={[
+          {
+            id: 'info',
+            label: 'Info Utama',
+            icon: 'microchip',
+            content: (
+              <form onSubmit={handleSaveAsset} className="space-y-4">
                 {/* Panel Identitas & Mode Penomoran ID Equipment (7 Segmen) */}
                 <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
@@ -1628,28 +1607,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
                   </div>
 
-                  {/* Baris 2: Posisi / Titik Lokasi Fisik (Opsional) + Bulan & Tahun Pengadaan + ID Sistem */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                        Posisi / Titik Lokasi Fisik (Opsional)
-                      </label>
-                      <input
-                        disabled={!canEdit}
-                        type="text"
-                        value={formState.physical_position}
-                        onChange={(e) => {
-                          setFormState((s) => ({ ...s, physical_position: e.target.value }));
-                          setFormDirty(true);
-                        }}
-                        placeholder="Mis. Dinding Utara dekat pintu"
-                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                      />
-                      <p className="text-[10px] text-[#71717A] mt-1">
-                        Tampil di kartu mesin &amp; hasil scan QR (tidak masuk string ID).
-                      </p>
-                    </div>
-
+                  {/* Baris 2: Bulan & Tahun Pengadaan + ID Sistem */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
                         <label className="text-[11px] font-semibold text-[#A1A1AA]">
@@ -1982,94 +1941,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Divisi / Bagian
-                    </label>
-                    <select
-                      disabled={!canEdit}
-                      value={formState.divisi}
-                      onChange={(e) => {
-                        const divisi = e.target.value as AssetDivisi;
-                        setFormState((s) => ({
-                          ...s,
-                          divisi,
-                          lokasi: deriveLokasi(s.gedung_area, divisi),
-                        }));
-                        setFormDirty(true);
-                      }}
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                    >
-                      <option value="Mesin Produksi">Mesin Produksi</option>
-                      <option value="Facility">Facility</option>
-                      <option value="Utility">Utility</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Gedung / Area
-                    </label>
-                    <select
-                      disabled={!canEdit}
-                      value={formState.gedung_area}
-                      onChange={(e) => {
-                        const gedung_area = e.target.value as AssetGedungArea;
-                        setFormState((s) => ({
-                          ...s,
-                          gedung_area,
-                          building_code: deriveBuildingShortCode(gedung_area, s.divisi),
-                          lokasi: deriveLokasi(gedung_area, s.divisi),
-                        }));
-                        setFormDirty(true);
-                      }}
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                    >
-                      <option value="LBI 1">LBI 1</option>
-                      <option value="LBI 2 - Mandu">LBI 2 - Mandu</option>
-                      <option value="LBI 2 - Seaweed">LBI 2 - Seaweed</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Kategori Lokasi Tetap
-                    </label>
-                    <select
-                      disabled={!canEdit}
-                      value={formState.lokasi}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, lokasi: e.target.value as AssetLokasi }));
-                        setFormDirty(true);
-                      }}
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                    >
-                      <option value="Mesin LBI 1">Mesin LBI 1</option>
-                      <option value="Mesin LBI 2">Mesin LBI 2</option>
-                      <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                      <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Area Proses / Ruangan
-                  </label>
-                  <input
-                    disabled={!canEdit}
-                    type="text"
-                    value={formState.area_proses}
-                    onChange={(e) => {
-                      setFormState((s) => ({ ...s, area_proses: e.target.value }));
-                      setFormDirty(true);
-                    }}
-                    placeholder="Mis. Ruang Filling / Boiler Room"
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                </div>
-
                 {/* Pengaturan PM */}
                 <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
                   <div className="flex items-center justify-between">
@@ -2174,11 +2045,126 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                 </div>
-              </div>
-            )}
+              </form>
+            ),
+          },
+          {
+            id: 'spek',
+            label: 'Spesifikasi & Lokasi',
+            icon: 'settings-sliders',
+            content: (
+              <form onSubmit={handleSaveAsset} className="space-y-4">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#121620] p-4 space-y-3">
+                  <p className="text-xs font-semibold text-[#E8C670]">
+                    Lokasi Detail &amp; Klasifikasi Area
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Divisi / Bagian
+                      </label>
+                      <select
+                        disabled={!canEdit}
+                        value={formState.divisi}
+                        onChange={(e) => {
+                          const divisi = e.target.value as AssetDivisi;
+                          setFormState((s) => ({
+                            ...s,
+                            divisi,
+                            lokasi: deriveLokasi(s.gedung_area, divisi),
+                          }));
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      >
+                        <option value="Mesin Produksi">Mesin Produksi</option>
+                        <option value="Facility">Facility</option>
+                        <option value="Utility">Utility</option>
+                      </select>
+                    </div>
 
-            {drawerTab === 'spek' && (
-              <div className="space-y-4">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Gedung / Area
+                      </label>
+                      <select
+                        disabled={!canEdit}
+                        value={formState.gedung_area}
+                        onChange={(e) => {
+                          const gedung_area = e.target.value as AssetGedungArea;
+                          setFormState((s) => ({
+                            ...s,
+                            gedung_area,
+                            building_code: deriveBuildingShortCode(gedung_area, s.divisi),
+                            lokasi: deriveLokasi(gedung_area, s.divisi),
+                          }));
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      >
+                        <option value="LBI 1">LBI 1</option>
+                        <option value="LBI 2 - Mandu">LBI 2 - Mandu</option>
+                        <option value="LBI 2 - Seaweed">LBI 2 - Seaweed</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Kategori Lokasi Tetap
+                      </label>
+                      <select
+                        disabled={!canEdit}
+                        value={formState.lokasi}
+                        onChange={(e) => {
+                          setFormState((s) => ({ ...s, lokasi: e.target.value as AssetLokasi }));
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                      >
+                        <option value="Mesin LBI 1">Mesin LBI 1</option>
+                        <option value="Mesin LBI 2">Mesin LBI 2</option>
+                        <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
+                        <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Area Proses / Ruangan
+                      </label>
+                      <input
+                        disabled={!canEdit}
+                        type="text"
+                        value={formState.area_proses}
+                        onChange={(e) => {
+                          setFormState((s) => ({ ...s, area_proses: e.target.value }));
+                          setFormDirty(true);
+                        }}
+                        placeholder="Mis. Ruang Filling / Boiler Room"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        Posisi / Titik Lokasi Fisik (Opsional)
+                      </label>
+                      <input
+                        disabled={!canEdit}
+                        type="text"
+                        value={formState.physical_position}
+                        onChange={(e) => {
+                          setFormState((s) => ({ ...s, physical_position: e.target.value }));
+                          setFormDirty(true);
+                        }}
+                        placeholder="Mis. Dinding Utara dekat pintu"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
@@ -2451,89 +2437,159 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     }}
                   />
                 </div>
-              </div>
-            )}
-
-            {drawerTab === 'qr' && (
-              <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-5 flex flex-col items-center text-center space-y-4">
-                {effectiveAssetCode.trim() ? (
-                  <>
-                    <div className="bg-white text-black p-3 rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-between">
-                      <div className="w-full flex justify-between text-[7pt] font-bold border-b border-slate-800 pb-0.5">
-                        <span>PT LBI • MTC</span>
-                        <span>{formState.gedung_area}</span>
+              </form>
+            ),
+          },
+          {
+            id: 'qr',
+            label: 'Riwayat/QR',
+            icon: 'qrcode',
+            content: (
+              <div className="space-y-4">
+                <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-5 flex flex-col items-center text-center space-y-4">
+                  {effectiveAssetCode.trim() ? (
+                    <>
+                      <div className="bg-white text-black p-3 rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-between">
+                        <div className="w-full flex justify-between text-[7pt] font-bold border-b border-slate-800 pb-0.5">
+                          <span>PT LBI • MTC</span>
+                          <span>{formState.gedung_area}</span>
+                        </div>
+                        {effectiveDrawerQr && (
+                          <img
+                            src={effectiveDrawerQr}
+                            alt={`QR ${effectiveAssetCode}`}
+                            className="w-[26mm] h-[26mm] object-contain"
+                          />
+                        )}
+                        <div className="w-full">
+                          <p className="font-mono font-extrabold text-[8.5pt] leading-none truncate">
+                            {effectiveAssetCode}
+                          </p>
+                          <p className="text-[6.8pt] font-semibold line-clamp-2 mt-0.5">
+                            {formState.asset_name || 'Nama Mesin'}
+                          </p>
+                        </div>
                       </div>
-                      {effectiveDrawerQr && (
-                        <img
-                          src={effectiveDrawerQr}
-                          alt={`QR ${effectiveAssetCode}`}
-                          className="w-[26mm] h-[26mm] object-contain"
-                        />
-                      )}
-                      <div className="w-full">
-                        <p className="font-mono font-extrabold text-[8.5pt] leading-none truncate">
-                          {effectiveAssetCode}
-                        </p>
-                        <p className="text-[6.8pt] font-semibold line-clamp-2 mt-0.5">
-                          {formState.asset_name || 'Nama Mesin'}
+
+                      <div className="space-y-1 max-w-md">
+                        <p className="text-xs font-bold text-[#F8FAFC]">URL Scan QR Lapor Masalah:</p>
+                        <p className="text-[11px] font-mono text-[#E8C670] break-all bg-[#0B0D12] px-3 py-1.5 rounded-lg border border-white/[0.08]">
+                          {buildMachineIssueQrUrl(effectiveAssetCode)}
                         </p>
                       </div>
-                    </div>
 
-                    <div className="space-y-1 max-w-md">
-                      <p className="text-xs font-bold text-[#F8FAFC]">URL Scan QR Lapor Masalah:</p>
-                      <p className="text-[11px] font-mono text-[#E8C670] break-all bg-[#0B0D12] px-3 py-1.5 rounded-lg border border-white/[0.08]">
-                        {buildMachineIssueQrUrl(effectiveAssetCode)}
+                      <div className="flex flex-wrap justify-center gap-2">
+                        {formState.id && (
+                          <TactileButton
+                            variant="gold"
+                            icon="print"
+                            iconVariant="sr"
+                            onClick={() =>
+                              setQrPrintItems([
+                                {
+                                  id: formState.id!,
+                                  asset_id: formState.id!,
+                                  code: effectiveAssetCode,
+                                  name: formState.asset_name,
+                                  lokasi: formState.gedung_area || formState.lokasi,
+                                },
+                              ])
+                            }
+                            className="px-4 py-2 text-xs"
+                          >
+                            Cetak QR 50×50 mm
+                          </TactileButton>
+                        )}
+                        {canOperate && (
+                          <TactileButton
+                            variant="obsidian"
+                            icon="shield-exclamation"
+                            onClick={() => setReportMachineCode(effectiveAssetCode)}
+                            className="px-4 py-2 text-xs"
+                          >
+                            Uji Form Lapor Masalah QR
+                          </TactileButton>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-[#A1A1AA]">
+                      Isi ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
+                    </p>
+                  )}
+                </div>
+
+                {formState.id && (
+                  <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <p className="font-semibold text-[#F8FAFC]">
+                        Riwayat Laporan Masalah QR Mesin Ini
                       </p>
+                      <span className="text-[11px] text-[#71717A] tabular-nums">
+                        {
+                          issueReports.filter(
+                            (r) =>
+                              r.asset_id === formState.id ||
+                              r.id_mesin === effectiveAssetCode ||
+                              r.id_mesin === formState.asset_code
+                          ).length
+                        }{' '}
+                        laporan
+                      </span>
                     </div>
-
-                    <div className="flex flex-wrap justify-center gap-2">
-                      {formState.id && (
-                        <TactileButton
-                          variant="gold"
-                          icon="print"
-                          iconVariant="sr"
-                          onClick={() =>
-                            setQrPrintItems([
-                              {
-                                id: formState.id!,
-                                asset_id: formState.id!,
-                                code: effectiveAssetCode,
-                                name: formState.asset_name,
-                                lokasi: formState.gedung_area || formState.lokasi,
-                              },
-                            ])
-                          }
-                          className="px-4 py-2 text-xs"
-                        >
-                          Cetak QR 50×50 mm
-                        </TactileButton>
-                      )}
-                      {canOperate && (
-                        <TactileButton
-                          variant="obsidian"
-                          icon="shield-exclamation"
-                          onClick={() => setReportMachineCode(effectiveAssetCode)}
-                          className="px-4 py-2 text-xs"
-                        >
-                          Uji Form Lapor Masalah QR
-                        </TactileButton>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs text-[#A1A1AA]">
-                    Isi ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
-                  </p>
+                    {(() => {
+                      const machineReports = issueReports.filter(
+                        (r) =>
+                          r.asset_id === formState.id ||
+                          r.id_mesin === effectiveAssetCode ||
+                          r.id_mesin === formState.asset_code
+                      );
+                      if (machineReports.length === 0) {
+                        return (
+                          <p className="text-[11px] text-[#71717A]">
+                            Belum ada laporan masalah QR yang tercatat untuk mesin ini.
+                          </p>
+                        );
+                      }
+                      return (
+                        <div className="space-y-2 max-h-48 overflow-y-auto pr-1 lenis-scroller">
+                          {machineReports.slice(0, 10).map((rep) => (
+                            <div
+                              key={rep.id}
+                              onClick={() => setInspectedReport(rep)}
+                              className="rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/35 p-3 flex items-center justify-between gap-2 cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <p className="font-mono font-semibold text-[#E8C670]">
+                                  {rep.report_code} · {rep.nama_pelapor}
+                                </p>
+                                <p className="text-[11px] text-[#CBD5E1] truncate">
+                                  {rep.deskripsi}
+                                </p>
+                              </div>
+                              <StatusBadge
+                                tone={
+                                  rep.status_mesin === 'Beroperasi dengan Kendala'
+                                    ? 'waspada'
+                                    : 'kritis'
+                                }
+                                label={rep.status}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 )}
               </div>
-            )}
-          </form>
-        </div>
-      </SlideOverLayer>
+            ),
+          },
+        ]}
+      />
 
-      {/* Detail Laporan QR Masuk Drawer */}
-      <SlideOverLayer
+      {/* Detail Laporan QR Masuk Modal */}
+      <DraggableModal
         open={Boolean(inspectedReport)}
         onClose={() => setInspectedReport(null)}
         title={inspectedReport ? `Laporan QR ${inspectedReport.report_code}` : ''}
@@ -2544,6 +2600,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         }
         icon="shield-exclamation"
         size="md"
+        footer={
+          <TactileButton
+            variant="secondary"
+            onClick={() => setInspectedReport(null)}
+            className="px-4 py-2 text-xs"
+          >
+            Tutup
+          </TactileButton>
+        }
       >
         {inspectedReport && (
           <div className="space-y-4">
@@ -2592,10 +2657,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Embedded Form Lapor Masalah QR */}
-      <SlideOverLayer
+      <DraggableModal
         open={reportMachineCode !== null}
         onClose={() => setReportMachineCode(null)}
         title="Form Lapor Masalah QR"
@@ -2615,7 +2680,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             }}
           />
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Modal Cetak Label QR 50x50 mm */}
       <QrLabelPrintModal
@@ -2625,8 +2690,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         items={qrPrintItems || []}
       />
 
-      {/* SlideOver Konfirmasi Konversi Format ID Equipment Lama */}
-      <SlideOverLayer
+      {/* Modal Konfirmasi Konversi Format ID Equipment Lama */}
+      <DraggableModal
         open={migrateModalOpen}
         onClose={() => setMigrateModalOpen(false)}
         title="Konversi Format ID Equipment Lama"
@@ -2634,7 +2699,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         icon="refresh"
         size="md"
         footer={
-          <div className="w-full flex items-center justify-end gap-2">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setMigrateModalOpen(false)}
@@ -2653,7 +2718,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 ? 'Mengonversi...'
                 : `Konversi ${legacyNonEqpAssets.length} Mesin`}
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-4 text-xs">
@@ -2724,7 +2789,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Modal Scanner QR */}
       <QrScannerModal

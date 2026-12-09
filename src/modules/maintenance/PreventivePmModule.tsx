@@ -24,6 +24,7 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { PmMonthlyScheduleView } from './PmMonthlyScheduleView';
 import {
@@ -103,6 +104,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [revTglJendela, setRevTglJendela] = useState(() => todayIso);
   const [revTglBaru, setRevTglBaru] = useState(() => todayIso);
   const [revAlasan, setRevAlasan] = useState('');
+  const [revModalOpen, setRevModalOpen] = useState(false);
 
   // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
@@ -429,63 +431,185 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           )}
 
-          {/* 4. REVISI JADWAL PM */}
+          {/* 4. REVISI JADWAL PM (Full-Width + Modal Ajukan Revisi) */}
           {secView === 'revision' && (
-            <div className="grid grid-cols-1 xl:grid-cols-5 gap-4">
-              {canOperate && (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!revMesin.trim() || !revAlasan.trim()) return;
-                    await saveRevision.mutateAsync({
-                      lokasi: revLokasi,
-                      mesin: revMesin,
-                      frekuensi: revFreq,
-                      tgl_dalam_jendela: revTglJendela,
-                      tgl_revisi: revTglBaru,
-                      alasan: revAlasan,
-                      diajukan_oleh: currentUser?.full_name || 'Teknisi',
-                    });
-                    setRevMesin('');
-                    setRevAlasan('');
-                  }}
-                  className="xl:col-span-2 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 h-fit"
-                >
-                  <h3 className="text-sm font-semibold text-[#F8FAFC]">Ajukan Revisi Jadwal PM</h3>
-                  <input
-                    required
-                    type="text"
-                    value={revMesin}
-                    onChange={(e) => setRevMesin(e.target.value)}
-                    placeholder="Kode / Nama Mesin"
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={revLokasi}
-                      onChange={(e) => setRevLokasi(e.target.value)}
-                      className="luxury-input px-3 py-2 rounded-xl text-xs"
-                    >
-                      <option value="Mesin LBI 1">Mesin LBI 1</option>
-                      <option value="Mesin LBI 2">Mesin LBI 2</option>
-                      <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                      <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                    </select>
-                    <select
-                      value={revFreq}
-                      onChange={(e) => setRevFreq(e.target.value as PmFrequency)}
-                      className="luxury-input px-3 py-2 rounded-xl text-xs"
-                    >
-                      {FREQUENCIES.map((f) => (
-                        <option key={f} value={f}>
-                          {f}
-                        </option>
-                      ))}
-                    </select>
+            <div className="space-y-3 w-full">
+              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F8FAFC]">
+                    Daftar Pengajuan Revisi Jadwal PM ({revisions.length})
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA]">
+                    Pergeseran jadwal preventive maintenance yang diajukan teknisi maupun disetujui Admin/SPV.
+                  </p>
+                </div>
+                {canOperate && (
+                  <TactileButton
+                    variant="gold"
+                    onClick={() => setRevModalOpen(true)}
+                    icon="plus"
+                    className="px-4 py-2 text-xs"
+                  >
+                    Ajukan Revisi Jadwal PM
+                  </TactileButton>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                {revisions.length === 0 ? (
+                  <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-8 text-center text-xs text-[#71717A]">
+                    Belum ada pengajuan revisi jadwal PM.
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                ) : (
+                  revisions.map((r) => (
+                    <div
+                      key={r.id}
+                      className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                          {r.revision_code} · {r.mesin}
+                        </span>
+                        <StatusBadge
+                          tone={
+                            r.status_manual === 'Disetujui'
+                              ? 'normal'
+                              : r.status_manual === 'Ditolak'
+                                ? 'kritis'
+                                : 'waspada'
+                          }
+                          dot
+                          label={r.status_manual}
+                        />
+                      </div>
+                      <p className="text-xs text-[#A1A1AA]">
+                        {r.tgl_dalam_jendela} →{' '}
+                        <strong className="text-[#F8FAFC]">{r.tgl_revisi}</strong> ({r.frekuensi})
+                      </p>
+                      <p className="text-xs text-[#E4E4E7]">{r.alasan}</p>
+                      {canManage && r.status_manual === 'Menunggu Persetujuan' && (
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                          <TactileButton
+                            variant="danger"
+                            onClick={() =>
+                              saveRevision.mutate({
+                                id: r.id,
+                                status_manual: 'Ditolak',
+                                disetujui_oleh: currentUser?.full_name || 'Admin',
+                              })
+                            }
+                            className="px-3 py-1 text-xs"
+                          >
+                            Tolak
+                          </TactileButton>
+                          <TactileButton
+                            variant="emerald"
+                            onClick={() =>
+                              saveRevision.mutate({
+                                id: r.id,
+                                status_manual: 'Disetujui',
+                                disetujui_oleh: currentUser?.full_name || 'Admin',
+                              })
+                            }
+                            className="px-3 py-1 text-xs"
+                          >
+                            Setujui
+                          </TactileButton>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <DraggableModal
+                open={revModalOpen && canOperate}
+                onClose={() => setRevModalOpen(false)}
+                title="Ajukan Revisi Jadwal PM"
+                subtitle="Usulkan pergeseran tanggal pelaksanaan PM ke Admin / SPV MTC"
+                icon="calendar-check"
+                size="md"
+                footer={
+                  <>
+                    <TactileButton
+                      variant="secondary"
+                      onClick={() => setRevModalOpen(false)}
+                      className="px-4 py-2 text-xs"
+                    >
+                      Batal
+                    </TactileButton>
+                    <TactileButton
+                      variant="gold"
+                      disabled={saveRevision.isPending}
+                      onClick={async () => {
+                        if (!revMesin.trim() || !revAlasan.trim()) return;
+                        await saveRevision.mutateAsync({
+                          lokasi: revLokasi,
+                          mesin: revMesin,
+                          frekuensi: revFreq,
+                          tgl_dalam_jendela: revTglJendela,
+                          tgl_revisi: revTglBaru,
+                          alasan: revAlasan,
+                          diajukan_oleh: currentUser?.full_name || 'Teknisi',
+                        });
+                        setRevMesin('');
+                        setRevAlasan('');
+                        setRevModalOpen(false);
+                      }}
+                      icon="plus"
+                      className="px-4 py-2 text-xs"
+                    >
+                      {saveRevision.isPending ? 'Mengirim...' : 'Ajukan Revisi'}
+                    </TactileButton>
+                  </>
+                }
+              >
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Kode / Nama Mesin *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={revMesin}
+                      onChange={(e) => setRevMesin(e.target.value)}
+                      placeholder="Kode / Nama Mesin"
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal Awal</label>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Lokasi</label>
+                      <select
+                        value={revLokasi}
+                        onChange={(e) => setRevLokasi(e.target.value)}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      >
+                        <option value="Mesin LBI 1">Mesin LBI 1</option>
+                        <option value="Mesin LBI 2">Mesin LBI 2</option>
+                        <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
+                        <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Frekuensi</label>
+                      <select
+                        value={revFreq}
+                        onChange={(e) => setRevFreq(e.target.value as PmFrequency)}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      >
+                        {FREQUENCIES.map((f) => (
+                          <option key={f} value={f}>
+                            {f}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal Awal</label>
                       <input
                         type="date"
                         value={revTglJendela}
@@ -494,7 +618,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal Revisi</label>
+                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal Revisi</label>
                       <input
                         type="date"
                         value={revTglBaru}
@@ -503,86 +627,21 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                   </div>
-                  <textarea
-                    required
-                    rows={2}
-                    value={revAlasan}
-                    onChange={(e) => setRevAlasan(e.target.value)}
-                    placeholder="Alasan pergeseran jadwal PM..."
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                  <TactileButton
-                    type="submit"
-                    variant="gold"
-                    disabled={saveRevision.isPending}
-                    icon="plus"
-                    className="w-full py-2 text-xs"
-                  >
-                    Ajukan Revisi
-                  </TactileButton>
-                </form>
-              )}
-
-              <div className="xl:col-span-3 space-y-3">
-                {revisions.map((r) => (
-                  <div
-                    key={r.id}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#E8C670]">
-                        {r.revision_code} · {r.mesin}
-                      </span>
-                      <StatusBadge
-                        tone={
-                          r.status_manual === 'Disetujui'
-                            ? 'normal'
-                            : r.status_manual === 'Ditolak'
-                              ? 'kritis'
-                              : 'waspada'
-                        }
-                        dot
-                        label={r.status_manual}
-                      />
-                    </div>
-                    <p className="text-xs text-[#A1A1AA]">
-                      {r.tgl_dalam_jendela} →{' '}
-                      <strong className="text-[#F8FAFC]">{r.tgl_revisi}</strong> ({r.frekuensi})
-                    </p>
-                    <p className="text-xs text-[#E4E4E7]">{r.alasan}</p>
-                    {canManage && r.status_manual === 'Menunggu Persetujuan' && (
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
-                        <TactileButton
-                          variant="danger"
-                          onClick={() =>
-                            saveRevision.mutate({
-                              id: r.id,
-                              status_manual: 'Ditolak',
-                              disetujui_oleh: currentUser?.full_name || 'Admin',
-                            })
-                          }
-                          className="px-3 py-1 text-xs"
-                        >
-                          Tolak
-                        </TactileButton>
-                        <TactileButton
-                          variant="emerald"
-                          onClick={() =>
-                            saveRevision.mutate({
-                              id: r.id,
-                              status_manual: 'Disetujui',
-                              disetujui_oleh: currentUser?.full_name || 'Admin',
-                            })
-                          }
-                          className="px-3 py-1 text-xs"
-                        >
-                          Setujui
-                        </TactileButton>
-                      </div>
-                    )}
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Alasan Pergeseran Jadwal *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={revAlasan}
+                      onChange={(e) => setRevAlasan(e.target.value)}
+                      placeholder="Alasan pergeseran jadwal PM..."
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
                   </div>
-                ))}
-              </div>
+                </div>
+              </DraggableModal>
             </div>
           )}
 

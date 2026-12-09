@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -35,9 +35,9 @@ export const LbiItemDetailDrawer: React.FC<LbiItemDetailDrawerProps> = ({
 }) => {
   if (!item) {
     return (
-      <SlideOverLayer open={false} onClose={onClose} title="Detail Titik">
+      <DraggableModal open={false} onClose={onClose} title="Detail Titik">
         <div />
-      </SlideOverLayer>
+      </DraggableModal>
     );
   }
 
@@ -131,8 +131,24 @@ const LbiItemDetailDrawerInner: React.FC<{
     }
   };
 
+  const feedbackBanner = feedback ? (
+    <div
+      className={`rounded-xl px-3.5 py-2.5 text-xs border flex items-start gap-2 ${
+        feedback.type === 'ok' ? 'mieruka-pill-normal' : 'mieruka-pill-kritis'
+      }`}
+    >
+      <FlaticonIcon
+        name={feedback.type === 'ok' ? 'check-circle' : 'triangle-warning'}
+        variant="sr"
+        size="sm"
+        className="mt-0.5"
+      />
+      <span>{feedback.text}</span>
+    </div>
+  ) : null;
+
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open}
       onClose={onClose}
       title={`${item.item_code} — ${item.room_name || item.area_title}`}
@@ -140,26 +156,32 @@ const LbiItemDetailDrawerInner: React.FC<{
       icon={layerMeta.icon}
       size="lg"
       badge={<StatusBadge tone={condMeta.tone} label={condMeta.label} />}
+      activeTabId={activeTab}
+      onTabChange={(id) => setActiveTab(id as DetailTab)}
+      footerLeft={
+        <TactileButton
+          variant="secondary"
+          icon="wrench-simple"
+          iconSize="sm"
+          onClick={() => {
+            openTab({
+              id: 'tab-wo-main',
+              moduleKey: 'wo_list',
+              title: 'Work Order (WO)',
+              defaultSubTabTitle: 'Daftar Work Order',
+            });
+            onClose();
+          }}
+          className="px-3.5 py-2 text-xs"
+        >
+          Buka Modul Work Order
+        </TactileButton>
+      }
       footer={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <TactileButton
-            variant="secondary"
-            icon="wrench-simple"
-            iconSize="sm"
-            onClick={() => {
-              openTab({
-                id: 'tab-wo-main',
-                moduleKey: 'wo_list',
-                title: 'Work Order (WO)',
-                defaultSubTabTitle: 'Daftar Work Order',
-              });
-              onClose();
-            }}
-            className="px-3.5 py-2 text-xs"
-          >
-            Buka Modul Work Order
+        <>
+          <TactileButton variant="obsidian" onClick={onClose} className="px-4 py-2 text-xs">
+            Tutup
           </TactileButton>
-
           {canOperate && activeTab !== 'replace' && (
             <TactileButton
               variant="gold"
@@ -171,56 +193,16 @@ const LbiItemDetailDrawerInner: React.FC<{
               Ganti Komponen / Catat Aksi
             </TactileButton>
           )}
-        </div>
+        </>
       }
-    >
-      <div className="space-y-4">
-        {/* Sub-Navigasi Drawer */}
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0B0D12] border border-white/[0.08]">
-          {[
-            { id: 'info' as const, label: isAssetLike ? 'Kartu & Spek' : 'Spesifikasi', icon: 'document' as const },
-            { id: 'history' as const, label: isAssetLike ? 'Riwayat WO / PM' : 'Riwayat Ganti', icon: 'time-past' as const },
-            { id: 'replace' as const, label: 'Ganti / Aksi', icon: 'refresh' as const },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              disabled={t.id === 'replace' && !canOperate}
-              onClick={() => setActiveTab(t.id)}
-              className={`luxury-tactile flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40 ${
-                activeTab === t.id
-                  ? 'bg-[#181C26] text-[#F3DC99] border border-[#D4AF37]/35'
-                  : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
-              }`}
-            >
-              <FlaticonIcon name={t.icon} variant={activeTab === t.id ? 'sr' : 'rr'} size="xs" />
-              <span>{t.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Feedback Banner */}
-        {feedback && (
-          <div
-            className={`rounded-xl px-3.5 py-2.5 text-xs border flex items-start gap-2 ${
-              feedback.type === 'ok'
-                ? 'mieruka-pill-normal'
-                : 'mieruka-pill-kritis'
-            }`}
-          >
-            <FlaticonIcon
-              name={feedback.type === 'ok' ? 'check-circle' : 'triangle-warning'}
-              variant="sr"
-              size="sm"
-              className="mt-0.5"
-            />
-            <span>{feedback.text}</span>
-          </div>
-        )}
-
-        {/* TAB 1: SPESIFIKASI & WEAR BAR */}
-        {activeTab === 'info' && (
-          <div className="space-y-4">
+      tabs={[
+        {
+          id: 'info',
+          label: isAssetLike ? 'Kartu & Spek' : 'Spesifikasi',
+          icon: 'document',
+          content: (
+            <div className="space-y-4">
+              {feedbackBanner}
             {/* Indikator Wear Umur Pakai */}
             <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
@@ -390,12 +372,16 @@ const LbiItemDetailDrawerInner: React.FC<{
                 </div>
               )}
             </div>
-          </div>
-        )}
-
-        {/* TAB 2: RIWAYAT KARTU MESIN (WO, PM, ACTIVITY, PENGGANTIAN) */}
-        {activeTab === 'history' && (
-          <div className="space-y-4">
+            </div>
+          ),
+        },
+        {
+          id: 'history',
+          label: isAssetLike ? 'Riwayat WO / PM' : 'Riwayat Ganti',
+          icon: 'time-past',
+          content: (
+            <div className="space-y-4">
+              {feedbackBanner}
             {historyLoading ? (
               <div className="space-y-2.5">
                 <SkeletonBlock className="h-16 w-full rounded-xl" />
@@ -557,12 +543,18 @@ const LbiItemDetailDrawerInner: React.FC<{
                 </section>
               </>
             )}
-          </div>
-        )}
-
-        {/* TAB 3: FORM GANTI KOMPONEN / BATERAI ATOMIK */}
-        {activeTab === 'replace' && canOperate && (
-          <form onSubmit={handleReplaceSubmit} className="space-y-4">
+            </div>
+          ),
+        },
+        {
+          id: 'replace',
+          label: 'Ganti / Aksi',
+          icon: 'refresh',
+          disabled: !canOperate,
+          content: canOperate ? (
+            <div className="space-y-4">
+              {feedbackBanner}
+              <form onSubmit={handleReplaceSubmit} className="space-y-4">
             <div className="rounded-xl bg-[#0E1117] border border-[#D4AF37]/25 p-3.5 text-xs text-[#A1A1AA] leading-relaxed">
               Simpan penggantian di sini secara <strong className="text-[#F3DC99]">atomik</strong> akan
               mereset umur pakai &amp; status titik menjadi Normal, memotong stok{' '}
@@ -667,9 +659,11 @@ const LbiItemDetailDrawerInner: React.FC<{
             >
               {replaceMutation.isPending ? 'Memproses transaksi atomik' : 'Simpan Penggantian & Potong Stok'}
             </TactileButton>
-          </form>
-        )}
-      </div>
-    </SlideOverLayer>
+              </form>
+            </div>
+          ) : null,
+        },
+      ]}
+    />
   );
 };

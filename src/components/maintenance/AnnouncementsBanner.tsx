@@ -6,7 +6,7 @@ import { isAdminOrSuper } from '../../lib/rbac';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
 import { StatusBadge } from '../ui/StatusBadge';
-import { SlideOverLayer } from '../layout/SlideOverLayer';
+import { DraggableModal } from '../ui/DraggableModal';
 
 export const AnnouncementsBanner: React.FC = () => {
   const { currentUser } = useTabStore();
@@ -105,13 +105,18 @@ export const AnnouncementsBanner: React.FC = () => {
         </div>
       </div>
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title="Papan Info Shift & Safety MTC"
         subtitle="Pengumuman internal operasional PT Laukita Bersama Indonesia"
         icon="megaphone"
         size="md"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setDrawerOpen(false)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         <div className="space-y-5">
           {canPost && (
@@ -201,7 +206,7 @@ export const AnnouncementsBanner: React.FC = () => {
             )}
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </>
   );
 };

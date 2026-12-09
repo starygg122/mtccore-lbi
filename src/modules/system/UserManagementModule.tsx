@@ -9,7 +9,7 @@ import {
   type AppRoleRecord,
 } from '../../hooks/useSystemAndNotifQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
@@ -643,8 +643,8 @@ export const UserManagementModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Slide-Over Override Menu Access per User */}
-      <SlideOverLayer
+      {/* Modal Override Menu Access per User */}
+      <DraggableModal
         open={Boolean(editingUserAccess)}
         onClose={() => setEditingUserAccess(null)}
         title={`Override Akses: ${editingUserAccess?.full_name || ''}`}
@@ -652,7 +652,7 @@ export const UserManagementModule: React.FC = () => {
         icon="shield-check"
         size="md"
         footer={
-          <div className="flex items-center gap-2">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setEditingUserAccess(null)}
@@ -668,7 +668,7 @@ export const UserManagementModule: React.FC = () => {
             >
               Simpan Override User
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3 text-xs">
@@ -710,7 +710,7 @@ export const UserManagementModule: React.FC = () => {
             })}
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

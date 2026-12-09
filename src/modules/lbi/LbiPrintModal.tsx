@@ -168,7 +168,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
       : '@page { size: A4 portrait; margin: 8mm; background: #ffffff; }';
 
   const modal = (
-    <div className="qr-print-portal-root fixed inset-0 z-[105] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden">
+    <div className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden">
       <style>{dynamicPageCss}</style>
 
       {/* Toolbar Kontrol (disembunyikan saat print) */}

@@ -38,7 +38,7 @@ import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
 import { WaImportDrawer } from './WaImportDrawer';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { LiveCameraCapture } from '../../components/ui/LiveCameraCapture';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -1408,7 +1408,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         }}
       />
 
-      {/* Zona 4 SlideOverLayer: Paste Laporan WA (Khusus Super Admin & Admin) */}
+      {/* Modal Paste Laporan WA (Khusus Super Admin & Admin) */}
       {isAdminLevel && (
         <WaImportDrawer
           open={waDrawerOpen}
@@ -1432,8 +1432,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         />
       )}
 
-      {/* Zona 4 SlideOverLayer: Extend Waktu Shift Harian */}
-      <SlideOverLayer
+      {/* Modal Extend Waktu Shift Harian */}
+      <DraggableModal
         open={extendDrawerOpen}
         onClose={() => setExtendDrawerOpen(false)}
         title={`Extend Waktu Shift ${effectiveShift}`}
@@ -1489,7 +1489,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
             </TactileButton>
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

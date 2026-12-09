@@ -16,7 +16,7 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
@@ -115,6 +115,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [tplPertanyaan, setTplPertanyaan] = useState('');
   const [tplTipe, setTplTipe] = useState<'ok_ng' | 'angka' | 'teks'>('ok_ng');
   const [tplSatuan, setTplSatuan] = useState('');
+  const [tplModalOpen, setTplModalOpen] = useState(false);
 
   // Index latest PIC / Shift per machine from pm_histories for PIC/Shift search in Daftar Plan
   const latestPicByKey = useMemo(() => {
@@ -654,38 +655,122 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       )}
 
       {/* =================================================================== */}
-      {/* 3. TEMPLATE CHECKLIST PM                                            */}
+      {/* 3. TEMPLATE CHECKLIST PM (Full-Width + Modal Tambah Item)            */}
       {/* =================================================================== */}
       {subTab === 'templates' && (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!tplMesinKunci.trim() || !tplPertanyaan.trim()) return;
-              await saveTemplate.mutateAsync({
-                mesin_kunci: tplMesinKunci.trim().toUpperCase(),
-                pertanyaan: tplPertanyaan.trim(),
-                tipe: tplTipe,
-                satuan: tplSatuan.trim(),
-                urutan: templates.length + 1,
-                is_active: true,
-              });
-              setTplPertanyaan('');
-              setTplSatuan('');
-            }}
-            className="lg:col-span-2 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 h-fit"
-          >
+        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 w-full">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-[#F8FAFC]">
-              Tambah Item Checklist PM ({templates.length})
+              Daftar Template Checklist PM ({filteredTemplates.length})
             </h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <InstantSearchInput
+                value={tplSearch}
+                onChange={setTplSearch}
+                placeholder="Cari mesin kunci / pertanyaan..."
+                className="w-full sm:w-64"
+              />
+              {canOperate && (
+                <TactileButton
+                  variant="gold"
+                  onClick={() => setTplModalOpen(true)}
+                  icon="plus"
+                  className="px-3.5 py-2 text-xs shrink-0"
+                >
+                  Tambah Item Checklist
+                </TactileButton>
+              )}
+            </div>
+          </div>
+          <div className="max-h-[65vh] overflow-y-auto space-y-2 lenis-scroller">
+            {filteredTemplates.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-6 text-center">
+                Belum ada item template checklist.
+              </p>
+            ) : (
+              filteredTemplates.map((t) => (
+                <div
+                  key={t.id}
+                  className="bg-[#141821] rounded-xl border border-white/[0.08] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-[11px] font-semibold text-[#E8C670]">
+                      {t.mesin_kunci} · {t.kode}
+                    </span>
+                    <p className="text-[#F8FAFC] mt-0.5">{t.pertanyaan}</p>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] text-[10px] text-[#A1A1AA] shrink-0">
+                    {t.tipe}
+                    {t.satuan ? ` (${t.satuan})` : ''}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Tambah Item Checklist PM */}
+      <DraggableModal
+        open={tplModalOpen}
+        onClose={() => setTplModalOpen(false)}
+        title="Tambah Item Checklist PM"
+        subtitle={`Total ${templates.length} item template terdaftar`}
+        icon="clipboard-list-check"
+        size="md"
+        footer={
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setTplModalOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={saveTemplate.isPending}
+              onClick={async () => {
+                if (!tplMesinKunci.trim() || !tplPertanyaan.trim()) return;
+                await saveTemplate.mutateAsync({
+                  mesin_kunci: tplMesinKunci.trim().toUpperCase(),
+                  pertanyaan: tplPertanyaan.trim(),
+                  tipe: tplTipe,
+                  satuan: tplSatuan.trim(),
+                  urutan: templates.length + 1,
+                  is_active: true,
+                });
+                setTplPertanyaan('');
+                setTplSatuan('');
+                setTplModalOpen(false);
+              }}
+              icon="disk"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {saveTemplate.isPending ? 'Menyimpan...' : 'Simpan Item Checklist'}
+            </TactileButton>
+          </>
+        }
+      >
+        <div className="space-y-3 text-xs">
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              Mesin Kunci *
+            </label>
             <input
               required
               type="text"
               value={tplMesinKunci}
               onChange={(e) => setTplMesinKunci(e.target.value)}
-              placeholder="Mesin Kunci (contoh: PM-011 atau CHILLER)"
+              placeholder="Contoh: PM-011 atau CHILLER"
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
+          </div>
+          <div>
+            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              Pertanyaan Pengecekan Checksheet *
+            </label>
             <input
               required
               type="text"
@@ -694,98 +779,86 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               placeholder="Pertanyaan pengecekan checksheet..."
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
-            <div className="grid grid-cols-2 gap-2">
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tipe Input</label>
               <select
                 value={tplTipe}
                 onChange={(e) => setTplTipe(e.target.value as 'ok_ng' | 'angka' | 'teks')}
-                className="luxury-input px-3 py-2 rounded-xl text-xs"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="ok_ng">OK / NG</option>
                 <option value="angka">Angka Ukur</option>
                 <option value="teks">Teks</option>
               </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Satuan (Opsional)
+              </label>
               <input
                 type="text"
                 value={tplSatuan}
                 onChange={(e) => setTplSatuan(e.target.value)}
-                placeholder="Satuan (opsional)"
-                className="luxury-input px-3 py-2 rounded-xl text-xs"
+                placeholder="°C / Bar / A"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
-            </div>
-            <TactileButton
-              type="submit"
-              variant="gold"
-              disabled={saveTemplate.isPending}
-              icon="plus"
-              className="w-full py-2 text-xs"
-            >
-              Simpan Item Checklist
-            </TactileButton>
-          </form>
-
-          <div className="lg:col-span-3 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">
-                Daftar Template ({filteredTemplates.length})
-              </h3>
-              <InstantSearchInput
-                value={tplSearch}
-                onChange={setTplSearch}
-                placeholder="Cari mesin kunci / pertanyaan..."
-                className="w-full sm:w-64"
-              />
-            </div>
-            <div className="max-h-96 overflow-y-auto space-y-2 lenis-scroller">
-              {filteredTemplates.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-4 text-center">
-                  Belum ada item template checklist.
-                </p>
-              ) : (
-                filteredTemplates.map((t) => (
-                  <div
-                    key={t.id}
-                    className="bg-[#141821] rounded-xl border border-white/[0.08] px-3 py-2.5 flex items-start justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-mono text-[11px] font-semibold text-[#E8C670]">
-                        {t.mesin_kunci} · {t.kode}
-                      </span>
-                      <p className="text-[#F8FAFC] mt-0.5">{t.pertanyaan}</p>
-                    </div>
-                    <span className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] text-[10px] text-[#A1A1AA] shrink-0">
-                      {t.tipe}
-                      {t.satuan ? ` (${t.satuan})` : ''}
-                    </span>
-                  </div>
-                ))
-              )}
             </div>
           </div>
         </div>
-      )}
+      </DraggableModal>
 
-      {/* Drawer Tambah / Edit Plan PM */}
-      <SlideOverLayer
+      {/* Modal Tambah / Edit Plan PM */}
+      <DraggableModal
         open={planDrawerOpen}
         onClose={() => setPlanDrawerOpen(false)}
         title={planForm.id ? 'Edit Rencana PM' : 'Tambah Rencana Preventive Maintenance'}
         icon="calendar-check"
         size="md"
+        footerLeft={
+          planForm.id ? (
+            <TactileButton
+              variant="danger"
+              disabled={deletePlan.isPending}
+              onClick={async () => {
+                if (!window.confirm(`Hapus plan PM ${planForm.plan_code || ''} (${planForm.mesin || ''})?`)) {
+                  return;
+                }
+                await deletePlan.mutateAsync(planForm.id!);
+                setPlanDrawerOpen(false);
+              }}
+              icon="trash"
+              className="px-3.5 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={savePlan.isPending}
-            onClick={async () => {
-              if (!planForm.mesin?.trim()) return;
-              await savePlan.mutateAsync(planForm);
-              setPlanDrawerOpen(false);
-            }}
-            icon="disk"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            Simpan Plan PM
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setPlanDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={savePlan.isPending}
+              onClick={async () => {
+                if (!planForm.mesin?.trim()) return;
+                await savePlan.mutateAsync(planForm);
+                setPlanDrawerOpen(false);
+              }}
+              icon="disk"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              Simpan Plan PM
+            </TactileButton>
+          </>
         }
       >
         <div className="space-y-3 text-xs">
@@ -888,9 +961,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             />
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Modal Cetak QR A4 (hanya mencetak item yang dipilih / difilter) */}
+      {/* Modal Cetak QR A4 */}
       <PmScheduleQrPrintModal
         open={qrPrintModalOpen}
         onClose={() => setQrPrintModalOpen(false)}

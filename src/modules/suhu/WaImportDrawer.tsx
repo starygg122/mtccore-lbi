@@ -14,7 +14,7 @@ import {
   type WaParsedRow,
 } from '../../utils/waMonitoringParser';
 import type { UserRole } from '../../stores/useTabStore';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -300,7 +300,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
   };
 
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open}
       onClose={onClose}
       title="Paste Laporan WA — Monitoring Suhu & Energi"
@@ -308,46 +308,45 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
       icon="clipboard-list-check"
       size="xl"
       isDirty={rawText.trim().length > 0 && !importMutation.isPending}
-      dirtyConfirmText="Teks laporan WA yang ditempel belum disimpan ke database. Tutup panel ini?"
-      footer={
-        <div className="w-full flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-[#A1A1AA] tabular-nums">
-            {stats.readyCount > 0 ? (
-              <span>
-                <strong className="text-[#F8FAFC]">{stats.readyCount}</strong> titik siap di-UPSERT
-                {stats.unmatchedCount > 0 && (
-                  <span className="text-amber-300 ml-1.5">
-                    · {stats.unmatchedCount} baris belum cocok akan dilewati
-                  </span>
-                )}
-              </span>
-            ) : (
-              <span>Tempel teks laporan WhatsApp untuk melihat pratinjau pemetaan</span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <TactileButton
-              variant="obsidian"
-              onClick={onClose}
-              disabled={importMutation.isPending}
-              className="px-4 py-2 text-xs"
-            >
-              Batal
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              icon="disk"
-              iconVariant="sr"
-              iconSize="sm"
-              disabled={stats.readyCount === 0 || importMutation.isPending}
-              onClick={() => void handleSaveToDatabase()}
-              className="px-4 py-2 text-xs font-semibold"
-            >
-              {importMutation.isPending ? 'Menyimpan...' : 'Simpan & Update Database'}
-            </TactileButton>
-          </div>
+      dirtyConfirmText="Teks laporan WA yang ditempel belum disimpan ke database. Tutup modal ini?"
+      footerLeft={
+        <div className="text-xs text-[#A1A1AA] tabular-nums">
+          {stats.readyCount > 0 ? (
+            <span>
+              <strong className="text-[#F8FAFC]">{stats.readyCount}</strong> titik siap di-UPSERT
+              {stats.unmatchedCount > 0 && (
+                <span className="text-amber-300 ml-1.5">
+                  · {stats.unmatchedCount} baris belum cocok akan dilewati
+                </span>
+              )}
+            </span>
+          ) : (
+            <span>Tempel teks laporan WhatsApp untuk melihat pratinjau pemetaan</span>
+          )}
         </div>
+      }
+      footer={
+        <>
+          <TactileButton
+            variant="obsidian"
+            onClick={onClose}
+            disabled={importMutation.isPending}
+            className="px-4 py-2 text-xs"
+          >
+            Batal
+          </TactileButton>
+          <TactileButton
+            variant="gold"
+            icon="disk"
+            iconVariant="sr"
+            iconSize="sm"
+            disabled={stats.readyCount === 0 || importMutation.isPending}
+            onClick={() => void handleSaveToDatabase()}
+            className="px-4 py-2 text-xs font-semibold"
+          >
+            {importMutation.isPending ? 'Menyimpan...' : 'Simpan & Update Database'}
+          </TactileButton>
+        </>
       }
     >
       <div className="space-y-4">
@@ -731,6 +730,6 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
           </div>
         )}
       </div>
-    </SlideOverLayer>
+    </DraggableModal>
   );
 };

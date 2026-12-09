@@ -16,7 +16,7 @@ import {
   type MaterialRequestItem,
 } from '../../hooks/useGudangkuQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -967,7 +967,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       </div>
 
       {/* SLIDE-OVER 1: FORM AJUKAN PERMINTAAN BARANG */}
-      <SlideOverLayer
+      <DraggableModal
         open={isReqFormOpen}
         onClose={() => {
           setIsReqFormOpen(false);
@@ -1001,114 +1001,137 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             </TactileButton>
           </>
         }
-      >
-        <form onSubmit={handleSubmitRequest} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal *</label>
-              <input
-                type="date"
-                value={reqDate}
-                onChange={(e) => setReqDate(e.target.value)}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Teknisi Pengambil *</label>
-              <select
-                value={reqTechId}
-                onChange={(e) => {
-                  const t = technicians.find((x) => x.id === e.target.value);
-                  setReqTechId(e.target.value);
-                  if (t) setReqTechName(t.full_name);
-                }}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">-- Pilih Teknisi (non-Super Admin) --</option>
-                {technicians.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.full_name} ({t.department || t.role})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Prioritas</label>
-              <select
-                value={reqPrioritas}
-                onChange={(e) => setReqPrioritas(e.target.value as 'Low' | 'Normal' | 'High' | 'Urgent')}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="Low">Low</option>
-                <option value="Normal">Normal</option>
-                <option value="High">High</option>
-                <option value="Urgent">Urgent</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Area / Departemen</label>
-              <input
-                type="text"
-                value={reqArea}
-                onChange={(e) => setReqArea(e.target.value)}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Shift</label>
-              <select
-                value={reqShift}
-                onChange={(e) => setReqShift(Number(e.target.value))}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value={1}>Shift 1</option>
-                <option value={2}>Shift 2</option>
-                <option value={3}>Shift 3</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Mesin / No. WO (opsional)</label>
-              <select
-                value={reqAssetId}
-                onChange={(e) => {
-                  const a = assets.find((x) => x.id === e.target.value);
-                  setReqAssetId(e.target.value);
-                  if (a) setReqWoMesin(`${a.asset_code} - ${a.asset_name}`);
-                }}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">-- Pilih Mesin (opsional) --</option>
-                {assets.slice(0, 400).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    [{a.asset_code}] {a.asset_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+        tabs={[
+          {
+            id: 'req_info',
+            label: 'Info Pemohon & Tujuan',
+            icon: 'user',
+            content: (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal *</label>
+                    <input
+                      type="date"
+                      value={reqDate}
+                      onChange={(e) => setReqDate(e.target.value)}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Teknisi Pengambil *</label>
+                    <select
+                      value={reqTechId}
+                      onChange={(e) => {
+                        const t = technicians.find((x) => x.id === e.target.value);
+                        setReqTechId(e.target.value);
+                        if (t) setReqTechName(t.full_name);
+                      }}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value="">-- Pilih Teknisi (non-Super Admin) --</option>
+                      {technicians.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.full_name} ({t.department || t.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Prioritas</label>
+                    <select
+                      value={reqPrioritas}
+                      onChange={(e) => setReqPrioritas(e.target.value as 'Low' | 'Normal' | 'High' | 'Urgent')}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value="Low">Low</option>
+                      <option value="Normal">Normal</option>
+                      <option value="High">High</option>
+                      <option value="Urgent">Urgent</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Area / Departemen</label>
+                    <input
+                      type="text"
+                      value={reqArea}
+                      onChange={(e) => setReqArea(e.target.value)}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Shift</label>
+                    <select
+                      value={reqShift}
+                      onChange={(e) => setReqShift(Number(e.target.value))}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value={1}>Shift 1</option>
+                      <option value={2}>Shift 2</option>
+                      <option value={3}>Shift 3</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Mesin / No. WO (opsional)</label>
+                    <select
+                      value={reqAssetId}
+                      onChange={(e) => {
+                        const a = assets.find((x) => x.id === e.target.value);
+                        setReqAssetId(e.target.value);
+                        if (a) setReqWoMesin(`${a.asset_code} - ${a.asset_name}`);
+                      }}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value="">-- Pilih Mesin (opsional) --</option>
+                      {assets.slice(0, 400).map((a) => (
+                        <option key={a.id} value={a.id}>
+                          [{a.asset_code}] {a.asset_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">No. WO / Keterangan Mesin</label>
-              <input
-                type="text"
-                value={reqWoMesin}
-                onChange={(e) => setReqWoMesin(e.target.value)}
-                placeholder="Mis. WO-0045 / Chiller 2"
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tujuan / Keperluan</label>
-              <input
-                type="text"
-                value={reqNotes}
-                onChange={(e) => setReqNotes(e.target.value)}
-                placeholder="Penggantian komponen / PM rutin"
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">No. WO / Keterangan Mesin</label>
+                    <input
+                      type="text"
+                      value={reqWoMesin}
+                      onChange={(e) => setReqWoMesin(e.target.value)}
+                      placeholder="Mis. WO-0045 / Chiller 2"
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tujuan / Keperluan</label>
+                    <input
+                      type="text"
+                      value={reqNotes}
+                      onChange={(e) => setReqNotes(e.target.value)}
+                      placeholder="Penggantian komponen / PM rutin"
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                <SignatureCanvas
+                  label="TTD Pemohon (opsional saat pengajuan)"
+                  signerName={reqTechName || currentUser?.full_name}
+                  filePrefix="gdk_req_pemohon"
+                  initialPreviewUrl={reqPemohonTtd?.publicUrl}
+                  onSave={(res) => setReqPemohonTtd(res)}
+                  onClear={() => setReqPemohonTtd(null)}
+                  height={120}
+                />
+              </div>
+            ),
+          },
+          {
+            id: 'req_items',
+            label: `Daftar Barang (${reqLines.length})`,
+            icon: 'package',
+            content: (
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
@@ -1308,21 +1331,13 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               );
             })}
           </div>
+            ),
+          },
+        ]}
+      />
 
-          <SignatureCanvas
-            label="TTD Pemohon (opsional saat pengajuan)"
-            signerName={reqTechName || currentUser?.full_name}
-            filePrefix="gdk_req_pemohon"
-            initialPreviewUrl={reqPemohonTtd?.publicUrl}
-            onSave={(res) => setReqPemohonTtd(res)}
-            onClear={() => setReqPemohonTtd(null)}
-            height={120}
-          />
-        </form>
-      </SlideOverLayer>
-
-      {/* SLIDE-OVER 2: DETAIL, PERSETUJUAN & PENYERAHAN PERMINTAAN */}
-      <SlideOverLayer
+      {/* MODAL 2: DETAIL, PERSETUJUAN & PENYERAHAN PERMINTAAN */}
+      <DraggableModal
         open={Boolean(selectedReq)}
         onClose={() => setSelectedReqId(null)}
         title={selectedReq?.nomor_permintaan || 'Detail Permintaan'}
@@ -1334,6 +1349,11 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         icon="clipboard-list-check"
         badge={selectedReq ? <StatusBadge tone={reqStatusTone(selectedReq.status)} label={selectedReq.status} /> : undefined}
         size="lg"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedReqId(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedReq && (
           <div className="space-y-4">
@@ -1497,10 +1517,10 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             )}
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* SLIDE-OVER 3: UPDATE DIT / RIT */}
-      <SlideOverLayer
+      {/* MODAL 3: UPDATE DIT / RIT */}
+      <DraggableModal
         open={Boolean(editingDitItem)}
         onClose={() => setEditingDitItem(null)}
         title={editingDitItem ? `Tracking DIT / RIT • ${editingDitItem.req_line_code}` : 'DIT / RIT'}
@@ -1569,16 +1589,21 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             Status otomatis berpindah: Belum DIT → Menunggu RIT (saat Nomor DIT terisi) → Selesai (saat Nomor DIT dan RIT terisi). Nomor DIT/RIT otomatis disinkronkan ke Pergerakan Stok.
           </p>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* SLIDE-OVER 4: DETAIL TANGGAL KALENDAR */}
-      <SlideOverLayer
+      {/* MODAL 4: DETAIL TANGGAL KALENDAR */}
+      <DraggableModal
         open={Boolean(selectedCalDate)}
         onClose={() => setSelectedCalDate(null)}
         title={selectedCalDate ? `Jadwal ${formatDateId(selectedCalDate)}` : 'Detail Tanggal'}
         subtitle={calMode === 'dit_rit' ? 'Mode DIT / RIT & Permintaan' : 'Mode PR / PO / RO'}
         icon="calendar-check"
         size="md"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedCalDate(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedCalDate && (
           <div className="space-y-2.5">
@@ -1602,7 +1627,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             )}
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

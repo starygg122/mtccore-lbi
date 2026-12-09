@@ -19,7 +19,8 @@ import {
   InteractiveAreaLineChart,
   type AreaSeriesPoint,
 } from '../../components/charts/TelemetryCharts';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -1341,8 +1342,8 @@ export const DashboardSuhuEnergyView: React.FC<{
         )}
       </div>
 
-      {/* SlideOver Preview Foto Bukti */}
-      <SlideOverLayer
+      {/* Modal Preview Foto Bukti */}
+      <DraggableModal
         open={Boolean(photoPreviewPoint)}
         onClose={() => setPhotoPreviewPoint(null)}
         title={photoPreviewPoint?.item_name || 'Foto Bukti Monitoring'}
@@ -1353,6 +1354,15 @@ export const DashboardSuhuEnergyView: React.FC<{
         }
         icon="camera"
         size="md"
+        footer={
+          <TactileButton
+            variant="secondary"
+            onClick={() => setPhotoPreviewPoint(null)}
+            className="px-4 py-2 text-xs"
+          >
+            Tutup
+          </TactileButton>
+        }
       >
         {photoPreviewPoint && (
           <div className="space-y-4 text-xs">
@@ -1403,9 +1413,9 @@ export const DashboardSuhuEnergyView: React.FC<{
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer Edit Hasil Nilai History (Super Admin & Admin Only) */}
+      {/* Modal Edit Hasil Nilai History (Super Admin & Admin Only) */}
       <MonitoringEditDetailModal
         open={Boolean(editTarget)}
         target={editTarget}

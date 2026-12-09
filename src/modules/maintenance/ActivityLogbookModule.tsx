@@ -16,7 +16,7 @@ import {
   useSuperAdminEditActivity,
 } from '../../hooks/useActivityFr43Queries';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -533,8 +533,8 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
         onOpenSign={(act) => setSignTargetId(act.id)}
       />
 
-      {/* Drawer Silent Edit Super Admin */}
-      <SlideOverLayer
+      {/* Modal Silent Edit Super Admin */}
+      <DraggableModal
         open={Boolean(editTarget)}
         onClose={() => setEditTarget(null)}
         title={editTarget ? `Edit Activity · ${editTarget.activity_code}` : ''}
@@ -542,27 +542,36 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
         icon="edit"
         size="md"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={silentEdit.isPending}
-            onClick={async () => {
-              if (!editTarget) return;
-              await silentEdit.mutateAsync({
-                activity_id: editTarget.id,
-                patch: {
-                  planning_text: editPlanning,
-                  issue_text: editIssue,
-                  detail_text: editDetail,
-                },
-              });
-              setEditTarget(null);
-            }}
-            icon="disk"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            Simpan Perubahan
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setEditTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={silentEdit.isPending}
+              onClick={async () => {
+                if (!editTarget) return;
+                await silentEdit.mutateAsync({
+                  activity_id: editTarget.id,
+                  patch: {
+                    planning_text: editPlanning,
+                    issue_text: editIssue,
+                    detail_text: editDetail,
+                  },
+                });
+                setEditTarget(null);
+              }}
+              icon="disk"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              Simpan Perubahan
+            </TactileButton>
+          </>
         }
       >
         <div className="space-y-3 text-xs">
@@ -594,7 +603,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

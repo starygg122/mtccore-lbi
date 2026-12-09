@@ -14,7 +14,7 @@ import {
   type StockOpname,
 } from '../../hooks/useGudangkuQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -1432,8 +1432,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         )}
       </div>
 
-      {/* SLIDE-OVER 1: FORM BUAT RESERVASI STOK */}
-      <SlideOverLayer
+      {/* MODAL 1: FORM BUAT RESERVASI STOK */}
+      <DraggableModal
         open={isRsvFormOpen}
         onClose={() => setIsRsvFormOpen(false)}
         title="Buat Reservasi Stok"
@@ -1508,10 +1508,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             />
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* SLIDE-OVER 2: SESI STOCK OPNAME BARU */}
-      <SlideOverLayer
+      {/* MODAL 2: SESI STOCK OPNAME BARU */}
+      <DraggableModal
         open={isOpnameFormOpen}
         onClose={() => {
           setIsOpnameFormOpen(false);
@@ -1522,11 +1522,13 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         icon="clipboard-list-check"
         size="xl"
         isDirty={isOpnameFormOpen}
+        footerLeft={
+          <span className="text-xs text-[#A1A1AA] tabular-nums">
+            Terisi: <strong className="text-[#F3DC99]">{filledOpnameItems.length}</strong> item
+          </span>
+        }
         footer={
           <>
-            <span className="mr-auto text-xs text-[#A1A1AA] tabular-nums">
-              Terisi: <strong className="text-[#F3DC99]">{filledOpnameItems.length}</strong> item
-            </span>
             <TactileButton
               variant="secondary"
               onClick={() => {
@@ -1662,10 +1664,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             )}
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* SLIDE-OVER 3: DETAIL HISTORY STOCK OPNAME */}
-      <SlideOverLayer
+      {/* MODAL 3: DETAIL HISTORY STOCK OPNAME */}
+      <DraggableModal
         open={Boolean(selectedOpname)}
         onClose={() => setSelectedOpname(null)}
         title={selectedOpname ? `${selectedOpname.doc_no} (${selectedOpname.so_code})` : 'Detail Opname'}
@@ -1676,6 +1678,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         }
         icon="clipboard-list-check"
         size="lg"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedOpname(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedOpname && (
           <div className="space-y-3">
@@ -1715,16 +1722,21 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* SLIDE-OVER 4: RIWAYAT PENGAMBILAN PER TEKNISI */}
-      <SlideOverLayer
+      {/* MODAL 4: RIWAYAT PENGAMBILAN PER TEKNISI */}
+      <DraggableModal
         open={Boolean(selectedTaker)}
         onClose={() => setSelectedTaker(null)}
         title={selectedTaker ? `Profil Pengambil: ${selectedTaker}` : 'Profil Pengambil'}
         subtitle={`${selectedTakerTx.length} transaksi pengeluaran barang`}
         icon="users"
         size="lg"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedTaker(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         <div className="space-y-2">
           {selectedTakerTx.map((t) => (
@@ -1744,7 +1756,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </div>
           ))}
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

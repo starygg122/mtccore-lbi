@@ -8,7 +8,7 @@ import {
   type AuditLogRecord,
 } from '../../hooks/useSystemAndNotifQueries';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -337,8 +337,8 @@ export const AuditLogModule: React.FC = () => {
         emptyIcon="time-past"
       />
 
-      {/* SlideOver Diff old_data vs new_data */}
-      <SlideOverLayer
+      {/* Modal Diff old_data vs new_data */}
+      <DraggableModal
         open={Boolean(selectedLog)}
         onClose={() => setSelectedLog(null)}
         title={`Detail Audit · ${selectedLog?.aksi || ''}`}
@@ -351,6 +351,11 @@ export const AuditLogModule: React.FC = () => {
         }
         icon="time-past"
         size="lg"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedLog(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedLog && (
           <div className="space-y-4 text-xs">
@@ -416,7 +421,7 @@ export const AuditLogModule: React.FC = () => {
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

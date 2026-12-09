@@ -6,7 +6,7 @@ import {
   useRepairDataHealth,
   type DataHealthIssue,
 } from '../../hooks/useSystemAndNotifQueries';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -180,8 +180,8 @@ export const DataHealthModule: React.FC = () => {
         </>
       )}
 
-      {/* SlideOver Preview Sampel Anomali */}
-      <SlideOverLayer
+      {/* Modal Preview Sampel Anomali */}
+      <DraggableModal
         open={Boolean(selectedIssue)}
         onClose={() => setSelectedIssue(null)}
         title={selectedIssue?.title || 'Sampel Anomali'}
@@ -192,7 +192,7 @@ export const DataHealthModule: React.FC = () => {
         size="md"
         footer={
           selectedIssue?.fix_action ? (
-            <div className="flex items-center gap-2">
+            <>
               <TactileButton
                 variant="secondary"
                 onClick={() => setSelectedIssue(null)}
@@ -209,8 +209,16 @@ export const DataHealthModule: React.FC = () => {
               >
                 Jalankan Perbaikan Aman
               </TactileButton>
-            </div>
-          ) : undefined
+            </>
+          ) : (
+            <TactileButton
+              variant="secondary"
+              onClick={() => setSelectedIssue(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Tutup
+            </TactileButton>
+          )
         }
       >
         {selectedIssue && (
@@ -239,7 +247,7 @@ export const DataHealthModule: React.FC = () => {
             )}
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

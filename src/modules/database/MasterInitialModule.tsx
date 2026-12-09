@@ -9,7 +9,7 @@ import {
   useSaveMachineInitial,
 } from '../../hooks/useMasterDatabaseQueries';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -257,7 +257,7 @@ export const MasterInitialModule: React.FC = () => {
         }}
       />
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit Inisial: ${form.inisial}` : 'Tambah Master Inisial Mesin'}
@@ -265,7 +265,7 @@ export const MasterInitialModule: React.FC = () => {
         icon="tags"
         size="md"
         footer={
-          <div className="w-full flex items-center justify-end gap-2">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setDrawerOpen(false)}
@@ -285,7 +285,7 @@ export const MasterInitialModule: React.FC = () => {
                 {saveInitial.isPending ? 'Menyimpan...' : 'Simpan Inisial'}
               </TactileButton>
             )}
-          </div>
+          </>
         }
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 text-xs">
@@ -356,7 +356,7 @@ export const MasterInitialModule: React.FC = () => {
             Aktif (dipakai untuk auto-lookup saat membuat Kartu Mesin)
           </label>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

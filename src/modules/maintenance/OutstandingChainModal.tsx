@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityLogFr43, ActivityOutstandingRecord } from '../../hooks/useActivityFr43Queries';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 
@@ -28,7 +28,7 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
   );
 
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open}
       onClose={onClose}
       title={`Rantai Outstanding · ${outstanding.outstanding_code}`}
@@ -42,6 +42,11 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
         />
       }
       size="lg"
+      footer={
+        <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
+          Tutup
+        </TactileButton>
+      }
     >
       <div className="space-y-3">
         {sorted.length === 0 ? (
@@ -111,6 +116,6 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
           ))
         )}
       </div>
-    </SlideOverLayer>
+    </DraggableModal>
   );
 };

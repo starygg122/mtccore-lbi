@@ -14,7 +14,7 @@ import {
 import { GudangkuExpenseDashboard } from './GudangkuExpenseDashboard';
 import { DashboardGudangkuStockView } from './DashboardGudangkuStockView';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -561,8 +561,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         )}
       </div>
 
-      {/* SlideOver Detail Harga Per Part Milik Vendor Terpilih */}
-      <SlideOverLayer
+      {/* Modal Detail Harga Per Part Milik Vendor Terpilih */}
+      <DraggableModal
         open={Boolean(selectedVendor)}
         onClose={() => setSelectedVendor(null)}
         title={selectedVendor?.nama_vendor || 'Detail Vendor'}
@@ -573,6 +573,11 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         }
         icon="chart-histogram"
         size="lg"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedVendor(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedVendor && (
           <div className="space-y-4">
@@ -645,7 +650,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

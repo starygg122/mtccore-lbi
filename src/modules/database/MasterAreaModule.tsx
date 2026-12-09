@@ -11,7 +11,7 @@ import {
 } from '../../hooks/useActivityFr43Queries';
 import { fetchPreviewMasterAutoNumber } from '../../hooks/useMasterDatabaseQueries';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -206,35 +206,42 @@ export const MasterAreaModule: React.FC = () => {
         }}
       />
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit Gedung · ${effectiveBldgCode}` : 'Tambah Gedung Baru'}
         subtitle="Kode Gedung terisi otomatis oleh sistem (Gap-Filling)"
         icon="building"
         size="sm"
+        footerLeft={
+          canEdit && form.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm(`Hapus gedung "${form.building_name}"?`)) return;
+                try {
+                  await deleteBuilding.mutateAsync(form.id!);
+                  setDrawerOpen(false);
+                } catch (err: unknown) {
+                  alert('Gagal menghapus gedung: ' + getErrorMessage(err));
+                }
+              }}
+              icon="trash"
+              className="px-3 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && form.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (!window.confirm(`Hapus gedung "${form.building_name}"?`)) return;
-                    try {
-                      await deleteBuilding.mutateAsync(form.id!);
-                      setDrawerOpen(false);
-                    } catch (err: unknown) {
-                      alert('Gagal menghapus gedung: ' + getErrorMessage(err));
-                    }
-                  }}
-                  icon="trash"
-                  className="px-3 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             <TactileButton
               variant="gold"
               disabled={saveBuilding.isPending}
@@ -262,7 +269,7 @@ export const MasterAreaModule: React.FC = () => {
             >
               Simpan Gedung
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3.5 text-xs">
@@ -310,7 +317,7 @@ export const MasterAreaModule: React.FC = () => {
             Status Gedung Aktif
           </label>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

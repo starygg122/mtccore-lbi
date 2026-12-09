@@ -175,7 +175,7 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
 
   const modal = (
     <div
-      className="fixed inset-0 bg-[#07080B]/95 backdrop-blur-md z-[110] flex flex-col items-center justify-between p-4"
+      className="fixed inset-0 bg-[#07080B]/95 backdrop-blur-md z-[1060] flex flex-col items-center justify-between p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Kamera langsung: ${itemLabel}`}

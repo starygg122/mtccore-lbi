@@ -12,7 +12,7 @@ import {
 } from '../../hooks/useActivityFr43Queries';
 import { fetchPreviewMasterAutoNumber } from '../../hooks/useMasterDatabaseQueries';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -318,41 +318,48 @@ export const MasterRoomModule: React.FC = () => {
         }}
       />
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit ${form.location_type} · ${effectiveRoomCode}` : 'Tambah Ruangan / Area Baru'}
-        subtitle="Pilih Gedung terlebih dahulu untuk mendapatkan kode RM-XXX otomatis"
+        subtitle="Pilih Gedung terlebih dahulu untuk mendapatkan kode RMXX otomatis"
         icon="apps"
         size="sm"
+        footerLeft={
+          canEdit && form.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (
+                  !window.confirm(
+                    `Hapus ${form.location_type.toLowerCase()} "${form.room_name}" (${effectiveRoomCode})?`
+                  )
+                ) {
+                  return;
+                }
+                try {
+                  await deleteRoom.mutateAsync(form.id!);
+                  setDrawerOpen(false);
+                } catch (err: unknown) {
+                  alert('Gagal menghapus lokasi: ' + getErrorMessage(err));
+                }
+              }}
+              icon="trash"
+              className="px-3 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && form.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (
-                      !window.confirm(
-                        `Hapus ${form.location_type.toLowerCase()} "${form.room_name}" (${effectiveRoomCode})?`
-                      )
-                    ) {
-                      return;
-                    }
-                    try {
-                      await deleteRoom.mutateAsync(form.id!);
-                      setDrawerOpen(false);
-                    } catch (err: unknown) {
-                      alert('Gagal menghapus lokasi: ' + getErrorMessage(err));
-                    }
-                  }}
-                  icon="trash"
-                  className="px-3 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             <TactileButton
               variant="gold"
               disabled={saveRoom.isPending || !form.parent_building_id}
@@ -394,7 +401,7 @@ export const MasterRoomModule: React.FC = () => {
             >
               Simpan
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3.5 text-xs">
@@ -496,7 +503,7 @@ export const MasterRoomModule: React.FC = () => {
             Aktif (tampil di Form Activity &amp; Master Sparepart)
           </label>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

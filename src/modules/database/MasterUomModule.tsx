@@ -19,7 +19,7 @@ import { isAdminOrSuper } from '../../lib/rbac';
 import { getErrorMessage } from '../../lib/supabase';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -486,31 +486,38 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
         </div>
       </div>
 
-      {/* Drawer Kategori Sparepart */}
-      <SlideOverLayer
+      {/* Modal Kategori Sparepart */}
+      <DraggableModal
         open={spDrawerOpen}
         onClose={() => setSpDrawerOpen(false)}
         title={spForm.id ? 'Edit Kategori Sparepart' : 'Tambah Kategori Sparepart'}
         icon="layers"
         size="sm"
+        footerLeft={
+          canEdit && spForm.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm('Hapus kategori ini?')) return;
+                await deleteSpCat.mutateAsync(spForm.id!);
+                setSpDrawerOpen(false);
+              }}
+              icon="trash"
+              className="px-3 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && spForm.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (!window.confirm('Hapus kategori ini?')) return;
-                    await deleteSpCat.mutateAsync(spForm.id!);
-                    setSpDrawerOpen(false);
-                  }}
-                  icon="trash"
-                  className="px-3 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setSpDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             <TactileButton
               variant="gold"
               disabled={saveSpCat.isPending || Boolean(duplicatePrefixCat)}
@@ -550,7 +557,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             >
               Simpan
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3">
@@ -615,33 +622,40 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             Lacak Stok Gudang
           </label>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer UOM */}
-      <SlideOverLayer
+      {/* Modal UOM */}
+      <DraggableModal
         open={uomDrawerOpen}
         onClose={() => setUomDrawerOpen(false)}
         title={uomForm.id ? 'Edit Satuan UOM' : 'Tambah Satuan UOM'}
         icon="tags"
         size="sm"
+        footerLeft={
+          canEdit && uomForm.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm('Hapus satuan ini?')) return;
+                await deleteUom.mutateAsync(uomForm.id!);
+                setUomDrawerOpen(false);
+              }}
+              icon="trash"
+              className="px-3 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && uomForm.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (!window.confirm('Hapus satuan ini?')) return;
-                    await deleteUom.mutateAsync(uomForm.id!);
-                    setUomDrawerOpen(false);
-                  }}
-                  icon="trash"
-                  className="px-3 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setUomDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             <TactileButton
               variant="gold"
               disabled={saveUom.isPending}
@@ -668,7 +682,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             >
               Simpan
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3">
@@ -713,33 +727,40 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             />
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer Kategori Pekerjaan Mesin */}
-      <SlideOverLayer
+      {/* Modal Kategori Pekerjaan Mesin */}
+      <DraggableModal
         open={acDrawerOpen}
         onClose={() => setAcDrawerOpen(false)}
         title={acForm.id ? 'Edit Kategori Pekerjaan' : 'Tambah Kategori Pekerjaan'}
         icon="microchip"
         size="sm"
+        footerLeft={
+          canEdit && acForm.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm('Hapus kategori pekerjaan ini?')) return;
+                await deleteAssetCat.mutateAsync(acForm.id!);
+                setAcDrawerOpen(false);
+              }}
+              icon="trash"
+              className="px-3 py-2 text-xs"
+            >
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
         footer={
-          <div className="w-full flex items-center justify-between">
-            <div>
-              {canEdit && acForm.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={async () => {
-                    if (!window.confirm('Hapus kategori pekerjaan ini?')) return;
-                    await deleteAssetCat.mutateAsync(acForm.id!);
-                    setAcDrawerOpen(false);
-                  }}
-                  icon="trash"
-                  className="px-3 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setAcDrawerOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
             <TactileButton
               variant="gold"
               disabled={saveAssetCat.isPending}
@@ -768,7 +789,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             >
               Simpan
             </TactileButton>
-          </div>
+          </>
         }
       >
         <div className="space-y-3">
@@ -828,7 +849,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             />
           </div>
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

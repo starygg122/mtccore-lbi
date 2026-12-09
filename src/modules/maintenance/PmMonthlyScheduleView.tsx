@@ -33,7 +33,7 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { useTabStore } from '../../stores/useTabStore';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
@@ -1773,8 +1773,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         }}
       />
 
-      {/* Drawer Edit Mesin & Plan PM (Admin / Super Admin) */}
-      <SlideOverLayer
+      {/* Modal Edit Mesin & Plan PM (Admin / Super Admin) */}
+      <DraggableModal
         open={Boolean(editPlanAsset)}
         onClose={() => setEditPlanAsset(null)}
         title={editPlanAsset ? `Edit Plan PM · ${editPlanAsset.asset_name}` : 'Edit Plan PM'}
@@ -1785,29 +1785,31 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         }
         icon="calendar-check"
         size="md"
+        footerLeft={
+          editPlanAsset ? (
+            <TactileButton
+              variant="secondary"
+              onClick={() => {
+                const id = editPlanAsset.id;
+                setEditPlanAsset(null);
+                onOpenCmmsCard(id);
+              }}
+              icon="microchip"
+              className="px-3 py-1.5 text-xs"
+            >
+              Buka Kartu Mesin CMMS
+            </TactileButton>
+          ) : undefined
+        }
         footer={
           editPlanAsset ? (
-            <div className="flex items-center justify-between w-full gap-2">
-              <TactileButton
-                variant="secondary"
-                onClick={() => {
-                  const id = editPlanAsset.id;
-                  setEditPlanAsset(null);
-                  onOpenCmmsCard(id);
-                }}
-                icon="microchip"
-                className="px-3 py-1.5 text-xs"
-              >
-                Buka Kartu Mesin CMMS
-              </TactileButton>
-              <TactileButton
-                variant="obsidian"
-                onClick={() => setEditPlanAsset(null)}
-                className="px-3.5 py-1.5 text-xs"
-              >
-                Selesai
-              </TactileButton>
-            </div>
+            <TactileButton
+              variant="obsidian"
+              onClick={() => setEditPlanAsset(null)}
+              className="px-3.5 py-1.5 text-xs"
+            >
+              Selesai
+            </TactileButton>
           ) : undefined
         }
       >
@@ -1946,7 +1948,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             </form>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Modal Cetak Resmi Landscape A4 / A3 */}
       <PmMonthlyPrintModal

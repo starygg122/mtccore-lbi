@@ -14,7 +14,7 @@ import {
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { toStrictFiniteNumber } from '../../utils/energyFormulaEngine';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -674,7 +674,7 @@ export const MonitoringEditDetailModal: React.FC<{
   if (!isAdminOrSuper(currentUser?.role)) return null;
 
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open && Boolean(target)}
       onClose={onClose}
       title="Edit Detail History Monitoring"
@@ -695,7 +695,7 @@ export const MonitoringEditDetailModal: React.FC<{
           onSaved={onSaved}
         />
       )}
-    </SlideOverLayer>
+    </DraggableModal>
   );
 };
 
@@ -1067,7 +1067,7 @@ export const MonitoringAddDetailModal: React.FC<{
   if (!isAdminOrSuper(currentUser?.role)) return null;
 
   return (
-    <SlideOverLayer
+    <DraggableModal
       open={open}
       onClose={onClose}
       title={`Tambah Item ${category === 'energi' ? 'Energi' : 'Suhu'} Susulan`}
@@ -1086,6 +1086,6 @@ export const MonitoringAddDetailModal: React.FC<{
           onSaved={onSaved}
         />
       )}
-    </SlideOverLayer>
+    </DraggableModal>
   );
 };

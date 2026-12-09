@@ -117,7 +117,7 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[120] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isMachine ? 'Cetak Label QR Mesin 50x50 mm' : 'Cetak Label QR Sparepart 35x35 mm'}

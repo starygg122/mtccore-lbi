@@ -12,7 +12,7 @@ import {
   type NotificationRoutingConfig,
 } from '../../hooks/useSystemAndNotifQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { LuxuryInput, TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -350,8 +350,8 @@ export const NotificationSettingsModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Drawer Tambah TTD Penanda */}
-      <SlideOverLayer
+      {/* Modal Tambah TTD Penanda */}
+      <DraggableModal
         open={sigDrawerOpen}
         onClose={() => setSigDrawerOpen(false)}
         title="Tambah TTD Penanda"
@@ -426,7 +426,7 @@ export const NotificationSettingsModule: React.FC = () => {
             </TactileButton>
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

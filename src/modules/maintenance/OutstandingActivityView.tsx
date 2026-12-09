@@ -12,7 +12,7 @@ import {
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { OutstandingChainModal } from './OutstandingChainModal';
 import { FrPmt43PdfTemplate } from './FrPmt43PdfTemplate';
@@ -255,32 +255,41 @@ export const OutstandingActivityView: React.FC = () => {
         onOpenSign={(act) => setSignAct(act)}
       />
 
-      {/* Drawer Override Target Shift (Admin / Super Admin) */}
-      <SlideOverLayer
+      {/* Modal Override Target Shift (Admin / Super Admin) */}
+      <DraggableModal
         open={Boolean(overrideTarget)}
         onClose={() => setOverrideTarget(null)}
         title={overrideTarget ? `Atur Shift Tujuan · ${overrideTarget.outstanding_code}` : ''}
         icon="exchange"
         size="sm"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={overrideShift.isPending}
-            onClick={async () => {
-              if (!overrideTarget) return;
-              await overrideShift.mutateAsync({
-                outstanding_id: overrideTarget.id,
-                target_shift: overrideToShift,
-                catatan: overrideNote,
-              });
-              setOverrideTarget(null);
-            }}
-            icon="check"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs"
-          >
-            Simpan Target Shift
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setOverrideTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={overrideShift.isPending}
+              onClick={async () => {
+                if (!overrideTarget) return;
+                await overrideShift.mutateAsync({
+                  outstanding_id: overrideTarget.id,
+                  target_shift: overrideToShift,
+                  catatan: overrideNote,
+                });
+                setOverrideTarget(null);
+              }}
+              icon="check"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              Simpan Target Shift
+            </TactileButton>
+          </>
         }
       >
         <div className="space-y-3 text-xs">
@@ -306,7 +315,7 @@ export const OutstandingActivityView: React.FC = () => {
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           />
         </div>
-      </SlideOverLayer>
+      </DraggableModal>
 
       <SignaturePadModal open={Boolean(signAct)} onClose={() => setSignAct(null)} activity={signAct} />
       <FrPmt43PdfTemplate open={Boolean(pdfAct)} onClose={() => setPdfAct(null)} activity={pdfAct} />

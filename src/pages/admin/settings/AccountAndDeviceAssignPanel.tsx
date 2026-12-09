@@ -14,7 +14,7 @@ import {
   type AppRoleRecord,
 } from '../../../hooks/useSystemAndNotifQueries';
 import { formatWibDateTimeLabel } from '../../../utils/deviceAndLocationGuard';
-import { SlideOverLayer } from '../../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
@@ -635,8 +635,8 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         </div>
       )}
 
-      {/* DRAWER ADD AKUN BARU */}
-      <SlideOverLayer
+      {/* MODAL ADD AKUN BARU */}
+      <DraggableModal
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="Tambah Akun Pengguna Baru"
@@ -644,7 +644,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         icon="user-add"
         size="md"
         footer={
-          <div className="flex items-center justify-end gap-2 w-full">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setAddOpen(false)}
@@ -662,7 +662,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             >
               {creating ? 'Membuat Akun...' : 'Buat Akun'}
             </TactileButton>
-          </div>
+          </>
         }
       >
         <form onSubmit={handleCreateAccount} className="space-y-4">
@@ -749,10 +749,10 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             />
           </div>
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* DRAWER DETAIL / EDIT AKUN + ASSIGNMENT PERANGKAT (DRAG & DROP + MULTI-CHECKLIST) */}
-      <SlideOverLayer
+      {/* MODAL DETAIL / EDIT AKUN + ASSIGNMENT PERANGKAT (TAB: PROFIL | PERANGKAT) */}
+      <DraggableModal
         open={Boolean(activeUser)}
         onClose={() => setActiveUser(null)}
         title={activeUser ? `Detail & Edit Akun · ${activeUser.full_name}` : ''}
@@ -760,13 +760,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         icon="users"
         size="lg"
         footer={
-          <div className="flex items-center justify-between w-full gap-2">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setActiveUser(null)}
               className="px-4 py-2 text-xs"
             >
-              Tutup
+              Batal
             </TactileButton>
             <TactileButton
               variant="gold"
@@ -778,85 +778,94 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             >
               {savingAccount ? 'Menyimpan...' : 'Simpan Perubahan Akun & Perangkat'}
             </TactileButton>
-          </div>
+          </>
         }
-      >
-        {activeUser && (
-          <div className="space-y-5">
-            {/* Form Edit Info Akun */}
-            <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
-                1. Profil Akun &amp; Role
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
-                    Nama Lengkap
-                  </label>
-                  <input
-                    type="text"
-                    value={editFullName}
-                    onChange={(e) => setEditFullName(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
-                    Role
-                  </label>
-                  <select
-                    value={editRole}
-                    onChange={(e) => setEditRole(e.target.value as UserRole)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  >
-                    {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
-                    Departemen
-                  </label>
-                  <input
-                    type="text"
-                    value={editDept}
-                    onChange={(e) => setEditDept(e.target.value)}
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                </div>
-                <div className="flex items-end gap-3">
-                  <div className="flex-1">
-                    <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
-                      Jalur Approval
-                    </label>
-                    <select
-                      value={editAppDept}
-                      onChange={(e) =>
-                        setEditAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
-                      }
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                    >
-                      <option value="Global">Global</option>
-                      <option value="Machine">Machine</option>
-                      <option value="Facility">Facility</option>
-                    </select>
-                  </div>
-                  <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-white/[0.08] text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={editActive}
-                      onChange={(e) => setEditActive(e.target.checked)}
-                    />
-                    <span>Akun Aktif</span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Panel Assignment Perangkat: Interactive Drag & Drop + Multi-Checklist */}
+        tabs={
+          activeUser
+            ? [
+                {
+                  id: 'profil',
+                  label: 'Profil Akun & Role',
+                  icon: 'user',
+                  content: (
+                    <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
+                        1. Profil Akun &amp; Role
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                            Nama Lengkap
+                          </label>
+                          <input
+                            type="text"
+                            value={editFullName}
+                            onChange={(e) => setEditFullName(e.target.value)}
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                            Role
+                          </label>
+                          <select
+                            value={editRole}
+                            onChange={(e) => setEditRole(e.target.value as UserRole)}
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                          >
+                            {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
+                              <option key={r.value} value={r.value}>
+                                {r.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                            Departemen
+                          </label>
+                          <input
+                            type="text"
+                            value={editDept}
+                            onChange={(e) => setEditDept(e.target.value)}
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                          />
+                        </div>
+                        <div className="flex items-end gap-3">
+                          <div className="flex-1">
+                            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                              Jalur Approval
+                            </label>
+                            <select
+                              value={editAppDept}
+                              onChange={(e) =>
+                                setEditAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+                              }
+                              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                            >
+                              <option value="Global">Global</option>
+                              <option value="Machine">Machine</option>
+                              <option value="Facility">Facility</option>
+                            </select>
+                          </div>
+                          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-white/[0.08] text-xs cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={editActive}
+                              onChange={(e) => setEditActive(e.target.checked)}
+                            />
+                            <span>Akun Aktif</span>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'devices',
+                  label: `Assignment Perangkat (${assignedDeviceIds.length})`,
+                  icon: 'smartphone',
+                  content: (
             <div className="rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1066,12 +1075,15 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                 )}
               </div>
             </div>
-          </div>
-        )}
-      </SlideOverLayer>
+                  ),
+                },
+              ]
+            : undefined
+        }
+      />
 
-      {/* DRAWER RESET PASSWORD */}
-      <SlideOverLayer
+      {/* MODAL RESET PASSWORD */}
+      <DraggableModal
         open={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
         title={resetTarget ? `Reset Password · @${resetTarget.username}` : ''}
@@ -1079,7 +1091,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         icon="key"
         size="sm"
         footer={
-          <div className="flex items-center justify-end gap-2 w-full">
+          <>
             <TactileButton
               variant="secondary"
               onClick={() => setResetTarget(null)}
@@ -1097,7 +1109,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             >
               {resettingPw ? 'Mereset...' : 'Simpan Password Baru'}
             </TactileButton>
-          </div>
+          </>
         }
       >
         <form onSubmit={handleConfirmResetPassword} className="space-y-3">
@@ -1114,7 +1126,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
           />
         </form>
-      </SlideOverLayer>
+      </DraggableModal>
     </div>
   );
 };

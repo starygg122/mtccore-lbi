@@ -24,7 +24,7 @@ import {
   type ReceivingOrderItem,
 } from '../../hooks/useGudangkuQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -1927,8 +1927,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         )}
       </div>
 
-      {/* SLIDE-OVER 1: DETAIL PR (TANPA HARGA ESTIMASI) */}
-      <SlideOverLayer
+      {/* MODAL 1: DETAIL PR (TANPA HARGA ESTIMASI) */}
+      <DraggableModal
         open={Boolean(selectedPr)}
         onClose={() => setSelectedPrId(null)}
         title={selectedPr ? displayPrCode(selectedPr) : 'Detail PR'}
@@ -1944,218 +1944,240 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
           ) : undefined
         }
         size="lg"
-      >
-        {selectedPr && (
-          <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3.5 text-xs grid grid-cols-2 gap-2">
-              <div>
-                <span className="text-[#71717A] block">Proyek</span>
-                <span className="text-[#F8FAFC]">{selectedPr.proyek || '-'}</span>
-              </div>
-              <div>
-                <span className="text-[#71717A] block">Tgl ACC / Oleh</span>
-                <span className="text-[#F8FAFC]">
-                  {selectedPr.tgl_pr_acc
-                    ? `${formatDateId(selectedPr.tgl_pr_acc)} (${selectedPr.approved_by_name})`
-                    : 'Belum ACC'}
-                </span>
-              </div>
-              {selectedPr.alasan_batal && (
-                <div className="col-span-2 text-[#FCA5A5]">Alasan Batal: {selectedPr.alasan_batal}</div>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">Daftar Barang PR ({selectedPr.items.length})</h4>
-              {selectedPr.items.map((it) => {
-                const sisa = Math.max(0, Number(it.qty) - Number(it.qty_po));
-                return (
-                  <div
-                    key={it.id}
-                    className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2 text-xs"
-                  >
-                    <div>
-                      <p className="font-medium text-[#F8FAFC]">{it.nama_barang}</p>
-                      <p className="text-[11px] text-[#71717A] font-mono">
-                        {it.part_code || 'Non-Master'} • {it.jenis} • {it.tipe_item}
-                        {it.keterangan ? ` • ${it.keterangan}` : ''}
-                      </p>
-                    </div>
-                    <div className="text-right tabular-nums space-y-0.5">
-                      <p className="font-semibold text-[#F3DC99]">
-                        PO {formatQty(it.qty_po)} / {formatQty(it.qty)} {it.satuan}
-                      </p>
-                      <p className="text-[10px]">
-                        {sisa > 0 ? (
-                          <span className="text-[#FCD34D]">Sisa belum PO: {formatQty(sisa)} {it.satuan}</span>
-                        ) : (
-                          <span className="text-[#6EE7B7]">Full PO</span>
+        footerLeft={
+          selectedPr && canApprove && selectedPr.status === 'Menunggu PO' ? (
+            <TactileButton
+              variant="danger"
+              icon="trash"
+              disabled={deletePr.isPending}
+              onClick={() => handleDeletePr(selectedPr)}
+              className="px-3.5 py-2 text-xs"
+            >
+              Hapus PR
+            </TactileButton>
+          ) : undefined
+        }
+        footer={
+          <>
+            <TactileButton variant="secondary" onClick={() => setSelectedPrId(null)} className="px-4 py-2 text-xs">
+              Tutup
+            </TactileButton>
+            {selectedPr && canApprove && (selectedPr.status === 'Menunggu PO' || selectedPr.status === 'Sebagian PO') && (
+              <TactileButton
+                variant="gold"
+                icon="shopping-cart"
+                onClick={() => openCreatePoFromPr(selectedPr)}
+                className="px-4 py-2 text-xs"
+              >
+                {selectedPr.status === 'Sebagian PO' ? 'Buat PO Lanjutan (Split PO)' : 'Buat PO & Isi Harga'}
+              </TactileButton>
+            )}
+          </>
+        }
+        tabs={
+          selectedPr
+            ? [
+                {
+                  id: 'pr_items',
+                  label: `Daftar Barang (${selectedPr.items.length})`,
+                  icon: 'memo-pad',
+                  content: (
+                    <div className="space-y-4">
+                      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3.5 text-xs grid grid-cols-2 gap-2">
+                        <div>
+                          <span className="text-[#71717A] block">Proyek</span>
+                          <span className="text-[#F8FAFC]">{selectedPr.proyek || '-'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#71717A] block">Tgl ACC / Oleh</span>
+                          <span className="text-[#F8FAFC]">
+                            {selectedPr.tgl_pr_acc
+                              ? `${formatDateId(selectedPr.tgl_pr_acc)} (${selectedPr.approved_by_name})`
+                              : 'Belum ACC'}
+                          </span>
+                        </div>
+                        {selectedPr.alasan_batal && (
+                          <div className="col-span-2 text-[#FCA5A5]">Alasan Batal: {selectedPr.alasan_batal}</div>
                         )}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                      </div>
 
-            {/* Riwayat Daftar Nomor PO & RO Terhubung ke PR ini (Split PO / Multi-PO) */}
-            {(() => {
-              const linkedPoList = linkedPoRoByPrId.get(selectedPr.id) || [];
-              return (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-semibold text-[#F8FAFC]">
-                      Riwayat PO & RO Terhubung ({linkedPoList.length} PO)
-                    </h4>
-                    <span className="text-[11px] text-[#71717A]">1 PR dapat dipecah ke banyak PO</span>
-                  </div>
-                  {linkedPoList.length === 0 ? (
-                    <p className="text-xs text-[#71717A] bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                      Belum ada PO yang terhubung ke PR ini.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {linkedPoList.map(({ po, linkedItems, ros: poRos }) => (
-                        <div
-                          key={po.id}
-                          className="bg-[#0E1117] rounded-xl border border-white/[0.08] hover:border-[#D4AF37]/30 p-3 space-y-2 text-xs transition-colors"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedPrId(null);
-                                setSelectedPoId(po.id);
-                                setRoFormOpen(false);
-                              }}
-                              className="text-left cursor-pointer group"
+                      <div className="space-y-2">
+                        {selectedPr.items.map((it) => {
+                          const sisa = Math.max(0, Number(it.qty) - Number(it.qty_po));
+                          return (
+                            <div
+                              key={it.id}
+                              className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2 text-xs"
                             >
-                              <p className="font-mono font-semibold text-[#F3DC99] group-hover:underline">
-                                {po.nomor_po}
-                              </p>
-                              <p className="text-[11px] text-[#A1A1AA]">
-                                {po.penyedia} • {formatDateId(po.tgl_po)} • {formatRupiah(po.total)}
-                              </p>
-                            </button>
-                            <StatusBadge tone={poStatusTone(po.status)} label={po.status} />
-                          </div>
+                              <div>
+                                <p className="font-medium text-[#F8FAFC]">{it.nama_barang}</p>
+                                <p className="text-[11px] text-[#71717A] font-mono">
+                                  {it.part_code || 'Non-Master'} • {it.jenis} • {it.tipe_item}
+                                  {it.keterangan ? ` • ${it.keterangan}` : ''}
+                                </p>
+                              </div>
+                              <div className="text-right tabular-nums space-y-0.5">
+                                <p className="font-semibold text-[#F3DC99]">
+                                  PO {formatQty(it.qty_po)} / {formatQty(it.qty)} {it.satuan}
+                                </p>
+                                <p className="text-[10px]">
+                                  {sisa > 0 ? (
+                                    <span className="text-[#FCD34D]">Sisa belum PO: {formatQty(sisa)} {it.satuan}</span>
+                                  ) : (
+                                    <span className="text-[#6EE7B7]">Full PO</span>
+                                  )}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
 
-                          <div className="flex flex-wrap gap-1.5">
-                            {linkedItems.map((li) => (
-                              <span
-                                key={li.id}
-                                className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.07] text-[11px] text-[#E4E4E7] tabular-nums"
-                              >
-                                {li.nama_barang} ×{formatQty(li.qty)} (RO {formatQty(li.qty_diterima)})
-                              </span>
-                            ))}
+                      {canApprove && selectedPr.status === 'Menunggu acc' && (
+                        <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/30 p-4 space-y-3">
+                          <h4 className="text-xs font-semibold text-[#F3DC99]">Isi Nomor PR Resmi</h4>
+                          <DocNumberSegmentedInput
+                            prefix="PR"
+                            label="Nomor PR"
+                            required
+                            value={accDocParts}
+                            onChange={setAccDocParts}
+                          />
+                          <div>
+                            <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal ACC</label>
+                            <input
+                              type="date"
+                              value={accTglPr}
+                              onChange={(e) => setAccTglPr(e.target.value)}
+                              className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                            />
                           </div>
-
-                          <div className="pt-1.5 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] text-[#71717A]">RO Terhubung:</span>
-                            {poRos.length === 0 ? (
-                              <span className="text-[10px] text-[#71717A]">Belum ada RO</span>
+                          <TactileButton
+                            variant="gold"
+                            icon="check"
+                            disabled={!accDocParts.seq.trim() || approvePr.isPending}
+                            onClick={handleApprovePrFromDrawer}
+                            className="px-4 py-2 text-xs"
+                          >
+                            Simpan Nomor PR
+                          </TactileButton>
+                        </div>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  id: 'pr_po_ro',
+                  label: `Riwayat PO & RO (${(linkedPoRoByPrId.get(selectedPr.id) || []).length})`,
+                  icon: 'shopping-cart',
+                  content: (
+                    <div className="space-y-4">
+                      {(() => {
+                        const linkedPoList = linkedPoRoByPrId.get(selectedPr.id) || [];
+                        return (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+                                Riwayat PO &amp; RO Terhubung ({linkedPoList.length} PO)
+                              </h4>
+                              <span className="text-[11px] text-[#71717A]">1 PR dapat dipecah ke banyak PO</span>
+                            </div>
+                            {linkedPoList.length === 0 ? (
+                              <p className="text-xs text-[#71717A] bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
+                                Belum ada PO yang terhubung ke PR ini.
+                              </p>
                             ) : (
-                              poRos.map((ro) => (
-                                <span
-                                  key={ro.id}
-                                  className="px-2 py-0.5 rounded-md mieruka-pill-normal font-mono text-[10px]"
-                                >
-                                  {ro.nomor_ro} ({formatDateId(ro.tgl_ro)})
-                                </span>
-                              ))
+                              <div className="space-y-2">
+                                {linkedPoList.map(({ po, linkedItems, ros: poRos }) => (
+                                  <div
+                                    key={po.id}
+                                    className="bg-[#0E1117] rounded-xl border border-white/[0.08] hover:border-[#D4AF37]/30 p-3 space-y-2 text-xs transition-colors"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedPrId(null);
+                                          setSelectedPoId(po.id);
+                                          setRoFormOpen(false);
+                                        }}
+                                        className="text-left cursor-pointer group"
+                                      >
+                                        <p className="font-mono font-semibold text-[#F3DC99] group-hover:underline">
+                                          {po.nomor_po}
+                                        </p>
+                                        <p className="text-[11px] text-[#A1A1AA]">
+                                          {po.penyedia} • {formatDateId(po.tgl_po)} • {formatRupiah(po.total)}
+                                        </p>
+                                      </button>
+                                      <StatusBadge tone={poStatusTone(po.status)} label={po.status} />
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {linkedItems.map((li) => (
+                                        <span
+                                          key={li.id}
+                                          className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.07] text-[11px] text-[#E4E4E7] tabular-nums"
+                                        >
+                                          {li.nama_barang} ×{formatQty(li.qty)} (RO {formatQty(li.qty_diterima)})
+                                        </span>
+                                      ))}
+                                    </div>
+
+                                    <div className="pt-1.5 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5">
+                                      <span className="text-[10px] text-[#71717A]">RO Terhubung:</span>
+                                      {poRos.length === 0 ? (
+                                        <span className="text-[10px] text-[#71717A]">Belum ada RO</span>
+                                      ) : (
+                                        poRos.map((ro) => (
+                                          <span
+                                            key={ro.id}
+                                            className="px-2 py-0.5 rounded-md mieruka-pill-normal font-mono text-[10px]"
+                                          >
+                                            {ro.nomor_ro} ({formatDateId(ro.tgl_ro)})
+                                          </span>
+                                        ))
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
                             )}
                           </div>
+                        );
+                      })()}
+
+                      {canApprove && !selectedPr.batal && selectedPr.status !== 'Selesai PO' && (
+                        <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-4 space-y-2.5">
+                          <h4 className="text-xs font-semibold text-[#FCA5A5]">Batalkan PR (Arsip)</h4>
+                          <input
+                            type="text"
+                            value={cancelReason}
+                            onChange={(e) => setCancelReason(e.target.value)}
+                            placeholder="Alasan pembatalan wajib diisi"
+                            className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                          />
+                          <TactileButton
+                            variant="danger"
+                            icon="cross"
+                            disabled={cancelReason.trim().length < 3 || cancelPr.isPending}
+                            onClick={handleCancelPr}
+                            className="px-3.5 py-2 text-xs"
+                          >
+                            Batalkan PR
+                          </TactileButton>
                         </div>
-                      ))}
+                      )}
                     </div>
-                  )}
-                </div>
-              );
-            })()}
+                  ),
+                },
+              ]
+            : undefined
+        }
+      />
 
-            {canApprove && selectedPr.status === 'Menunggu acc' && (
-              <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/30 p-4 space-y-3">
-                <h4 className="text-xs font-semibold text-[#F3DC99]">Isi Nomor PR Resmi</h4>
-                <DocNumberSegmentedInput
-                  prefix="PR"
-                  label="Nomor PR"
-                  required
-                  value={accDocParts}
-                  onChange={setAccDocParts}
-                />
-                <div>
-                  <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal ACC</label>
-                  <input
-                    type="date"
-                    value={accTglPr}
-                    onChange={(e) => setAccTglPr(e.target.value)}
-                    className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-                <TactileButton
-                  variant="gold"
-                  icon="check"
-                  disabled={!accDocParts.seq.trim() || approvePr.isPending}
-                  onClick={handleApprovePrFromDrawer}
-                  className="px-4 py-2 text-xs"
-                >
-                  Simpan Nomor PR
-                </TactileButton>
-              </div>
-            )}
-
-            {canApprove && (selectedPr.status === 'Menunggu PO' || selectedPr.status === 'Sebagian PO') && (
-              <div className="flex items-center justify-between gap-2">
-                {selectedPr.status === 'Menunggu PO' && (
-                  <TactileButton
-                    variant="danger"
-                    icon="trash"
-                    disabled={deletePr.isPending}
-                    onClick={() => handleDeletePr(selectedPr)}
-                    className="px-3.5 py-2 text-xs"
-                  >
-                    Hapus PR
-                  </TactileButton>
-                )}
-                <TactileButton
-                  variant="gold"
-                  icon="shopping-cart"
-                  onClick={() => openCreatePoFromPr(selectedPr)}
-                  className="px-4 py-2 text-xs ml-auto"
-                >
-                  {selectedPr.status === 'Sebagian PO' ? 'Buat PO Lanjutan (Split PO)' : 'Buat PO & Isi Harga'}
-                </TactileButton>
-              </div>
-            )}
-
-            {canApprove && !selectedPr.batal && selectedPr.status !== 'Selesai PO' && (
-              <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-4 space-y-2.5">
-                <h4 className="text-xs font-semibold text-[#FCA5A5]">Batalkan PR (Arsip)</h4>
-                <input
-                  type="text"
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  placeholder="Alasan pembatalan wajib diisi"
-                  className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-                />
-                <TactileButton
-                  variant="danger"
-                  icon="cross"
-                  disabled={cancelReason.trim().length < 3 || cancelPr.isPending}
-                  onClick={handleCancelPr}
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Batalkan PR
-                </TactileButton>
-              </div>
-            )}
-          </div>
-        )}
-      </SlideOverLayer>
-
-      {/* SLIDE-OVER 2: FORM BUAT PO BARU (INPUT HARGA SATUAN + NOMOR PO TERSTRUKTUR) */}
-      <SlideOverLayer
+      {/* MODAL 2: FORM BUAT PO BARU (INPUT HARGA SATUAN + NOMOR PO TERSTRUKTUR) */}
+      <DraggableModal
         open={isPoFormOpen}
         onClose={() => {
           setIsPoFormOpen(false);
@@ -2166,12 +2188,14 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         icon="shopping-cart"
         size="xl"
         isDirty={isPoFormOpen}
+        footerLeft={
+          <div className="text-xs tabular-nums">
+            <span className="text-[#A1A1AA]">Grand Total: </span>
+            <span className="font-semibold text-[#F3DC99]">{formatRupiah(poTotals.total)}</span>
+          </div>
+        }
         footer={
           <>
-            <div className="mr-auto text-xs tabular-nums">
-              <span className="text-[#A1A1AA]">Grand Total: </span>
-              <span className="font-semibold text-[#F3DC99]">{formatRupiah(poTotals.total)}</span>
-            </div>
             <TactileButton
               variant="secondary"
               onClick={() => {
@@ -2193,110 +2217,124 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
             </TactileButton>
           </>
         }
-      >
-        <form onSubmit={handleSubmitPo} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <DocNumberSegmentedInput
-              prefix="PO"
-              label="Nomor PO (PO-YYYY/MM/0000)"
-              required
-              value={poDocParts}
-              onChange={setPoDocParts}
-            />
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Vendor / Penyedia *</label>
-              <select
-                value={poVendorId}
-                onChange={(e) => setPoVendorId(e.target.value)}
-                required
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">-- Pilih Vendor --</option>
-                {vendors
-                  .filter((v) => v.status === 'Aktif')
-                  .map((v) => (
-                    <option key={v.id} value={v.id}>
-                      [{v.vendor_code}] {v.nama_vendor}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
+        tabs={[
+          {
+            id: 'po_info',
+            label: 'Info PO & Vendor',
+            icon: 'document',
+            content: (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <DocNumberSegmentedInput
+                    prefix="PO"
+                    label="Nomor PO (PO-YYYY/MM/0000)"
+                    required
+                    value={poDocParts}
+                    onChange={setPoDocParts}
+                  />
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Vendor / Penyedia *</label>
+                    <select
+                      value={poVendorId}
+                      onChange={(e) => setPoVendorId(e.target.value)}
+                      required
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    >
+                      <option value="">-- Pilih Vendor --</option>
+                      {vendors
+                        .filter((v) => v.status === 'Aktif')
+                        .map((v) => (
+                          <option key={v.id} value={v.id}>
+                            [{v.vendor_code}] {v.nama_vendor}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PO *</label>
-              <input
-                type="date"
-                value={poDate}
-                onChange={(e) => setPoDate(e.target.value)}
-                required
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Estimasi Tiba</label>
-              <input
-                type="date"
-                value={poEstTiba}
-                onChange={(e) => setPoEstTiba(e.target.value)}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div className="flex items-end gap-2">
-              <label className="flex items-center gap-1.5 text-xs text-[#E4E4E7] pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={poPpnEnabled}
-                  onChange={(e) => setPoPpnEnabled(e.target.checked)}
-                  className="accent-[#D4AF37]"
-                />
-                PPN %
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="0.5"
-                disabled={!poPpnEnabled}
-                value={poPpnPct}
-                onChange={(e) => setPoPpnPct(Number(e.target.value))}
-                className="luxury-input w-20 rounded-xl px-2.5 py-2 text-xs tabular-nums"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Nomor PA (opsional)</label>
-              <input
-                type="text"
-                value={poNomorPa}
-                onChange={(e) => setPoNomorPa(e.target.value)}
-                placeholder="No. PA"
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PO *</label>
+                    <input
+                      type="date"
+                      value={poDate}
+                      onChange={(e) => setPoDate(e.target.value)}
+                      required
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Estimasi Tiba</label>
+                    <input
+                      type="date"
+                      value={poEstTiba}
+                      onChange={(e) => setPoEstTiba(e.target.value)}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <label className="flex items-center gap-1.5 text-xs text-[#E4E4E7] pb-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={poPpnEnabled}
+                        onChange={(e) => setPoPpnEnabled(e.target.checked)}
+                        className="accent-[#D4AF37]"
+                      />
+                      PPN %
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      disabled={!poPpnEnabled}
+                      value={poPpnPct}
+                      onChange={(e) => setPoPpnPct(Number(e.target.value))}
+                      className="luxury-input w-20 rounded-xl px-2.5 py-2 text-xs tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Nomor PA (opsional)</label>
+                    <input
+                      type="text"
+                      value={poNomorPa}
+                      onChange={(e) => setPoNomorPa(e.target.value)}
+                      placeholder="No. PA"
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PA (opsional)</label>
-              <input
-                type="date"
-                value={poTglPa}
-                onChange={(e) => setPoTglPa(e.target.value)}
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan PO</label>
-              <input
-                type="text"
-                value={poNotes}
-                onChange={(e) => setPoNotes(e.target.value)}
-                placeholder="Catatan pengiriman / syarat bayar"
-                className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PA (opsional)</label>
+                    <input
+                      type="date"
+                      value={poTglPa}
+                      onChange={(e) => setPoTglPa(e.target.value)}
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan PO</label>
+                    <input
+                      type="text"
+                      value={poNotes}
+                      onChange={(e) => setPoNotes(e.target.value)}
+                      placeholder="Catatan pengiriman / syarat bayar"
+                      className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+            ),
+          },
+          {
+            id: 'po_items',
+            label: `Daftar Item & Harga (${poLines.length})`,
+            icon: 'shopping-cart',
+            content: (
+              <div className="space-y-4">
 
           <div className="space-y-2.5">
             {poSourcePrId && (
@@ -2660,11 +2698,14 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
               <span>{formatRupiah(poTotals.total)}</span>
             </div>
           </div>
-        </form>
-      </SlideOverLayer>
+              </div>
+            ),
+          },
+        ]}
+      />
 
-      {/* SLIDE-OVER 3: DETAIL PO, PROSES RO (NOMOR TERSTRUKTUR + AUTO STOK) & KOREKSI RO */}
-      <SlideOverLayer
+      {/* MODAL 3: DETAIL PO, PROSES RO (NOMOR TERSTRUKTUR + AUTO STOK) & KOREKSI RO */}
+      <DraggableModal
         open={Boolean(selectedPo)}
         onClose={() => setSelectedPoId(null)}
         title={selectedPo ? selectedPo.nomor_po : 'Detail PO'}
@@ -2676,6 +2717,11 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         icon="shopping-cart"
         badge={selectedPo ? <StatusBadge tone={poStatusTone(selectedPo.status)} label={selectedPo.status} /> : undefined}
         size="xl"
+        footer={
+          <TactileButton variant="secondary" onClick={() => setSelectedPoId(null)} className="px-4 py-2 text-xs">
+            Tutup
+          </TactileButton>
+        }
       >
         {selectedPo && (
           <div className="space-y-4">
@@ -3020,7 +3066,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
             )}
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Portal Autocomplete Sparepart untuk Input PR Inline (Anti-Clipping) */}
       {activeSuggest &&

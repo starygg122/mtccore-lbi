@@ -14,7 +14,7 @@ import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSes
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { supabase } from '../../lib/supabase';
@@ -408,8 +408,8 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         </table>
       </div>
 
-      {/* Zona 4 SlideOverLayer: Detail Batch, Galeri Foto Watermark & Pemicu WO Alarm */}
-      <SlideOverLayer
+      {/* Modal Detail Batch, Galeri Foto Watermark & Pemicu WO Alarm */}
+      <DraggableModal
         open={Boolean(selectedBatch)}
         onClose={() => {
           setSelectedBatch(null);
@@ -434,52 +434,54 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             <StatusBadge tone="info" label="Revisi" icon="edit" />
           ) : undefined
         }
-        footer={
-          selectedBatch && (
-            <div className="flex items-center justify-between w-full gap-2">
-              <div>
-                {onRequestRevision &&
-                  selectedBatch.log.mode === 'Normal' &&
-                  !(
-                    !canEditHistory &&
-                    selectedBatch.log.status === 'DRAFT' &&
-                    (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
-                      activeShiftCode
-                  ) && (
-                    <TactileButton
-                      variant="obsidian"
-                      icon="edit"
-                      iconSize="sm"
-                      onClick={() => {
-                        const target = selectedBatch.log;
-                        setSelectedBatch(null);
-                        onRequestRevision(target);
-                      }}
-                      className="px-4 py-2 text-xs"
-                    >
-                      Revisi / Edit Batch Ini
-                    </TactileButton>
-                  )}
-                {!canEditHistory &&
+        footerLeft={
+          selectedBatch ? (
+            <>
+              {onRequestRevision &&
+                selectedBatch.log.mode === 'Normal' &&
+                !(
+                  !canEditHistory &&
                   selectedBatch.log.status === 'DRAFT' &&
                   (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
-                    activeShiftCode && (
-                    <span className="text-xs text-[#f59e0b] font-medium">
-                      DRAFT milik shift lain — Mode Read-Only
-                    </span>
-                  )}
-              </div>
-              <TactileButton
-                variant="secondary"
-                icon="arrow-left"
-                iconSize="sm"
-                onClick={() => setSelectedBatch(null)}
-                className="px-5 py-2 text-xs"
-              >
-                Tutup
-              </TactileButton>
-            </div>
-          )
+                    activeShiftCode
+                ) && (
+                  <TactileButton
+                    variant="obsidian"
+                    icon="edit"
+                    iconSize="sm"
+                    onClick={() => {
+                      const target = selectedBatch.log;
+                      setSelectedBatch(null);
+                      onRequestRevision(target);
+                    }}
+                    className="px-4 py-2 text-xs"
+                  >
+                    Revisi / Edit Batch Ini
+                  </TactileButton>
+                )}
+              {!canEditHistory &&
+                selectedBatch.log.status === 'DRAFT' &&
+                (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
+                  activeShiftCode && (
+                  <span className="text-xs text-[#f59e0b] font-medium">
+                    DRAFT milik shift lain — Mode Read-Only
+                  </span>
+                )}
+            </>
+          ) : undefined
+        }
+        footer={
+          selectedBatch ? (
+            <TactileButton
+              variant="secondary"
+              icon="arrow-left"
+              iconSize="sm"
+              onClick={() => setSelectedBatch(null)}
+              className="px-5 py-2 text-xs"
+            >
+              Tutup
+            </TactileButton>
+          ) : undefined
         }
       >
         {selectedBatch && (
@@ -660,7 +662,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       <MonitoringEditDetailModal
         open={Boolean(editTarget)}

@@ -27,7 +27,7 @@ import {
   useWorkOrdersV4,
 } from '../../hooks/useMaintenanceQueries';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -1232,8 +1232,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       </div>
 
-      {/* Drawer: Kerahkan Tim dari Laporan QR */}
-      <SlideOverLayer
+      {/* Modal: Kerahkan Tim dari Laporan QR */}
+      <DraggableModal
         open={Boolean(qrAssignTarget)}
         onClose={() => setQrAssignTarget(null)}
         title={qrAssignTarget ? `Kerahkan Tim · ${qrAssignTarget.report_code}` : ''}
@@ -1241,16 +1241,25 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         icon="qrcode"
         size="md"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={assignIssue.isPending}
-            onClick={handleConfirmQrAssign}
-            icon="check"
-            iconVariant="sr"
-            className="px-5 py-2 text-xs"
-          >
-            {assignIssue.isPending ? 'Memproses...' : 'Buat WO & Activity Log'}
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setQrAssignTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={assignIssue.isPending}
+              onClick={handleConfirmQrAssign}
+              icon="check"
+              iconVariant="sr"
+              className="px-5 py-2 text-xs"
+            >
+              {assignIssue.isPending ? 'Memproses...' : 'Buat WO & Activity Log'}
+            </TactileButton>
+          </>
         }
       >
         {qrAssignTarget && (
@@ -1318,25 +1327,34 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer: Approval & Assign WO */}
-      <SlideOverLayer
+      {/* Modal: Approval & Assign WO */}
+      <DraggableModal
         open={Boolean(approvalTarget)}
         onClose={() => setApprovalTarget(null)}
         title={approvalTarget ? `Approval ${approvalTarget.wo_number}` : ''}
         icon="shield-check"
         size="md"
+        footerLeft={
+          <TactileButton
+            variant="danger"
+            disabled={approveOrReject.isPending}
+            onClick={() => handleApproveWo('reject')}
+            icon="cross-small"
+            className="px-4 py-2 text-xs"
+          >
+            Tolak WO
+          </TactileButton>
+        }
         footer={
-          <div className="w-full flex items-center justify-between gap-2">
+          <>
             <TactileButton
-              variant="danger"
-              disabled={approveOrReject.isPending}
-              onClick={() => handleApproveWo('reject')}
-              icon="cross-small"
+              variant="secondary"
+              onClick={() => setApprovalTarget(null)}
               className="px-4 py-2 text-xs"
             >
-              Tolak WO
+              Batal
             </TactileButton>
             <TactileButton
               variant="gold"
@@ -1348,7 +1366,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
             >
               Setujui &amp; Assign
             </TactileButton>
-          </div>
+          </>
         }
       >
         {approvalTarget && (
@@ -1416,10 +1434,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
-      {/* Drawer: Eksekusi & Penyelesaian WO (Foto Before/After, Multi-Sparepart, Multi-TTD) */}
-      <SlideOverLayer
+      {/* Modal: Eksekusi & Penyelesaian WO (Tab: Detail WO | Sparepart & Teknisi) */}
+      <DraggableModal
         open={Boolean(execTarget)}
         onClose={() => setExecTarget(null)}
         title={execTarget ? `Penyelesaian ${execTarget.wo_number}` : ''}
@@ -1431,436 +1449,484 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         icon="wrench-simple"
         size="xl"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={completeWo.isPending}
-            onClick={handleCompleteSubmit}
-            icon="disk"
-            iconVariant="sr"
-            className="px-5 py-2 text-xs"
-          >
-            {completeWo.isPending ? 'Menyimpan...' : 'Simpan Penyelesaian & Potong Stok'}
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setExecTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={completeWo.isPending}
+              onClick={handleCompleteSubmit}
+              icon="disk"
+              iconVariant="sr"
+              className="px-5 py-2 text-xs"
+            >
+              {completeWo.isPending ? 'Menyimpan...' : 'Simpan Penyelesaian & Potong Stok'}
+            </TactileButton>
+          </>
         }
-      >
-        {execTarget && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                  Tindakan Perbaikan *
-                </label>
-                <textarea
-                  rows={3}
-                  value={execActionTaken}
-                  onChange={(e) => setExecActionTaken(e.target.value)}
-                  placeholder="Jelaskan tindakan perbaikan yang dilakukan..."
-                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                />
-              </div>
-              <div className="space-y-2.5">
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Kategori Penyebab
-                  </label>
-                  <input
-                    type="text"
-                    value={execPenyebab}
-                    onChange={(e) => setExecPenyebab(e.target.value)}
-                    placeholder="Contoh: Keausan Bearing / Sensor Kotor"
-                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      RCA / Detail
-                    </label>
-                    <input
-                      type="text"
-                      value={execRca}
-                      onChange={(e) => setExecRca(e.target.value)}
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                      Downtime (menit)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100000}
-                      value={execDowntime}
-                      onChange={(e) => setExecDowntime(e.target.value)}
-                      placeholder="Otomatis dari timer"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+        tabs={
+          execTarget
+            ? [
+                {
+                  id: 'detail_wo',
+                  label: 'Detail WO',
+                  icon: 'wrench-simple',
+                  content: (
+                    <div className="space-y-4">
+                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 text-xs space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#F8FAFC]">
+                            {execTarget.master_assets
+                              ? `${execTarget.master_assets.asset_code} — ${execTarget.master_assets.asset_name}`
+                              : execTarget.objek_non_mesin}
+                          </span>
+                          <StatusBadge tone={priorityTone(execTarget.priority)} label={execTarget.priority} />
+                        </div>
+                        <p className="text-[#A1A1AA]">{execTarget.problem_description}</p>
+                      </div>
 
-            {/* Multi-Sparepart Atomik */}
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-              <p className="text-xs font-semibold text-[#E8C670]">
-                Pemakaian Sparepart (Potong Stok Atomik Gudangku)
-              </p>
-              {(() => {
-                const pickedSp = spareparts.find((s) => s.id === pickPartId) || null;
-                const pickedOptions = pickedSp ? getSparepartUomOptions(pickedSp) : [];
-                const activePickOpt = pickedSp
-                  ? resolveSparepartUomOption(pickedSp, pickPartUomId, pickPartSatuan)
-                  : null;
-                const previewBaseQty =
-                  pickedSp && activePickOpt && Number(pickPartQty) > 0
-                    ? convertQtyToBase(Number(pickPartQty), activePickOpt.conversion_factor)
-                    : null;
-
-                const woCtx = {
-                  assetId: execTarget?.asset_id || null,
-                  assetCode: execTarget?.master_assets?.asset_code || null,
-                  assetName: execTarget?.master_assets?.asset_name || null,
-                  buildingName: execTarget?.lokasi_wo || null,
-                };
-                const compatParts = woCtx.assetId || woCtx.buildingName
-                  ? spareparts.filter((sp) => isSparepartCompatibleWithContext(sp, woCtx))
-                  : [];
-                const compatIdSet = new Set(compatParts.map((sp) => sp.id));
-                const otherParts = spareparts.filter((sp) => !compatIdSet.has(sp.id));
-
-                return (
-                  <>
-                    <div className="flex flex-wrap gap-2">
-                      <select
-                        value={pickPartId}
-                        onChange={(e) => {
-                          const nextId = e.target.value;
-                          setPickPartId(nextId);
-                          const sp = spareparts.find((s) => s.id === nextId);
-                          setPickPartSatuan(sp?.unit || '');
-                          setPickPartUomId(sp?.base_uom_id || null);
-                        }}
-                        className="luxury-input flex-1 min-w-[200px] px-3 py-2 rounded-xl text-xs"
-                      >
-                        <option value="">-- Pilih Sparepart --</option>
-                        {compatParts.length > 0 ? (
-                          <>
-                            <optgroup
-                              label={`Kompatibel dengan ${
-                                execTarget?.master_assets?.asset_code || 'Mesin / Lokasi Ini'
-                              } (${compatParts.length})`}
-                            >
-                              {compatParts.map((sp) => {
-                                const stockDisp = formatStockWithConversions(sp);
-                                return (
-                                  <option key={sp.id} value={sp.id}>
-                                    [Kompatibel] {sp.part_code} · {sp.part_name} (Stok:{' '}
-                                    {stockDisp.compactSummary})
-                                  </option>
-                                );
-                              })}
-                            </optgroup>
-                            <optgroup label={`Semua Sparepart Lainnya (${otherParts.length})`}>
-                              {otherParts.map((sp) => {
-                                const stockDisp = formatStockWithConversions(sp);
-                                return (
-                                  <option key={sp.id} value={sp.id}>
-                                    {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                                  </option>
-                                );
-                              })}
-                            </optgroup>
-                          </>
-                        ) : (
-                          spareparts.map((sp) => {
-                            const stockDisp = formatStockWithConversions(sp);
-                            return (
-                              <option key={sp.id} value={sp.id}>
-                                {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                              </option>
-                            );
-                          })
-                        )}
-                      </select>
-                      <input
-                        type="number"
-                        min={0.01}
-                        step="any"
-                        value={pickPartQty}
-                        onChange={(e) => setPickPartQty(e.target.value)}
-                        className="luxury-input w-20 px-2.5 py-2 rounded-xl text-xs text-center tabular-nums"
-                      />
-                      <select
-                        value={activePickOpt?.kode_satuan || pickPartSatuan}
-                        disabled={!pickedSp || pickedOptions.length === 0}
-                        onChange={(e) => {
-                          const chosen = pickedOptions.find((o) => o.kode_satuan === e.target.value);
-                          setPickPartSatuan(chosen?.kode_satuan || e.target.value);
-                          setPickPartUomId(chosen?.uom_id || null);
-                        }}
-                        className="luxury-input w-24 px-2.5 py-2 rounded-xl text-xs disabled:opacity-50"
-                      >
-                        {pickedOptions.length === 0 ? (
-                          <option value="">Satuan</option>
-                        ) : (
-                          pickedOptions.map((opt) => (
-                            <option key={`${opt.level}-${opt.kode_satuan}`} value={opt.kode_satuan}>
-                              {opt.label}
-                            </option>
-                          ))
-                        )}
-                      </select>
-                      <TactileButton
-                        variant="obsidian"
-                        onClick={() => {
-                          const q = Number(pickPartQty);
-                          if (!pickPartId || !pickedSp || !Number.isFinite(q) || q <= 0) return;
-                          const chosenSatuan = activePickOpt?.kode_satuan || pickedSp.unit || 'pcs';
-                          const chosenUomId = activePickOpt?.uom_id || pickedSp.base_uom_id || null;
-                          setExecParts((prev) => {
-                            const exists = prev.find(
-                              (x) =>
-                                x.sparepart_id === pickPartId &&
-                                x.satuan.toLowerCase() === chosenSatuan.toLowerCase()
-                            );
-                            if (exists) {
-                              return prev.map((x) =>
-                                x.sparepart_id === pickPartId &&
-                                x.satuan.toLowerCase() === chosenSatuan.toLowerCase()
-                                  ? { ...x, qty: Math.round((x.qty + q) * 10000) / 10000 }
-                                  : x
-                              );
-                            }
-                            return [
-                              ...prev,
-                              {
-                                sparepart_id: pickPartId,
-                                qty: q,
-                                satuan: chosenSatuan,
-                                uom_id: chosenUomId,
-                              },
-                            ];
-                          });
-                          setPickPartId('');
-                          setPickPartQty('1');
-                          setPickPartSatuan('');
-                          setPickPartUomId(null);
-                        }}
-                        icon="plus"
-                        className="px-3 py-2 text-xs"
-                      >
-                        Tambah Part
-                      </TactileButton>
-                    </div>
-                    {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
-                      <p className="text-[11px] text-[#E8C670] tabular-nums">
-                        Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
-                      </p>
-                    )}
-                  </>
-                );
-              })()}
-
-              {execParts.length > 0 && (
-                <div className="space-y-1.5">
-                  {execParts.map((ep, idx) => {
-                    const sp = spareparts.find((s) => s.id === ep.sparepart_id);
-                    const opt = sp ? resolveSparepartUomOption(sp, ep.uom_id, ep.satuan) : null;
-                    const baseDeduct =
-                      sp && opt ? convertQtyToBase(ep.qty, opt.conversion_factor) : null;
-                    return (
-                      <div
-                        key={`${ep.sparepart_id}-${ep.satuan}-${idx}`}
-                        className="flex items-center justify-between bg-[#141821] px-3 py-2 rounded-xl text-xs"
-                      >
-                        <span className="text-[#F8FAFC]">
-                          <strong className="font-mono text-[#E8C670]">{sp?.part_code}</strong> ·{' '}
-                          {sp?.part_name}
-                        </span>
-                        <div className="flex items-center gap-3">
-                          <div className="text-right font-mono tabular-nums">
-                            <span className="text-[#6EE7B7]">
-                              {formatNumberId(ep.qty, 2)} {ep.satuan || sp?.unit}
-                            </span>
-                            {sp && opt && opt.conversion_factor !== 1 && baseDeduct !== null && (
-                              <span className="block text-[10px] text-[#A1A1AA]">
-                                → -{formatNumberId(baseDeduct, 2)} {sp.unit}
-                              </span>
-                            )}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                            Tindakan Perbaikan *
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={execActionTaken}
+                            onChange={(e) => setExecActionTaken(e.target.value)}
+                            placeholder="Jelaskan tindakan perbaikan yang dilakukan..."
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                          />
+                        </div>
+                        <div className="space-y-2.5">
+                          <div>
+                            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                              Kategori Penyebab
+                            </label>
+                            <input
+                              type="text"
+                              value={execPenyebab}
+                              onChange={(e) => setExecPenyebab(e.target.value)}
+                              placeholder="Contoh: Keausan Bearing / Sensor Kotor"
+                              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                            />
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExecParts((prev) => prev.filter((_, i) => i !== idx))
-                            }
-                            className="text-red-400 hover:text-red-300 cursor-pointer"
-                          >
-                            <FlaticonIcon name="trash" size="xs" />
-                          </button>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                                RCA / Detail
+                              </label>
+                              <input
+                                type="text"
+                                value={execRca}
+                                onChange={(e) => setExecRca(e.target.value)}
+                                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                                Downtime (menit)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100000}
+                                value={execDowntime}
+                                onChange={(e) => setExecDowntime(e.target.value)}
+                                placeholder="Otomatis dari timer"
+                                className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
+                              />
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
 
-            {/* Foto Before & After */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#F8FAFC]">Foto Before</p>
-                <ImageFileUploader
-                  label="Unggah Foto Before"
-                  filePrefix={`wo_before_${execTarget.wo_number}`}
-                  currentUrl={execBeforeUrl}
-                  onUploaded={(r) => {
-                    setExecBeforePath(r.storagePath);
-                    setExecBeforeUrl(r.publicUrl);
-                  }}
-                />
-              </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-                <p className="text-xs font-semibold text-[#F8FAFC]">Foto After</p>
-                <ImageFileUploader
-                  label="Unggah Foto After"
-                  filePrefix={`wo_after_${execTarget.wo_number}`}
-                  currentUrl={execAfterUrl}
-                  onUploaded={(r) => {
-                    setExecAfterPath(r.storagePath);
-                    setExecAfterUrl(r.publicUrl);
-                  }}
-                />
-              </div>
-            </div>
+                      {/* Foto Before & After */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
+                          <p className="text-xs font-semibold text-[#F8FAFC]">Foto Before</p>
+                          <ImageFileUploader
+                            label="Unggah Foto Before"
+                            filePrefix={`wo_before_${execTarget.wo_number}`}
+                            currentUrl={execBeforeUrl}
+                            onUploaded={(r) => {
+                              setExecBeforePath(r.storagePath);
+                              setExecBeforeUrl(r.publicUrl);
+                            }}
+                          />
+                        </div>
+                        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
+                          <p className="text-xs font-semibold text-[#F8FAFC]">Foto After</p>
+                          <ImageFileUploader
+                            label="Unggah Foto After"
+                            filePrefix={`wo_after_${execTarget.wo_number}`}
+                            currentUrl={execAfterUrl}
+                            onUploaded={(r) => {
+                              setExecAfterPath(r.storagePath);
+                              setExecAfterUrl(r.publicUrl);
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'parts_tech',
+                  label: 'Sparepart & Teknisi',
+                  icon: 'users',
+                  content: (
+                    <div className="space-y-4">
+                      {/* Multi-Sparepart Atomik */}
+                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                        <p className="text-xs font-semibold text-[#E8C670]">
+                          Pemakaian Sparepart (Potong Stok Atomik Gudangku)
+                        </p>
+                        {(() => {
+                          const pickedSp = spareparts.find((s) => s.id === pickPartId) || null;
+                          const pickedOptions = pickedSp ? getSparepartUomOptions(pickedSp) : [];
+                          const activePickOpt = pickedSp
+                            ? resolveSparepartUomOption(pickedSp, pickPartUomId, pickPartSatuan)
+                            : null;
+                          const previewBaseQty =
+                            pickedSp && activePickOpt && Number(pickPartQty) > 0
+                              ? convertQtyToBase(Number(pickPartQty), activePickOpt.conversion_factor)
+                              : null;
 
-            {/* Multi-TTD */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <SignatureCanvas
-                label="Tanda Tangan Teknisi 1 *"
-                signerName={currentUser?.full_name}
-                filePrefix={`wo_tek1_${execTarget.wo_number}`}
-                onSave={(r) =>
-                  setSigTek1({ name: currentUser?.full_name || 'Teknisi 1', path: r.storagePath })
-                }
-                onClear={() => setSigTek1(null)}
-                height={120}
-              />
+                          const woCtx = {
+                            assetId: execTarget?.asset_id || null,
+                            assetCode: execTarget?.master_assets?.asset_code || null,
+                            assetName: execTarget?.master_assets?.asset_name || null,
+                            buildingName: execTarget?.lokasi_wo || null,
+                          };
+                          const compatParts = woCtx.assetId || woCtx.buildingName
+                            ? spareparts.filter((sp) => isSparepartCompatibleWithContext(sp, woCtx))
+                            : [];
+                          const compatIdSet = new Set(compatParts.map((sp) => sp.id));
+                          const otherParts = spareparts.filter((sp) => !compatIdSet.has(sp.id));
 
-              <SignatureCanvas
-                label="Tanda Tangan Teknisi 2 (Opsional)"
-                filePrefix={`wo_tek2_${execTarget.wo_number}`}
-                onSave={(r) => setSigTek2({ name: 'Teknisi 2', path: r.storagePath })}
-                onClear={() => setSigTek2(null)}
-                height={120}
-              />
-            </div>
+                          return (
+                            <>
+                              <div className="flex flex-wrap gap-2">
+                                <select
+                                  value={pickPartId}
+                                  onChange={(e) => {
+                                    const nextId = e.target.value;
+                                    setPickPartId(nextId);
+                                    const sp = spareparts.find((s) => s.id === nextId);
+                                    setPickPartSatuan(sp?.unit || '');
+                                    setPickPartUomId(sp?.base_uom_id || null);
+                                  }}
+                                  className="luxury-input flex-1 min-w-[200px] px-3 py-2 rounded-xl text-xs"
+                                >
+                                  <option value="">-- Pilih Sparepart --</option>
+                                  {compatParts.length > 0 ? (
+                                    <>
+                                      <optgroup
+                                        label={`Kompatibel dengan ${
+                                          execTarget?.master_assets?.asset_code || 'Mesin / Lokasi Ini'
+                                        } (${compatParts.length})`}
+                                      >
+                                        {compatParts.map((sp) => {
+                                          const stockDisp = formatStockWithConversions(sp);
+                                          return (
+                                            <option key={sp.id} value={sp.id}>
+                                              [Kompatibel] {sp.part_code} · {sp.part_name} (Stok:{' '}
+                                              {stockDisp.compactSummary})
+                                            </option>
+                                          );
+                                        })}
+                                      </optgroup>
+                                      <optgroup label={`Semua Sparepart Lainnya (${otherParts.length})`}>
+                                        {otherParts.map((sp) => {
+                                          const stockDisp = formatStockWithConversions(sp);
+                                          return (
+                                            <option key={sp.id} value={sp.id}>
+                                              {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
+                                            </option>
+                                          );
+                                        })}
+                                      </optgroup>
+                                    </>
+                                  ) : (
+                                    spareparts.map((sp) => {
+                                      const stockDisp = formatStockWithConversions(sp);
+                                      return (
+                                        <option key={sp.id} value={sp.id}>
+                                          {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
+                                        </option>
+                                      );
+                                    })
+                                  )}
+                                </select>
+                                <input
+                                  type="number"
+                                  min={0.01}
+                                  step="any"
+                                  value={pickPartQty}
+                                  onChange={(e) => setPickPartQty(e.target.value)}
+                                  className="luxury-input w-20 px-2.5 py-2 rounded-xl text-xs text-center tabular-nums"
+                                />
+                                <select
+                                  value={activePickOpt?.kode_satuan || pickPartSatuan}
+                                  disabled={!pickedSp || pickedOptions.length === 0}
+                                  onChange={(e) => {
+                                    const chosen = pickedOptions.find((o) => o.kode_satuan === e.target.value);
+                                    setPickPartSatuan(chosen?.kode_satuan || e.target.value);
+                                    setPickPartUomId(chosen?.uom_id || null);
+                                  }}
+                                  className="luxury-input w-24 px-2.5 py-2 rounded-xl text-xs disabled:opacity-50"
+                                >
+                                  {pickedOptions.length === 0 ? (
+                                    <option value="">Satuan</option>
+                                  ) : (
+                                    pickedOptions.map((opt) => (
+                                      <option key={`${opt.level}-${opt.kode_satuan}`} value={opt.kode_satuan}>
+                                        {opt.label}
+                                      </option>
+                                    ))
+                                  )}
+                                </select>
+                                <TactileButton
+                                  variant="obsidian"
+                                  onClick={() => {
+                                    const q = Number(pickPartQty);
+                                    if (!pickPartId || !pickedSp || !Number.isFinite(q) || q <= 0) return;
+                                    const chosenSatuan = activePickOpt?.kode_satuan || pickedSp.unit || 'pcs';
+                                    const chosenUomId = activePickOpt?.uom_id || pickedSp.base_uom_id || null;
+                                    setExecParts((prev) => {
+                                      const exists = prev.find(
+                                        (x) =>
+                                          x.sparepart_id === pickPartId &&
+                                          x.satuan.toLowerCase() === chosenSatuan.toLowerCase()
+                                      );
+                                      if (exists) {
+                                        return prev.map((x) =>
+                                          x.sparepart_id === pickPartId &&
+                                          x.satuan.toLowerCase() === chosenSatuan.toLowerCase()
+                                            ? { ...x, qty: Math.round((x.qty + q) * 10000) / 10000 }
+                                            : x
+                                        );
+                                      }
+                                      return [
+                                        ...prev,
+                                        {
+                                          sparepart_id: pickPartId,
+                                          qty: q,
+                                          satuan: chosenSatuan,
+                                          uom_id: chosenUomId,
+                                        },
+                                      ];
+                                    });
+                                    setPickPartId('');
+                                    setPickPartQty('1');
+                                    setPickPartSatuan('');
+                                    setPickPartUomId(null);
+                                  }}
+                                  icon="plus"
+                                  className="px-3 py-2 text-xs"
+                                >
+                                  Tambah Part
+                                </TactileButton>
+                              </div>
+                              {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
+                                <p className="text-[11px] text-[#E8C670] tabular-nums">
+                                  Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
+                                </p>
+                              )}
+                            </>
+                          );
+                        })()}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima QC</span>
-                  <select
-                    value={sigQc.mode}
-                    onChange={(e) =>
-                      setSigQc((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
-                    }
-                    className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
-                  >
-                    <option value="Pending">Tunggu TTD QC (Kurang TTD)</option>
-                    <option value="Signed">TTD QC Sekarang</option>
-                    <option value="N/A">N/A (Tidak Perlu QC)</option>
-                  </select>
-                </div>
-                {sigQc.mode === 'Signed' && (
-                  <>
-                    <input
-                      type="text"
-                      value={sigQc.name}
-                      onChange={(e) => setSigQc((s) => ({ ...s, name: e.target.value }))}
-                      placeholder="Nama Petugas QC"
-                      className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
-                    />
-                    <SignatureCanvas
-                      label="TTD QC"
-                      signerName={sigQc.name}
-                      filePrefix={`wo_qc_${execTarget.wo_number}`}
-                      onSave={(r) => setSigQc((s) => ({ ...s, path: r.storagePath }))}
-                      height={110}
-                    />
-                  </>
-                )}
-              </div>
+                        {execParts.length > 0 && (
+                          <div className="space-y-1.5">
+                            {execParts.map((ep, idx) => {
+                              const sp = spareparts.find((s) => s.id === ep.sparepart_id);
+                              const opt = sp ? resolveSparepartUomOption(sp, ep.uom_id, ep.satuan) : null;
+                              const baseDeduct =
+                                sp && opt ? convertQtyToBase(ep.qty, opt.conversion_factor) : null;
+                              return (
+                                <div
+                                  key={`${ep.sparepart_id}-${ep.satuan}-${idx}`}
+                                  className="flex items-center justify-between bg-[#141821] px-3 py-2 rounded-xl text-xs"
+                                >
+                                  <span className="text-[#F8FAFC]">
+                                    <strong className="font-mono text-[#E8C670]">{sp?.part_code}</strong> ·{' '}
+                                    {sp?.part_name}
+                                  </span>
+                                  <div className="flex items-center gap-3">
+                                    <div className="text-right font-mono tabular-nums">
+                                      <span className="text-[#6EE7B7]">
+                                        {formatNumberId(ep.qty, 2)} {ep.satuan || sp?.unit}
+                                      </span>
+                                      {sp && opt && opt.conversion_factor !== 1 && baseDeduct !== null && (
+                                        <span className="block text-[10px] text-[#A1A1AA]">
+                                          → -{formatNumberId(baseDeduct, 2)} {sp.unit}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setExecParts((prev) => prev.filter((_, i) => i !== idx))
+                                      }
+                                      className="text-red-400 hover:text-red-300 cursor-pointer"
+                                    >
+                                      <FlaticonIcon name="trash" size="xs" />
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima User</span>
-                  <select
-                    value={sigUser.mode}
-                    onChange={(e) =>
-                      setSigUser((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
-                    }
-                    className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
-                  >
-                    <option value="Pending">Tunggu TTD User (Kurang TTD)</option>
-                    <option value="Signed">TTD User Sekarang</option>
-                    <option value="N/A">N/A (Tidak Perlu User)</option>
-                  </select>
-                </div>
-                {sigUser.mode === 'Signed' && (
-                  <>
-                    <input
-                      type="text"
-                      value={sigUser.name}
-                      onChange={(e) => setSigUser((s) => ({ ...s, name: e.target.value }))}
-                      placeholder="Nama User / Produksi"
-                      className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
-                    />
-                    <SignatureCanvas
-                      label="TTD User"
-                      signerName={sigUser.name}
-                      filePrefix={`wo_user_${execTarget.wo_number}`}
-                      onSave={(r) => setSigUser((s) => ({ ...s, path: r.storagePath }))}
-                      height={110}
-                    />
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </SlideOverLayer>
+                      {/* Multi-TTD Teknisi, QC & User */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <SignatureCanvas
+                          label="Tanda Tangan Teknisi 1 *"
+                          signerName={currentUser?.full_name}
+                          filePrefix={`wo_tek1_${execTarget.wo_number}`}
+                          onSave={(r) =>
+                            setSigTek1({ name: currentUser?.full_name || 'Teknisi 1', path: r.storagePath })
+                          }
+                          onClear={() => setSigTek1(null)}
+                          height={120}
+                        />
 
-      {/* Drawer: Closing SPV */}
-      <SlideOverLayer
+                        <SignatureCanvas
+                          label="Tanda Tangan Teknisi 2 (Opsional)"
+                          filePrefix={`wo_tek2_${execTarget.wo_number}`}
+                          onSave={(r) => setSigTek2({ name: 'Teknisi 2', path: r.storagePath })}
+                          onClear={() => setSigTek2(null)}
+                          height={120}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima QC</span>
+                            <select
+                              value={sigQc.mode}
+                              onChange={(e) =>
+                                setSigQc((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
+                              }
+                              className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
+                            >
+                              <option value="Pending">Tunggu TTD QC (Kurang TTD)</option>
+                              <option value="Signed">TTD QC Sekarang</option>
+                              <option value="N/A">N/A (Tidak Perlu QC)</option>
+                            </select>
+                          </div>
+                          {sigQc.mode === 'Signed' && (
+                            <>
+                              <input
+                                type="text"
+                                value={sigQc.name}
+                                onChange={(e) => setSigQc((s) => ({ ...s, name: e.target.value }))}
+                                placeholder="Nama Petugas QC"
+                                className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
+                              />
+                              <SignatureCanvas
+                                label="TTD QC"
+                                signerName={sigQc.name}
+                                filePrefix={`wo_qc_${execTarget.wo_number}`}
+                                onSave={(r) => setSigQc((s) => ({ ...s, path: r.storagePath }))}
+                                height={110}
+                              />
+                            </>
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima User</span>
+                            <select
+                              value={sigUser.mode}
+                              onChange={(e) =>
+                                setSigUser((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
+                              }
+                              className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
+                            >
+                              <option value="Pending">Tunggu TTD User (Kurang TTD)</option>
+                              <option value="Signed">TTD User Sekarang</option>
+                              <option value="N/A">N/A (Tidak Perlu User)</option>
+                            </select>
+                          </div>
+                          {sigUser.mode === 'Signed' && (
+                            <>
+                              <input
+                                type="text"
+                                value={sigUser.name}
+                                onChange={(e) => setSigUser((s) => ({ ...s, name: e.target.value }))}
+                                placeholder="Nama User / Produksi"
+                                className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
+                              />
+                              <SignatureCanvas
+                                label="TTD User"
+                                signerName={sigUser.name}
+                                filePrefix={`wo_user_${execTarget.wo_number}`}
+                                onSave={(r) => setSigUser((s) => ({ ...s, path: r.storagePath }))}
+                                height={110}
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ),
+                },
+              ]
+            : undefined
+        }
+      />
+
+      {/* Modal: Closing SPV */}
+      <DraggableModal
         open={Boolean(closingTarget)}
         onClose={() => setClosingTarget(null)}
         title={closingTarget ? `Closing SPV · ${closingTarget.wo_number}` : ''}
         icon="check-circle"
         size="md"
         footer={
-          <TactileButton
-            variant="gold"
-            disabled={closingWo.isPending || !closingTtdPath}
-            onClick={async () => {
-              if (!closingTarget || !closingTtdPath) return;
-              try {
-                await closingWo.mutateAsync({
-                  wo_id: closingTarget.id,
-                  ttd_spv_path: closingTtdPath,
-                });
-                setClosingTarget(null);
-                setClosingTtdPath('');
-              } catch (err: unknown) {
-                alert(err instanceof Error ? err.message : 'Gagal closing WO.');
-              }
-            }}
-            icon="shield-check"
-            iconVariant="sr"
-            className="px-5 py-2 text-xs"
-          >
-            {closingWo.isPending ? 'Memverifikasi...' : 'Verifikasi & Tutup WO'}
-          </TactileButton>
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setClosingTarget(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={closingWo.isPending || !closingTtdPath}
+              onClick={async () => {
+                if (!closingTarget || !closingTtdPath) return;
+                try {
+                  await closingWo.mutateAsync({
+                    wo_id: closingTarget.id,
+                    ttd_spv_path: closingTtdPath,
+                  });
+                  setClosingTarget(null);
+                  setClosingTtdPath('');
+                } catch (err: unknown) {
+                  alert(err instanceof Error ? err.message : 'Gagal closing WO.');
+                }
+              }}
+              icon="shield-check"
+              iconVariant="sr"
+              className="px-5 py-2 text-xs"
+            >
+              {closingWo.isPending ? 'Memverifikasi...' : 'Verifikasi & Tutup WO'}
+            </TactileButton>
+          </>
         }
       >
         {closingTarget && (
@@ -1880,7 +1946,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
         )}
-      </SlideOverLayer>
+      </DraggableModal>
 
       {/* Print Modal FR.PMT.13 */}
       <FrPmt13PrintModal

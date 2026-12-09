@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
@@ -4075,8 +4076,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         typography={activeTypography}
       />
 
-      {/* Drawer Arsip Laporan Inspeksi & Riwayat Penggantian */}
-      <SlideOverLayer
+      {/* Modal Arsip Laporan Inspeksi & Riwayat Penggantian */}
+      <DraggableModal
         open={reportsDrawerOpen}
         onClose={() => {
           setReportsDrawerOpen(false);
@@ -4090,41 +4091,29 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         subtitle="Klik baris laporan untuk melihat rincian titik yang diperiksa."
         icon="document"
         size="xl"
-      >
-        <div className="space-y-4">
-          <div className="flex items-center gap-1.5 bg-[#0B0D12] border border-white/[0.08] p-1 rounded-xl w-fit text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setReportsTab('inspections');
-                setSelectedReport(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                reportsTab === 'inspections'
-                  ? 'bg-[#181C26] text-[#F3DC99]'
-                  : 'text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              Laporan Inspeksi ({inspectionReports.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setReportsTab('replacements');
-                setSelectedReport(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
-                reportsTab === 'replacements'
-                  ? 'bg-[#181C26] text-[#F3DC99]'
-                  : 'text-[#A1A1AA] hover:text-white'
-              }`}
-            >
-              Riwayat Penggantian ({replacements.length})
-            </button>
-          </div>
-
-          {reportsTab === 'inspections' ? (
-            selectedReport ? (
+        activeTabId={reportsTab}
+        onTabChange={(id) => {
+          setReportsTab(id as 'inspections' | 'replacements');
+          setSelectedReport(null);
+        }}
+        footer={
+          <TactileButton
+            variant="secondary"
+            onClick={() => {
+              setReportsDrawerOpen(false);
+              setSelectedReport(null);
+            }}
+            className="px-4 py-2 text-xs"
+          >
+            Tutup
+          </TactileButton>
+        }
+        tabs={[
+          {
+            id: 'inspections',
+            label: `Laporan Inspeksi (${inspectionReports.length})`,
+            icon: 'clipboard-list-check',
+            content: selectedReport ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <button
@@ -4192,25 +4181,31 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 maxHeightClass="max-h-[460px]"
                 onRowClick={(r) => setSelectedReport(r)}
               />
-            )
-          ) : replacementsLoading ? (
-            <SkeletonBlock className="h-64 w-full rounded-xl" />
-          ) : replacements.length === 0 ? (
-            <EmptyState
-              icon="time-past"
-              title="Belum ada riwayat penggantian"
-              description="Klik salah satu titik komponen pada denah untuk mencatat penggantian atau perbaikan."
-            />
-          ) : (
-            <VirtualTable
-              data={replacements}
-              columns={replacementColumns}
-              getRowKey={(r) => r.id}
-              maxHeightClass="max-h-[460px]"
-            />
-          )}
-        </div>
-      </SlideOverLayer>
+            ),
+          },
+          {
+            id: 'replacements',
+            label: `Riwayat Penggantian (${replacements.length})`,
+            icon: 'time-past',
+            content: replacementsLoading ? (
+              <SkeletonBlock className="h-64 w-full rounded-xl" />
+            ) : replacements.length === 0 ? (
+              <EmptyState
+                icon="time-past"
+                title="Belum ada riwayat penggantian"
+                description="Klik salah satu titik komponen pada denah untuk mencatat penggantian atau perbaikan."
+              />
+            ) : (
+              <VirtualTable
+                data={replacements}
+                columns={replacementColumns}
+                getRowKey={(r) => r.id}
+                maxHeightClass="max-h-[460px]"
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   );
 };

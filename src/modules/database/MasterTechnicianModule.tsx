@@ -10,7 +10,7 @@ import {
 import { isAdminOrSuper } from '../../lib/rbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -394,7 +394,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       </div>
 
-      <SlideOverLayer
+      <DraggableModal
         open={drawerOpen}
         onClose={() => {
           setFormDirty(false);
@@ -405,288 +405,302 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         icon="users"
         size="md"
         isDirty={formDirty}
-        footer={
-          <div className="w-full flex items-center justify-between gap-2">
-            <div>
-              {canEdit && formState.id && (
-                <TactileButton
-                  variant="danger"
-                  onClick={handleDelete}
-                  icon="trash"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Hapus
-                </TactileButton>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <TactileButton
-                variant="secondary"
-                onClick={() => {
-                  if (formDirty && !window.confirm('Buang perubahan data teknisi?')) return;
-                  setFormDirty(false);
-                  setDrawerOpen(false);
-                }}
-                className="px-4 py-2 text-xs"
-              >
-                Tutup
-              </TactileButton>
-              {canEdit && (
-                <TactileButton
-                  variant="gold"
-                  disabled={saveTech.isPending}
-                  onClick={handleSave}
-                  icon="disk"
-                  iconVariant="sr"
-                  className="px-5 py-2 text-xs"
-                >
-                  {saveTech.isPending ? 'Menyimpan...' : 'Simpan Teknisi'}
-                </TactileButton>
-              )}
-            </div>
-          </div>
-        }
-      >
-        <form onSubmit={handleSave} className="space-y-4">
-          <AutoCodeField
-            label="ID Teknisi"
-            value={formState.tech_code || localNextTechCode}
-            leadingIcon="users"
-            badgeText={formState.id ? 'Terkunci' : 'Auto'}
-            helperText="Nomor urut otomatis teknisi (TEK-001, TEK-002, dst. dengan Gap-Filling)"
-          />
-
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Tautkan ke Akun Login (Kecuali Super Admin)
-            </label>
-            <select
-              disabled={!canEdit}
-              value={formState.user_id}
-              onChange={(e) => {
-                const uid = e.target.value;
-                const picked = eligibleUsers.find((u) => u.id === uid);
-                setFormState((s) => ({
-                  ...s,
-                  user_id: uid,
-                  nama: s.nama || picked?.full_name || '',
-                  inisial:
-                    s.inisial ||
-                    (picked?.full_name
-                      ? picked.full_name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()
-                      : ''),
-                }));
-                setFormDirty(true);
-              }}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+        footerLeft={
+          canEdit && formState.id ? (
+            <TactileButton
+              variant="danger"
+              onClick={handleDelete}
+              icon="trash"
+              className="px-3.5 py-2 text-xs"
             >
-              <option value="">-- Tidak ditautkan / Pilih akun --</option>
-              {eligibleUsers.map((u) => (
-                <option key={u.id} value={u.id}>
-                  @{u.username} — {u.full_name} ({u.role})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Nama Lengkap Teknisi *
-              </label>
-              <input
-                required
-                disabled={!canEdit}
-                type="text"
-                value={formState.nama}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, nama: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Inisial
-              </label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                maxLength={6}
-                value={formState.inisial}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, inisial: e.target.value.toUpperCase() }));
-                  setFormDirty(true);
-                }}
-                placeholder="DMS"
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Jabatan</label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.jabatan}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, jabatan: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Divisi</label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.divisi}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, divisi: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">NIK</label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.nik}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, nik: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                No HP / WA
-              </label>
-              <input
-                disabled={!canEdit}
-                type="text"
-                value={formState.no_hp}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, no_hp: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Shift Default
-              </label>
-              <select
-                disabled={!canEdit}
-                value={formState.shift_default}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, shift_default: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="">Fleksibel (Semua Shift)</option>
-                <option value="1">Shift 1 (07:00 - 15:00)</option>
-                <option value="2">Shift 2 (15:00 - 23:00)</option>
-                <option value="3">Shift 3 (23:00 - 07:00)</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Status Kepegawaian
-              </label>
-              <select
-                disabled={!canEdit}
-                value={formState.status_kepegawaian}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, status_kepegawaian: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="Tetap">Tetap</option>
-                <option value="Kontrak">Kontrak</option>
-                <option value="Outsource">Outsource</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Tanggal Masuk
-              </label>
-              <input
-                disabled={!canEdit}
-                type="date"
-                value={formState.tgl_awal}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, tgl_awal: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Tanggal Akhir (Opsional)
-              </label>
-              <input
-                disabled={!canEdit}
-                type="date"
-                value={formState.tgl_akhir}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, tgl_akhir: e.target.value }));
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
-            <textarea
-              disabled={!canEdit}
-              rows={2}
-              value={formState.catatan}
-              onChange={(e) => {
-                setFormState((s) => ({ ...s, catatan: e.target.value }));
-                setFormDirty(true);
+              Hapus
+            </TactileButton>
+          ) : undefined
+        }
+        footer={
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => {
+                if (formDirty && !window.confirm('Buang perubahan data teknisi?')) return;
+                setFormDirty(false);
+                setDrawerOpen(false);
               }}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            />
-          </div>
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            {canEdit && (
+              <TactileButton
+                variant="gold"
+                disabled={saveTech.isPending}
+                onClick={handleSave}
+                icon="disk"
+                iconVariant="sr"
+                className="px-5 py-2 text-xs"
+              >
+                {saveTech.isPending ? 'Menyimpan...' : 'Simpan Teknisi'}
+              </TactileButton>
+            )}
+          </>
+        }
+        tabs={[
+          {
+            id: 'profil',
+            label: 'Profil & Akun',
+            icon: 'user',
+            content: (
+              <form onSubmit={handleSave} className="space-y-3.5">
+                <AutoCodeField
+                  label="ID Teknisi"
+                  value={formState.tech_code || localNextTechCode}
+                  leadingIcon="users"
+                  badgeText={formState.id ? 'Terkunci' : 'Auto'}
+                  helperText="Nomor urut otomatis teknisi (TEK-001, TEK-002, dst. dengan Gap-Filling)"
+                />
 
-          <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer">
-            <input
-              disabled={!canEdit}
-              type="checkbox"
-              checked={formState.is_active}
-              onChange={(e) => {
-                setFormState((s) => ({ ...s, is_active: e.target.checked }));
-                setFormDirty(true);
-              }}
-              className="rounded accent-[#D4AF37]"
-            />
-            Status Aktif (muncul di daftar penugasan WO &amp; PM)
-          </label>
-        </form>
-      </SlideOverLayer>
+                <div>
+                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    Tautkan ke Akun Login (Kecuali Super Admin)
+                  </label>
+                  <select
+                    disabled={!canEdit}
+                    value={formState.user_id}
+                    onChange={(e) => {
+                      const uid = e.target.value;
+                      const picked = eligibleUsers.find((u) => u.id === uid);
+                      setFormState((s) => ({
+                        ...s,
+                        user_id: uid,
+                        nama: s.nama || picked?.full_name || '',
+                        inisial:
+                          s.inisial ||
+                          (picked?.full_name
+                            ? picked.full_name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()
+                            : ''),
+                      }));
+                      setFormDirty(true);
+                    }}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="">-- Tidak ditautkan / Pilih akun --</option>
+                    {eligibleUsers.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        @{u.username} — {u.full_name} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Nama Lengkap Teknisi *
+                    </label>
+                    <input
+                      required
+                      disabled={!canEdit}
+                      type="text"
+                      value={formState.nama}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, nama: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Inisial
+                    </label>
+                    <input
+                      disabled={!canEdit}
+                      type="text"
+                      maxLength={6}
+                      value={formState.inisial}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, inisial: e.target.value.toUpperCase() }));
+                        setFormDirty(true);
+                      }}
+                      placeholder="DMS"
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Jabatan</label>
+                    <input
+                      disabled={!canEdit}
+                      type="text"
+                      value={formState.jabatan}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, jabatan: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Divisi</label>
+                    <input
+                      disabled={!canEdit}
+                      type="text"
+                      value={formState.divisi}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, divisi: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer pt-1">
+                  <input
+                    disabled={!canEdit}
+                    type="checkbox"
+                    checked={formState.is_active}
+                    onChange={(e) => {
+                      setFormState((s) => ({ ...s, is_active: e.target.checked }));
+                      setFormDirty(true);
+                    }}
+                    className="rounded accent-[#D4AF37]"
+                  />
+                  Status Aktif (muncul di daftar penugasan WO &amp; PM)
+                </label>
+              </form>
+            ),
+          },
+          {
+            id: 'kepegawaian',
+            label: 'Kepegawaian & Kontak',
+            icon: 'document',
+            content: (
+              <form onSubmit={handleSave} className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">NIK</label>
+                    <input
+                      disabled={!canEdit}
+                      type="text"
+                      value={formState.nik}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, nik: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      No HP / WA
+                    </label>
+                    <input
+                      disabled={!canEdit}
+                      type="text"
+                      value={formState.no_hp}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, no_hp: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Shift Default
+                    </label>
+                    <select
+                      disabled={!canEdit}
+                      value={formState.shift_default}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, shift_default: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    >
+                      <option value="">Fleksibel (Semua Shift)</option>
+                      <option value="1">Shift 1 (07:00 - 15:00)</option>
+                      <option value="2">Shift 2 (15:00 - 23:00)</option>
+                      <option value="3">Shift 3 (23:00 - 07:00)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Status Kepegawaian
+                    </label>
+                    <select
+                      disabled={!canEdit}
+                      value={formState.status_kepegawaian}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, status_kepegawaian: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    >
+                      <option value="Tetap">Tetap</option>
+                      <option value="Kontrak">Kontrak</option>
+                      <option value="Outsource">Outsource</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Tanggal Masuk
+                    </label>
+                    <input
+                      disabled={!canEdit}
+                      type="date"
+                      value={formState.tgl_awal}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, tgl_awal: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Tanggal Akhir (Opsional)
+                    </label>
+                    <input
+                      disabled={!canEdit}
+                      type="date"
+                      value={formState.tgl_akhir}
+                      onChange={(e) => {
+                        setFormState((s) => ({ ...s, tgl_akhir: e.target.value }));
+                        setFormDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
+                  <textarea
+                    disabled={!canEdit}
+                    rows={3}
+                    value={formState.catatan}
+                    onChange={(e) => {
+                      setFormState((s) => ({ ...s, catatan: e.target.value }));
+                      setFormDirty(true);
+                    }}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  />
+                </div>
+              </form>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 };
