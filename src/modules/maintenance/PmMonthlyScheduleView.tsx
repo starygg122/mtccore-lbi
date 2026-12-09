@@ -35,7 +35,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
-import { openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
+import { useTabStore } from '../../stores/useTabStore';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 
@@ -155,6 +155,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   const { data: yearHistories = [], isLoading: loadingYearHistories } =
     usePmHistoriesByYear(selectedYear);
+  const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const reorderMutation = useReorderPmAssets();
   const savePlanMutation = useSavePmPlan();
   const deletePlanMutation = useDeletePmPlan();
@@ -1631,18 +1632,21 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                           const firstPlan = cellDetail.cell.planRows[0];
                           const targetIso = cellDetail.cell.iso;
                           setCellDetail(null);
-                          openPmChecklistInNewTab({
+                          openPmChecklistTab({
                             machineId: targetRow.asset.id,
+                            machineName: targetRow.asset.asset_name,
+                            assetCode: targetRow.asset.asset_code,
+                            lokasi: targetRow.asset.lokasi,
                             planId: firstPlan?.planRecordId ?? null,
-                            date: targetIso,
-                            frek: firstPlan?.frekuensi ?? 'Bulanan',
+                            targetDate: targetIso,
+                            frekuensi: firstPlan?.frekuensi ?? 'Bulanan',
                           });
                         }}
                         icon="clipboard-list-check"
                         iconVariant="sr"
                         className="px-3 py-1.5 text-xs"
                       >
-                        Input PM (Tab Baru) ↗
+                        Input PM
                       </TactileButton>
                     )}
                     <TactileButton
@@ -1682,11 +1686,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         onInputPm={(card) => {
           setCardAssetId(null);
           const firstProg = card.programs[0];
-          openPmChecklistInNewTab({
+          openPmChecklistTab({
             machineId: card.asset.id,
+            machineName: card.asset.asset_name,
+            assetCode: card.asset.asset_code,
+            lokasi: card.asset.lokasi,
             planId: card.nextPlan?.planRecordId ?? firstProg?.plan.id ?? null,
-            date: card.nextPlan?.finalDateIso ?? refDateIso,
-            frek: card.nextPlan?.frekuensi ?? firstProg?.effectiveFreq ?? 'Bulanan',
+            targetDate: card.nextPlan?.finalDateIso ?? refDateIso,
+            frekuensi: card.nextPlan?.frekuensi ?? firstProg?.effectiveFreq ?? 'Bulanan',
           });
         }}
         onEditMachinePlan={(card) => {

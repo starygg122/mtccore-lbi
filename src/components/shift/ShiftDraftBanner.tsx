@@ -9,7 +9,6 @@ import {
 } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
-import { openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
 
 const MODULE_ROUTE_MAP: Record<
   ShiftDraftModuleKey,
@@ -44,6 +43,7 @@ const MODULE_ROUTE_MAP: Record<
 export const ShiftDraftBanner: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
   const openTab = useTabStore((s) => s.openTab);
+  const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
 
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
@@ -76,11 +76,15 @@ export const ShiftDraftBanner: React.FC = () => {
         (typeof dp.execAssetId === 'string' && dp.execAssetId) ||
         (typeof dp.execMesin === 'string' && dp.execMesin) ||
         'manual';
-      openPmChecklistInNewTab({
+      const machineName =
+        (typeof dp.execMesin === 'string' && dp.execMesin) || draft.title || 'Checklist PM';
+      openPmChecklistTab({
         machineId,
+        machineName,
+        lokasi: typeof dp.execLokasi === 'string' ? dp.execLokasi : undefined,
         planId: typeof dp.selectedPlanId === 'string' ? dp.selectedPlanId : null,
-        date: typeof dp.execDate === 'string' ? dp.execDate : draft.operational_date,
-        frek: typeof dp.execFreq === 'string' ? dp.execFreq : null,
+        targetDate: typeof dp.execDate === 'string' ? dp.execDate : draft.operational_date,
+        frekuensi: typeof dp.execFreq === 'string' ? dp.execFreq : undefined,
         draftId: draft.id,
       });
       return;

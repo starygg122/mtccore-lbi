@@ -15,7 +15,7 @@ import {
   toDn,
   type GeneratedPmPlanRow,
 } from '../../utils/pmScheduleEngine';
-import { buildPmChecklistUrl, openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
+import { useTabStore } from '../../stores/useTabStore';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -62,6 +62,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
   durationFilter,
   onDurationFilterChange,
 }) => {
+  const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [lokasiFilter, setLokasiFilter] = useState('Semua Lokasi');
   const [customFrom, setCustomFrom] = useState('');
@@ -343,7 +344,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
           </select>
           <span className="text-[11px] text-[#71717A] ml-auto">
-            Klik <strong>Checklist</strong> untuk membuka form di tab browser baru (paralel)
+            Klik <strong>Checklist</strong> untuk membuka tab kerja mesin paralel di Tab Bar atas
           </span>
         </div>
       </div>
@@ -383,15 +384,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
-                {filteredItems.map((item, idx) => {
-                  const checklistUrl = buildPmChecklistUrl({
-                    machineId: item.asset.id,
-                    planId: item.planRow.planRecordId,
-                    date: item.planRow.finalDateIso,
-                    frek: item.planRow.frekuensi,
-                  });
-
-                  return (
+                {filteredItems.map((item, idx) => (
                     <tr
                       key={item.planRow.planKey}
                       className="hover:bg-white/[0.025] transition-colors"
@@ -440,30 +433,28 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                       </td>
                       {canOperate && (
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                          <a
-                            href={checklistUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              openPmChecklistInNewTab({
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openPmChecklistTab({
                                 machineId: item.asset.id,
+                                machineName: item.asset.asset_name,
+                                assetCode: item.asset.asset_code,
+                                lokasi: item.asset.lokasi,
                                 planId: item.planRow.planRecordId,
-                                date: item.planRow.finalDateIso,
-                                frek: item.planRow.frekuensi,
-                              });
-                            }}
-                            className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold luxury-btn-gold"
+                                targetDate: item.planRow.finalDateIso,
+                                frekuensi: item.planRow.frekuensi,
+                              })
+                            }
+                            className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold luxury-btn-gold cursor-pointer"
                           >
                             <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
                             <span>Checklist</span>
-                            <FlaticonIcon name="arrow-up-right" size="xs" />
-                          </a>
+                          </button>
                         </td>
                       )}
                     </tr>
-                  );
-                })}
+                  ))}
               </tbody>
             </table>
           </div>

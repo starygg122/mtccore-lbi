@@ -1,4 +1,5 @@
-import React, { useState, Suspense, lazy } from 'react';
+import React, { useState, useLayoutEffect, useRef, Suspense, lazy } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, WorkspaceTab } from '../../stores/useTabStore';
 import { canAccessModule } from '../../lib/rbac';
@@ -46,6 +47,11 @@ const ActivityLogbookModule = lazy(() =>
 const PreventivePmModule = lazy(() =>
   import('../../modules/maintenance/PreventivePmModule').then((m) => ({
     default: m.PreventivePmModule,
+  }))
+);
+const PmChecklistTabView = lazy(() =>
+  import('../../modules/maintenance/PmChecklistTabView').then((m) => ({
+    default: m.PmChecklistTabView,
   }))
 );
 const ToolLoanModule = lazy(() =>
@@ -184,6 +190,64 @@ const DataHealthModule = lazy(() =>
 
 const TabLoadingFallback: React.FC = () => <ModuleSkeleton />;
 
+interface CustomTabTooltipProps {
+  text: string;
+  anchorCenterX: number;
+  anchorTop: number;
+}
+
+/**
+ * Custom Hover Tooltip Popup di atas Tab Bar:
+ * - Muncul instan tanpa delay (menggantikan native HTML `title`)
+ * - Font size, weight & family identik dengan teks Tab Bar (`text-xs font-medium`)
+ * - Otomatis clamp horizontal agar tidak terpotong di tepi layar + panah menunjuk presisi ke tab
+ */
+const CustomTabTooltip: React.FC<CustomTabTooltipProps> = ({
+  text,
+  anchorCenterX,
+  anchorTop,
+}) => {
+  const tipRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ left: number; arrowLeft: number }>({
+    left: anchorCenterX,
+    arrowLeft: 0,
+  });
+
+  useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const width = el.offsetWidth;
+    const margin = 10;
+    const idealLeft = anchorCenterX - width / 2;
+    const clampedLeft = Math.max(margin, Math.min(idealLeft, window.innerWidth - width - margin));
+    const arrowOffset = Math.max(12, Math.min(anchorCenterX - clampedLeft, width - 12));
+    setPos({ left: clampedLeft, arrowLeft: arrowOffset });
+  }, [text, anchorCenterX]);
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      ref={tipRef}
+      role="tooltip"
+      style={{
+        left: `${pos.left}px`,
+        top: `${anchorTop}px`,
+        transform: 'translateY(-100%)',
+      }}
+      className="fixed z-[90] pointer-events-none select-none bg-slate-900 text-white text-xs font-medium px-2.5 py-1 rounded shadow-lg border border-white/15 whitespace-nowrap"
+    >
+      <span>{text}</span>
+      <span
+        aria-hidden="true"
+        style={{ left: `${pos.arrowLeft || 16}px` }}
+        className="absolute -bottom-1 -translate-x-1/2 w-2 h-2 rotate-45 bg-slate-900 border-r border-b border-white/15"
+      />
+    </div>,
+    document.body
+  );
+};
+
 const PlaceholderModule: React.FC<{ title: string; subtitle: string; phaseBadge?: string }> = ({
   title,
   subtitle,
@@ -213,9 +277,16 @@ export const WorkspaceTabs: React.FC = () => {
   } = useTabStore();
 
   const [pendingCloseTab, setPendingCloseTab] = useState<WorkspaceTab | null>(null);
+  const [hoveredTabTooltip, setHoveredTabTooltip] = useState<{
+    tabId: string;
+    text: string;
+    centerX: number;
+    top: number;
+  } | null>(null);
 
   const handleRequestCloseTab = (e: React.MouseEvent, tab: WorkspaceTab) => {
     e.stopPropagation();
+    setHoveredTabTooltip(null);
     if (tab.pinned) return;
 
     if (tab.isDirty) {
@@ -265,8 +336,9 @@ export const WorkspaceTabs: React.FC = () => {
       case 'wo_new':
         return <WorkOrderModule parentTab={tab} />;
       case 'pm_schedule':
-      case 'pm_checklist':
         return <PreventivePmModule parentTab={tab} />;
+      case 'pm_checklist':
+        return <PmChecklistTabView parentTab={tab} />;
       case 'outstanding_activity':
         return <OutstandingActivityView />;
       case 'outstanding_wo':
@@ -343,16 +415,32 @@ export const WorkspaceTabs: React.FC = () => {
     <div className="flex-1 flex flex-col min-w-0 bg-[#07080B]">
       {/* Zona 2 — Top Pill Tab Bar Obsidian + Active Champagne Gold Pill & Glowing Dot */}
       <LayoutGroup id="workspace-tab-bar">
-        <div className="bg-[#0A0C10] border-b border-white/[0.08] px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto select-none shrink-0">
+        <div
+          onScroll={() => setHoveredTabTooltip(null)}
+          className="bg-[#0A0C10] border-b border-white/[0.08] px-2.5 py-1.5 flex items-center gap-1.5 overflow-x-auto select-none shrink-0"
+        >
           {tabs.map((tab) => {
             const isActive = tab.id === activeTabId;
+            const fullTooltipText = tab.tooltipTitle || tab.title;
             return (
               <div
                 key={tab.id}
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.id)}
-                className={`luxury-tactile group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer max-w-56 shrink-0 border transition-colors ${
+                onMouseEnter={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHoveredTabTooltip({
+                    tabId: tab.id,
+                    text: fullTooltipText,
+                    centerX: rect.left + rect.width / 2,
+                    top: rect.top - 6,
+                  });
+                }}
+                onMouseLeave={() => {
+                  setHoveredTabTooltip((prev) => (prev?.tabId === tab.id ? null : prev));
+                }}
+                className={`luxury-tactile group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer max-w-[180px] shrink-0 border transition-colors ${
                   isActive
                     ? 'text-[#F8FAFC] border-[#D4AF37]/35 z-10'
                     : 'bg-transparent text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#F8FAFC] border-transparent'
@@ -382,25 +470,27 @@ export const WorkspaceTabs: React.FC = () => {
                   />
                 )}
 
-                <span className="truncate relative z-10">{tab.title}</span>
+                <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap relative z-10">
+                  {tab.title}
+                </span>
 
                 {tab.isDirty && (
                   <span
+                    aria-label="Ada perubahan belum disimpan"
                     className="relative z-10 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
-                    title="Ada perubahan belum disimpan"
                   />
                 )}
 
                 {!tab.pinned && (
                   <button
                     type="button"
+                    aria-label={`Tutup tab ${tab.title}`}
                     onClick={(e) => handleRequestCloseTab(e, tab)}
-                    className={`luxury-tactile relative z-10 ml-0.5 p-0.5 rounded-md cursor-pointer inline-flex items-center justify-center ${
+                    className={`luxury-tactile relative z-10 ml-0.5 p-0.5 rounded-md cursor-pointer inline-flex items-center justify-center shrink-0 ${
                       isActive
                         ? 'text-[#A1A1AA] hover:bg-red-500/20 hover:text-red-300'
                         : 'text-[#71717A] opacity-70 group-hover:opacity-100 hover:bg-white/[0.08] hover:text-[#F8FAFC]'
                     }`}
-                    title="Tutup Tab"
                   >
                     <FlaticonIcon name="cross-small" size="sm" />
                   </button>
@@ -415,6 +505,15 @@ export const WorkspaceTabs: React.FC = () => {
           </div>
         </div>
       </LayoutGroup>
+
+      {/* Custom Hover Tooltip Popup di Atas Tab Bar (Font Size, Weight & Family identik dengan Tab Bar: text-xs font-medium) */}
+      {hoveredTabTooltip && tabs.some((t) => t.id === hoveredTabTooltip.tabId) && (
+        <CustomTabTooltip
+          text={hoveredTabTooltip.text}
+          anchorCenterX={hoveredTabTooltip.centerX}
+          anchorTop={hoveredTabTooltip.top}
+        />
+      )}
 
       {/* Toast Peringatan Jika Tab Mencapai Batas Maksimal / RBAC */}
       <AnimatePresence initial={false}>

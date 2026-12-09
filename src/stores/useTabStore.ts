@@ -27,6 +27,17 @@ export interface CurrentUser {
   approval_department?: 'Facility' | 'Machine' | 'Global';
 }
 
+export interface PmChecklistTabMeta {
+  machineId: string;
+  machineName: string;
+  assetCode?: string;
+  lokasi?: string;
+  planId?: string | null;
+  targetDate?: string;
+  frekuensi?: string;
+  draftId?: string;
+}
+
 export interface PendingPmNavigation {
   view: 'monthly_schedule' | 'outstanding' | 'history' | 'revision' | 'master_settings';
   outstandingFilter?: 'today' | 'h2_today';
@@ -114,6 +125,8 @@ export interface WorkspaceTab {
   id: string;
   moduleKey: ModuleKey;
   title: string;
+  tooltipTitle?: string;
+  pmChecklistMeta?: PmChecklistTabMeta;
   pinned?: boolean;
   isDirty: boolean;
   subTabs: SubTabItem[];
@@ -171,9 +184,12 @@ interface TabStoreState {
     id: string;
     moduleKey: ModuleKey;
     title: string;
+    tooltipTitle?: string;
+    pmChecklistMeta?: PmChecklistTabMeta;
     pinned?: boolean;
     defaultSubTabTitle?: string;
   }) => void;
+  openPmChecklistTab: (meta: PmChecklistTabMeta) => void;
   setActiveTab: (id: string) => void;
   closeTab: (id: string) => void;
   setTabDirty: (tabId: string, isDirty: boolean) => void;
@@ -276,7 +292,15 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
 
   clearToast: () => set({ toastWarning: null }),
 
-  openTab: ({ id, moduleKey, title, pinned = false, defaultSubTabTitle }) => {
+  openTab: ({
+    id,
+    moduleKey,
+    title,
+    tooltipTitle,
+    pmChecklistMeta,
+    pinned = false,
+    defaultSubTabTitle,
+  }) => {
     const { tabs, MAX_TABS, currentUser } = get();
     if (!canAccessModule(currentUser?.role, moduleKey)) {
       set({
@@ -304,6 +328,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       id,
       moduleKey,
       title,
+      tooltipTitle,
+      pmChecklistMeta,
       pinned,
       isDirty: false,
       subTabs: [
@@ -320,6 +346,36 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       tabs: [...tabs, newTab],
       activeTabId: newTab.id,
       toastWarning: null,
+    });
+  },
+
+  openPmChecklistTab: (meta) => {
+    const cleanMachineName = meta.machineName.trim() || meta.machineId || 'Mesin';
+    const safeMachineId = (meta.machineId || cleanMachineName)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, '-');
+    const safeDate = (meta.targetDate || 'today').trim().replace(/[^0-9a-z_-]+/gi, '');
+    const tabId = `pm-checklist-${safeMachineId}-${safeDate}`;
+    const title = `PM ${cleanMachineName}`;
+    const extraParts = [
+      meta.assetCode && meta.assetCode !== cleanMachineName ? meta.assetCode : '',
+      meta.frekuensi || '',
+      meta.targetDate || '',
+    ].filter(Boolean);
+    const tooltipTitle =
+      extraParts.length > 0 ? `${title} - ${extraParts.join(' · ')}` : title;
+
+    get().openTab({
+      id: tabId,
+      moduleKey: 'pm_checklist',
+      title,
+      tooltipTitle,
+      pmChecklistMeta: {
+        ...meta,
+        machineName: cleanMachineName,
+      },
+      defaultSubTabTitle: title,
     });
   },
 

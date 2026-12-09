@@ -10,7 +10,7 @@ import {
   type PmPlanRecord,
 } from '../../hooks/useMaintenanceQueries';
 import { resolveEffectiveFrequency } from '../../utils/pmScheduleEngine';
-import { openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
+import { useTabStore } from '../../stores/useTabStore';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -65,6 +65,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const savePlan = useSavePmPlan();
   const deletePlan = useDeletePmPlan();
   const saveTemplate = useSavePmChecklistTemplate();
+  const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
 
   const [subTab, setSubTab] = useState<MasterSubTab>('plans');
 
@@ -395,16 +396,18 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  openPmChecklistInNewTab({
+                                  openPmChecklistTab({
                                     machineId: asset?.id || plan.asset_id || plan.mesin,
+                                    machineName: asset?.asset_name || plan.mesin,
+                                    assetCode: asset?.asset_code || plan.plan_code,
+                                    lokasi: asset?.lokasi || plan.lokasi,
                                     planId: plan.id,
-                                    frek: effFreq,
+                                    frekuensi: effFreq,
                                   })
                                 }
-                                title="Buka Checklist Lapangan di Tab Baru"
                                 className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.1] text-[#F3DC99] hover:border-[#D4AF37]/45 text-[11px] font-medium cursor-pointer"
                               >
-                                Checklist ↗
+                                Checklist
                               </button>
                             )}
                             <button
