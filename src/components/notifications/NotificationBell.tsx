@@ -2,9 +2,9 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTabStore } from '../../stores/useTabStore';
+import { useNotificationStore } from '../../stores/useNotificationStore';
 import { canAccessModule } from '../../lib/rbac';
 import {
-  useNotifications,
   useMarkNotificationsRead,
   isNotificationReadByUser,
   resolveNotificationTargetTab,
@@ -26,7 +26,9 @@ function formatRelativeTime(iso: string): string {
 
 export const NotificationBell: React.FC = () => {
   const { currentUser, openTab, tabs, activeTabId } = useTabStore();
-  const { data: notifications = [] } = useNotifications(60);
+  const notifications = useNotificationStore((s) => s.notifications);
+  const unreadCount = useNotificationStore((s) => s.unreadCount);
+  const criticalUnreadCount = useNotificationStore((s) => s.criticalUnreadCount);
   const markReadMut = useMarkNotificationsRead();
 
   const [open, setOpen] = useState(false);
@@ -37,22 +39,7 @@ export const NotificationBell: React.FC = () => {
   const isNotifTabActive = tabs.some((t) => t.id === 'tab-notif-center' && t.id === activeTabId);
   const canOpenSetting = canAccessModule(currentUser?.role, 'notif_setting');
 
-  const { unreadCount, criticalUnreadCount, latestItems } = useMemo(() => {
-    const uid = currentUser?.id;
-    let unread = 0;
-    let criticalUnread = 0;
-    for (const n of notifications) {
-      if (!isNotificationReadByUser(n, uid)) {
-        unread += 1;
-        if (n.tipe === 'kritis') criticalUnread += 1;
-      }
-    }
-    return {
-      unreadCount: unread,
-      criticalUnreadCount: criticalUnread,
-      latestItems: notifications.slice(0, 8),
-    };
-  }, [notifications, currentUser?.id]);
+  const latestItems = useMemo(() => notifications.slice(0, 8), [notifications]);
 
   useEffect(() => {
     if (!open) return;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo, Suspense, lazy } from 'react';
+import React, { useEffect, useState, useCallback, Suspense, lazy } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
@@ -21,13 +21,11 @@ import { ShiftGateModal } from './components/shift/ShiftGateModal';
 import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
 import { useServerShiftClock } from './hooks/useServerShiftClock';
 import { useShiftSessionStore } from './store/useShiftSessionStore';
+import { useRealtimeNotifications } from './hooks/useRealtimeNotifications';
+import { useNotificationStore } from './stores/useNotificationStore';
 import { useDynamicFavicon } from './hooks/useDynamicFavicon';
 import { useActiveShiftPmAlerts } from './hooks/useActiveShiftPmAlerts';
 import { readInitialPmChecklistRoute } from './utils/pmChecklistLauncher';
-import {
-  useNotifications,
-  isNotificationReadByUser,
-} from './hooks/useSystemAndNotifQueries';
 
 const PmStandaloneChecklistPage = lazy(() =>
   import('./modules/maintenance/PmStandaloneChecklistPage').then((m) => ({
@@ -46,6 +44,7 @@ const queryClient = new QueryClient({
 
 const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
+  useRealtimeNotifications();
   useServerShiftClock();
   const {
     isAddAccountModalOpen,
@@ -54,17 +53,8 @@ const AuthenticatedWorkspace: React.FC = () => {
     currentUser,
     setPendingPmNavigation,
   } = useTabStore();
-  const { data: notifications = [] } = useNotifications(60);
+  const unreadNotifCount = useNotificationStore((s) => s.unreadCount);
   const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
-
-  const unreadNotifCount = useMemo(() => {
-    const uid = currentUser?.id;
-    let unread = 0;
-    for (const n of notifications) {
-      if (!isNotificationReadByUser(n, uid)) unread += 1;
-    }
-    return unread;
-  }, [notifications, currentUser?.id]);
 
   useDynamicFavicon(unreadNotifCount);
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
@@ -291,6 +281,7 @@ const WorkspaceShell: React.FC = () => {
   const [pmChecklistRoute] = useState(() => readInitialPmChecklistRoute());
 
   const forceRedirectToLogin = useCallback(async () => {
+    useNotificationStore.getState().reset();
     logoutCurrent();
     qc.clear();
   }, [logoutCurrent, qc]);

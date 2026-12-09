@@ -4,10 +4,12 @@ const STATIC_FAVICON_HREF = '/favicon.svg';
 const DEFAULT_BASE_TITLE = 'MTCCore LBI';
 const ALERT_TITLE_SUFFIX = 'MTCCORE - LBI';
 const CANVAS_SIZE = 64;
+const BOUNCE_INTERVAL_MS = 600;
 
 /**
- * Pastikan hanya ada satu elemen <link rel="icon"> otoritatif di <head>
- * agar Chrome tidak memprioritaskan tag <link rel="icon"> / <link rel="shortcut icon"> lama.
+ * Pastikan hanya ada SATU elemen <link rel="icon"> otoritatif di <head>
+ * dengan menghapus/menimpa seluruh tag <link rel*="icon"> lama (kecuali apple-touch-icon),
+ * sehingga Chrome tidak pernah mengunci ikon statis lama.
  */
 function getCanonicalFaviconLink(): HTMLLinkElement {
   const existingLinks = Array.from(
@@ -20,7 +22,6 @@ function getCanonicalFaviconLink(): HTMLLinkElement {
     document.head.appendChild(primaryLink);
   }
 
-  // Hapus duplikat agar tidak ada tag lama yang menimpa data URL dari canvas
   for (let i = 1; i < existingLinks.length; i += 1) {
     existingLinks[i].remove();
   }
@@ -53,7 +54,8 @@ function drawRoundedRectPath(
 function renderFaviconDataUrl(
   canvas: HTMLCanvasElement,
   scale: number,
-  unreadCount: number
+  unreadCount: number,
+  isGlowing: boolean
 ): string | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
@@ -62,41 +64,68 @@ function renderFaviconDataUrl(
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // 1. Ikon Petir Biru (identik dengan public/favicon.svg)
+  // 1. Ikon Petir Biru dengan efek bounce & glow biru terang saat fase "nyala"
   ctx.save();
   ctx.translate(CANVAS_SIZE / 2, CANVAS_SIZE / 2);
   ctx.scale(scale, scale);
   ctx.translate(-CANVAS_SIZE / 2, -CANVAS_SIZE / 2);
 
-  // Background kotak membulat (Dark Slate #0f172a)
-  ctx.fillStyle = '#0f172a';
+  // Background kotak membulat (56x56 di tengah 64x64 agar scale 1.08 tidak terpotong)
+  if (isGlowing) {
+    const aura = ctx.createRadialGradient(32, 32, 6, 32, 32, 30);
+    aura.addColorStop(0, '#0ea5e9');
+    aura.addColorStop(0.55, '#0369a1');
+    aura.addColorStop(1, '#0f172a');
+    ctx.fillStyle = aura;
+  } else {
+    ctx.fillStyle = '#0f172a';
+  }
+
   ctx.beginPath();
-  drawRoundedRectPath(ctx, 2, 2, 60, 60, 15);
+  drawRoundedRectPath(ctx, 4, 4, 56, 56, 14);
   ctx.fill();
 
-  // Petir Biru bergradien + stroke tajam (#7dd3fc)
-  const grad = ctx.createLinearGradient(14, 8, 50, 56);
-  grad.addColorStop(0, '#38bdf8');
-  grad.addColorStop(1, '#0284c7');
+  if (isGlowing) {
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.stroke();
+  }
 
-  ctx.fillStyle = grad;
-  ctx.strokeStyle = '#7dd3fc';
-  ctx.lineWidth = 1.5;
+  // Petir Biru
+  const boltGrad = ctx.createLinearGradient(14, 10, 50, 54);
+  if (isGlowing) {
+    boltGrad.addColorStop(0, '#e0f2fe');
+    boltGrad.addColorStop(0.45, '#7dd3fc');
+    boltGrad.addColorStop(1, '#38bdf8');
+  } else {
+    boltGrad.addColorStop(0, '#38bdf8');
+    boltGrad.addColorStop(1, '#0284c7');
+  }
+
+  ctx.save();
+  if (isGlowing) {
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 10;
+  }
+  ctx.fillStyle = boltGrad;
+  ctx.strokeStyle = isGlowing ? '#ffffff' : '#7dd3fc';
+  ctx.lineWidth = isGlowing ? 1.8 : 1.5;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(36, 8);
-  ctx.lineTo(14, 36);
-  ctx.lineTo(32, 36);
-  ctx.lineTo(28, 56);
-  ctx.lineTo(50, 28);
-  ctx.lineTo(32, 28);
+  ctx.moveTo(36, 10);
+  ctx.lineTo(16, 35);
+  ctx.lineTo(32, 35);
+  ctx.lineTo(28, 54);
+  ctx.lineTo(48, 29);
+  ctx.lineTo(32, 29);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
 
   ctx.restore();
 
-  // 2. Badge lingkaran merah dengan angka notifikasi di pojok kanan atas
+  // 2. Badge lingkaran merah terang (#ef4444) di pojok kanan atas
   if (unreadCount > 0) {
     const label = unreadCount > 99 ? '99+' : String(unreadCount);
     const badgeRadius = label.length >= 3 ? 18 : 16;
@@ -108,13 +137,14 @@ function renderFaviconDataUrl(
     ctx.arc(bx, by, badgeRadius, 0, Math.PI * 2);
     ctx.fill();
 
+    // Border putih kontras agar jelas di tema tab gelap maupun terang Chrome
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = '#ffffff';
     ctx.stroke();
 
     const fontSize = label.length >= 3 ? 16 : label.length === 2 ? 19 : 21;
     ctx.fillStyle = '#ffffff';
-    ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `800 ${fontSize}px system-ui, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label, bx, by + 1);
@@ -132,17 +162,20 @@ function restoreStaticFavicon(baseTitle: string) {
 
 /**
  * Dynamic Favicon & Tab Title Notification Hook:
- * - unreadCount === 0: kembalikan ke /favicon.svg bersih & title normal.
- * - unreadCount > 0 & tab aktif (visible): tampilkan badge angka merah statis (skala 1.0) & title normal.
- * - unreadCount > 0 & tab background (hidden): animasi bounce kontras (besar <-> kecil tiap tick,
- *   tahan throttle 1Hz Chrome background tab) + badge merah + title "(N) MTCCORE - LBI".
+ * - unreadCount === 0: kembali ke /favicon.svg bersih & title normal.
+ * - unreadCount > 0 & tab aktif (document.hidden === false):
+ *     skala statis 1.0 + badge angka merah + title normal.
+ * - unreadCount > 0 & tab background (document.hidden === true):
+ *     toggle step (stepRef.current = (stepRef.current + 1) % 2) tiap 600ms (tahan throttle 1Hz Chrome)
+ *     bergantian antara BESAR (scale 1.08 + glow biru terang) dan KECIL (scale 0.82)
+ *     + badge merah + title "(N) MTCCORE - LBI".
  */
 export function useDynamicFavicon(
   unreadCount: number,
   baseTitle: string = DEFAULT_BASE_TITLE
 ) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const bounceExpandedRef = useRef<boolean>(true);
+  const stepRef = useRef<number>(0);
   const intervalRef = useRef<number | null>(null);
   const baseTitleRef = useRef<string>(baseTitle);
 
@@ -168,8 +201,8 @@ export function useDynamicFavicon(
       }
     };
 
-    const applyCanvasFavicon = (scale: number) => {
-      const dataUrl = renderFaviconDataUrl(canvas, scale, safeCount);
+    const applyCanvasFavicon = (scale: number, isGlowing: boolean) => {
+      const dataUrl = renderFaviconDataUrl(canvas, scale, safeCount, isGlowing);
       if (!dataUrl) return;
       const linkEl = getCanonicalFaviconLink();
       linkEl.type = 'image/png';
@@ -184,39 +217,29 @@ export function useDynamicFavicon(
         return;
       }
 
-      const isHidden = document.hidden;
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (isHidden) {
+      if (document.hidden) {
         document.title = `(${safeCount}) ${ALERT_TITLE_SUFFIX}`;
 
-        if (prefersReducedMotion) {
-          applyCanvasFavicon(1.0);
-          return;
-        }
-
-        // Mulai fase awal langsung, lalu setiap tick (termasuk saat di-throttle Chrome ke 1 detik)
-        // selalu bergantian fase kontras: 1.0 (besar) <-> 0.78 (kecil)
-        bounceExpandedRef.current = true;
-        applyCanvasFavicon(1.0);
+        // Mulai di fase BESAR + GLOW (step = 1), lalu setiap tick bergantian 1 <-> 0
+        // sehingga saat Chrome throttle background tab menjadi 1 detik, ukuran PASTI bergantian kontras.
+        stepRef.current = 1;
+        applyCanvasFavicon(1.08, true);
 
         intervalRef.current = window.setInterval(() => {
           if (!document.hidden) {
             stopBounceLoop();
-            applyCanvasFavicon(1.0);
+            applyCanvasFavicon(1.0, false);
             document.title = baseTitle;
             return;
           }
-          bounceExpandedRef.current = !bounceExpandedRef.current;
-          const nextScale = bounceExpandedRef.current ? 1.0 : 0.78;
-          applyCanvasFavicon(nextScale);
-        }, 900);
+
+          stepRef.current = (stepRef.current + 1) % 2;
+          const isExpanded = stepRef.current === 1;
+          applyCanvasFavicon(isExpanded ? 1.08 : 0.82, isExpanded);
+        }, BOUNCE_INTERVAL_MS);
       } else {
-        // Tab aktif: hentikan bounce, tampilkan ikon statis 1.0 dengan badge angka merah
-        applyCanvasFavicon(1.0);
+        // Tab sedang dibuka: hentikan bounce, ukuran normal 1.0, badge tetap tampil selama unreadCount > 0
+        applyCanvasFavicon(1.0, false);
         document.title = baseTitle;
       }
     };
@@ -235,7 +258,7 @@ export function useDynamicFavicon(
     };
   }, [unreadCount, baseTitle]);
 
-  // Saat unmount (misal logout), pastikan favicon & judul kembali bersih
+  // Saat unmount (misal logout), pastikan favicon & title kembali ke kondisi bersih
   useEffect(() => {
     return () => {
       if (typeof document !== 'undefined') {

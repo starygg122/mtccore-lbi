@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
-import type { ModuleKey, UserRole } from '../stores/useTabStore';
+import { useTabStore, type ModuleKey, type UserRole } from '../stores/useTabStore';
+import { useNotificationStore } from '../stores/useNotificationStore';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
@@ -238,6 +239,17 @@ export function useNotifications(limit = 300) {
 export function useMarkNotificationsRead() {
   const qc = useQueryClient();
   return useMutation({
+    onMutate: (params: { ids?: string[]; markAll?: boolean }) => {
+      const userId = useTabStore.getState().currentUser?.id;
+      const prevNotifications = useNotificationStore.getState().notifications;
+      // Update Zustand unreadCount secara instan agar badge Bell & Dynamic Favicon langsung berkurang
+      useNotificationStore.getState().markReadOptimistic({
+        ids: params.ids,
+        markAll: params.markAll,
+        userId,
+      });
+      return { prevNotifications };
+    },
     mutationFn: async (params: { ids?: string[]; markAll?: boolean }) => {
       const { data, error } = await supabase.rpc('rpc_mark_notifications_read', {
         p_ids: params.ids ?? null,
@@ -246,8 +258,15 @@ export function useMarkNotificationsRead() {
       if (error) throw error;
       return Number(data ?? 0);
     },
+    onError: (_err, _vars, context) => {
+      const activeUser = useTabStore.getState().currentUser;
+      if (context?.prevNotifications && activeUser) {
+        useNotificationStore.getState().setNotifications(context.prevNotifications, activeUser);
+      }
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['notifications'] });
+      void qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
 }
