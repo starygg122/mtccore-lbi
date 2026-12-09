@@ -26,7 +26,7 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
     let active = true;
     const targetKode = record.kode;
     const publicLink = buildPublicPmQrUrl(targetKode);
-    void generateQrDataUrl(publicLink, 340).then((url) => {
+    void generateQrDataUrl(publicLink, 640).then((url) => {
       if (active) setQrData({ kode: targetKode, url });
     });
 
@@ -41,15 +41,20 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
 
   const qrUrl = qrData?.kode === record.kode ? qrData.url : '';
 
-  const publicLink = buildPublicPmQrUrl(record.kode);
   const periodeLabel =
     record.periode_type === 'semua_bulan' || !record.bulan || !record.tahun
-      ? 'Semua Bulan (Interaktif)'
-      : `${MONTH_NAMES_ID[record.bulan - 1]} ${record.tahun}`;
+      ? 'Semua Bulan'
+      : `${MONTH_NAMES_ID[record.bulan - 1] ?? ''} ${record.tahun}`.trim();
+  const baseLocation =
+    !record.lokasi || record.lokasi.toLowerCase().startsWith('semua lokasi')
+      ? 'Semua lokasi'
+      : record.lokasi;
   const locationText =
     record.area_label && record.area_label !== 'Semua Area / Ruangan'
-      ? `${record.lokasi} · ${record.area_label}`
-      : record.lokasi;
+      ? `${baseLocation} · ${record.area_label}`
+      : baseLocation;
+  const modeLabel =
+    record.mode === 'rencana' ? 'Rencana saja (P)' : 'Lengkap (P / D / PD)';
 
   const content = (
     <div
@@ -64,8 +69,64 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
       <style>{`
         @media print {
           @page {
-            size: A5 portrait;
-            margin: 10mm;
+            size: auto;
+            margin: 12mm;
+            background: #ffffff;
+          }
+
+          .pm-qr-print-card {
+            width: 100% !important;
+            height: auto !important;
+            min-height: 95vh !important;
+            max-width: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+            box-sizing: border-box !important;
+            padding: 8mm 10mm !important;
+            margin: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+            background: #ffffff !important;
+            color: #000000 !important;
+          }
+
+          .pm-qr-print-title {
+            font-size: 20pt !important;
+            line-height: 1.2 !important;
+          }
+
+          .pm-qr-print-subtitle {
+            font-size: 15pt !important;
+            line-height: 1.3 !important;
+            margin-top: 2mm !important;
+          }
+
+          .pm-qr-print-center {
+            gap: 6mm !important;
+          }
+
+          .pm-qr-print-image {
+            width: min(105mm, 65vw, 46vh) !important;
+            height: min(105mm, 65vw, 46vh) !important;
+          }
+
+          .pm-qr-print-meta {
+            font-size: 11.5pt !important;
+            line-height: 1.65 !important;
+          }
+
+          .pm-qr-print-footer-wrap {
+            padding-top: 4mm !important;
+          }
+
+          .pm-qr-print-footer {
+            font-size: 9.5pt !important;
+            line-height: 1.4 !important;
           }
         }
       `}</style>
@@ -80,7 +141,9 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
             <h3 className="text-sm font-semibold text-[#F8FAFC] truncate">
               Cetak Kartu QR — {record.nama}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA] font-mono truncate">{publicLink}</p>
+            <p className="text-[11px] text-[#A1A1AA] truncate">
+              Monitoring Jadwal PM
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -105,48 +168,45 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
       </div>
 
       {/* White-Paper Printable Card */}
-      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-6 flex items-center justify-center">
-        <div className="print-sheet-white bg-white text-black w-full max-w-[115mm] border-2 border-black rounded-xl p-6 text-center space-y-4 shadow-2xl">
-          <div className="border-b-2 border-black pb-3 space-y-0.5">
-            <p className="text-[8pt] font-bold uppercase tracking-wider text-slate-700">
-              PT LAUKITA BERSAMA INDONESIA — MAINTENANCE
-            </p>
-            <h1 className="text-[13pt] font-bold text-black leading-snug">
-              QR MONITORING JADWAL PM
+      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center">
+        <div className="print-sheet-white pm-qr-print-card bg-white text-black w-auto h-auto max-w-[min(92vw,460px)] rounded-xl px-7 py-7 sm:px-10 sm:py-8 shadow-2xl flex flex-col justify-between items-center text-center gap-6 my-auto">
+          <div className="w-full text-center">
+            <h1 className="pm-qr-print-title text-lg sm:text-xl font-bold uppercase tracking-wide text-black leading-snug">
+              MONITORING JADWAL PM
             </h1>
+            <h2 className="pm-qr-print-subtitle text-base sm:text-lg font-bold text-black mt-1 leading-snug break-words">
+              {record.nama}
+            </h2>
           </div>
 
-          <div className="space-y-1">
-            <h2 className="text-[12pt] font-bold text-black">{record.nama}</h2>
-            <p className="text-[9pt] text-slate-700 font-medium">{locationText}</p>
-            <p className="text-[8.5pt] text-slate-600">
-              Periode: <strong className="text-black">{periodeLabel}</strong> · Mode:{' '}
-              <strong className="text-black">
-                {record.mode === 'rencana' ? 'Rencana (P)' : 'Lengkap (P/D/PD/!)'}
-              </strong>
-            </p>
-          </div>
-
-          <div className="inline-flex flex-col items-center border-2 border-black rounded-xl p-3 bg-white">
+          <div className="pm-qr-print-center w-full flex flex-col items-center justify-center gap-5">
             {qrUrl ? (
               <img
                 src={qrUrl}
                 alt={`QR Code ${record.nama}`}
-                className="w-[56mm] h-[56mm] object-contain"
+                className="pm-qr-print-image w-56 h-56 sm:w-64 sm:h-64 max-w-full aspect-square object-contain block"
               />
             ) : (
-              <SkeletonBlock className="w-52 h-52" />
+              <SkeletonBlock className="pm-qr-print-image w-56 h-56 sm:w-64 sm:h-64" />
             )}
-            <span className="mt-2 font-mono text-[9pt] font-bold tracking-wider text-black">
-              {record.kode}
-            </span>
+
+            <div className="pm-qr-print-meta text-center text-xs sm:text-sm text-black space-y-1 leading-relaxed">
+              <p>
+                <strong className="font-bold">Periode:</strong> {periodeLabel}
+              </p>
+              <p>
+                <strong className="font-bold">Lokasi:</strong> {locationText}
+              </p>
+              <p>
+                <strong className="font-bold">Tampilan:</strong> {modeLabel}
+              </p>
+            </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-300 space-y-1">
-            <p className="text-[8.5pt] font-semibold text-black">
-              Scan kamera HP untuk memantau Jadwal Bulanan PM (Read-Only)
+          <div className="pm-qr-print-footer-wrap w-full pt-3.5 border-t border-slate-300 text-center">
+            <p className="pm-qr-print-footer text-[11px] sm:text-xs text-slate-700 leading-snug">
+              Scan dengan kamera HP untuk melihat jadwal PM. Hanya tampilan, tidak bisa mengubah data.
             </p>
-            <p className="text-[7pt] font-mono text-slate-600 break-all">{publicLink}</p>
           </div>
         </div>
       </div>
