@@ -169,7 +169,7 @@ function deriveLokasi(gedung: AssetGedungArea, divisi: AssetDivisi): AssetLokasi
 
 export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const queryClient = useQueryClient();
-  const { currentUser, setTabDirty } = useTabStore();
+  const { currentUser, setTabDirty, pendingAssetCardId, setPendingAssetCardId } = useTabStore();
   const canEdit = isAdminOrSuper(currentUser?.role);
   const canOperate = isOperationalRole(currentUser?.role);
 
@@ -540,7 +540,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setDrawerOpen(true);
   };
 
-  const openAssetDetailDrawer = (asset: MasterAssetFull, initialTab: 'info' | 'spek' | 'qr' = 'info') => {
+  const openAssetDetailDrawer = useCallback(
+    (asset: MasterAssetFull, initialTab: 'info' | 'spek' | 'qr' = 'info') => {
     const spec = asset.asset_specs;
     const gedungArea = asset.gedung_area || 'LBI 1';
     const divisi = asset.divisi || 'Mesin Produksi';
@@ -601,7 +602,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setFormDirty(false);
     setDrawerTab(initialTab);
     setDrawerOpen(true);
-  };
+  }, [assets, machineInitials]);
+
+  useEffect(() => {
+    if (!pendingAssetCardId || assets.length === 0) return;
+    const found = assets.find((a) => a.id === pendingAssetCardId);
+    if (found) {
+      openAssetDetailDrawer(found, 'info');
+      setPendingAssetCardId(null);
+    }
+  }, [pendingAssetCardId, assets, openAssetDetailDrawer, setPendingAssetCardId]);
 
   const handleOpenQuickInitial = () => {
     const cleanKeyword = formState.asset_name

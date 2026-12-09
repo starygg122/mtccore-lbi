@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WorkspaceTab } from '../../stores/useTabStore';
+import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { MasterAssetModule } from './MasterAssetModule';
 import { MasterToolModule } from './MasterToolModule';
 import { MasterInitialModule } from './MasterInitialModule';
@@ -13,7 +13,10 @@ interface Props {
  * Hub Terpadu "6. Alat / Mesin": Master Mesin, Master Inisial Mesin, & Master Alat Kerja MTC.
  */
 export const MasterAssetToolHubModule: React.FC<Props> = ({ parentTab }) => {
-  const [activeView, setActiveView] = useState<'mesin' | 'inisial' | 'alat'>('mesin');
+  const [selectedView, setSelectedView] = useState<'mesin' | 'inisial' | 'alat'>('mesin');
+  const pendingAssetCardId = useTabStore((s) => s.pendingAssetCardId);
+  const activeView = pendingAssetCardId ? 'mesin' : selectedView;
+  const setActiveView = setSelectedView;
 
   return (
     <div className="w-full">

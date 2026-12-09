@@ -67,6 +67,7 @@ export interface MasterAssetFull {
   room_id?: string | null;
   area_proses: string;
   no_urut_pm: number | null;
+  sort_order?: number | null;
   id_equipment: string;
   tgl_nonaktif_pm: string | null;
   catatan_pm: string;
@@ -244,7 +245,7 @@ export function useMasterAssetsWithSpecs() {
           room_code, physical_position,
           facility, area_zone, category, status,
           legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
-          no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
+          no_urut_pm, sort_order, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
           tgl_disposan, ket_disposan, updated_at,
           master_rooms ( id, room_code, room_name, building_code ),
           asset_specs (
@@ -304,6 +305,10 @@ export function useMasterAssetsWithSpecs() {
             linkedRoom?.room_code ||
             (row as { room_code?: string | null }).room_code ||
             'RM00',
+          sort_order:
+            (row as { sort_order?: number | null }).sort_order ??
+            (row as { no_urut_pm?: number | null }).no_urut_pm ??
+            null,
           physical_position:
             (row as { physical_position?: string | null }).physical_position || '',
           master_rooms: linkedRoom,

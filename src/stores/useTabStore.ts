@@ -147,6 +147,8 @@ interface TabStoreState {
   toastWarning: string | null;
   pendingOutstandingContinue: PendingOutstandingContext | null;
   setPendingOutstandingContinue: (ctx: PendingOutstandingContext | null) => void;
+  pendingAssetCardId: string | null;
+  setPendingAssetCardId: (assetId: string | null) => void;
 
   loginSuccess: (user: CurrentUser, rememberDevice?: boolean) => void;
   syncAuthenticatedUser: (user: CurrentUser) => void;
@@ -185,6 +187,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   toastWarning: null,
   pendingOutstandingContinue: null,
   setPendingOutstandingContinue: (ctx) => set({ pendingOutstandingContinue: ctx }),
+  pendingAssetCardId: null,
+  setPendingAssetCardId: (assetId) => set({ pendingAssetCardId: assetId }),
 
   loginSuccess: (user, rememberDevice = true) => {
     const { savedAccounts } = get();

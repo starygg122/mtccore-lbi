@@ -12,6 +12,7 @@ import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useAssets } from '../../hooks/useCmmsQueries';
+import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard, formatMonthYearId } from '../../lib/dateFormat';
 import {
@@ -36,18 +37,35 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
+import { PmMonthlyScheduleView } from './PmMonthlyScheduleView';
 
 interface Props {
   parentTab: WorkspaceTab;
 }
 
-type PmSecView = 'schedule' | 'outstanding' | 'checksheet' | 'history' | 'revision' | 'setting';
+type PmSecView =
+  | 'monthly_schedule'
+  | 'schedule'
+  | 'outstanding'
+  | 'checksheet'
+  | 'history'
+  | 'revision'
+  | 'setting';
 
-const FREQUENCIES: PmFrequency[] = ['Harian', 'Mingguan', 'Bulanan', 'Triwulan', 'Tahunan'];
+const FREQUENCIES: PmFrequency[] = [
+  'Harian',
+  'Mingguan',
+  '2 Mingguan',
+  'Bulanan',
+  '2 Bulanan',
+  '3 Bulanan',
+  '6 Bulanan',
+  'Tahunan',
+];
 
 export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty } = useTabStore();
+  const { currentUser, setTabDirty, openTab, setPendingAssetCardId } = useTabStore();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
@@ -65,6 +83,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const { data: templates = [] } = usePmChecklistTemplates();
   const { data: revisions = [] } = usePmScheduleRevisions();
   const { data: assets = [] } = useAssets();
+  const { data: masterAssetsFull = [], isLoading: loadingMasterAssets } = useMasterAssetsWithSpecs();
 
   const savePlan = useSavePmPlan();
   const saveTemplate = useSavePmChecklistTemplate();
@@ -72,9 +91,10 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const saveRevision = useSavePmRevision();
 
   const [secView, setSecView] = useState<PmSecView>(() =>
-    parentTab.moduleKey === 'pm_checklist' ? 'checksheet' : 'schedule'
+    parentTab.moduleKey === 'pm_checklist' ? 'checksheet' : 'monthly_schedule'
   );
   const [secCollapsed, setSecCollapsed] = useState(false);
+  const [monthlyReorderDirty, setMonthlyReorderDirty] = useState(false);
 
   // Filters
   const [freqFilter, setFreqFilter] = useState<'all' | PmFrequency>('all');
@@ -123,8 +143,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [tplSatuan, setTplSatuan] = useState('');
 
   useEffect(() => {
-    setTabDirty(parentTab.id, formDirty);
-  }, [formDirty, parentTab.id, setTabDirty]);
+    setTabDirty(parentTab.id, formDirty || monthlyReorderDirty);
+  }, [formDirty, monthlyReorderDirty, parentTab.id, setTabDirty]);
 
   const currentPeriod = wibDate.slice(0, 7);
 
@@ -155,7 +175,14 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const pendingRevisions = revisions.filter((r) => r.status_manual === 'Menunggu Persetujuan').length;
 
   const secItems: SecBarItem[] = [
-    { id: 'schedule', label: 'Jadwal & QR A4', icon: 'calendar-check', badge: filteredPlans.length, badgeTone: 'gold' },
+    {
+      id: 'monthly_schedule',
+      label: 'Jadwal Bulanan',
+      icon: 'calendar-check',
+      badge: masterAssetsFull.filter((a) => a.status !== 'Disposed').length,
+      badgeTone: 'gold',
+    },
+    { id: 'schedule', label: 'Daftar Plan & QR A4', icon: 'qrcode', badge: filteredPlans.length },
     {
       id: 'outstanding',
       label: 'Outstanding PM',
@@ -443,7 +470,40 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
-          {/* 1. JADWAL BULANAN & QR A4 */}
+          {/* 0. JADWAL BULANAN (MATRIKS KALENDER, KARTU PM, ATUR URUTAN, CETAK & EXPORT) */}
+          {secView === 'monthly_schedule' && (
+            <PmMonthlyScheduleView
+              assets={masterAssetsFull}
+              loadingAssets={loadingMasterAssets}
+              plans={plans}
+              revisions={revisions}
+              fallbackHistories={histories}
+              wibDate={wibDate}
+              canOperate={canOperate}
+              canManage={canManage}
+              onDirtyChange={setMonthlyReorderDirty}
+              onInputPmFromCard={({ assetId, assetCode, assetName, lokasi, planId, frekuensi }) => {
+                setSelectedPlanId(planId || '');
+                setExecAssetId(assetId);
+                setExecMesin(assetName);
+                setExecLokasi(lokasi || 'Mesin LBI 1');
+                setExecFreq(frekuensi || 'Bulanan');
+                loadChecklistForMachine(assetCode || assetName);
+                setFormDirty(true);
+                setSecView('checksheet');
+              }}
+              onOpenCmmsCard={(assetId) => {
+                setPendingAssetCardId(assetId);
+                openTab({
+                  id: 'tab-master-asset',
+                  moduleKey: 'master_asset',
+                  title: '6. Alat / Mesin',
+                });
+              }}
+            />
+          )}
+
+          {/* 1. DAFTAR PLAN & QR A4 */}
           {secView === 'schedule' && (
             <div className="space-y-4">
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">

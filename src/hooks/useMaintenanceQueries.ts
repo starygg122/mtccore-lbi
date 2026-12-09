@@ -184,7 +184,16 @@ export interface ShiftHandoverRecord {
   created_at: string;
 }
 
-export type PmFrequency = 'Harian' | 'Mingguan' | 'Bulanan' | 'Triwulan' | 'Tahunan';
+export type PmFrequency =
+  | 'Harian'
+  | 'Mingguan'
+  | '2 Mingguan'
+  | 'Bulanan'
+  | '2 Bulanan'
+  | 'Triwulan'
+  | '3 Bulanan'
+  | '6 Bulanan'
+  | 'Tahunan';
 
 export interface PmPlanRecord {
   id: string;
@@ -795,6 +804,63 @@ export function useSavePmPlan() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
+    },
+  });
+}
+
+export function useDeletePmPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (planId: string) => {
+      const { error } = await supabase.from('pm_plans').delete().eq('id', planId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+    },
+  });
+}
+
+export function useReorderPmAssets() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (items: Array<{ id: string; sort_order: number }>) => {
+      const { data, error } = await supabase.rpc('rpc_reorder_pm_assets', {
+        p_items: items,
+      });
+      if (error) throw error;
+      return data as { updated_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['assets'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function usePmHistoriesByYear(year: number) {
+  return useQuery({
+    queryKey: ['pm_histories', 'year', year],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const startIso = `${year - 1}-12-01`;
+      const endIso = `${year + 1}-01-31`;
+      const { data, error } = await supabase
+        .from('pm_histories')
+        .select(
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, created_by_name, created_at'
+        )
+        .gte('tanggal', startIso)
+        .lte('tanggal', endIso)
+        .order('tanggal', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(2500);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+      })) as PmHistoryRecord[];
     },
   });
 }
