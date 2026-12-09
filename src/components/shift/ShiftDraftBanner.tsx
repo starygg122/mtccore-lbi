@@ -9,6 +9,7 @@ import {
 } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
+import { openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
 
 const MODULE_ROUTE_MAP: Record<
   ShiftDraftModuleKey,
@@ -69,6 +70,22 @@ export const ShiftDraftBanner: React.FC = () => {
   const primaryDraft = drafts[0];
 
   const handleResumeDraft = (draft: ShiftDraftItem) => {
+    if (draft.module === 'pm') {
+      const dp = (draft.draft_payload || {}) as Record<string, unknown>;
+      const machineId =
+        (typeof dp.execAssetId === 'string' && dp.execAssetId) ||
+        (typeof dp.execMesin === 'string' && dp.execMesin) ||
+        'manual';
+      openPmChecklistInNewTab({
+        machineId,
+        planId: typeof dp.selectedPlanId === 'string' ? dp.selectedPlanId : null,
+        date: typeof dp.execDate === 'string' ? dp.execDate : draft.operational_date,
+        frek: typeof dp.execFreq === 'string' ? dp.execFreq : null,
+        draftId: draft.id,
+      });
+      return;
+    }
+
     setPendingDraftToResume(draft);
     const target = MODULE_ROUTE_MAP[draft.module] || MODULE_ROUTE_MAP.monitoring;
     openTab({

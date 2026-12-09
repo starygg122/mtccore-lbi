@@ -27,6 +27,12 @@ export interface CurrentUser {
   approval_department?: 'Facility' | 'Machine' | 'Global';
 }
 
+export interface PendingPmNavigation {
+  view: 'monthly_schedule' | 'outstanding' | 'history' | 'revision' | 'master_settings';
+  outstandingFilter?: 'today' | 'h2_today';
+  nonce: number;
+}
+
 export interface PendingOutstandingContext {
   outstanding_id: string;
   outstanding_code: string;
@@ -149,6 +155,8 @@ interface TabStoreState {
   setPendingOutstandingContinue: (ctx: PendingOutstandingContext | null) => void;
   pendingAssetCardId: string | null;
   setPendingAssetCardId: (assetId: string | null) => void;
+  pendingPmNavigation: PendingPmNavigation | null;
+  setPendingPmNavigation: (nav: PendingPmNavigation | null) => void;
 
   loginSuccess: (user: CurrentUser, rememberDevice?: boolean) => void;
   syncAuthenticatedUser: (user: CurrentUser) => void;
@@ -189,6 +197,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   setPendingOutstandingContinue: (ctx) => set({ pendingOutstandingContinue: ctx }),
   pendingAssetCardId: null,
   setPendingAssetCardId: (assetId) => set({ pendingAssetCardId: assetId }),
+  pendingPmNavigation: null,
+  setPendingPmNavigation: (nav) => set({ pendingPmNavigation: nav }),
 
   loginSuccess: (user, rememberDevice = true) => {
     const { savedAccounts } = get();

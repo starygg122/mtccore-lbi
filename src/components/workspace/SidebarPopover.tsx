@@ -5,6 +5,7 @@ import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
 import { canAccessModule, isSuperAdmin } from '../../lib/rbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
 import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
+import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 interface SubMenuOption {
@@ -75,9 +76,9 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-pm-schedule',
         moduleKey: 'pm_schedule',
         title: 'Preventive (PM)',
-        description: 'Jadwal bulanan, QR A4, checksheet lapangan & revisi',
+        description: 'Jadwal bulanan, Outstanding PM, History, Revisi & Master Pengaturan PM',
         icon: 'calendar-check',
-        defaultSubTabTitle: 'Jadwal & Kalendar PM',
+        defaultSubTabTitle: 'Jadwal & Monitoring PM',
       },
       {
         tabId: 'tab-outstanding-activity',
@@ -395,9 +396,11 @@ interface FloatingGroupPopoverProps {
   tabs: { id: string }[];
   activeTabId: string;
   outstandingCount: number;
+  pmAlertCount: number;
   pendingDevicesCount: number;
   popoverRef: React.RefObject<HTMLDivElement | null>;
   onSelectSub: (sub: SubMenuOption) => void;
+  onSelectPmOutstanding: () => void;
   onClose: () => void;
 }
 
@@ -412,9 +415,11 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   tabs,
   activeTabId,
   outstandingCount,
+  pmAlertCount,
   pendingDevicesCount,
   popoverRef,
   onSelectSub,
+  onSelectPmOutstanding,
   onClose,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -494,6 +499,27 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                     : 'bg-[#141821]/80 border-white/[0.07] hover:border-[#D4AF37]/35 hover:bg-[#141821]'
                 }`}
               >
+                {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onSelectPmOutstanding();
+                    }}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        onSelectPmOutstanding();
+                      }
+                    }}
+                    title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini — klik untuk buka Outstanding PM`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-500 text-white hover:bg-rose-400"
+                  >
+                    {pmAlertCount}
+                  </span>
+                )}
                 {sub.moduleKey === 'outstanding_activity' && outstandingCount > 0 && (
                   <span
                     title={`${outstandingCount} Outstanding Activity aktif`}
@@ -597,9 +623,11 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
  * 3. Hover tile di dalam grid -> pop-up Spotlight Modul (murni info non-clickable). Klik tile untuk buka tab.
  */
 export const SidebarPopover: React.FC = () => {
-  const { currentUser, tabs, activeTabId, openTab } = useTabStore();
+  const { currentUser, tabs, activeTabId, openTab, setPendingPmNavigation } = useTabStore();
   const { data: outstandings = [] } = useActivityOutstandings();
   const outstandingCount = outstandings.filter((o) => o.status === 'Open').length;
+  const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
+  const pmAlertCount = shiftPmAlerts.count;
   const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(
     isSuperAdmin(currentUser?.role)
   );
@@ -773,14 +801,18 @@ export const SidebarPopover: React.FC = () => {
                         isGroupActive || isPopoverOpen ? 'text-[#E8C670]' : ''
                       }`}
                     />
-                    {!isSidebarExpanded && grp.id === 'grp-maintenance' && outstandingCount > 0 && (
-                      <span
-                        title={`${outstandingCount} Outstanding Activity aktif`}
-                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
-                      >
-                        {outstandingCount > 99 ? '99+' : outstandingCount}
-                      </span>
-                    )}
+                    {!isSidebarExpanded &&
+                      grp.id === 'grp-maintenance' &&
+                      outstandingCount + pmAlertCount > 0 && (
+                        <span
+                          title={`${outstandingCount} Outstanding Activity · ${pmAlertCount} PM H-2 s/d Hari Ini`}
+                          className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                        >
+                          {outstandingCount + pmAlertCount > 99
+                            ? '99+'
+                            : outstandingCount + pmAlertCount}
+                        </span>
+                      )}
                     {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
                       <span
                         title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
@@ -865,6 +897,14 @@ export const SidebarPopover: React.FC = () => {
                                 className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
                               />
                             )}
+                            {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
+                              <span
+                                title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
+                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-500 text-white"
+                              >
+                                {pmAlertCount}
+                              </span>
+                            )}
                             {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
                               <span
                                 title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
@@ -932,9 +972,24 @@ export const SidebarPopover: React.FC = () => {
             tabs={tabs}
             activeTabId={activeTabId}
             outstandingCount={outstandingCount}
+            pmAlertCount={pmAlertCount}
             pendingDevicesCount={pendingDevicesCount}
             popoverRef={popoverRef}
             onClose={() => setOpenGroupId(null)}
+            onSelectPmOutstanding={() => {
+              setPendingPmNavigation({
+                view: 'outstanding',
+                outstandingFilter: 'h2_today',
+                nonce: Date.now(),
+              });
+              openTab({
+                id: 'tab-pm-schedule',
+                moduleKey: 'pm_schedule',
+                title: 'Preventive (PM)',
+                defaultSubTabTitle: 'Jadwal & Monitoring PM',
+              });
+              setOpenGroupId(null);
+            }}
             onSelectSub={(sub) => {
               openTab({
                 id: sub.tabId,

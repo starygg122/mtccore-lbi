@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useCallback, useMemo, Suspense, lazy } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
@@ -22,10 +22,18 @@ import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
 import { useServerShiftClock } from './hooks/useServerShiftClock';
 import { useShiftSessionStore } from './store/useShiftSessionStore';
 import { useDynamicFavicon } from './hooks/useDynamicFavicon';
+import { useActiveShiftPmAlerts } from './hooks/useActiveShiftPmAlerts';
+import { readInitialPmChecklistRoute } from './utils/pmChecklistLauncher';
 import {
   useNotifications,
   isNotificationReadByUser,
 } from './hooks/useSystemAndNotifQueries';
+
+const PmStandaloneChecklistPage = lazy(() =>
+  import('./modules/maintenance/PmStandaloneChecklistPage').then((m) => ({
+    default: m.PmStandaloneChecklistPage,
+  }))
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,8 +47,15 @@ const queryClient = new QueryClient({
 const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
   useServerShiftClock();
-  const { isAddAccountModalOpen, setAddAccountModalOpen, openTab, currentUser } = useTabStore();
+  const {
+    isAddAccountModalOpen,
+    setAddAccountModalOpen,
+    openTab,
+    currentUser,
+    setPendingPmNavigation,
+  } = useTabStore();
   const { data: notifications = [] } = useNotifications(60);
+  const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
 
   const unreadNotifCount = useMemo(() => {
     const uid = currentUser?.id;
@@ -105,6 +120,51 @@ const AuthenticatedWorkspace: React.FC = () => {
             <span className="text-[#64748b]">·</span>
             <span className="text-[#f59e0b] font-semibold">{serverWibTimeFull} WIB</span>
           </div>
+
+          {/* Highlight & Notifikasi PM Aktif Shift (H-2 s/d Today -> Redirect Outstanding PM) */}
+          <button
+            type="button"
+            onClick={() => {
+              setPendingPmNavigation({
+                view: 'outstanding',
+                outstandingFilter: 'h2_today',
+                nonce: Date.now(),
+              });
+              openTab({
+                id: 'tab-pm-schedule',
+                moduleKey: 'pm_schedule',
+                title: 'Preventive (PM)',
+                defaultSubTabTitle: 'Jadwal & Monitoring PM',
+              });
+            }}
+            title={
+              shiftPmAlerts.count > 0
+                ? `${shiftPmAlerts.count} jadwal PM belum dikerjakan (${shiftPmAlerts.todayCount} hari ini, ${shiftPmAlerts.overdueH2Count} overdue H-2 s/d H-1) — klik untuk buka Outstanding PM`
+                : 'Tidak ada jadwal PM tertunda (H-2 s/d Hari Ini) — klik untuk buka Outstanding PM'
+            }
+            className={`luxury-tactile h-8 px-2.5 rounded-lg border flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold transition-colors ${
+              shiftPmAlerts.count > 0
+                ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+                : 'bg-[#0E1117] border-white/[0.10] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-[#D4AF37]/40'
+            }`}
+          >
+            <FlaticonIcon
+              name="calendar-check"
+              variant={shiftPmAlerts.count > 0 ? 'sr' : 'rr'}
+              size="sm"
+              className={shiftPmAlerts.count > 0 ? 'text-amber-300' : 'text-[#E8C670]'}
+            />
+            <span>PM</span>
+            <span
+              className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold tabular-nums leading-none ${
+                shiftPmAlerts.count > 0
+                  ? 'bg-rose-500 text-white'
+                  : 'bg-white/[0.08] text-[#A1A1AA]'
+              }`}
+            >
+              {shiftPmAlerts.count}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -228,6 +288,7 @@ const WorkspaceShell: React.FC = () => {
   const { currentUser, syncAuthenticatedUser, logoutCurrent } = useTabStore();
   const [authChecking, setAuthChecking] = useState(true);
   const [qrRoute, setQrRoute] = useState(() => readInitialQrRoute());
+  const [pmChecklistRoute] = useState(() => readInitialPmChecklistRoute());
 
   const forceRedirectToLogin = useCallback(async () => {
     logoutCurrent();
@@ -359,7 +420,22 @@ const WorkspaceShell: React.FC = () => {
     <>
       <SystemRealtimeToast />
       <TechnicianFullAccessGate>
-        <AuthenticatedWorkspace />
+        {pmChecklistRoute.active ? (
+          <Suspense
+            fallback={
+              <div className="min-h-screen w-screen bg-[#07080B] flex items-center justify-center p-4">
+                <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-6 py-5 w-full max-w-xs space-y-2">
+                  <SkeletonBlock className="h-4 w-3/4" />
+                  <SkeletonBlock className="h-3 w-1/2" />
+                </div>
+              </div>
+            }
+          >
+            <PmStandaloneChecklistPage route={pmChecklistRoute} />
+          </Suspense>
+        ) : (
+          <AuthenticatedWorkspace />
+        )}
       </TechnicianFullAccessGate>
     </>
   );

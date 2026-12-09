@@ -30,10 +30,12 @@ import {
   type PmMatrixMachineRow,
 } from '../../utils/pmScheduleEngine';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
+import { openPmChecklistInNewTab } from '../../utils/pmChecklistLauncher';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 
@@ -46,14 +48,6 @@ interface PmMonthlyScheduleViewProps {
   wibDate: string;
   canOperate: boolean;
   canManage: boolean;
-  onInputPmFromCard: (params: {
-    assetId: string;
-    assetCode: string;
-    assetName: string;
-    lokasi: string;
-    planId?: string | null;
-    frekuensi?: PmFrequency;
-  }) => void;
   onOpenCmmsCard: (assetId: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -104,7 +98,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   wibDate,
   canOperate,
   canManage,
-  onInputPmFromCard,
   onOpenCmmsCard,
   onDirtyChange,
 }) => {
@@ -228,7 +221,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     [dataset, categoryAssets, selectedYear, selectedMonth, displayMode, reorderMode, draftOrderIds]
   );
 
-  // Apply search filter (disabled in reorderMode so user always reorders full list accurately)
+  // Apply instant search filter (Nama Mesin, Kode Ruangan RMXX, Kategori/Area, Kode Aset)
+  // Tanpa mereset posisi scroll horizontal tanggal!
   const filteredRows = useMemo(() => {
     if (reorderMode || !searchQuery.trim()) return fullMatrix.rows;
     const q = searchQuery.trim().toLowerCase();
@@ -236,6 +230,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       return (
         r.asset.asset_name.toLowerCase().includes(q) ||
         r.asset.asset_code.toLowerCase().includes(q) ||
+        (r.asset.room_code || '').toLowerCase().includes(q) ||
+        (r.asset.master_rooms?.room_code || '').toLowerCase().includes(q) ||
+        (r.asset.master_rooms?.room_name || '').toLowerCase().includes(q) ||
+        (r.asset.category || '').toLowerCase().includes(q) ||
+        (r.asset.divisi || '').toLowerCase().includes(q) ||
+        (r.asset.lokasi || '').toLowerCase().includes(q) ||
         r.roomDisplay.toLowerCase().includes(q) ||
         r.areaDisplay.toLowerCase().includes(q)
       );
@@ -846,27 +846,21 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               </select>
             </div>
 
-            {/* Cari Mesin */}
+            {/* Cari Mesin / Ruangan / Kategori (Search Instan dengan debounce & clear x) */}
             {!reorderMode && (
               <div>
                 <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                  Cari Mesin / Ruangan
+                  Cari Mesin / RMXX / Area
                 </label>
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none">
-                    <FlaticonIcon name="search" size="xs" />
-                  </span>
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    placeholder="Nama / kode / RM..."
-                    className="luxury-input pl-7 pr-2.5 py-1.5 rounded-xl text-xs w-44 sm:w-52"
-                  />
-                </div>
+                <InstantSearchInput
+                  value={searchQuery}
+                  onChange={(val) => {
+                    setSearchQuery(val);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Nama mesin, RMXX, kategori/area..."
+                  className="w-52 sm:w-64"
+                />
               </div>
             )}
           </div>
@@ -1093,19 +1087,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           </div>
         </div>
 
-        {/* Table Scroll Container with Sticky Headers, Columns & Footer */}
+        {/* Table Scroll Container — tetap mounted saat hasil search 0 agar posisi scroll horizontal tanggal tidak reset */}
         {isLoading ? (
           <div className="p-4">
             <SkeletonTableRows rows={8} />
-          </div>
-        ) : visibleRows.length === 0 ? (
-          <div className="p-10 text-center space-y-1.5">
-            <p className="text-sm font-medium text-[#F8FAFC]">
-              Belum ada mesin pada kategori &amp; filter ini
-            </p>
-            <p className="text-xs text-[#71717A]">
-              Data mesin tersinkron otomatis dari Master Aset (`Database &gt; 6. Alat / Mesin`).
-            </p>
           </div>
         ) : (
           <div
@@ -1176,7 +1161,24 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               </thead>
 
               <tbody className="divide-y divide-white/[0.06]">
-                {visibleRows.map((row, idxInPage) => {
+                {visibleRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={fullMatrix.daysInMonth + (isPlanOnly ? 3 : 4)}
+                      className="p-10 text-center"
+                    >
+                      <p className="text-sm font-medium text-[#F8FAFC]">
+                        {searchQuery.trim()
+                          ? `Tidak ditemukan mesin yang cocok dengan "${searchQuery}"`
+                          : 'Belum ada mesin pada kategori & filter ini'}
+                      </p>
+                      <p className="text-xs text-[#71717A] mt-1">
+                        Data mesin tersinkron otomatis dari Master Aset (`Database &gt; 6. Alat / Mesin`).
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  visibleRows.map((row, idxInPage) => {
                   const rowNo = isScrollAllMode
                     ? idxInPage + 1
                     : (safePage - 1) * numericPageSize + idxInPage + 1;
@@ -1366,7 +1368,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       )}
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
 
               {/* Sticky Footer Rekap Harian */}
@@ -1626,21 +1629,20 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         onClick={() => {
                           const targetRow = cellDetail.row;
                           const firstPlan = cellDetail.cell.planRows[0];
+                          const targetIso = cellDetail.cell.iso;
                           setCellDetail(null);
-                          onInputPmFromCard({
-                            assetId: targetRow.asset.id,
-                            assetCode: targetRow.asset.asset_code,
-                            assetName: targetRow.asset.asset_name,
-                            lokasi: targetRow.asset.lokasi,
+                          openPmChecklistInNewTab({
+                            machineId: targetRow.asset.id,
                             planId: firstPlan?.planRecordId ?? null,
-                            frekuensi: (firstPlan?.frekuensi as PmFrequency | undefined) ?? 'Bulanan',
+                            date: targetIso,
+                            frek: firstPlan?.frekuensi ?? 'Bulanan',
                           });
                         }}
                         icon="clipboard-list-check"
                         iconVariant="sr"
                         className="px-3 py-1.5 text-xs"
                       >
-                        Input PM
+                        Input PM (Tab Baru) ↗
                       </TactileButton>
                     )}
                     <TactileButton
@@ -1680,13 +1682,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         onInputPm={(card) => {
           setCardAssetId(null);
           const firstProg = card.programs[0];
-          onInputPmFromCard({
-            assetId: card.asset.id,
-            assetCode: card.asset.asset_code,
-            assetName: card.asset.asset_name,
-            lokasi: card.asset.lokasi,
-            planId: firstProg?.plan.id ?? null,
-            frekuensi: (firstProg?.effectiveFreq as PmFrequency | undefined) ?? 'Bulanan',
+          openPmChecklistInNewTab({
+            machineId: card.asset.id,
+            planId: card.nextPlan?.planRecordId ?? firstProg?.plan.id ?? null,
+            date: card.nextPlan?.finalDateIso ?? refDateIso,
+            frek: card.nextPlan?.frekuensi ?? firstProg?.effectiveFreq ?? 'Bulanan',
           });
         }}
         onEditMachinePlan={(card) => {
