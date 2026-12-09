@@ -18,6 +18,7 @@ import {
 } from '../../hooks/useMaintenanceQueries';
 import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
 import { usePmQrMonitors } from '../../hooks/usePmQrQueries';
+import { getFrequencyRank } from '../../utils/pmNaturalSort';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -197,27 +198,43 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'code',
       header: 'Kode PM',
-      width: '115px',
+      width: '120px',
+      sortable: true,
+      sortValue: (h) => h.history_code,
+      filterValue: (h) => h.history_code,
       render: (h) => (
         <span className="font-mono font-semibold text-[#E8C670]">{h.history_code}</span>
       ),
     },
     {
       key: 'tanggal',
-      header: 'Tanggal / Periode',
-      width: '130px',
+      header: 'Tanggal',
+      width: '125px',
+      sortable: true,
+      sortValue: (h) => h.tanggal || '',
+      filterValue: (h) => `${formatDateIdStandard(h.tanggal)} ${h.tanggal}`,
       render: (h) => (
-        <div>
-          <span className="font-mono text-[#F8FAFC] tabular-nums">
-            {formatDateIdStandard(h.tanggal)}
-          </span>
-          <span className="block text-[11px] text-[#71717A]">{h.frekuensi}</span>
-        </div>
+        <span className="font-mono text-[#F8FAFC] tabular-nums">
+          {formatDateIdStandard(h.tanggal)}
+        </span>
       ),
     },
     {
+      key: 'frekuensi',
+      header: 'Frekuensi',
+      width: '110px',
+      align: 'center',
+      sortable: true,
+      sortValue: (h) => getFrequencyRank(h.frekuensi),
+      filterValue: (h) => h.frekuensi || '',
+      render: (h) => <StatusBadge tone="gold" icon={false} label={h.frekuensi || '—'} />,
+    },
+    {
       key: 'mesin',
-      header: 'Mesin & Lokasi',
+      header: 'Mesin / Equipment',
+      sortable: true,
+      sortValue: (h) => h.mesin || '',
+      filterValue: (h) => `${h.mesin} ${h.lokasi}`,
       render: (h) => (
         <div>
           <p className="font-semibold text-[#F8FAFC]">{h.mesin}</p>
@@ -226,9 +243,23 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       ),
     },
     {
+      key: 'lokasi',
+      header: 'Area / Lokasi',
+      width: '130px',
+      sortable: true,
+      sortValue: (h) => h.lokasi || '',
+      filterValue: (h) => h.lokasi || '',
+      render: (h) => <span className="text-[#CBD5E1]">{h.lokasi}</span>,
+    },
+    {
       key: 'tek',
       header: 'Teknisi',
       width: '150px',
+      sortable: true,
+      sortValue: (h) =>
+        [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '',
+      filterValue: (h) =>
+        [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '',
       render: (h) => (
         <span className="text-[#E4E4E7]">
           {[h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ')}
@@ -237,8 +268,11 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     },
     {
       key: 'hasil',
-      header: 'Hasil / Auto-WO',
-      width: '170px',
+      header: 'Hasil / Status',
+      width: '165px',
+      sortable: true,
+      sortValue: (h) => `${h.status || 'SUBMITTED'} ${h.hasil || ''}`,
+      filterValue: (h) => `${h.hasil} ${h.status || ''} ${h.no_wo || ''}`,
       render: (h) => (
         <div className="space-y-1">
           {h.status === 'DRAFT' && (
@@ -263,45 +297,45 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+    <div className="w-full px-2.5 sm:px-4 py-2 sm:py-2.5 pb-14 space-y-2">
       <AnnouncementsBanner />
 
-      {/* Highlight Notifikasi PM Aktif Shift Berjalan (H-2 s/d Today -> Redirect Outstanding PM) */}
+      {/* Highlight Notifikasi PM Aktif Shift Berjalan — 1 baris tipis (Compact Alert Bar) */}
       {shiftPmAlerts.count > 0 && (
-        <div className="bg-amber-500/12 border border-amber-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-500/45 text-amber-300 flex items-center justify-center shrink-0">
-              <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
+        <div className="bg-amber-500/12 border border-amber-500/40 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <FlaticonIcon
+              name="triangle-warning"
+              variant="sr"
+              size="xs"
+              className="text-amber-300 shrink-0"
+            />
+            <span className="font-semibold text-amber-200 whitespace-nowrap">
+              PM Shift Aktif:
             </span>
-            <div className="min-w-0">
-              <p className="font-semibold text-amber-200">
-                Notifikasi PM Shift Aktif:{' '}
-                <span className="font-mono text-white px-1.5 py-0.5 rounded bg-rose-500/80 ml-1 tabular-nums">
-                  PM [{shiftPmAlerts.count}]
-                </span>
-              </p>
-              <p className="text-[11px] text-amber-100/80 tabular-nums">
-                {shiftPmAlerts.todayCount} jadwal hari ini · {shiftPmAlerts.overdueH2Count} overdue H-2 s/d H-1 belum dikerjakan.
-              </p>
-            </div>
+            <span className="font-mono font-semibold text-white px-1.5 py-0.5 rounded bg-rose-500/85 tabular-nums leading-none">
+              PM [{shiftPmAlerts.count}]
+            </span>
+            <span className="text-amber-100/85 tabular-nums truncate">
+              {shiftPmAlerts.todayCount} hari ini · {shiftPmAlerts.overdueH2Count} overdue H-2 s/d H-1
+            </span>
           </div>
 
-          <TactileButton
-            variant="gold"
+          <button
+            type="button"
             onClick={() => {
               setOutstandingFilter('h2_today');
               setSecView('outstanding');
             }}
-            icon="arrow-right"
-            iconVariant="sr"
-            className="px-3.5 py-1.5 text-xs shrink-0"
+            className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer shrink-0"
           >
-            Buka Outstanding PM (H-2 s/d Today)
-          </TactileButton>
+            <span>Outstanding PM (H-2 s/d Today)</span>
+            <FlaticonIcon name="arrow-right" variant="sr" size="xs" />
+          </button>
         </div>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
+      <div className="flex flex-col lg:flex-row gap-3 items-start">
         <SecondarySidebar
           title="Preventive (PM)"
           subtitle="Jadwal & Monitoring"

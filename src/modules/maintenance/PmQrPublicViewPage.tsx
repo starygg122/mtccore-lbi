@@ -471,21 +471,15 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p
-                                    className={`text-xs truncate ${
-                                      showFullDone
-                                        ? 'text-[#6EE7B7] font-semibold'
-                                        : 'text-[#F8FAFC] font-medium'
-                                    }`}
-                                  >
-                                    {row.asset.asset_name}
-                                  </p>
-                                  <p className="text-[10px] text-[#71717A] truncate font-mono">
-                                    {row.asset.asset_code}
-                                    {row.roomDisplay ? ` · ${row.roomDisplay}` : ''}
-                                  </p>
-                                </div>
+                                <p
+                                  className={`text-[11.5px] truncate min-w-0 flex-1 ${
+                                    showFullDone
+                                      ? 'text-[#6EE7B7] font-semibold'
+                                      : 'text-[#F8FAFC] font-medium'
+                                  }`}
+                                >
+                                  {row.asset.asset_name}
+                                </p>
                                 {!isPlanOnly && row.frequencyProgress.length > 0 && (
                                   <span
                                     className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums border ${

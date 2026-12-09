@@ -18,6 +18,17 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  getFrequencyRank,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
+
+type PlanSortKey = 'kode' | 'mesin' | 'lokasi' | 'frekuensi' | 'hari' | 'pic';
 
 interface PmMasterSettingsViewProps {
   assets: MasterAssetFull[];
@@ -73,7 +84,15 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [planSearch, setPlanSearch] = useState('');
   const [planFreqFilter, setPlanFreqFilter] = useState<'all' | PmFrequency>('all');
   const [planLokFilter, setPlanLokFilter] = useState('Semua Lokasi');
+  const [planSort, setPlanSort] = useState<TableSortState<PlanSortKey>>({
+    key: 'kode',
+    dir: 'asc',
+  });
   const [planDrawerOpen, setPlanDrawerOpen] = useState(false);
+
+  const handlePlanSort = (key: PlanSortKey, explicitDir?: SortDirection) => {
+    setPlanSort((prev) => toggleSortState(prev, key, explicitDir));
+  };
   const [planForm, setPlanForm] = useState<Partial<PmPlanRecord>>({
     lokasi: 'Mesin LBI 1',
     mesin: '',
@@ -142,10 +161,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       });
   }, [plans, assetMatcher, latestPicByKey]);
 
-  // Filtered Daftar Plan (Instant Search: Nama Mesin, Frekuensi, PIC/Shift)
+  // Filtered & Sorted Daftar Plan (Instant Search + Natural Sort Up/Down)
   const filteredPlans = useMemo(() => {
     const q = planSearch.trim().toLowerCase();
-    return enrichedPlans.filter((item) => {
+    const list = enrichedPlans.filter((item) => {
       if (planLokFilter !== 'Semua Lokasi' && item.plan.lokasi !== planLokFilter) return false;
       if (planFreqFilter !== 'all' && item.effFreq !== planFreqFilter && item.plan.frekuensi !== planFreqFilter) {
         return false;
@@ -162,7 +181,45 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         (item.plan.catatan || '').toLowerCase().includes(q)
       );
     });
-  }, [enrichedPlans, planLokFilter, planFreqFilter, planSearch]);
+
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      switch (planSort.key) {
+        case 'kode':
+          cmp =
+            naturalCompare(a.plan.plan_code, b.plan.plan_code) ||
+            naturalCompare(a.assetCode, b.assetCode);
+          break;
+        case 'mesin':
+          cmp =
+            naturalCompare(a.plan.mesin, b.plan.mesin) ||
+            naturalCompare(a.assetCode, b.assetCode);
+          break;
+        case 'lokasi':
+          cmp = naturalCompare(a.plan.lokasi, b.plan.lokasi);
+          break;
+        case 'frekuensi':
+          cmp =
+            getFrequencyRank(a.effFreq) - getFrequencyRank(b.effFreq) ||
+            naturalCompare(a.effFreq, b.effFreq);
+          break;
+        case 'hari':
+          cmp = naturalCompare(
+            a.plan.hari_pelaksanaan || 'Bebas',
+            b.plan.hari_pelaksanaan || 'Bebas'
+          );
+          break;
+        case 'pic':
+          cmp = naturalCompare(
+            `${a.picText} ${a.shiftText}`.trim(),
+            `${b.picText} ${b.shiftText}`.trim()
+          );
+          break;
+      }
+      if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
+      return naturalCompare(a.plan.mesin, b.plan.mesin);
+    });
+  }, [enrichedPlans, planLokFilter, planFreqFilter, planSearch, planSort]);
 
   // Filtered QR A4 candidates (Instant Search: Nama Mesin atau Kode Aset)
   const filteredQrItems = useMemo(() => {
@@ -346,17 +403,54 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 Tidak ada plan PM yang cocok dengan filter pencarian ini.
               </div>
             ) : (
-              <div className="overflow-x-auto max-h-[60vh] lenis-scroller">
+              <div className="overflow-x-auto max-h-[calc(100vh-250px)] min-h-[380px] lenis-scroller">
                 <table className="w-full text-xs border-collapse">
                   <thead className="sticky top-0 z-10 bg-[#141821]">
                     <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
-                      <th className="text-left font-semibold px-3 py-2.5">Kode</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Mesin / Equipment</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Lokasi</th>
-                      <th className="text-center font-semibold px-3 py-2.5">Frekuensi</th>
-                      <th className="text-left font-semibold px-3 py-2.5">Aturan Hari</th>
-                      <th className="text-left font-semibold px-3 py-2.5">PIC / Shift Terakhir</th>
-                      <th className="text-right font-semibold px-3 py-2.5">Aksi</th>
+                      <PmSortableTh
+                        label="Kode"
+                        sortKey="kode"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        className="px-3 py-2"
+                      />
+                      <PmSortableTh
+                        label="Mesin / Equipment"
+                        sortKey="mesin"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        className="px-3 py-2"
+                      />
+                      <PmSortableTh
+                        label="Lokasi"
+                        sortKey="lokasi"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        className="px-3 py-2"
+                      />
+                      <PmSortableTh
+                        label="Frekuensi"
+                        sortKey="frekuensi"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        align="center"
+                        className="px-3 py-2"
+                      />
+                      <PmSortableTh
+                        label="Aturan Hari"
+                        sortKey="hari"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        className="px-3 py-2"
+                      />
+                      <PmSortableTh
+                        label="PIC / Shift Terakhir"
+                        sortKey="pic"
+                        activeSort={planSort}
+                        onSort={handlePlanSort}
+                        className="px-3 py-2"
+                      />
+                      <th className="text-right font-semibold px-3 py-2">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">

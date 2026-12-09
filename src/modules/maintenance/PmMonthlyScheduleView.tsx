@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as XLSX from 'xlsx';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import type {
   PmFrequency,
@@ -39,6 +38,41 @@ import { useTabStore } from '../../stores/useTabStore';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
+import {
+  exportOfficialPmScheduleExcel,
+  formatOfficialDateLabel,
+  formatOfficialWeekday,
+  resolveRowAreaLabel,
+} from '../../utils/pmScheduleOfficialExport';
+
+interface CellHoverTooltipState {
+  centerX: number;
+  topY: number;
+  bottomY: number;
+  entries: Array<{
+    shiftLabel: string;
+    technicians: string;
+  }>;
+}
+
+function formatHistoryShiftLabel(h: PmHistoryRecord): string {
+  const code = (h.shift_code || '').trim().toUpperCase();
+  if (code === 'S1' || code === 'SHIFT 1') return 'Shift 1';
+  if (code === 'S2' || code === 'SHIFT 2') return 'Shift 2';
+  if (code === 'S3' || code === 'SHIFT 3') return 'Shift 3';
+  if (h.shift === 1 || h.shift === 2 || h.shift === 3) return `Shift ${h.shift}`;
+  if (code) return code;
+  return 'Shift -';
+}
+
+function formatHistoryTechnicians(h: PmHistoryRecord): string {
+  const names = [h.teknisi_1, h.teknisi_2, h.teknisi_3]
+    .map((s) => (s || '').trim())
+    .filter(Boolean);
+  if (names.length > 0) return names.join(', ');
+  if (h.created_by_name && h.created_by_name.trim()) return h.created_by_name.trim();
+  return 'Teknisi MTC';
+}
 
 interface PmMonthlyScheduleViewProps {
   assets: MasterAssetFull[];
@@ -147,6 +181,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   } | null>(null);
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
   const [qrMonitorModalOpen, setQrMonitorModalOpen] = useState<boolean>(false);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+  const [cellTooltip, setCellTooltip] = useState<CellHoverTooltipState | null>(null);
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
@@ -319,8 +355,15 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       }
     };
 
+    const handleScrollDismissTooltip = () => setCellTooltip(null);
     el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
+    el.addEventListener('scroll', handleScrollDismissTooltip, { passive: true });
+    window.addEventListener('scroll', handleScrollDismissTooltip, true);
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+      el.removeEventListener('scroll', handleScrollDismissTooltip);
+      window.removeEventListener('scroll', handleScrollDismissTooltip, true);
+    };
   }, [tableScrollEl]);
 
   // ============================================================================
@@ -551,35 +594,27 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   const buildExportMatrixData = () => {
     const isPlanOnly = displayMode === 'rencana';
-    const dayHeaders = fullMatrix.days.map((d) => `${d.day} (${d.initial})`);
-    const headers = [
-      'No',
-      'Kode Aset',
-      'Nama Mesin',
-      'Ruangan / Area',
-      ...dayHeaders,
-      'Total Renc.',
-      ...(isPlanOnly ? [] : ['Total Done']),
-    ];
+    const dayHeaders = fullMatrix.days.map(
+      (d) =>
+        `${formatOfficialDateLabel(selectedYear, selectedMonth, d.day)} (${formatOfficialWeekday(
+          d.weekday
+        )})`
+    );
+    // Tanpa kolom Shift: Area, No, Nama Mesin, lalu Tanggal
+    const headers = ['Area', 'No', 'Nama Mesin', ...dayHeaders];
 
     const bodyRows: Array<Array<string | number>> = filteredRows.map((row, idx) => [
+      resolveRowAreaLabel(row),
       idx + 1,
-      row.asset.asset_code,
       row.asset.asset_name,
-      row.roomDisplay || row.areaDisplay || '-',
       ...fullMatrix.days.map((d) => row.cells[d.day]?.code || ''),
-      row.monthPlanCount,
-      ...(isPlanOnly ? [] : [row.monthDoneCount]),
     ]);
 
     const footerPlanRow: Array<string | number> = [
       '',
       '',
-      'Total Rencana',
-      '',
+      isPlanOnly ? 'Total Rencana (P)' : 'Total Rencana (P + PD + !)',
       ...footerTotals.dailyPlan.map((v) => v || 0),
-      footerTotals.grandPlan,
-      ...(isPlanOnly ? [] : ['']),
     ];
 
     const rowsOut = [...bodyRows, footerPlanRow];
@@ -587,17 +622,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       rowsOut.push([
         '',
         '',
-        'Total Dikerjakan',
-        '',
+        'Total Dikerjakan (D + PD)',
         ...footerTotals.dailyDone.map((v) => v || 0),
-        '',
-        footerTotals.grandDone,
       ]);
     }
 
     const safeCat = (activeCategoryTab?.label || activeTabId).replace(/[^a-zA-Z0-9_-]+/g, '_');
     const modeTag = isPlanOnly ? 'Rencana' : 'Lengkap';
-    const baseFilename = `Master_Schedule_PM_${safeCat}_${MONTH_NAMES_ID[selectedMonth - 1]}_${selectedYear}_${modeTag}`;
+    const baseFilename = `Master_Preventive_Schedule_${safeCat}_${MONTH_NAMES_ID[selectedMonth - 1]}_${selectedYear}_${modeTag}`;
     return { headers, rowsOut, baseFilename };
   };
 
@@ -620,33 +652,26 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadExcel = () => {
-    const { headers, rowsOut, baseFilename } = buildExportMatrixData();
-    const isPlanOnly = displayMode === 'rencana';
-    const aoa: Array<Array<string | number>> = [
-      [`Master Schedule PM - ${activeCategoryTab?.label || activeTabId} - ${fullMatrix.monthLabel}`],
-      [
-        `Mode: ${isPlanOnly ? 'Rencana (P saja)' : 'Lengkap (P / D / PD / !)'}`,
-        `Tanggal Acuan: ${refDateIso}`,
-        `Total Mesin: ${filteredRows.length}`,
-      ],
-      [],
-      headers,
-      ...rowsOut,
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = [
-      { wch: 5 },
-      { wch: 24 },
-      { wch: 30 },
-      { wch: 18 },
-      ...fullMatrix.days.map(() => ({ wch: 6 })),
-      { wch: 10 },
-      ...(isPlanOnly ? [] : [{ wch: 10 }]),
-    ];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Jadwal_PM');
-    XLSX.writeFile(wb, `${baseFilename}.xlsx`);
+  const handleDownloadExcel = async () => {
+    if (exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      await exportOfficialPmScheduleExcel({
+        matrix: fullMatrix,
+        rows: filteredRows,
+        dailyPlanTotals: footerTotals.dailyPlan,
+        dailyDoneTotals: footerTotals.dailyDone,
+        grandPlanTotal: footerTotals.grandPlan,
+        grandDoneTotal: footerTotals.grandDone,
+        categoryLabel: activeCategoryTab?.label || activeTabId,
+        displayMode,
+        paperSize: 'A4',
+      });
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Gagal mengekspor Excel Jadwal PM.');
+    } finally {
+      setExportingExcel(false);
+    }
   };
 
   // ============================================================================
@@ -720,13 +745,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const isLoading = loadingAssets || loadingYearHistories;
 
   return (
-    <div className="space-y-3.5">
-      {/* 1. Tab Pemisah Kategori & Gedung (Mesin vs Fac & Util) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-          {/* Grup Mesin */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-[#71717A] mr-1">Mesin:</span>
+    <div className="space-y-2">
+      {/* 1. Compact Unified Header: Kategori (Mesin / Fac & Util) + Filter Periode + Aksi */}
+      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] px-3 py-2 space-y-2 shadow-[var(--shadow-luxury-card)]">
+        {/* Baris 1: Tab Pemisah Kategori & Gedung (Ramping) */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[10px] font-medium text-[#71717A] mr-0.5">Mesin:</span>
             {mesinTabs.map((tab) => {
               const active = activeTabId === tab.id;
               return (
@@ -734,7 +759,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => handleSwitchCategoryTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
                     active
                       ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
                       : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
@@ -742,7 +767,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                    className={`px-1 py-0 rounded text-[10px] tabular-nums ${
                       active ? 'bg-[#D4AF37]/25 text-[#F3DC99]' : 'bg-[#0B0D12] text-[#71717A]'
                     }`}
                   >
@@ -753,11 +778,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             })}
           </div>
 
-          <div className="hidden sm:block h-5 w-px bg-white/[0.08]" />
+          <div className="hidden sm:block h-4 w-px bg-white/[0.08]" />
 
-          {/* Grup Fac & Util */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-medium text-[#71717A] mr-1">Fac &amp; Util:</span>
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="text-[10px] font-medium text-[#71717A] mr-0.5">Fac &amp; Util:</span>
             {facTabs.map((tab) => {
               const active = activeTabId === tab.id;
               return (
@@ -765,7 +789,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => handleSwitchCategoryTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
                     active
                       ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
                       : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
@@ -773,7 +797,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                    className={`px-1 py-0 rounded text-[10px] tabular-nums ${
                       active ? 'bg-[#D4AF37]/25 text-[#F3DC99]' : 'bg-[#0B0D12] text-[#71717A]'
                     }`}
                   >
@@ -785,106 +809,92 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           </div>
         </div>
 
-        {/* 2. Bar Filter Periode, Tanggal Acuan, Mode Tampilan & Aksi */}
-        <div className="pt-3 border-t border-white/[0.07] flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-wrap items-end gap-2.5">
-            {/* Tahun 2024-2030 */}
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">Tahun</label>
-              <select
-                value={selectedYear}
-                onChange={(e) => {
-                  setSelectedYear(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs tabular-nums"
-              >
-                {YEARS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Baris 2: Filter Periode, Acuan, Mode, Search Instan & Aksi Kanan (Compact Single-Row) */}
+        <div className="pt-1.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <select
+              aria-label="Tahun"
+              title="Tahun"
+              value={selectedYear}
+              onChange={(e) => {
+                setSelectedYear(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="luxury-input px-2 py-1 rounded-lg text-[11px] tabular-nums"
+            >
+              {YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
 
-            {/* Bulan Januari-Desember */}
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">Bulan</label>
-              <select
-                value={selectedMonth}
-                onChange={(e) => {
-                  setSelectedMonth(Number(e.target.value));
-                  setCurrentPage(1);
-                }}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
-              >
-                {MONTH_NAMES_ID.map((name, idx) => (
-                  <option key={name} value={idx + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              aria-label="Bulan"
+              title="Bulan"
+              value={selectedMonth}
+              onChange={(e) => {
+                setSelectedMonth(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+              className="luxury-input px-2 py-1 rounded-lg text-[11px]"
+            >
+              {MONTH_NAMES_ID.map((name, idx) => (
+                <option key={name} value={idx + 1}>
+                  {name}
+                </option>
+              ))}
+            </select>
 
-            {/* Tanggal Acuan */}
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                Tanggal Acuan
-              </label>
+            <div className="inline-flex items-center gap-1">
+              <span className="text-[10px] text-[#71717A] hidden xl:inline">Acuan:</span>
               <input
                 type="date"
+                aria-label="Tanggal Acuan"
+                title="Tanggal Acuan"
                 value={refDateIso}
                 onChange={(e) => {
                   if (e.target.value) setCustomRefDateIso(e.target.value);
                 }}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs tabular-nums"
+                className="luxury-input px-2 py-1 rounded-lg text-[11px] tabular-nums"
               />
             </div>
 
-            {/* Mode Tampilan */}
-            <div>
-              <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                Mode Tampilan
-              </label>
-              <select
-                value={displayMode}
-                onChange={(e) => setDisplayMode(e.target.value as PmDisplayMode)}
-                className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
-              >
-                <option value="lengkap">Lengkap (P / D / PD / !)</option>
-                <option value="rencana">Rencana (Planning - P saja)</option>
-              </select>
-            </div>
+            <select
+              aria-label="Mode Tampilan"
+              title="Mode Tampilan"
+              value={displayMode}
+              onChange={(e) => setDisplayMode(e.target.value as PmDisplayMode)}
+              className="luxury-input px-2 py-1 rounded-lg text-[11px]"
+            >
+              <option value="lengkap">Lengkap (P / D / PD / !)</option>
+              <option value="rencana">Rencana (P saja)</option>
+            </select>
 
-            {/* Cari Mesin / Ruangan / Kategori (Search Instan dengan debounce & clear x) */}
             {!reorderMode && (
-              <div>
-                <label className="block text-[11px] font-medium text-[#A1A1AA] mb-1">
-                  Cari Mesin / RMXX / Area
-                </label>
-                <InstantSearchInput
-                  value={searchQuery}
-                  onChange={(val) => {
-                    setSearchQuery(val);
-                    setCurrentPage(1);
-                  }}
-                  placeholder="Nama mesin, RMXX, kategori/area..."
-                  className="w-52 sm:w-64"
-                />
-              </div>
+              <InstantSearchInput
+                value={searchQuery}
+                onChange={(val) => {
+                  setSearchQuery(val);
+                  setCurrentPage(1);
+                }}
+                placeholder="Cari mesin, RMXX, area..."
+                className="w-40 sm:w-52"
+              />
             )}
           </div>
 
-          {/* Tombol Aksi Kanan */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Tombol Aksi Kanan (Ramping — tombol QR compact) */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {canManage && (
               <TactileButton
                 variant="obsidian"
                 onClick={() => setQrMonitorModalOpen(true)}
                 icon="qrcode"
-                className="px-3 py-1.5 text-xs"
+                title="Buat QR Monitoring"
+                className="px-2.5 py-1 text-[11px]"
               >
-                QR Monitoring
+                QR
               </TactileButton>
             )}
             {canManage && !reorderMode && fullMatrix.rows.length > 1 && (
@@ -892,7 +902,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 variant="obsidian"
                 onClick={handleEnterReorderMode}
                 icon="list"
-                className="px-3 py-1.5 text-xs"
+                className="px-2.5 py-1 text-[11px]"
               >
                 Atur Urutan
               </TactileButton>
@@ -901,7 +911,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               variant="obsidian"
               onClick={() => setPrintModalOpen(true)}
               icon="print"
-              className="px-3 py-1.5 text-xs"
+              className="px-2.5 py-1 text-[11px]"
             >
               Cetak
             </TactileButton>
@@ -909,18 +919,19 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               variant="obsidian"
               onClick={handleDownloadCsv}
               icon="document"
-              className="px-3 py-1.5 text-xs"
+              className="px-2.5 py-1 text-[11px]"
             >
-              Unduh CSV
+              CSV
             </TactileButton>
             <TactileButton
               variant="gold"
               onClick={handleDownloadExcel}
+              disabled={exportingExcel}
               icon="file-excel"
               iconVariant="sr"
-              className="px-3 py-1.5 text-xs"
+              className="px-2.5 py-1 text-[11px]"
             >
-              Excel (.xlsx)
+              {exportingExcel ? 'Ekspor...' : 'Excel'}
             </TactileButton>
           </div>
         </div>
@@ -1089,26 +1100,26 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         </div>
       )}
 
-      {/* 4. Kontainer Grid Tabel Jadwal Bulanan */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+      {/* 4. Kontainer Grid Tabel Jadwal Bulanan (Minimalis 100% Zoom: 15+ baris langsung terlihat) */}
+      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
         {/* Header Ringkas Tabel + Kontrol Pagination */}
-        <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+        <div className="px-3 py-1.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xs font-semibold text-[#F8FAFC]">
               Master Schedule PM · {activeCategoryTab?.label || activeTabId}
             </h3>
-            <span className="text-xs font-medium text-[#E8C670]">{fullMatrix.monthLabel}</span>
+            <span className="text-[11px] font-medium text-[#E8C670]">{fullMatrix.monthLabel}</span>
             <span className="text-[11px] text-[#A1A1AA] tabular-nums">
               ({filteredRows.length} mesin · {fullMatrix.completedMachinesCount} selesai semua frek.)
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[11px] text-[#71717A] hidden md:inline">
-              Shift + Scroll untuk geser horizontal
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="text-[10px] text-[#71717A] hidden md:inline">
+              Shift + Scroll geser horizontal
             </span>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-[#A1A1AA]">Tampilkan:</span>
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] text-[#A1A1AA]">Baris:</span>
               <select
                 value={reorderMode ? 'all' : pageSizeOpt}
                 disabled={reorderMode}
@@ -1116,12 +1127,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   setPageSizeOpt(e.target.value as PageSizeOption);
                   setCurrentPage(1);
                 }}
-                className="luxury-input px-2 py-1 rounded-lg text-xs"
+                className="luxury-input px-2 py-0.5 rounded-lg text-[11px]"
               >
-                <option value="15">15 baris</option>
-                <option value="25">25 baris</option>
-                <option value="50">50 baris</option>
-                <option value="all">Semua / Gulir</option>
+                <option value="15">15</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="all">Semua</option>
               </select>
             </div>
           </div>
@@ -1135,15 +1146,15 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         ) : (
           <div
             ref={setTableScrollEl}
-            className="max-h-[66vh] overflow-auto relative lenis-scroller"
+            className="max-h-[calc(100vh-215px)] min-h-[420px] overflow-auto relative lenis-scroller"
           >
             <table className="w-max min-w-full border-collapse text-xs">
               <thead className="sticky top-0 z-30">
                 <tr className="bg-[#141821] text-[#A1A1AA]">
                   {/* Sticky Left: No */}
                   <th
-                    className={`sticky left-0 z-40 bg-[#141821] border-b border-r border-white/[0.1] px-2 py-2 text-center font-semibold ${
-                      reorderMode ? 'w-[86px] min-w-[86px]' : 'w-[42px] min-w-[42px]'
+                    className={`sticky left-0 z-40 bg-[#141821] border-b border-r border-white/[0.1] px-1.5 py-1.5 text-center font-semibold text-[11px] ${
+                      reorderMode ? 'w-[84px] min-w-[84px]' : 'w-[36px] min-w-[36px]'
                     }`}
                   >
                     {reorderMode ? 'Urut' : 'No'}
@@ -1151,8 +1162,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
                   {/* Sticky Left: Nama Mesin */}
                   <th
-                    className={`sticky z-40 bg-[#141821] border-b border-r border-white/[0.14] px-3 py-2 text-left font-semibold min-w-[230px] max-w-[280px] ${
-                      reorderMode ? 'left-[86px]' : 'left-[42px]'
+                    className={`sticky z-40 bg-[#141821] border-b border-r border-white/[0.14] px-2.5 py-1.5 text-left font-semibold text-[11px] min-w-[205px] max-w-[250px] ${
+                      reorderMode ? 'left-[84px]' : 'left-[36px]'
                     }`}
                   >
                     Nama Mesin ({filteredRows.length})
@@ -1165,7 +1176,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       title={`${d.dayName}, ${formatShortDateId(d.iso)}${
                         d.isRefDate ? ' (Tanggal Acuan)' : ''
                       }`}
-                      className={`border-b border-r border-white/[0.08] px-0.5 py-1.5 text-center w-[34px] min-w-[34px] tabular-nums select-none ${
+                      className={`border-b border-r border-white/[0.08] px-0.5 py-1 text-center w-[31px] min-w-[31px] tabular-nums select-none ${
                         d.isRefDate
                           ? 'bg-sky-500/20 text-sky-200 border-x-2 border-x-sky-500'
                           : d.isWeekend
@@ -1173,9 +1184,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             : 'bg-[#141821] text-[#E4E4E7]'
                       }`}
                     >
-                      <div className="text-[11px] font-semibold leading-tight">{d.day}</div>
+                      <div className="text-[10px] font-semibold leading-none">{d.day}</div>
                       <div
-                        className={`text-[10px] leading-tight mt-0.5 ${
+                        className={`text-[9px] leading-none mt-0.5 ${
                           d.isRefDate
                             ? 'text-sky-300 font-semibold'
                             : d.isWeekend
@@ -1189,11 +1200,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   ))}
 
                   {/* Summary Columns Right */}
-                  <th className="border-b border-r border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#E8C670]">
+                  <th className="border-b border-r border-white/[0.08] bg-[#141821] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-[#E8C670]">
                     Renc.
                   </th>
                   {!isPlanOnly && (
-                    <th className="border-b border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#6EE7B7]">
+                    <th className="border-b border-white/[0.08] bg-[#141821] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-[#6EE7B7]">
                       Done
                     </th>
                   )}
@@ -1264,10 +1275,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     >
                       {/* Sticky Left Col 1: No (+ Checkbox & Drag Handle in Reorder Mode) */}
                       <td
-                        className={`sticky left-0 z-20 border-r border-white/[0.08] px-2 py-1.5 text-center tabular-nums select-none ${stickyBg}`}
+                        className={`sticky left-0 z-20 border-r border-white/[0.08] px-1.5 py-1 text-center tabular-nums select-none ${stickyBg}`}
                       >
                         {reorderMode ? (
-                          <div className="flex items-center justify-center gap-1.5">
+                          <div className="flex items-center justify-center gap-1">
                             <input
                               type="checkbox"
                               checked={isChecked}
@@ -1281,7 +1292,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             >
                               ⋮⋮
                             </span>
-                            <span className="text-[11px] font-semibold text-[#A1A1AA] min-w-[18px] text-right">
+                            <span className="text-[11px] font-semibold text-[#A1A1AA] min-w-[16px] text-right">
                               {rowNo}
                             </span>
                           </div>
@@ -1290,10 +1301,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         )}
                       </td>
 
-                      {/* Sticky Left Col 2: Nama Mesin (Click -> Kartu PM) + Multi-Frequency Done Highlight */}
+                      {/* Sticky Left Col 2: Nama Mesin saja (1 baris ramping tanpa sub-kode PM-001) */}
                       <td
-                        className={`sticky z-20 border-r border-white/[0.14] px-3 py-1.5 min-w-[230px] max-w-[280px] ${
-                          reorderMode ? 'left-[86px]' : 'left-[42px]'
+                        className={`sticky z-20 border-r border-white/[0.14] px-2.5 py-1 min-w-[205px] max-w-[250px] ${
+                          reorderMode ? 'left-[84px]' : 'left-[36px]'
                         } ${stickyBg} ${
                           showFullDoneHighlight
                             ? 'shadow-[inset_3px_0_0_#10B981]'
@@ -1302,36 +1313,25 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                               : ''
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => setCardAssetId(row.asset.id)}
-                              title={`Klik untuk membuka Kartu PM · ${freqTooltip}`}
-                              className={`text-left text-xs font-medium truncate block max-w-full hover:underline cursor-pointer ${
-                                showFullDoneHighlight
-                                  ? 'text-[#6EE7B7] font-semibold'
-                                  : 'text-[#F8FAFC] hover:text-[#F3DC99]'
-                              }`}
-                            >
-                              {row.asset.asset_name}
-                            </button>
-                            <div className="flex items-center gap-1.5 text-[10px] text-[#71717A] truncate">
-                              <span className="font-mono">{row.asset.asset_code}</span>
-                              {row.roomDisplay && (
-                                <>
-                                  <span>·</span>
-                                  <span className="truncate">{row.roomDisplay}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setCardAssetId(row.asset.id)}
+                            title={`Klik untuk membuka Kartu PM · ${freqTooltip}`}
+                            className={`text-left text-[11.5px] font-medium truncate flex-1 min-w-0 leading-tight hover:underline cursor-pointer ${
+                              showFullDoneHighlight
+                                ? 'text-[#6EE7B7] font-semibold'
+                                : 'text-[#F8FAFC] hover:text-[#F3DC99]'
+                            }`}
+                          >
+                            {row.asset.asset_name}
+                          </button>
 
                           {/* Multi-Frequency Done Status Indicator */}
                           {!isPlanOnly && row.frequencyProgress.length > 0 && (
                             <span
                               title={freqTooltip}
-                              className={`shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums border ${
+                              className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tabular-nums leading-none border ${
                                 row.allTargetsDone
                                   ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                                   : row.monthOverdueCount > 0
@@ -1350,31 +1350,59 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         </div>
                       </td>
 
-                      {/* Dynamic Date Cells */}
+                      {/* Dynamic Date Cells (Custom Floating Hover Tooltip untuk D & PD) */}
                       {fullMatrix.days.map((d) => {
                         const cell = row.cells[d.day];
                         const code = cell?.code || '';
                         const clickable = Boolean(
                           cell && (cell.planCount > 0 || (!isPlanOnly && cell.doneCount > 0))
                         );
+                        const hasDoneTooltip =
+                          !isPlanOnly &&
+                          (code === 'D' || code === 'PD') &&
+                          Boolean(cell && cell.histories.length > 0);
 
                         return (
                           <td
                             key={d.day}
                             onClick={() => {
                               if (clickable && cell) {
+                                setCellTooltip(null);
                                 setCellDetail({ row, cell });
                               }
                             }}
-                            title={
-                              clickable && cell
-                                ? `${row.asset.asset_name} (${formatShortDateId(d.iso)}): ${
-                                    cell.planRows.map((p) => `${p.frekuensi} [${p.status}]`).join(', ') ||
-                                    'Dikerjakan di luar tgl rencana'
-                                  }`
+                            onMouseEnter={
+                              hasDoneTooltip && cell
+                                ? (e) => {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const entries = cell.histories.map((h) => ({
+                                      shiftLabel: formatHistoryShiftLabel(h),
+                                      technicians: formatHistoryTechnicians(h),
+                                    }));
+                                    setCellTooltip({
+                                      centerX: rect.left + rect.width / 2,
+                                      topY: rect.top,
+                                      bottomY: rect.bottom,
+                                      entries,
+                                    });
+                                  }
                                 : undefined
                             }
-                            className={`border-r border-white/[0.06] p-0.5 text-center align-middle w-[34px] min-w-[34px] h-[34px] ${
+                            onMouseLeave={
+                              hasDoneTooltip ? () => setCellTooltip(null) : undefined
+                            }
+                            title={
+                              hasDoneTooltip
+                                ? undefined
+                                : clickable && cell
+                                  ? `${row.asset.asset_name} (${formatShortDateId(d.iso)}): ${
+                                      cell.planRows
+                                        .map((p) => `${p.frekuensi} [${p.status}]`)
+                                        .join(', ') || 'Jadwal PM'
+                                    }`
+                                  : undefined
+                            }
+                            className={`border-r border-white/[0.06] p-0.5 text-center align-middle w-[31px] min-w-[31px] h-[30px] ${
                               d.isRefDate
                                 ? 'border-x-2 border-x-sky-500/85 bg-sky-500/[0.06]'
                                 : d.isWeekend
@@ -1384,7 +1412,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                           >
                             {code && (
                               <span
-                                className={`inline-flex items-center justify-center w-[26px] h-[22px] rounded-md text-[10px] font-semibold leading-none select-none ${getCellBadgeClass(
+                                className={`inline-flex items-center justify-center w-[24px] h-[20px] rounded text-[10px] font-semibold leading-none select-none ${getCellBadgeClass(
                                   code
                                 )}`}
                               >
@@ -1396,13 +1424,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       })}
 
                       {/* Row Total Rencana */}
-                      <td className="border-r border-white/[0.08] px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#E8C670]">
+                      <td className="border-r border-white/[0.08] px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-[#E8C670]">
                         {row.monthPlanCount > 0 ? row.monthPlanCount : ''}
                       </td>
 
                       {/* Row Total Done */}
                       {!isPlanOnly && (
-                        <td className="px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#6EE7B7]">
+                        <td className="px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-[#6EE7B7]">
                           {row.monthDoneCount > 0 ? row.monthDoneCount : ''}
                         </td>
                       )}
@@ -1418,14 +1446,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 <tr className="bg-[#141821] border-t-2 border-white/[0.14] text-[#F8FAFC] font-semibold">
                   <td
                     colSpan={2}
-                    className="sticky left-0 z-40 bg-[#141821] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#F3DC99]"
+                    className="sticky left-0 z-40 bg-[#141821] border-r border-white/[0.14] px-2.5 py-1 text-left text-[11px] text-[#F3DC99]"
                   >
                     Total Rencana (P + PD + !)
                   </td>
                   {footerTotals.dailyPlan.map((val, i) => (
                     <td
                       key={i}
-                      className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                      className={`border-r border-white/[0.08] px-0.5 py-1 text-center text-[10px] tabular-nums ${
                         fullMatrix.days[i]?.isRefDate
                           ? 'border-x-2 border-x-sky-500 bg-sky-500/15 text-sky-200'
                           : val > 0
@@ -1436,10 +1464,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       {val > 0 ? val : ''}
                     </td>
                   ))}
-                  <td className="border-r border-white/[0.08] px-1.5 py-2 text-center text-xs tabular-nums text-[#F3DC99]">
+                  <td className="border-r border-white/[0.08] px-1 py-1 text-center text-[11px] tabular-nums text-[#F3DC99]">
                     {footerTotals.grandPlan}
                   </td>
-                  {!isPlanOnly && <td className="px-1.5 py-2" />}
+                  {!isPlanOnly && <td className="px-1 py-1" />}
                 </tr>
 
                 {/* Baris 2: Total Dikerjakan (D + PD) */}
@@ -1447,14 +1475,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   <tr className="bg-[#0F1B17] border-t border-white/[0.08] text-[#6EE7B7] font-semibold">
                     <td
                       colSpan={2}
-                      className="sticky left-0 z-40 bg-[#0F1B17] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#6EE7B7]"
+                      className="sticky left-0 z-40 bg-[#0F1B17] border-r border-white/[0.14] px-2.5 py-1 text-left text-[11px] text-[#6EE7B7]"
                     >
                       Total Dikerjakan (D + PD)
                     </td>
                     {footerTotals.dailyDone.map((val, i) => (
                       <td
                         key={i}
-                        className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                        className={`border-r border-white/[0.08] px-0.5 py-1 text-center text-[10px] tabular-nums ${
                           fullMatrix.days[i]?.isRefDate
                             ? 'border-x-2 border-x-sky-500 bg-sky-500/10'
                             : val > 0
@@ -1465,8 +1493,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         {val > 0 ? val : ''}
                       </td>
                     ))}
-                    <td className="border-r border-white/[0.08] px-1.5 py-2" />
-                    <td className="px-1.5 py-2 text-center text-xs tabular-nums text-[#6EE7B7]">
+                    <td className="border-r border-white/[0.08] px-1 py-1" />
+                    <td className="px-1 py-1 text-center text-[11px] tabular-nums text-[#6EE7B7]">
                       {footerTotals.grandDone}
                     </td>
                   </tr>
@@ -1476,8 +1504,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           </div>
         )}
 
-        {/* Footer Pagination + Legenda Lengkap */}
-        <div className="px-4 py-3 border-t border-white/[0.08] bg-[#0B0D12] space-y-2.5">
+        {/* Footer Pagination + Legenda Lengkap (Compact) */}
+        <div className="px-3 py-2 border-t border-white/[0.08] bg-[#0B0D12] space-y-1.5">
           {/* Pagination Bar */}
           {!isScrollAllMode && filteredRows.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06] text-xs">
@@ -1920,14 +1948,69 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         )}
       </SlideOverLayer>
 
-      {/* Modal Cetak Landscape A4 */}
+      {/* Modal Cetak Resmi Landscape A4 / A3 */}
       <PmMonthlyPrintModal
         open={printModalOpen}
         onClose={() => setPrintModalOpen(false)}
         categoryLabel={activeCategoryTab?.label || activeTabId}
         displayMode={displayMode}
-        matrix={fullMatrix}
+        matrix={{
+          ...fullMatrix,
+          rows: filteredRows,
+          dailyTotalPlan: footerTotals.dailyPlan,
+          dailyTotalDone: footerTotals.dailyDone,
+          grandTotalPlan: footerTotals.grandPlan,
+          grandTotalDone: footerTotals.grandDone,
+        }}
       />
+
+      {/* Custom Floating Hover Tooltip untuk Sel D & PD (Shift + Nama Teknisi) */}
+      {cellTooltip &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          (() => {
+            const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+            const clampedX = Math.max(96, Math.min(cellTooltip.centerX, vw - 96));
+            const placeBelow = cellTooltip.topY < 72;
+            const yPos = placeBelow ? cellTooltip.bottomY + 8 : cellTooltip.topY - 8;
+            return (
+              <div
+                role="tooltip"
+                style={{
+                  left: `${clampedX}px`,
+                  top: `${yPos}px`,
+                  transform: placeBelow
+                    ? 'translate(-50%, 0)'
+                    : 'translate(-50%, -100%)',
+                }}
+                className="fixed z-[125] pointer-events-none select-none"
+              >
+                <div className="relative bg-slate-900/98 text-white border border-[#D4AF37]/40 rounded-lg px-2.5 py-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.7)] text-[11px] leading-snug min-w-[110px] max-w-[240px]">
+                  <div className="divide-y divide-white/[0.1] space-y-1">
+                    {cellTooltip.entries.map((entry, idx) => (
+                      <div key={idx} className={idx > 0 ? 'pt-1' : ''}>
+                        <div className="font-semibold text-[#F3DC99] whitespace-nowrap">
+                          {entry.shiftLabel}
+                        </div>
+                        <div className="text-[#F8FAFC] break-words">
+                          {entry.technicians}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <span
+                    className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-slate-900 border-[#D4AF37]/40 ${
+                      placeBelow
+                        ? '-top-[5px] border-t border-l'
+                        : '-bottom-[5px] border-b border-r'
+                    }`}
+                  />
+                </div>
+              </div>
+            );
+          })(),
+          document.body
+        )}
 
       {/* Modal Buat QR Monitoring (terhubung langsung dari Jadwal Bulanan) */}
       <PmQrMonitorFormModal

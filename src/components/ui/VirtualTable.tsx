@@ -3,6 +3,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { SkeletonTableRows } from './SkeletonShimmer';
 import { EmptyState } from './EmptyState';
 import { FlaticonIcon, type FlaticonName } from './FlaticonIcon';
+import { naturalCompare } from '../../utils/pmNaturalSort';
 
 export interface VirtualColumn<T> {
   key: string;
@@ -124,12 +125,7 @@ export function VirtualTable<T>({
         rows = [...rows].sort((a, b) => {
           const va = defaultSortVal(a, col);
           const vb = defaultSortVal(b, col);
-          let cmp = 0;
-          if (typeof va === 'number' && typeof vb === 'number') {
-            cmp = va - vb;
-          } else {
-            cmp = String(va).localeCompare(String(vb), 'id');
-          }
+          const cmp = naturalCompare(va, vb);
           return sortDir === 'asc' ? cmp : -cmp;
         });
       }
@@ -164,14 +160,13 @@ export function VirtualTable<T>({
     }
   };
 
-  const handleToggleSort = (col: VirtualColumn<T>) => {
+  const handleToggleSort = (col: VirtualColumn<T>, explicitDir?: 'asc' | 'desc') => {
     if (col.sortable === false || col.key === 'actions' || col.key === 'select') return;
-    if (sortKey === col.key) {
-      if (sortDir === 'asc') setSortDir('desc');
-      else {
-        setSortKey(null);
-        setSortDir('asc');
-      }
+    if (explicitDir) {
+      setSortKey(col.key);
+      setSortDir(explicitDir);
+    } else if (sortKey === col.key) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
     } else {
       setSortKey(col.key);
       setSortDir('asc');
@@ -414,19 +409,52 @@ export function VirtualTable<T>({
                       }`}
                     >
                       {canSort ? (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSort(col)}
-                          className={`inline-flex items-center gap-1 hover:text-[#F8FAFC] cursor-pointer ${
-                            isSorted ? 'text-[#E8C670]' : ''
-                          }`}
-                          title="Klik untuk urutkan naik/turun"
-                        >
-                          <span>{col.header}</span>
-                          {isSorted && (
-                            <span className="text-[10px]">{sortDir === 'asc' ? '▲' : '▼'}</span>
-                          )}
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSort(col)}
+                            className={`inline-flex items-center gap-1 hover:text-[#F8FAFC] cursor-pointer ${
+                              isSorted ? 'text-[#E8C670]' : ''
+                            }`}
+                            title="Klik untuk urutkan naik/turun"
+                          >
+                            <span>{col.header}</span>
+                          </button>
+                          <span className="inline-flex flex-col leading-none shrink-0 -space-y-0.5">
+                            <button
+                              type="button"
+                              aria-label={`Urutkan ${col.header} naik`}
+                              title="Urutkan Naik (A–Z / 0–xxx)"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSort(col, 'asc');
+                              }}
+                              className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
+                                isSorted && sortDir === 'asc'
+                                  ? 'text-[#E8C670]'
+                                  : 'text-[#52525B] hover:text-[#CBD5E1]'
+                              }`}
+                            >
+                              ▲
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={`Urutkan ${col.header} turun`}
+                              title="Urutkan Turun (Z–A / xxx–0)"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleToggleSort(col, 'desc');
+                              }}
+                              className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
+                                isSorted && sortDir === 'desc'
+                                  ? 'text-[#E8C670]'
+                                  : 'text-[#52525B] hover:text-[#CBD5E1]'
+                              }`}
+                            >
+                              ▼
+                            </button>
+                          </span>
+                        </div>
                       ) : (
                         <span>{col.header}</span>
                       )}

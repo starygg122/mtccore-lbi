@@ -20,6 +20,17 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  getFrequencyRank,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
+
+type OutstandingSortKey = 'no' | 'tanggal' | 'mesin' | 'lokasi' | 'frekuensi' | 'status';
 
 export type OutstandingDurationFilter =
   | 'today'
@@ -67,6 +78,14 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
   const [lokasiFilter, setLokasiFilter] = useState('Semua Lokasi');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
+  const [sortState, setSortState] = useState<TableSortState<OutstandingSortKey>>({
+    key: 'status',
+    dir: 'desc',
+  });
+
+  const handleSort = (key: OutstandingSortKey, explicitDir?: SortDirection) => {
+    setSortState((prev) => toggleSortState(prev, key, explicitDir));
+  };
 
   // Enforce strict RBAC on filter: non-admin (teknisi/operator) hanya boleh 'today' atau 'h2_today'
   const effectiveFilter: OutstandingDurationFilter = canManage
@@ -194,7 +213,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return outstandingItems.filter((item) => {
+    const base = outstandingItems.filter((item) => {
       if (lokasiFilter !== 'Semua Lokasi' && item.asset.lokasi !== lokasiFilter) return false;
       if (!q) return true;
       return (
@@ -205,7 +224,48 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
         item.planRow.frekuensi.toLowerCase().includes(q)
       );
     });
-  }, [outstandingItems, lokasiFilter, searchQuery]);
+
+    const indexed = base.map((item, idx) => ({ item, baseNo: idx + 1 }));
+    indexed.sort((a, b) => {
+      let cmp = 0;
+      switch (sortState.key) {
+        case 'no':
+          cmp =
+            naturalCompare(
+              a.item.asset.sort_order ?? a.item.asset.no_urut_pm ?? a.baseNo,
+              b.item.asset.sort_order ?? b.item.asset.no_urut_pm ?? b.baseNo
+            ) || naturalCompare(a.item.asset.asset_code, b.item.asset.asset_code);
+          break;
+        case 'tanggal':
+          cmp = a.item.planRow.finalDateDn - b.item.planRow.finalDateDn;
+          break;
+        case 'mesin':
+          cmp =
+            naturalCompare(a.item.asset.asset_name, b.item.asset.asset_name) ||
+            naturalCompare(a.item.asset.asset_code, b.item.asset.asset_code);
+          break;
+        case 'lokasi':
+          cmp =
+            naturalCompare(a.item.asset.lokasi, b.item.asset.lokasi) ||
+            naturalCompare(a.item.roomDisplay, b.item.roomDisplay) ||
+            naturalCompare(a.item.areaDisplay, b.item.areaDisplay);
+          break;
+        case 'frekuensi':
+          cmp =
+            getFrequencyRank(a.item.planRow.frekuensi) -
+              getFrequencyRank(b.item.planRow.frekuensi) ||
+            naturalCompare(a.item.planRow.frekuensi, b.item.planRow.frekuensi);
+          break;
+        case 'status':
+          cmp = a.item.daysLate - b.item.daysLate;
+          break;
+      }
+      if (cmp !== 0) return applySortDirection(cmp, sortState.dir);
+      return naturalCompare(a.item.asset.asset_name, b.item.asset.asset_name);
+    });
+
+    return indexed.map((x) => x.item);
+  }, [outstandingItems, lokasiFilter, searchQuery, sortState]);
 
   const todayOnlyCount = filteredItems.filter((i) => i.isToday).length;
   const overdueCount = filteredItems.filter((i) => !i.isToday).length;
@@ -213,7 +273,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
   return (
     <div className="space-y-3.5">
       {/* Header & Strict RBAC Duration Filter Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -368,18 +428,57 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-[64vh] lenis-scroller">
+          <div className="overflow-x-auto max-h-[calc(100vh-245px)] min-h-[380px] lenis-scroller">
             <table className="w-full text-xs border-collapse">
               <thead className="sticky top-0 z-10 bg-[#141821]">
                 <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
-                  <th className="text-center font-semibold px-3 py-2.5 w-10">No</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Tanggal Rencana</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Mesin / Equipment</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Lokasi &amp; Ruangan</th>
-                  <th className="text-center font-semibold px-3 py-2.5">Frekuensi</th>
-                  <th className="text-center font-semibold px-3 py-2.5">Status</th>
+                  <PmSortableTh
+                    label="No"
+                    sortKey="no"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    align="center"
+                    className="px-2.5 py-2 w-12"
+                  />
+                  <PmSortableTh
+                    label="Tanggal Rencana"
+                    sortKey="tanggal"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-2.5 py-2"
+                  />
+                  <PmSortableTh
+                    label="Mesin / Equipment"
+                    sortKey="mesin"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-2.5 py-2"
+                  />
+                  <PmSortableTh
+                    label="Lokasi & Ruangan"
+                    sortKey="lokasi"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-2.5 py-2"
+                  />
+                  <PmSortableTh
+                    label="Frekuensi"
+                    sortKey="frekuensi"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    align="center"
+                    className="px-2.5 py-2"
+                  />
+                  <PmSortableTh
+                    label="Status"
+                    sortKey="status"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    align="center"
+                    className="px-2.5 py-2"
+                  />
                   {canOperate && (
-                    <th className="text-right font-semibold px-3 py-2.5">Aksi</th>
+                    <th className="text-right font-semibold px-2.5 py-2">Aksi</th>
                   )}
                 </tr>
               </thead>
@@ -389,10 +488,10 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                       key={item.planRow.planKey}
                       className="hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="px-3 py-2.5 text-center text-[#71717A] tabular-nums">
+                      <td className="px-2.5 py-1.5 text-center text-[#71717A] tabular-nums">
                         {idx + 1}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap">
+                      <td className="px-2.5 py-1.5 whitespace-nowrap">
                         <span className="font-mono font-semibold text-[#F8FAFC] tabular-nums">
                           {formatShortDateId(item.planRow.finalDateIso)}
                         </span>
@@ -402,25 +501,25 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                             : `Lewat ${item.daysLate} hari`}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5">
-                        <p className="font-semibold text-[#F8FAFC]">{item.asset.asset_name}</p>
-                        <p className="font-mono text-[11px] text-[#E8C670]">
+                      <td className="px-2.5 py-1.5">
+                        <p className="font-semibold text-[#F8FAFC] leading-snug">{item.asset.asset_name}</p>
+                        <p className="font-mono text-[10px] text-[#E8C670]">
                           {item.asset.asset_code}
                         </p>
                       </td>
-                      <td className="px-3 py-2.5">
-                        <p className="text-[#E4E4E7]">{item.asset.lokasi}</p>
-                        <p className="text-[11px] text-[#71717A]">
+                      <td className="px-2.5 py-1.5">
+                        <p className="text-[#E4E4E7] leading-snug">{item.asset.lokasi}</p>
+                        <p className="text-[10px] text-[#71717A]">
                           {item.roomDisplay}
                           {item.areaDisplay && item.areaDisplay !== '—'
                             ? ` · ${item.areaDisplay}`
                             : ''}
                         </p>
                       </td>
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
                         <StatusBadge tone="gold" icon={false} label={item.planRow.frekuensi} />
                       </td>
-                      <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
                         {item.isToday ? (
                           <StatusBadge tone="info" dot label="Pending (Hari Ini)" />
                         ) : (
@@ -432,7 +531,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                         )}
                       </td>
                       {canOperate && (
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() =>
@@ -446,7 +545,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                                 frekuensi: item.planRow.frekuensi,
                               })
                             }
-                            className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold luxury-btn-gold cursor-pointer"
+                            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer"
                           >
                             <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
                             <span>Checklist</span>

@@ -1,7 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PmDisplayMode, PmMonthlyMatrixResult } from '../../utils/pmScheduleEngine';
-import { formatShortDateId } from '../../utils/pmScheduleEngine';
+import {
+  OFFICIAL_SIGNERS,
+  buildAreaGroupedRows,
+  deriveOfficialScheduleKop,
+  exportOfficialPmScheduleExcel,
+  formatOfficialDateLabel,
+  formatOfficialWeekday,
+  type PrintPaperSize,
+} from '../../utils/pmScheduleOfficialExport';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 
@@ -20,6 +28,16 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
   displayMode,
   matrix,
 }) => {
+  const [paperSize, setPaperSize] = useState<PrintPaperSize>('A4');
+  const [exportingXlsx, setExportingXlsx] = useState(false);
+
+  const kop = useMemo(
+    () => deriveOfficialScheduleKop(categoryLabel, matrix.year),
+    [categoryLabel, matrix.year]
+  );
+
+  const groupedRows = useMemo(() => buildAreaGroupedRows(matrix.rows), [matrix.rows]);
+
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
@@ -36,17 +54,33 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
   if (!open) return null;
 
   const isPlanOnly = displayMode === 'rencana';
-  const printTitle = `Master Schedule PM - ${categoryLabel} - ${matrix.monthLabel}`;
+  const isA3 = paperSize === 'A3';
+  const printTitle = `MASTER PREVENTIVE SCHEDULE ${kop.buildingTitle} - ${kop.areaTitle} (${matrix.monthLabel})`;
 
-  const getPrintCellStyle = (code: string, isWeekend: boolean, isRefDate: boolean) => {
-    let cls = 'border border-slate-400 text-center font-bold align-middle ';
-    if (isRefDate) cls += 'border-x-2 border-x-blue-600 ';
-    if (code === 'PD') return cls + 'bg-emerald-700 text-white';
-    if (code === 'D') return cls + 'bg-emerald-100 text-emerald-900';
-    if (code === 'P') return cls + 'bg-sky-100 text-sky-900';
-    if (code === '!') return cls + 'bg-rose-100 text-rose-800';
-    if (isWeekend) return cls + 'bg-slate-100 text-slate-400';
-    return cls + 'bg-white text-slate-400';
+  // Ukuran kolom proporsional agar saat ganti A4 <-> A3 struktur tetap terkunci & presisi
+  const areaColWidth = isA3 ? '92px' : '64px';
+  const noColWidth = isA3 ? '24px' : '18px';
+  const mesinColWidth = isA3 ? '175px' : '116px';
+  const sheetWidthCss = isA3 ? '404mm' : '285mm';
+  const sheetMinHeightCss = isA3 ? '275mm' : '194mm';
+
+  const handleQuickExcel = async () => {
+    setExportingXlsx(true);
+    try {
+      await exportOfficialPmScheduleExcel({
+        matrix,
+        rows: matrix.rows,
+        dailyPlanTotals: matrix.dailyTotalPlan,
+        dailyDoneTotals: matrix.dailyTotalDone,
+        grandPlanTotal: matrix.grandTotalPlan,
+        grandDoneTotal: matrix.grandTotalDone,
+        categoryLabel,
+        displayMode,
+        paperSize,
+      });
+    } finally {
+      setExportingXlsx(false);
+    }
   };
 
   const content = (
@@ -57,23 +91,50 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
       aria-label={printTitle}
     >
       <style>{`
+        .pm-official-sheet {
+          font-family: 'Times New Roman', Georgia, serif;
+          color: #000000;
+          background: #ffffff;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .pm-official-kop,
+        .pm-official-table {
+          width: 100%;
+          table-layout: fixed;
+          border-collapse: collapse;
+        }
+        .pm-official-date-vert {
+          writing-mode: vertical-rl;
+          transform: rotate(180deg);
+          white-space: nowrap;
+          display: inline-block;
+          line-height: 1;
+        }
         @media print {
           @page {
-            size: A4 landscape;
-            margin: 8mm;
+            size: ${isA3 ? 'A3 landscape' : 'A4 landscape'};
+            margin: ${isA3 ? '7mm' : '5mm'};
           }
-          .pm-print-landscape-table {
+          html, body {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .pm-official-sheet {
             width: 100% !important;
-            table-layout: fixed !important;
-            border-collapse: collapse !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            box-shadow: none !important;
           }
-          .pm-print-landscape-table thead {
+          .pm-official-table thead {
             display: table-header-group !important;
           }
-          .pm-print-landscape-table tfoot {
+          .pm-official-table tfoot {
             display: table-footer-group !important;
           }
-          .pm-print-landscape-table tr {
+          .pm-official-table tr {
             break-inside: avoid !important;
             page-break-inside: avoid !important;
           }
@@ -81,210 +142,427 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
       `}</style>
 
       {/* Toolbar Preview (No-Print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center shrink-0">
-            <FlaticonIcon name="print" variant="sr" size="md" />
+      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center shrink-0">
+            <FlaticonIcon name="print" variant="sr" size="sm" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#F8FAFC] truncate">{printTitle}</h3>
+            <h3 className="text-xs sm:text-sm font-semibold text-[#F8FAFC] truncate">
+              MASTER PREVENTIVE SCHEDULE {kop.buildingTitle} · {matrix.monthLabel}
+            </h3>
             <p className="text-[11px] text-[#A1A1AA]">
-              A4 Landscape · Mode: {isPlanOnly ? 'Rencana (Planning - P saja)' : 'Lengkap (P / D / PD / !)'} · {matrix.rows.length} mesin
+              Mode: {isPlanOnly ? 'Rencana (P saja)' : 'Lengkap (P / D / PD / !)'} · {matrix.rows.length} mesin · Skala terkunci {paperSize} Landscape
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Pilihan Kertas A4 / A3 Landscape */}
+          <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.1] p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setPaperSize('A4')}
+              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                paperSize === 'A4'
+                  ? 'bg-[#D4AF37] text-[#0B0D12]'
+                  : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+              }`}
+            >
+              A4 Landscape
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaperSize('A3')}
+              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                paperSize === 'A3'
+                  ? 'bg-[#D4AF37] text-[#0B0D12]'
+                  : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+              }`}
+            >
+              A3 Landscape
+            </button>
+          </div>
+
+          <TactileButton
+            variant="obsidian"
+            onClick={handleQuickExcel}
+            disabled={exportingXlsx}
+            icon="file-excel"
+            className="px-3 py-1.5 text-xs"
+          >
+            {exportingXlsx ? 'Menyiapkan...' : `Excel (${paperSize})`}
+          </TactileButton>
+
           <TactileButton
             variant="secondary"
             onClick={onClose}
             icon="cross-small"
-            className="px-3.5 py-2 text-xs"
+            className="px-3 py-1.5 text-xs"
           >
             Tutup
           </TactileButton>
+
           <TactileButton
             variant="gold"
             onClick={() => window.print()}
             icon="print"
             iconVariant="sr"
-            className="px-4 py-2 text-xs"
+            className="px-4 py-1.5 text-xs"
           >
-            Cetak Landscape A4
+            Cetak {paperSize} Landscape
           </TactileButton>
         </div>
       </div>
 
-      {/* White Paper Landscape A4 Sheet */}
-      <div className="qr-print-scroll-body flex-1 overflow-auto p-4 sm:p-6 flex justify-center">
-        <div className="print-sheet-white print-sheet-fluid bg-white text-black w-[281mm] min-h-[190mm] p-[6mm] shadow-2xl text-[7pt] leading-tight">
-          {/* Kop Judul */}
-          <div className="border-b-2 border-slate-900 pb-2 mb-2.5 flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[7pt] font-bold uppercase tracking-wider text-slate-600">
-                PT LAUKITA BERSAMA INDONESIA — PREVENTIVE MAINTENANCE
-              </p>
-              <h1 className="text-[12pt] font-bold text-slate-950 mt-0.5">{printTitle}</h1>
-            </div>
-            <div className="text-right text-[7pt] text-slate-700 tabular-nums shrink-0">
-              <p>
-                Mode Tampilan:{' '}
-                <strong className="text-slate-950">
-                  {isPlanOnly ? 'Rencana (P saja)' : 'Lengkap (P / D / PD / !)'}
-                </strong>
-              </p>
-              <p>
-                Tanggal Acuan: <strong className="text-slate-950">{formatShortDateId(matrix.refDateIso)}</strong> · Total Mesin:{' '}
-                <strong className="text-slate-950">{matrix.rows.length}</strong>
-              </p>
-            </div>
-          </div>
+      {/* White Paper Sheet (A4 / A3 Landscape) */}
+      <div className="qr-print-scroll-body flex-1 overflow-auto p-3 sm:p-5 flex justify-center">
+        <div
+          style={{ width: sheetWidthCss, minHeight: sheetMinHeightCss }}
+          className={`pm-official-sheet print-sheet-white print-sheet-fluid p-[5mm] shadow-2xl ${
+            isA3 ? 'text-[8pt]' : 'text-[6.5pt]'
+          } leading-tight`}
+        >
+          {/* =============================================================== */}
+          {/* KOP RESMI (Sama Persis Gambar ke-3: Logo | Judul+Area | Doc+5 TTD) */}
+          {/* =============================================================== */}
+          <table className="pm-official-kop border border-black mb-1.5">
+            <colgroup>
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '40%' }} />
+              <col style={{ width: '9.6%' }} />
+              <col style={{ width: '9.6%' }} />
+              <col style={{ width: '9.6%' }} />
+              <col style={{ width: '9.6%' }} />
+              <col style={{ width: '9.6%' }} />
+            </colgroup>
+            <tbody>
+              {/* Baris 1: Logo (rowSpan 4) | Judul (rowSpan 3) | No Dokumen | Rev. No | Rev. Date */}
+              <tr>
+                <td
+                  rowSpan={4}
+                  className="border border-black bg-white text-center align-middle p-1"
+                >
+                  <div className="w-full flex items-center justify-center overflow-hidden">
+                    <img
+                      src="/images/logo-lbi.svg"
+                      alt="LBI - PT Laukita Bersama Indonesia"
+                      className={`${isA3 ? 'h-[78px]' : 'h-[62px]'} w-auto object-contain scale-[1.35]`}
+                    />
+                  </div>
+                </td>
 
-          {/* Grid Tabel Jadwal Bulanan */}
-          <table className="pm-print-landscape-table w-full border-collapse border border-slate-500 text-[6.5pt]">
+                <td
+                  rowSpan={3}
+                  className="border border-black bg-white text-center align-middle px-2 py-1"
+                >
+                  <div
+                    className={`font-bold uppercase tracking-wide text-black leading-snug ${
+                      isA3 ? 'text-[16pt]' : 'text-[12.5pt]'
+                    }`}
+                  >
+                    MASTER PREVENTIVE SCHEDULE
+                  </div>
+                  <div
+                    className={`font-bold uppercase text-black leading-tight mt-0.5 ${
+                      isA3 ? 'text-[15pt]' : 'text-[11.5pt]'
+                    }`}
+                  >
+                    {kop.buildingTitle}
+                  </div>
+                </td>
+
+                <td
+                  colSpan={2}
+                  className={`border border-black bg-white px-1.5 py-0.5 text-left font-sans ${
+                    isA3 ? 'text-[7.5pt]' : 'text-[6pt]'
+                  }`}
+                >
+                  No Dokumen : <strong className="font-semibold">{kop.docNo}</strong>
+                </td>
+                <td
+                  colSpan={2}
+                  className={`border border-black bg-white px-1.5 py-0.5 text-left font-sans ${
+                    isA3 ? 'text-[7.5pt]' : 'text-[6pt]'
+                  }`}
+                >
+                  Rev. No: {kop.revNo}
+                </td>
+                <td
+                  className={`border border-black bg-white px-1.5 py-0.5 text-left font-sans ${
+                    isA3 ? 'text-[7.5pt]' : 'text-[6pt]'
+                  }`}
+                >
+                  Rev. Date: {kop.revDate}
+                </td>
+              </tr>
+
+              {/* Baris 2: Header 5 Kotak Otorisasi TTD */}
+              <tr>
+                {OFFICIAL_SIGNERS.map((role) => (
+                  <td
+                    key={role}
+                    className={`border border-black bg-white text-center font-bold px-0.5 py-0.5 ${
+                      isA3 ? 'text-[7.5pt]' : 'text-[6pt]'
+                    }`}
+                  >
+                    {role}
+                  </td>
+                ))}
+              </tr>
+
+              {/* Baris 3: Ruang Tanda Tangan */}
+              <tr>
+                {OFFICIAL_SIGNERS.map((role) => (
+                  <td
+                    key={`${role}-space`}
+                    className={`border border-black bg-white ${isA3 ? 'h-[40px]' : 'h-[30px]'}`}
+                  />
+                ))}
+              </tr>
+
+              {/* Baris 4: AREA : [...] | Baris Nama/Tanggal Bawah 5 TTD */}
+              <tr>
+                <td
+                  className={`border border-black bg-white text-center font-bold py-0.5 px-2 uppercase ${
+                    isA3 ? 'text-[9pt]' : 'text-[7.5pt]'
+                  }`}
+                >
+                  AREA &nbsp;:&nbsp; {kop.areaTitle}
+                </td>
+                {OFFICIAL_SIGNERS.map((role) => (
+                  <td
+                    key={`${role}-foot`}
+                    className={`border border-black bg-white ${isA3 ? 'h-[14px]' : 'h-[11px]'}`}
+                  />
+                ))}
+              </tr>
+            </tbody>
+          </table>
+
+          {/* =============================================================== */}
+          {/* GRID TABEL JADWAL BULANAN (TANPA KOLOM SHIFT: Area | No | MESIN | Tgl) */}
+          {/* =============================================================== */}
+          <table className="pm-official-table border border-black">
+            <colgroup>
+              <col style={{ width: areaColWidth }} />
+              <col style={{ width: noColWidth }} />
+              <col style={{ width: mesinColWidth }} />
+              {matrix.days.map((d) => (
+                <col key={d.day} />
+              ))}
+            </colgroup>
+
             <thead>
-              <tr className="bg-slate-100 text-slate-900">
-                <th className="border border-slate-500 py-1 px-1 w-[18px] text-center">No</th>
-                <th className="border border-slate-500 py-1 px-1.5 w-[135px] text-left">
-                  Nama Mesin / Equipment
+              {/* Row 1 Header: Area, No, MESIN (rowSpan 2) + Tanggal 01-Sep-26 vertikal */}
+              <tr>
+                <th
+                  rowSpan={2}
+                  className={`border border-black bg-[#EAEAEA] text-black text-center font-bold align-middle px-1 ${
+                    isA3 ? 'text-[9pt]' : 'text-[7.5pt]'
+                  }`}
+                >
+                  Area
+                </th>
+                <th
+                  rowSpan={2}
+                  className={`border border-black bg-[#EAEAEA] text-black text-center font-bold align-middle px-0.5 ${
+                    isA3 ? 'text-[8.5pt]' : 'text-[7pt]'
+                  }`}
+                >
+                  No
+                </th>
+                <th
+                  rowSpan={2}
+                  className={`border border-black bg-[#EAEAEA] text-black text-center font-bold align-middle px-1.5 ${
+                    isA3 ? 'text-[9pt]' : 'text-[7.5pt]'
+                  }`}
+                >
+                  MESIN
                 </th>
                 {matrix.days.map((d) => (
                   <th
                     key={d.day}
-                    className={`border border-slate-400 py-0.5 px-0 text-center tabular-nums ${
-                      d.isRefDate
-                        ? 'bg-blue-100 text-blue-950 border-x-2 border-x-blue-600'
-                        : d.isWeekend
-                          ? 'bg-slate-200 text-slate-700'
-                          : ''
+                    className={`border border-black text-center align-middle p-0.5 ${
+                      isA3 ? 'h-[56px] text-[7pt]' : 'h-[44px] text-[5.8pt]'
+                    } font-bold ${
+                      d.isWeekend
+                        ? 'bg-[#A80000] text-white'
+                        : d.isRefDate
+                          ? 'bg-[#DBEAFE] text-black'
+                          : 'bg-[#EAEAEA] text-black'
                     }`}
                   >
-                    <div className="font-bold">{d.day}</div>
-                    <div className="text-[5.5pt] font-normal">{d.initial}</div>
+                    <span className="pm-official-date-vert">
+                      {formatOfficialDateLabel(matrix.year, matrix.month, d.day)}
+                    </span>
                   </th>
                 ))}
-                <th className="border border-slate-500 py-1 px-0.5 w-[24px] text-center">Renc</th>
-                {!isPlanOnly && (
-                  <th className="border border-slate-500 py-1 px-0.5 w-[24px] text-center">Done</th>
-                )}
+              </tr>
+
+              {/* Row 2 Header: Nama Hari Mon..Sun (Sat & Sun merah gelap teks putih) */}
+              <tr>
+                {matrix.days.map((d) => (
+                  <th
+                    key={`${d.day}-wd`}
+                    className={`border border-black text-center align-middle py-0.5 px-0 font-bold ${
+                      isA3 ? 'text-[7pt]' : 'text-[5.5pt]'
+                    } ${
+                      d.isWeekend
+                        ? 'bg-[#A80000] text-white'
+                        : d.isRefDate
+                          ? 'bg-[#DBEAFE] text-black'
+                          : 'bg-[#EAEAEA] text-black'
+                    }`}
+                  >
+                    {formatOfficialWeekday(d.weekday)}
+                  </th>
+                ))}
               </tr>
             </thead>
+
             <tbody>
-              {matrix.rows.length === 0 ? (
+              {groupedRows.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={matrix.daysInMonth + (isPlanOnly ? 3 : 4)}
-                    className="border border-slate-400 p-4 text-center text-slate-500"
+                    colSpan={3 + matrix.daysInMonth}
+                    className="border border-black p-4 text-center text-slate-600"
                   >
                     Tidak ada data mesin pada kategori ini.
                   </td>
                 </tr>
               ) : (
-                matrix.rows.map((row, idx) => (
-                  <tr key={row.asset.id}>
-                    <td className="border border-slate-400 py-0.5 px-1 text-center tabular-nums">
-                      {idx + 1}
-                    </td>
-                    <td
-                      className={`border border-slate-400 py-0.5 px-1.5 truncate max-w-[135px] font-medium ${
-                        !isPlanOnly && row.allTargetsDone ? 'bg-emerald-50 text-emerald-950 font-semibold' : ''
-                      }`}
-                    >
-                      {row.asset.asset_name}
-                    </td>
-                    {matrix.days.map((d) => {
-                      const cell = row.cells[d.day];
-                      const code = cell?.code || '';
-                      return (
+                groupedRows.map((item, idx) => {
+                  const isEven = idx % 2 === 1;
+                  const rowBg = isEven ? 'bg-[#E8F1FA]' : 'bg-white';
+                  const allDone = !isPlanOnly && item.row.allTargetsDone;
+
+                  return (
+                    <tr key={item.row.asset.id}>
+                      {item.isAreaFirst && (
                         <td
-                          key={d.day}
-                          className={getPrintCellStyle(code, d.isWeekend, d.isRefDate)}
+                          rowSpan={item.areaRowSpan}
+                          className={`border border-black bg-white text-black text-center align-middle font-bold px-1 break-words ${
+                            isA3 ? 'text-[8.5pt]' : 'text-[7pt]'
+                          }`}
                         >
-                          {code}
+                          {item.areaLabel}
                         </td>
-                      );
-                    })}
-                    <td className="border border-slate-400 py-0.5 px-0.5 text-center font-bold tabular-nums">
-                      {row.monthPlanCount || ''}
-                    </td>
-                    {!isPlanOnly && (
-                      <td className="border border-slate-400 py-0.5 px-0.5 text-center font-bold tabular-nums">
-                        {row.monthDoneCount || ''}
+                      )}
+
+                      <td
+                        className={`border border-black ${rowBg} text-black text-center align-middle py-0.5 px-0.5 tabular-nums`}
+                      >
+                        {item.rowNumber}
                       </td>
-                    )}
-                  </tr>
-                ))
+
+                      <td
+                        className={`border border-black text-left align-middle py-0.5 px-1.5 truncate ${
+                          allDone
+                            ? 'bg-[#D1FAE5] text-[#065F46] font-bold'
+                            : `${rowBg} text-black`
+                        }`}
+                      >
+                        {item.row.asset.asset_name}
+                      </td>
+
+                      {matrix.days.map((d) => {
+                        const code = item.row.cells[d.day]?.code || '';
+                        let cellCls = `border border-black text-center align-middle py-0.5 px-0 font-bold `;
+                        if (code === 'PD' || code === 'D') {
+                          cellCls += 'bg-[#A8D08D] text-black';
+                        } else if (code === 'P') {
+                          cellCls += `${rowBg} text-[#DC2626]`;
+                        } else if (code === '!') {
+                          cellCls += 'bg-[#FEE2E2] text-[#DC2626]';
+                        } else {
+                          cellCls += `${rowBg} text-black`;
+                        }
+                        return (
+                          <td key={d.day} className={cellCls}>
+                            {code}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })
               )}
             </tbody>
+
             <tfoot>
-              <tr className="bg-slate-100 font-bold text-slate-900">
-                <td colSpan={2} className="border border-slate-500 py-1 px-1.5 text-left">
-                  Total Rencana
+              {/* Baris Total Rencana */}
+              <tr className="bg-[#EAEAEA] font-bold text-black">
+                <td colSpan={3} className="border border-black py-0.5 px-1.5 text-left">
+                  {isPlanOnly ? 'Total Rencana (P)' : 'Total Rencana (P + PD + !)'}
                 </td>
                 {matrix.dailyTotalPlan.map((val, i) => (
                   <td
                     key={i}
-                    className={`border border-slate-400 py-1 px-0 text-center tabular-nums ${
-                      matrix.days[i]?.isRefDate ? 'border-x-2 border-x-blue-600 bg-blue-50' : ''
-                    }`}
+                    className="border border-black py-0.5 px-0 text-center tabular-nums"
                   >
-                    {val || ''}
+                    {val > 0 ? val : ''}
                   </td>
                 ))}
-                <td className="border border-slate-500 py-1 px-0.5 text-center tabular-nums">
-                  {matrix.grandTotalPlan}
-                </td>
-                {!isPlanOnly && <td className="border border-slate-500 py-1 px-0.5" />}
               </tr>
+
+              {/* Baris Total Dikerjakan (Hanya pada mode Lengkap) */}
               {!isPlanOnly && (
-                <tr className="bg-emerald-50 font-bold text-emerald-950">
-                  <td colSpan={2} className="border border-slate-500 py-1 px-1.5 text-left">
-                    Total Dikerjakan
+                <tr className="bg-[#E2EFDA] font-bold text-[#065F46]">
+                  <td colSpan={3} className="border border-black py-0.5 px-1.5 text-left">
+                    Total Dikerjakan (D + PD)
                   </td>
                   {matrix.dailyTotalDone.map((val, i) => (
                     <td
                       key={i}
-                      className={`border border-slate-400 py-1 px-0 text-center tabular-nums ${
-                        matrix.days[i]?.isRefDate ? 'border-x-2 border-x-blue-600' : ''
-                      }`}
+                      className="border border-black py-0.5 px-0 text-center tabular-nums"
                     >
-                      {val || ''}
+                      {val > 0 ? val : ''}
                     </td>
                   ))}
-                  <td className="border border-slate-500 py-1 px-0.5" />
-                  <td className="border border-slate-500 py-1 px-0.5 text-center tabular-nums">
-                    {matrix.grandTotalDone}
-                  </td>
                 </tr>
               )}
             </tfoot>
           </table>
 
-          {/* Legenda Bawah */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[6.5pt] text-slate-700">
+          {/* Legenda Ringkas Bawah */}
+          <div
+            className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 font-sans text-slate-800 ${
+              isA3 ? 'text-[7.5pt]' : 'text-[6pt]'
+            }`}
+          >
             <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1">
-                <span className="px-1.5 py-0.5 font-bold bg-sky-100 text-sky-900 border border-sky-300">P</span>
+                <span className="px-1.5 py-0.5 font-bold bg-white text-[#DC2626] border border-black">
+                  P
+                </span>
                 Rencana / Plan
               </span>
               {!isPlanOnly && (
                 <>
                   <span className="inline-flex items-center gap-1">
-                    <span className="px-1.5 py-0.5 font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">D</span>
+                    <span className="px-1.5 py-0.5 font-bold bg-[#A8D08D] text-black border border-black">
+                      D
+                    </span>
                     Dikerjakan di luar tgl rencana
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="px-1.5 py-0.5 font-bold bg-emerald-700 text-white border border-emerald-800">PD</span>
+                    <span className="px-1.5 py-0.5 font-bold bg-[#A8D08D] text-black border border-black">
+                      PD
+                    </span>
                     Rencana &amp; dikerjakan di hari sama
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <span className="px-1.5 py-0.5 font-bold bg-rose-100 text-rose-800 border border-rose-300">!</span>
+                    <span className="px-1.5 py-0.5 font-bold bg-[#FEE2E2] text-[#DC2626] border border-black">
+                      !
+                    </span>
                     Overdue (lewat tgl acuan)
                   </span>
                 </>
               )}
             </div>
-            <div className="text-slate-500">
-              Dicetak dari MTCCore LBI — PT Laukita Bersama Indonesia
+            <div className="text-slate-600">
+              Periode: {matrix.monthLabel} · MTCCore LBI — PT Laukita Bersama Indonesia
             </div>
           </div>
         </div>

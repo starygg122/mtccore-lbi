@@ -19,6 +19,16 @@ import {
   PmQrRadialActionMenu,
   type RadialQrActionKey,
 } from './PmQrRadialActionMenu';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
+
+type QrSortKey = 'nama' | 'periode' | 'lokasi' | 'mode' | 'status' | 'dibuat';
 
 interface PmQrMonitoringViewProps {
   canManage: boolean;
@@ -52,6 +62,14 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [sortState, setSortState] = useState<TableSortState<QrSortKey>>({
+    key: 'dibuat',
+    dir: 'desc',
+  });
+
+  const handleSort = (key: QrSortKey, explicitDir?: SortDirection) => {
+    setSortState((prev) => toggleSortState(prev, key, explicitDir));
+  };
 
   // Modal states (di sub-menu ini modal form khusus untuk mode Ubah/Edit)
   const [editingRecord, setEditingRecord] = useState<PmQrMonitorRecord | null>(null);
@@ -73,7 +91,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
 
   const filteredMonitors = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return monitors.filter((m) => {
+    const list = monitors.filter((m) => {
       if (statusFilter === 'active' && !m.is_active) return false;
       if (statusFilter === 'inactive' && m.is_active) return false;
       if (!q) return true;
@@ -85,7 +103,45 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         m.created_by_name.toLowerCase().includes(q)
       );
     });
-  }, [monitors, searchQuery, statusFilter]);
+
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      switch (sortState.key) {
+        case 'nama':
+          cmp = naturalCompare(a.nama, b.nama) || naturalCompare(a.kode, b.kode);
+          break;
+        case 'periode': {
+          const valA =
+            a.periode_type === 'semua_bulan' || !a.tahun || !a.bulan
+              ? 999999
+              : a.tahun * 100 + a.bulan;
+          const valB =
+            b.periode_type === 'semua_bulan' || !b.tahun || !b.bulan
+              ? 999999
+              : b.tahun * 100 + b.bulan;
+          cmp = valA - valB;
+          break;
+        }
+        case 'lokasi':
+          cmp =
+            naturalCompare(a.lokasi, b.lokasi) ||
+            naturalCompare(a.area_label, b.area_label);
+          break;
+        case 'mode':
+          cmp = naturalCompare(a.mode, b.mode);
+          break;
+        case 'status':
+          cmp = Number(a.is_active) - Number(b.is_active);
+          break;
+        case 'dibuat':
+          cmp =
+            new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+          break;
+      }
+      if (cmp !== 0) return applySortDirection(cmp, sortState.dir);
+      return naturalCompare(a.nama, b.nama);
+    });
+  }, [monitors, searchQuery, statusFilter, sortState]);
 
   const handleRadialAction = async (record: PmQrMonitorRecord, action: RadialQrActionKey) => {
     if (action === 'print') {
@@ -157,7 +213,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header Info History QR Monitoring (Penambahan QR baru tetap di Jadwal Bulanan) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -260,17 +316,54 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto max-h-[64vh] lenis-scroller">
+          <div className="overflow-x-auto max-h-[calc(100vh-245px)] min-h-[380px] lenis-scroller">
             <table className="w-full text-xs border-collapse">
               <thead className="sticky top-0 z-10 bg-[#141821]">
                 <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
-                  <th className="text-left font-semibold px-4 py-2.5">Nama</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Periode</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Lokasi &amp; Area/Ruangan</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Mode Tampilan</th>
-                  <th className="text-center font-semibold px-3 py-2.5">Status</th>
-                  <th className="text-left font-semibold px-3 py-2.5">Dibuat</th>
-                  <th className="text-center font-semibold px-3 py-2.5 w-16">Aksi</th>
+                  <PmSortableTh
+                    label="Nama"
+                    sortKey="nama"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-3.5 py-2"
+                  />
+                  <PmSortableTh
+                    label="Periode"
+                    sortKey="periode"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-3 py-2"
+                  />
+                  <PmSortableTh
+                    label="Lokasi & Area/Ruangan"
+                    sortKey="lokasi"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-3 py-2"
+                  />
+                  <PmSortableTh
+                    label="Mode Tampilan"
+                    sortKey="mode"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-3 py-2"
+                  />
+                  <PmSortableTh
+                    label="Status"
+                    sortKey="status"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    align="center"
+                    className="px-3 py-2"
+                  />
+                  <PmSortableTh
+                    label="Dibuat"
+                    sortKey="dibuat"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="px-3 py-2"
+                  />
+                  <th className="text-center font-semibold px-3 py-2 w-16">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
