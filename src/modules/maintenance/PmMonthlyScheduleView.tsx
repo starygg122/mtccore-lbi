@@ -50,6 +50,7 @@ interface PmMonthlyScheduleViewProps {
   canOperate: boolean;
   canManage: boolean;
   onOpenCmmsCard: (assetId: string) => void;
+  onOpenQrMonitoring?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -100,6 +101,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   canOperate,
   canManage,
   onOpenCmmsCard,
+  onOpenQrMonitoring,
   onDirtyChange,
 }) => {
   const initialYear = useMemo(() => {
@@ -135,6 +137,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const [movePositionMode, setMovePositionMode] = useState<'before' | 'after'>('before');
   const [moveTargetAssetId, setMoveTargetAssetId] = useState<string>('');
   const [reorderFeedback, setReorderFeedback] = useState<string | null>(null);
+  const [lastCreatedQrCode, setLastCreatedQrCode] = useState<string | null>(null);
 
   // Modals & Drawers
   const [cardAssetId, setCardAssetId] = useState<string | null>(null);
@@ -476,9 +479,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const handleMoveToSelectedTarget = () => {
     if (selectedCount === 0 || !effectiveMoveTargetId) return;
     if (selectedRowIds[effectiveMoveTargetId]) {
+      setLastCreatedQrCode(null);
       setReorderFeedback('Pilih baris target yang tidak sedang dicentang.');
       return;
     }
+    setLastCreatedQrCode(null);
     setReorderFeedback(null);
     moveIdsToRelativePosition(selectedIdsOrdered, effectiveMoveTargetId, movePositionMode);
   };
@@ -494,8 +499,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       setReorderDirty(false);
       setReorderMode(false);
       setSelectedRowIds({});
+      setLastCreatedQrCode(null);
       setReorderFeedback(`Urutan ${res.updated_count} mesin berhasil disimpan permanen.`);
     } catch (err: unknown) {
+      setLastCreatedQrCode(null);
       setReorderFeedback(
         err instanceof Error ? err.message : 'Gagal menyimpan urutan mesin ke database.'
       );
@@ -921,18 +928,38 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
       {/* Feedback Banner */}
       {reorderFeedback && (
-        <div className="bg-[#141821] border border-[#D4AF37]/35 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-[#F3DC99]">
+        <div className="bg-[#141821] border border-[#D4AF37]/35 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#F3DC99]">
           <span className="flex items-center gap-2">
             <FlaticonIcon name="check-circle" variant="sr" size="sm" />
             {reorderFeedback}
           </span>
-          <button
-            type="button"
-            onClick={() => setReorderFeedback(null)}
-            className="text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
-          >
-            <FlaticonIcon name="cross-small" size="sm" />
-          </button>
+          <div className="flex items-center gap-2">
+            {lastCreatedQrCode && onOpenQrMonitoring && (
+              <TactileButton
+                variant="gold"
+                onClick={() => {
+                  setReorderFeedback(null);
+                  setLastCreatedQrCode(null);
+                  onOpenQrMonitoring();
+                }}
+                icon="qrcode"
+                iconVariant="sr"
+                className="px-3 py-1 text-[11px]"
+              >
+                Buka Sub-Menu QR Monitoring
+              </TactileButton>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setReorderFeedback(null);
+                setLastCreatedQrCode(null);
+              }}
+              className="text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+            >
+              <FlaticonIcon name="cross-small" size="sm" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -1910,8 +1937,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         defaultMonth={selectedMonth}
         defaultMode={displayMode}
         onSaved={(saved) => {
+          setLastCreatedQrCode(saved.kode);
           setReorderFeedback(
-            `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat. Kelola di sub-menu QR Monitoring.`
+            `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat dan masuk ke History QR Monitoring.`
           );
         }}
       />

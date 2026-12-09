@@ -76,7 +76,8 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-pm-schedule',
         moduleKey: 'pm_schedule',
         title: 'Preventive (PM)',
-        description: 'Jadwal bulanan, Outstanding PM, History, Revisi & Master Pengaturan PM',
+        description:
+          'Jadwal bulanan, Outstanding PM, History QR Monitoring, History PM, Revisi & Master Pengaturan PM',
         icon: 'calendar-check',
         defaultSubTabTitle: 'Jadwal & Monitoring PM',
       },

@@ -39,7 +39,13 @@ export interface PmChecklistTabMeta {
 }
 
 export interface PendingPmNavigation {
-  view: 'monthly_schedule' | 'outstanding' | 'history' | 'revision' | 'master_settings';
+  view:
+    | 'monthly_schedule'
+    | 'outstanding'
+    | 'qr_monitoring'
+    | 'history'
+    | 'revision'
+    | 'master_settings';
   outstandingFilter?: 'today' | 'h2_today';
   nonce: number;
 }

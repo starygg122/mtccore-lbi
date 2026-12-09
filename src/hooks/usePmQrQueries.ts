@@ -75,6 +75,21 @@ export interface PublicPmQrScheduleResponse {
   revisions?: PmScheduleRevision[];
 }
 
+export function extractSupabaseErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (typeof err === 'object' && err !== null) {
+    const rec = err as Record<string, unknown>;
+    const msg = typeof rec.message === 'string' ? rec.message.trim() : '';
+    const details = typeof rec.details === 'string' ? rec.details.trim() : '';
+    const hint = typeof rec.hint === 'string' ? rec.hint.trim() : '';
+    if (msg) {
+      const extra = [details, hint].filter(Boolean).join(' — ');
+      return extra ? `${msg} (${extra})` : msg;
+    }
+  }
+  return fallback;
+}
+
 export function buildPublicPmQrUrl(kode: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   return `${origin}/q/pm/${encodeURIComponent(kode.trim())}`;

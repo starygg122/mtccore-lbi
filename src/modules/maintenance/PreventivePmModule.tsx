@@ -155,8 +155,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       id: 'qr_monitoring',
       label: 'QR Monitoring',
       icon: 'qrcode',
-      badge: qrMonitors.filter((q) => q.is_active).length,
-      badgeTone: 'neutral',
+      badge: qrMonitors.length,
+      badgeTone: qrMonitors.length > 0 ? 'gold' : 'neutral',
     },
     { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
     {
@@ -340,6 +340,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                   title: '6. Alat / Mesin',
                 });
               }}
+              onOpenQrMonitoring={() => setSecView('qr_monitoring')}
             />
           )}
 
@@ -359,12 +360,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             />
           )}
 
-          {/* 2B. QR MONITORING (DAFTAR QR + COMPACT RADIAL MENU + PUBLIK READ-ONLY) */}
+          {/* 2B. QR MONITORING (HISTORY & DAFTAR QR + COMPACT RADIAL MENU + PUBLIK READ-ONLY) */}
           {secView === 'qr_monitoring' && (
             <PmQrMonitoringView
               canManage={canManage}
               defaultYear={currentYear}
               defaultMonth={currentMonth}
+              onGoToSchedule={() => setSecView('monthly_schedule')}
             />
           )}
 

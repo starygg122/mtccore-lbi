@@ -5,6 +5,7 @@ import {
   useMasterRooms,
 } from '../../hooks/useActivityFr43Queries';
 import {
+  extractSupabaseErrorMessage,
   useSavePmQrMonitor,
   type PmQrMonitorRecord,
   type PmQrPeriodeType,
@@ -174,7 +175,9 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
       onSaved?.(saved, !isEditing);
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi QR Monitoring.');
+      setErrorMsg(
+        extractSupabaseErrorMessage(err, 'Gagal menyimpan konfigurasi QR Monitoring.')
+      );
     }
   };
 

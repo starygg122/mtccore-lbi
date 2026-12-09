@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   buildPublicPmQrUrl,
+  extractSupabaseErrorMessage,
   useDeletePmQrMonitor,
   usePmQrMonitors,
   useRegeneratePmQrCode,
@@ -23,6 +24,7 @@ interface PmQrMonitoringViewProps {
   canManage: boolean;
   defaultYear: number;
   defaultMonth: number;
+  onGoToSchedule?: () => void;
 }
 
 function formatCreatedAtId(iso?: string | null): string {
@@ -41,6 +43,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
   canManage,
   defaultYear,
   defaultMonth,
+  onGoToSchedule,
 }) => {
   const { data: monitors = [], isLoading } = usePmQrMonitors();
   const regenerateMutation = useRegeneratePmQrCode();
@@ -50,8 +53,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Modal states
-  const [formModalOpen, setFormModalOpen] = useState(false);
+  // Modal states (di sub-menu ini modal form khusus untuk mode Ubah/Edit)
   const [editingRecord, setEditingRecord] = useState<PmQrMonitorRecord | null>(null);
   const [printRecord, setPrintRecord] = useState<PmQrMonitorRecord | null>(null);
 
@@ -111,7 +113,6 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
     if (action === 'edit') {
       if (!canManage) return;
       setEditingRecord(record);
-      setFormModalOpen(true);
       return;
     }
 
@@ -128,7 +129,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         const updated = await regenerateMutation.mutateAsync(record.id);
         showToast(`Kode QR "${updated.nama}" diperbarui menjadi ${updated.kode}.`);
       } catch (err: unknown) {
-        alert(err instanceof Error ? err.message : 'Gagal mengganti kode QR.');
+        alert(extractSupabaseErrorMessage(err, 'Gagal mengganti kode QR.'));
       }
       return;
     }
@@ -146,7 +147,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         await deleteMutation.mutateAsync(record.id);
         showToast(`QR Monitoring "${record.nama}" telah dihapus.`);
       } catch (err: unknown) {
-        alert(err instanceof Error ? err.message : 'Gagal menghapus QR Monitoring.');
+        alert(extractSupabaseErrorMessage(err, 'Gagal menghapus QR Monitoring.'));
       }
     }
   };
@@ -155,32 +156,32 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Header Info + Tombol + Buat QR */}
+      {/* Header Info History QR Monitoring (Penambahan QR baru tetap di Jadwal Bulanan) */}
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">QR Monitoring PM</h3>
+              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+                History &amp; Daftar QR Monitoring PM
+              </h3>
               <StatusBadge tone="gold" icon={false} label={`${monitors.length} QR`} />
               <StatusBadge tone="normal" dot label={`${activeCount} Aktif`} />
             </div>
             <p className="text-xs text-[#A1A1AA]">
-              Kelola tautan &amp; stiker QR papan jadwal bulanan PM (tampilan read-only tanpa login) per gedung, ruangan, dan periode.
+              Kelola &amp; edit riwayat QR Monitoring yang telah dibuat (cetak QR, salin link, buka preview, ubah konfigurasi, ganti kode, atau hapus). Untuk menambah QR baru, gunakan tombol{' '}
+              <strong className="text-[#E8C670]">QR Monitoring</strong> di halaman{' '}
+              <strong className="text-[#E4E4E7]">Jadwal Bulanan</strong>.
             </p>
           </div>
 
-          {canManage && (
+          {canManage && onGoToSchedule && (
             <TactileButton
-              variant="gold"
-              onClick={() => {
-                setEditingRecord(null);
-                setFormModalOpen(true);
-              }}
-              icon="plus"
-              iconVariant="sr"
-              className="px-4 py-2 text-xs shrink-0"
+              variant="obsidian"
+              onClick={onGoToSchedule}
+              icon="calendar-check"
+              className="px-3.5 py-2 text-xs shrink-0"
             >
-              + Buat QR
+              Tambah QR di Jadwal Bulanan
             </TactileButton>
           )}
         </div>
@@ -242,8 +243,21 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                 : 'Belum ada QR Monitoring yang dibuat'}
             </p>
             <p className="text-xs text-[#71717A]">
-              Klik tombol <strong>+ Buat QR</strong> atau tombol <strong>QR Monitoring</strong> di halaman Jadwal Bulanan untuk membuat QR papan pantau PM.
+              Untuk membuat QR baru, buka sub-menu <strong>Jadwal Bulanan</strong> lalu klik tombol <strong>QR Monitoring</strong>. Seluruh QR yang dibuat akan tercatat di sini untuk dicetak atau diubah kapan saja.
             </p>
+            {canManage && onGoToSchedule && (
+              <div className="pt-2">
+                <TactileButton
+                  variant="gold"
+                  onClick={onGoToSchedule}
+                  icon="calendar-check"
+                  iconVariant="sr"
+                  className="px-4 py-2 text-xs"
+                >
+                  Ke Jadwal Bulanan
+                </TactileButton>
+              </div>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[64vh] lenis-scroller">
@@ -385,22 +399,17 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         }}
       />
 
-      {/* Modal Buat / Ubah QR Monitoring */}
+      {/* Modal Ubah (Edit) QR Monitoring dari History */}
       <PmQrMonitorFormModal
-        open={formModalOpen}
+        open={Boolean(editingRecord)}
         onClose={() => {
-          setFormModalOpen(false);
           setEditingRecord(null);
         }}
         editingRecord={editingRecord}
         defaultYear={defaultYear}
         defaultMonth={defaultMonth}
-        onSaved={(saved, isNew) => {
-          showToast(
-            isNew
-              ? `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat.`
-              : `Konfigurasi QR "${saved.nama}" berhasil diperbarui.`
-          );
+        onSaved={(saved) => {
+          showToast(`Konfigurasi QR "${saved.nama}" berhasil diperbarui.`);
         }}
       />
 

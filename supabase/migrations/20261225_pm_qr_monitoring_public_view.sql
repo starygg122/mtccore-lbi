@@ -69,10 +69,12 @@ CREATE OR REPLACE FUNCTION public.rpc_save_pm_qr_monitor(
 RETURNS public.pm_qr_monitors
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
-  v_actor record;
+  v_actor_id uuid := NULL;
+  v_actor_username text := 'admin';
+  v_actor_name text := 'Admin';
   v_id uuid;
   v_nama text;
   v_periode_type text;
@@ -93,8 +95,8 @@ BEGIN
     RAISE EXCEPTION 'Akses ditolak: hanya Super Admin atau Admin yang dapat membuat atau mengubah QR Monitoring.';
   END IF;
 
-  SELECT id, username, full_name
-  INTO v_actor
+  SELECT id, COALESCE(username, 'admin'), COALESCE(NULLIF(btrim(full_name), ''), username, 'Admin')
+  INTO v_actor_id, v_actor_username, v_actor_name
   FROM public.users
   WHERE auth_user_id = auth.uid()
   LIMIT 1;
@@ -145,8 +147,8 @@ BEGIN
     ELSE 'lengkap'
   END;
 
-  v_boleh_ganti := COALESCE((p_payload->>'boleh_ganti_mode')::boolean, false);
-  v_is_active := COALESCE((p_payload->>'is_active')::boolean, true);
+  v_boleh_ganti := COALESCE(NULLIF(btrim(COALESCE(p_payload->>'boleh_ganti_mode', '')), '')::boolean, false);
+  v_is_active := COALESCE(NULLIF(btrim(COALESCE(p_payload->>'is_active', '')), '')::boolean, true);
 
   IF NULLIF(btrim(COALESCE(p_payload->>'id', '')), '') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
     v_id := (p_payload->>'id')::uuid;
@@ -175,8 +177,8 @@ BEGIN
 
     INSERT INTO public.audit_logs (user_id, username, aksi, modul, table_name, record_id, detail)
     VALUES (
-      v_actor.id,
-      COALESCE(v_actor.username, 'admin'),
+      v_actor_id,
+      COALESCE(v_actor_username, 'admin'),
       'UPDATE_PM_QR_MONITOR',
       'PM',
       'pm_qr_monitors',
@@ -186,7 +188,7 @@ BEGIN
   ELSE
     -- Generate token unik acak 10 hex karakter berprefix PMQ-
     LOOP
-      v_kode := 'PMQ-' || upper(encode(gen_random_bytes(5), 'hex'));
+      v_kode := 'PMQ-' || upper(encode(extensions.gen_random_bytes(5), 'hex'));
       EXIT WHEN NOT EXISTS (SELECT 1 FROM public.pm_qr_monitors WHERE kode = v_kode);
     END LOOP;
 
@@ -220,15 +222,15 @@ BEGIN
       v_mode,
       v_boleh_ganti,
       v_is_active,
-      v_actor.id,
-      COALESCE(v_actor.full_name, v_actor.username, 'Admin')
+      v_actor_id,
+      COALESCE(v_actor_name, v_actor_username, 'Admin')
     )
     RETURNING * INTO v_result;
 
     INSERT INTO public.audit_logs (user_id, username, aksi, modul, table_name, record_id, detail)
     VALUES (
-      v_actor.id,
-      COALESCE(v_actor.username, 'admin'),
+      v_actor_id,
+      COALESCE(v_actor_username, 'admin'),
       'CREATE_PM_QR_MONITOR',
       'PM',
       'pm_qr_monitors',
@@ -250,10 +252,11 @@ CREATE OR REPLACE FUNCTION public.rpc_regenerate_pm_qr_code(
 RETURNS public.pm_qr_monitors
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
-  v_actor record;
+  v_actor_id uuid := NULL;
+  v_actor_username text := 'admin';
   v_old_kode text;
   v_new_kode text;
   v_result public.pm_qr_monitors;
@@ -262,8 +265,8 @@ BEGIN
     RAISE EXCEPTION 'Akses ditolak: hanya Super Admin atau Admin yang dapat mengganti kode QR.';
   END IF;
 
-  SELECT id, username
-  INTO v_actor
+  SELECT id, COALESCE(username, 'admin')
+  INTO v_actor_id, v_actor_username
   FROM public.users
   WHERE auth_user_id = auth.uid()
   LIMIT 1;
@@ -278,7 +281,7 @@ BEGIN
   END IF;
 
   LOOP
-    v_new_kode := 'PMQ-' || upper(encode(gen_random_bytes(5), 'hex'));
+    v_new_kode := 'PMQ-' || upper(encode(extensions.gen_random_bytes(5), 'hex'));
     EXIT WHEN v_new_kode <> v_old_kode
       AND NOT EXISTS (SELECT 1 FROM public.pm_qr_monitors WHERE kode = v_new_kode);
   END LOOP;
@@ -292,8 +295,8 @@ BEGIN
 
   INSERT INTO public.audit_logs (user_id, username, aksi, modul, table_name, record_id, detail)
   VALUES (
-    v_actor.id,
-    COALESCE(v_actor.username, 'admin'),
+    v_actor_id,
+    COALESCE(v_actor_username, 'admin'),
     'REGENERATE_PM_QR_CODE',
     'PM',
     'pm_qr_monitors',
@@ -323,8 +326,12 @@ DECLARE
   v_monitor record;
   v_wib_today date;
   v_eff_year integer;
-  v_bldg record;
-  v_room record;
+  v_bldg_id uuid := NULL;
+  v_bldg_name text := NULL;
+  v_bldg_group text := NULL;
+  v_room_id uuid := NULL;
+  v_room_code text := NULL;
+  v_room_name text := NULL;
   v_assets jsonb;
   v_plans jsonb;
   v_histories jsonb;
@@ -379,15 +386,15 @@ BEGIN
   END IF;
 
   IF v_monitor.building_id IS NOT NULL THEN
-    SELECT id, building_code, building_name, facility_group
-    INTO v_bldg
+    SELECT id, building_name, facility_group
+    INTO v_bldg_id, v_bldg_name, v_bldg_group
     FROM public.master_buildings
     WHERE id = v_monitor.building_id;
   END IF;
 
   IF v_monitor.room_id IS NOT NULL THEN
-    SELECT id, room_code, room_name, building_code
-    INTO v_room
+    SELECT id, room_code, room_name
+    INTO v_room_id, v_room_code, v_room_name
     FROM public.master_rooms
     WHERE id = v_monitor.room_id;
   END IF;
@@ -429,20 +436,20 @@ BEGIN
           AND lower(COALESCE(v_monitor.lokasi, 'semua lokasi')) LIKE 'semua lokasi%'
         )
         OR (
-          v_bldg.id IS NOT NULL AND (
-            lower(COALESCE(a.gedung_area, '')) = lower(v_bldg.building_name)
-            OR (r.parent_building_id IS NOT NULL AND r.parent_building_id = v_bldg.id)
+          v_bldg_id IS NOT NULL AND (
+            lower(COALESCE(a.gedung_area, '')) = lower(COALESCE(v_bldg_name, ''))
+            OR (r.parent_building_id IS NOT NULL AND r.parent_building_id = v_bldg_id)
             OR (
-              lower(v_bldg.building_name) = lower(v_bldg.facility_group)
+              lower(COALESCE(v_bldg_name, '')) = lower(COALESCE(v_bldg_group, ''))
               AND (
-                lower(COALESCE(a.facility, '')) = lower(v_bldg.facility_group)
-                OR lower(COALESCE(a.lokasi, '')) LIKE '%' || lower(v_bldg.facility_group) || '%'
+                lower(COALESCE(a.facility, '')) = lower(COALESCE(v_bldg_group, ''))
+                OR lower(COALESCE(a.lokasi, '')) LIKE '%' || lower(COALESCE(v_bldg_group, '')) || '%'
               )
             )
           )
         )
         OR (
-          v_bldg.id IS NULL AND v_monitor.lokasi IS NOT NULL AND (
+          v_bldg_id IS NULL AND v_monitor.lokasi IS NOT NULL AND (
             lower(COALESCE(a.lokasi, '')) = lower(v_monitor.lokasi)
             OR lower(COALESCE(a.gedung_area, '')) = lower(v_monitor.lokasi)
             OR lower(COALESCE(a.facility, '')) = lower(v_monitor.lokasi)
@@ -453,10 +460,10 @@ BEGIN
         v_monitor.room_id IS NULL
         OR a.room_id = v_monitor.room_id
         OR (
-          v_room.id IS NOT NULL AND (
-            lower(COALESCE(a.room_code, '')) = lower(v_room.room_code)
-            OR lower(COALESCE(a.area_proses, '')) = lower(v_room.room_name)
-            OR lower(COALESCE(a.area_zone, '')) = lower(v_room.room_name)
+          v_room_id IS NOT NULL AND (
+            lower(COALESCE(a.room_code, '')) = lower(COALESCE(v_room_code, ''))
+            OR lower(COALESCE(a.area_proses, '')) = lower(COALESCE(v_room_name, ''))
+            OR lower(COALESCE(a.area_zone, '')) = lower(COALESCE(v_room_name, ''))
           )
         )
       )
