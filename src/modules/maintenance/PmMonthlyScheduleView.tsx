@@ -38,6 +38,7 @@ import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { useTabStore } from '../../stores/useTabStore';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
+import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
 
 interface PmMonthlyScheduleViewProps {
   assets: MasterAssetFull[];
@@ -142,6 +143,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     cell: PmGridCell;
   } | null>(null);
   const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
+  const [qrMonitorModalOpen, setQrMonitorModalOpen] = useState<boolean>(false);
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
@@ -868,6 +870,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
           {/* Tombol Aksi Kanan */}
           <div className="flex flex-wrap items-center gap-2">
+            {canManage && (
+              <TactileButton
+                variant="obsidian"
+                onClick={() => setQrMonitorModalOpen(true)}
+                icon="qrcode"
+                className="px-3 py-1.5 text-xs"
+              >
+                QR Monitoring
+              </TactileButton>
+            )}
             {canManage && !reorderMode && fullMatrix.rows.length > 1 && (
               <TactileButton
                 variant="obsidian"
@@ -1888,6 +1900,20 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         categoryLabel={activeCategoryTab?.label || activeTabId}
         displayMode={displayMode}
         matrix={fullMatrix}
+      />
+
+      {/* Modal Buat QR Monitoring (terhubung langsung dari Jadwal Bulanan) */}
+      <PmQrMonitorFormModal
+        open={qrMonitorModalOpen}
+        onClose={() => setQrMonitorModalOpen(false)}
+        defaultYear={selectedYear}
+        defaultMonth={selectedMonth}
+        defaultMode={displayMode}
+        onSaved={(saved) => {
+          setReorderFeedback(
+            `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat. Kelola di sub-menu QR Monitoring.`
+          );
+        }}
       />
     </div>
   );

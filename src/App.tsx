@@ -26,10 +26,17 @@ import { useNotificationStore } from './stores/useNotificationStore';
 import { useDynamicFavicon } from './hooks/useDynamicFavicon';
 import { useActiveShiftPmAlerts } from './hooks/useActiveShiftPmAlerts';
 import { readInitialPmChecklistRoute } from './utils/pmChecklistLauncher';
+import { readInitialPublicPmQrRoute } from './hooks/usePmQrQueries';
 
 const PmStandaloneChecklistPage = lazy(() =>
   import('./modules/maintenance/PmStandaloneChecklistPage').then((m) => ({
     default: m.PmStandaloneChecklistPage,
+  }))
+);
+
+const PmQrPublicViewPage = lazy(() =>
+  import('./modules/maintenance/PmQrPublicViewPage').then((m) => ({
+    default: m.PmQrPublicViewPage,
   }))
 );
 
@@ -278,6 +285,7 @@ const WorkspaceShell: React.FC = () => {
   const { currentUser, syncAuthenticatedUser, logoutCurrent } = useTabStore();
   const [authChecking, setAuthChecking] = useState(true);
   const [qrRoute, setQrRoute] = useState(() => readInitialQrRoute());
+  const [publicPmQrRoute] = useState(() => readInitialPublicPmQrRoute());
   const [pmChecklistRoute] = useState(() => readInitialPmChecklistRoute());
 
   const forceRedirectToLogin = useCallback(async () => {
@@ -354,6 +362,24 @@ const WorkspaceShell: React.FC = () => {
       subscription.unsubscribe();
     };
   }, [validateSession, forceRedirectToLogin]);
+
+  // Route Publik QR Monitoring PM (`/q/pm/:qrCode`) — Read-Only Tanpa Login
+  if (publicPmQrRoute.active) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen w-screen bg-[#07080B] flex items-center justify-center p-4">
+            <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-6 py-5 w-full max-w-xs space-y-2">
+              <SkeletonBlock className="h-4 w-3/4" />
+              <SkeletonBlock className="h-3 w-1/2" />
+            </div>
+          </div>
+        }
+      >
+        <PmQrPublicViewPage qrCode={publicPmQrRoute.qrCode} />
+      </Suspense>
+    );
+  }
 
   if (qrRoute.active) {
     return (

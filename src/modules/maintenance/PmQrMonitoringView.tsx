@@ -1,0 +1,414 @@
+import React, { useMemo, useState } from 'react';
+import {
+  buildPublicPmQrUrl,
+  useDeletePmQrMonitor,
+  usePmQrMonitors,
+  useRegeneratePmQrCode,
+  type PmQrMonitorRecord,
+} from '../../hooks/usePmQrQueries';
+import { MONTH_NAMES_ID } from '../../utils/pmScheduleEngine';
+import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
+import { PmQrCardPrintModal } from './PmQrCardPrintModal';
+import {
+  PmQrRadialActionMenu,
+  type RadialQrActionKey,
+} from './PmQrRadialActionMenu';
+
+interface PmQrMonitoringViewProps {
+  canManage: boolean;
+  defaultYear: number;
+  defaultMonth: number;
+}
+
+function formatCreatedAtId(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
+
+export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
+  canManage,
+  defaultYear,
+  defaultMonth,
+}) => {
+  const { data: monitors = [], isLoading } = usePmQrMonitors();
+  const regenerateMutation = useRegeneratePmQrCode();
+  const deleteMutation = useDeletePmQrMonitor();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Modal states
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<PmQrMonitorRecord | null>(null);
+  const [printRecord, setPrintRecord] = useState<PmQrMonitorRecord | null>(null);
+
+  // Active Radial Menu state
+  const [radialState, setRadialState] = useState<{
+    record: PmQrMonitorRecord;
+    centerX: number;
+    centerY: number;
+  } | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    window.setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev));
+    }, 3600);
+  };
+
+  const filteredMonitors = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return monitors.filter((m) => {
+      if (statusFilter === 'active' && !m.is_active) return false;
+      if (statusFilter === 'inactive' && m.is_active) return false;
+      if (!q) return true;
+      return (
+        m.nama.toLowerCase().includes(q) ||
+        m.kode.toLowerCase().includes(q) ||
+        m.lokasi.toLowerCase().includes(q) ||
+        m.area_label.toLowerCase().includes(q) ||
+        m.created_by_name.toLowerCase().includes(q)
+      );
+    });
+  }, [monitors, searchQuery, statusFilter]);
+
+  const handleRadialAction = async (record: PmQrMonitorRecord, action: RadialQrActionKey) => {
+    if (action === 'print') {
+      setPrintRecord(record);
+      return;
+    }
+
+    if (action === 'copy') {
+      const url = buildPublicPmQrUrl(record.kode);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast(`Link publik "${record.nama}" berhasil disalin ke clipboard.`);
+      } catch {
+        window.prompt('Salin tautan QR Monitoring berikut:', url);
+      }
+      return;
+    }
+
+    if (action === 'open') {
+      const url = buildPublicPmQrUrl(record.kode);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (action === 'edit') {
+      if (!canManage) return;
+      setEditingRecord(record);
+      setFormModalOpen(true);
+      return;
+    }
+
+    if (action === 'regenerate') {
+      if (!canManage) return;
+      if (
+        !window.confirm(
+          `Ganti kode token QR untuk "${record.nama}"?\n\nLink dan stiker QR lama (${record.kode}) tidak akan berlaku lagi.`
+        )
+      ) {
+        return;
+      }
+      try {
+        const updated = await regenerateMutation.mutateAsync(record.id);
+        showToast(`Kode QR "${updated.nama}" diperbarui menjadi ${updated.kode}.`);
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Gagal mengganti kode QR.');
+      }
+      return;
+    }
+
+    if (action === 'delete') {
+      if (!canManage) return;
+      if (
+        !window.confirm(
+          `Hapus permanen QR Monitoring "${record.nama}" (${record.kode})?`
+        )
+      ) {
+        return;
+      }
+      try {
+        await deleteMutation.mutateAsync(record.id);
+        showToast(`QR Monitoring "${record.nama}" telah dihapus.`);
+      } catch (err: unknown) {
+        alert(err instanceof Error ? err.message : 'Gagal menghapus QR Monitoring.');
+      }
+    }
+  };
+
+  const activeCount = monitors.filter((m) => m.is_active).length;
+
+  return (
+    <div className="space-y-4">
+      {/* Header Info + Tombol + Buat QR */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-[#F8FAFC]">QR Monitoring PM</h3>
+              <StatusBadge tone="gold" icon={false} label={`${monitors.length} QR`} />
+              <StatusBadge tone="normal" dot label={`${activeCount} Aktif`} />
+            </div>
+            <p className="text-xs text-[#A1A1AA]">
+              Kelola tautan &amp; stiker QR papan jadwal bulanan PM (tampilan read-only tanpa login) per gedung, ruangan, dan periode.
+            </p>
+          </div>
+
+          {canManage && (
+            <TactileButton
+              variant="gold"
+              onClick={() => {
+                setEditingRecord(null);
+                setFormModalOpen(true);
+              }}
+              icon="plus"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs shrink-0"
+            >
+              + Buat QR
+            </TactileButton>
+          )}
+        </div>
+
+        {/* Search & Status Filter */}
+        <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-2.5">
+          <InstantSearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Cari nama QR, kode, gedung, ruangan, atau pembuat..."
+            className="w-full sm:w-80"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+          >
+            <option value="all">Semua Status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Nonaktif</option>
+          </select>
+          <span className="text-[11px] text-[#71717A] ml-auto">
+            Klik tombol ikon Edit di sisi kanan baris untuk membuka Radial Action Menu
+          </span>
+        </div>
+      </div>
+
+      {/* Toast Feedback */}
+      {toastMsg && (
+        <div className="bg-[#141821] border border-[#D4AF37]/45 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#F3DC99]">
+          <span className="flex items-center gap-2">
+            <FlaticonIcon name="check-circle" variant="sr" size="sm" />
+            {toastMsg}
+          </span>
+          <button
+            type="button"
+            onClick={() => setToastMsg(null)}
+            className="text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+          >
+            <FlaticonIcon name="cross-small" size="xs" />
+          </button>
+        </div>
+      )}
+
+      {/* Tabel Daftar QR Monitoring */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+        {isLoading ? (
+          <div className="p-4">
+            <SkeletonTableRows rows={5} />
+          </div>
+        ) : filteredMonitors.length === 0 ? (
+          <div className="p-10 text-center space-y-2">
+            <div className="w-11 h-11 mx-auto rounded-2xl bg-[#141821] border border-white/[0.08] text-[#E8C670] flex items-center justify-center">
+              <FlaticonIcon name="qrcode" variant="rr" size="lg" />
+            </div>
+            <p className="text-sm font-semibold text-[#F8FAFC]">
+              {searchQuery.trim()
+                ? `Tidak ada QR Monitoring yang cocok dengan "${searchQuery}"`
+                : 'Belum ada QR Monitoring yang dibuat'}
+            </p>
+            <p className="text-xs text-[#71717A]">
+              Klik tombol <strong>+ Buat QR</strong> atau tombol <strong>QR Monitoring</strong> di halaman Jadwal Bulanan untuk membuat QR papan pantau PM.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto max-h-[64vh] lenis-scroller">
+            <table className="w-full text-xs border-collapse">
+              <thead className="sticky top-0 z-10 bg-[#141821]">
+                <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
+                  <th className="text-left font-semibold px-4 py-2.5">Nama</th>
+                  <th className="text-left font-semibold px-3 py-2.5">Periode</th>
+                  <th className="text-left font-semibold px-3 py-2.5">Lokasi &amp; Area/Ruangan</th>
+                  <th className="text-left font-semibold px-3 py-2.5">Mode Tampilan</th>
+                  <th className="text-center font-semibold px-3 py-2.5">Status</th>
+                  <th className="text-left font-semibold px-3 py-2.5">Dibuat</th>
+                  <th className="text-center font-semibold px-3 py-2.5 w-16">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {filteredMonitors.map((m) => {
+                  const isSemuaBulan = m.periode_type === 'semua_bulan' || !m.bulan || !m.tahun;
+                  const periodeText = isSemuaBulan
+                    ? 'Semua Bulan'
+                    : `${MONTH_NAMES_ID[m.bulan! - 1]} ${m.tahun}`;
+                  const hasRoom =
+                    m.area_label && m.area_label !== 'Semua Area / Ruangan';
+                  const isRadialOpenHere = radialState?.record.id === m.id;
+
+                  return (
+                    <tr key={m.id} className="hover:bg-white/[0.025] transition-colors">
+                      {/* 1. Nama */}
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-[#F8FAFC]">{m.nama}</p>
+                        <span className="font-mono text-[10px] text-[#E8C670]">{m.kode}</span>
+                      </td>
+
+                      {/* 2. Periode */}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        {isSemuaBulan ? (
+                          <StatusBadge tone="info" icon={false} label="Semua Bulan" />
+                        ) : (
+                          <span className="font-medium text-[#E4E4E7] tabular-nums">
+                            {periodeText}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* 3. Lokasi & Area/Ruangan */}
+                      <td className="px-3 py-3">
+                        <p className="text-[#F8FAFC] font-medium">{m.lokasi}</p>
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          {hasRoom ? m.area_label : 'Semua Area / Ruangan'}
+                        </p>
+                      </td>
+
+                      {/* 4. Mode Tampilan */}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className="text-[#E4E4E7] font-medium">
+                          {m.mode === 'rencana' ? 'Rencana saja (P)' : 'Lengkap (P/D/PD)'}
+                        </span>
+                        {m.boleh_ganti_mode && (
+                          <span className="block text-[10px] text-[#71717A]">
+                            Pengunjung boleh ganti mode
+                          </span>
+                        )}
+                      </td>
+
+                      {/* 5. Status */}
+                      <td className="px-3 py-3 text-center whitespace-nowrap">
+                        <StatusBadge
+                          tone={m.is_active ? 'normal' : 'kritis'}
+                          dot
+                          label={m.is_active ? 'Aktif' : 'Nonaktif'}
+                        />
+                      </td>
+
+                      {/* 6. Dibuat */}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <p className="text-[#E4E4E7] font-medium">
+                          {m.created_by_name || 'Admin'}
+                        </p>
+                        <p className="font-mono text-[10px] text-[#71717A] tabular-nums">
+                          {formatCreatedAtId(m.created_at)}
+                        </p>
+                      </td>
+
+                      {/* 7. Aksi — HANYA 1 tombol ikon Edit bulat (Trigger Radial Menu) */}
+                      <td className="px-3 py-3 text-center">
+                        <button
+                          type="button"
+                          aria-label={`Buka menu aksi untuk ${m.nama}`}
+                          aria-expanded={isRadialOpenHere}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isRadialOpenHere) {
+                              setRadialState(null);
+                              return;
+                            }
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setRadialState({
+                              record: m,
+                              centerX: rect.left + rect.width / 2,
+                              centerY: rect.top + rect.height / 2,
+                            });
+                          }}
+                          className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                            isRadialOpenHere
+                              ? 'bg-[#D4AF37] border-[#F3DC99] text-[#0B0D12]'
+                              : 'bg-[#141821] border-white/[0.12] text-[#E8C670] hover:border-[#D4AF37]/60 hover:bg-[#1C212E]'
+                          }`}
+                        >
+                          <FlaticonIcon
+                            name={isRadialOpenHere ? 'cross-small' : 'edit'}
+                            variant={isRadialOpenHere ? 'sr' : 'rr'}
+                            size="sm"
+                          />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Compact Radial Action Menu (Portal) */}
+      <PmQrRadialActionMenu
+        open={Boolean(radialState)}
+        anchorRect={
+          radialState
+            ? { centerX: radialState.centerX, centerY: radialState.centerY }
+            : null
+        }
+        canManage={canManage}
+        onClose={() => setRadialState(null)}
+        onAction={(action) => {
+          if (radialState) {
+            void handleRadialAction(radialState.record, action);
+          }
+        }}
+      />
+
+      {/* Modal Buat / Ubah QR Monitoring */}
+      <PmQrMonitorFormModal
+        open={formModalOpen}
+        onClose={() => {
+          setFormModalOpen(false);
+          setEditingRecord(null);
+        }}
+        editingRecord={editingRecord}
+        defaultYear={defaultYear}
+        defaultMonth={defaultMonth}
+        onSaved={(saved, isNew) => {
+          showToast(
+            isNew
+              ? `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat.`
+              : `Konfigurasi QR "${saved.nama}" berhasil diperbarui.`
+          );
+        }}
+      />
+
+      {/* Modal Cetak Kartu / Stiker QR */}
+      <PmQrCardPrintModal
+        record={printRecord}
+        onClose={() => setPrintRecord(null)}
+      />
+    </div>
+  );
+};

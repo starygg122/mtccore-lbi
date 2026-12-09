@@ -473,6 +473,13 @@ export function useRealtimeSync() {
       )
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'pm_qr_monitors' },
+        () => {
+          scheduleInvalidate('pm_qr_monitors');
+        }
+      )
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'registered_devices' },
         () => {
           scheduleInvalidate('registered_devices');

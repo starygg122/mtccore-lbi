@@ -1,0 +1,438 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import {
+  useSavePmQrMonitor,
+  type PmQrMonitorRecord,
+  type PmQrPeriodeType,
+} from '../../hooks/usePmQrQueries';
+import { MONTH_NAMES_ID, type PmDisplayMode } from '../../utils/pmScheduleEngine';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+
+interface PmQrMonitorFormModalProps {
+  open: boolean;
+  onClose: () => void;
+  editingRecord?: PmQrMonitorRecord | null;
+  defaultYear?: number;
+  defaultMonth?: number;
+  defaultMode?: PmDisplayMode;
+  onSaved?: (saved: PmQrMonitorRecord, isNew: boolean) => void;
+}
+
+const YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030] as const;
+
+interface FormValues {
+  nama: string;
+  periodeType: PmQrPeriodeType;
+  bulan: number;
+  tahun: number;
+  buildingId: string; // '' => Semua Lokasi (pengunjung pilih)
+  roomId: string; // '' => Semua Area / Ruangan
+  mode: PmDisplayMode;
+  bolehGantiMode: boolean;
+  isActive: boolean;
+}
+
+function createInitialFormValues(
+  editingRecord: PmQrMonitorRecord | null | undefined,
+  defaultYear: number,
+  defaultMonth: number,
+  defaultMode: PmDisplayMode
+): FormValues {
+  if (editingRecord) {
+    return {
+      nama: editingRecord.nama,
+      periodeType: editingRecord.periode_type,
+      bulan: editingRecord.bulan || defaultMonth,
+      tahun: editingRecord.tahun || defaultYear,
+      buildingId: editingRecord.building_id || '',
+      roomId: editingRecord.room_id || '',
+      mode: editingRecord.mode,
+      bolehGantiMode: editingRecord.boleh_ganti_mode,
+      isActive: editingRecord.is_active,
+    };
+  }
+  return {
+    nama: '',
+    periodeType: 'pilih_bulan',
+    bulan: defaultMonth,
+    tahun: defaultYear,
+    buildingId: '',
+    roomId: '',
+    mode: defaultMode,
+    bolehGantiMode: false,
+    isActive: true,
+  };
+}
+
+export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
+  open,
+  onClose,
+  editingRecord = null,
+  defaultYear = 2026,
+  defaultMonth = 12,
+  defaultMode = 'lengkap',
+  onSaved,
+}) => {
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const saveMutation = useSavePmQrMonitor();
+
+  const modalKey = `${open ? '1' : '0'}|${editingRecord?.id || 'new'}|${defaultYear}|${defaultMonth}|${defaultMode}`;
+  const [trackedKey, setTrackedKey] = useState(modalKey);
+  const [form, setForm] = useState<FormValues>(() =>
+    createInitialFormValues(editingRecord, defaultYear, defaultMonth, defaultMode)
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (modalKey !== trackedKey) {
+    setTrackedKey(modalKey);
+    if (open) {
+      setForm(createInitialFormValues(editingRecord, defaultYear, defaultMonth, defaultMode));
+      setErrorMsg(null);
+    }
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
+  // Filter Ruangan/Area secara dinamis berdasarkan Gedung terpilih
+  const filteredRooms = useMemo(() => {
+    const activeRooms = allRooms.filter((r) => r.is_active !== false);
+    if (!form.buildingId) return activeRooms;
+    const bldg = activeBuildings.find((b) => b.id === form.buildingId);
+    return activeRooms.filter((r) => {
+      if (r.parent_building_id && r.parent_building_id === form.buildingId) return true;
+      if (r.master_buildings?.id && r.master_buildings.id === form.buildingId) return true;
+      if (r.master_areas?.building_id && r.master_areas.building_id === form.buildingId) return true;
+      if (
+        bldg &&
+        r.building_code &&
+        bldg.building_code &&
+        r.building_code.toLowerCase() === bldg.building_code.toLowerCase()
+      ) {
+        return true;
+      }
+      return false;
+    });
+  }, [allRooms, form.buildingId, activeBuildings]);
+
+  if (!open) return null;
+
+  const isAllMonths = form.periodeType === 'semua_bulan';
+  const isEditing = Boolean(editingRecord?.id);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    const cleanName = form.nama.trim();
+    if (!cleanName) {
+      setErrorMsg('Nama QR wajib diisi.');
+      return;
+    }
+
+    const selectedBuilding = activeBuildings.find((b) => b.id === form.buildingId) || null;
+    const selectedRoom = filteredRooms.find((r) => r.id === form.roomId) || null;
+
+    const lokasiLabel = selectedBuilding
+      ? selectedBuilding.building_name
+      : 'Semua Lokasi (pengunjung pilih)';
+    const areaLabel = selectedRoom
+      ? `${selectedRoom.room_code} - ${selectedRoom.room_name}`
+      : 'Semua Area / Ruangan';
+
+    try {
+      const saved = await saveMutation.mutateAsync({
+        id: editingRecord?.id,
+        nama: cleanName,
+        periode_type: form.periodeType,
+        tahun: isAllMonths ? null : form.tahun,
+        bulan: isAllMonths ? null : form.bulan,
+        lokasi: lokasiLabel,
+        building_id: selectedBuilding?.id ?? null,
+        room_id: selectedRoom?.id ?? null,
+        area_label: areaLabel,
+        mode: form.mode,
+        boleh_ganti_mode: form.bolehGantiMode,
+        is_active: form.isActive,
+      });
+      onSaved?.(saved, !isEditing);
+      onClose();
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi QR Monitoring.');
+    }
+  };
+
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="bg-[#0E1117] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
+      >
+        {/* Header Modal */}
+        <div className="px-5 py-4 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+              <FlaticonIcon name="qrcode" variant="sr" size="md" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+                {isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}
+              </h3>
+              <p className="text-[11px] text-[#A1A1AA] truncate">
+                Akses publik read-only Jadwal Bulanan PM tanpa login
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup modal"
+            className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
+          >
+            <FlaticonIcon name="cross-small" size="sm" />
+          </button>
+        </div>
+
+        {/* Body Form */}
+        <div className="p-5 space-y-4 overflow-y-auto text-xs lenis-scroller">
+          {errorMsg && (
+            <div className="bg-rose-500/12 border border-rose-500/35 rounded-xl px-3.5 py-2 text-xs text-rose-200">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* 1. Nama QR */}
+          <div>
+            <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              Nama QR <span className="text-rose-400">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={form.nama}
+              onChange={(e) => setForm((s) => ({ ...s, nama: e.target.value }))}
+              placeholder="mis. Papan Mesin LBI 1 - Nov 2026"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+
+          {/* 2 & 3. Periode + Bulan & Tahun */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Periode
+              </label>
+              <select
+                value={form.periodeType}
+                onChange={(e) =>
+                  setForm((s) => ({
+                    ...s,
+                    periodeType: e.target.value as PmQrPeriodeType,
+                  }))
+                }
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="pilih_bulan">Pilih Bulan</option>
+                <option value="semua_bulan">Semua Bulan</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Bulan
+              </label>
+              <select
+                value={isAllMonths ? '' : String(form.bulan)}
+                disabled={isAllMonths}
+                onChange={(e) => setForm((s) => ({ ...s, bulan: Number(e.target.value) }))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                {isAllMonths ? (
+                  <option value="">ALL (Bebas Pilih)</option>
+                ) : (
+                  MONTH_NAMES_ID.map((mName, idx) => (
+                    <option key={mName} value={idx + 1}>
+                      {mName}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Tahun
+              </label>
+              <select
+                value={isAllMonths ? '' : String(form.tahun)}
+                disabled={isAllMonths}
+                onChange={(e) => setForm((s) => ({ ...s, tahun: Number(e.target.value) }))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
+              >
+                {isAllMonths ? (
+                  <option value="">ALL</option>
+                ) : (
+                  YEARS.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-[#71717A] -mt-2">
+            {isAllMonths
+              ? 'Mode Semua Bulan: pengunjung bebas berpindah bulan & tahun langsung di halaman publik.'
+              : 'Mode Pilih Bulan: tampilan halaman publik terkunci pada bulan & tahun terpilih.'}
+          </p>
+
+          {/* 4 & 5. Lokasi (Gedung) & Area / Ruangan Dinamis */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Lokasi (Gedung)
+              </label>
+              <select
+                value={form.buildingId}
+                onChange={(e) =>
+                  setForm((s) => ({
+                    ...s,
+                    buildingId: e.target.value,
+                    roomId: '',
+                  }))
+                }
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="">Semua Lokasi (pengunjung pilih)</option>
+                {activeBuildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.building_name} ({b.building_code})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Area / Ruangan
+              </label>
+              <select
+                value={form.roomId}
+                onChange={(e) => setForm((s) => ({ ...s, roomId: e.target.value }))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="">Semua Area / Ruangan</option>
+                {filteredRooms.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.room_code} - {r.room_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* 6. Mode Tampilan + Checkbox Pengunjung Boleh Ganti Mode */}
+          <div className="space-y-2.5 bg-[#141821] rounded-xl border border-white/[0.08] p-3.5">
+            <div>
+              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+                Mode Tampilan
+              </label>
+              <select
+                value={form.mode}
+                onChange={(e) => setForm((s) => ({ ...s, mode: e.target.value as PmDisplayMode }))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="lengkap">Lengkap (P / D / PD / !)</option>
+                <option value="rencana">Rencana saja (P)</option>
+              </select>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs text-[#E4E4E7] cursor-pointer pt-0.5">
+              <input
+                type="checkbox"
+                checked={form.bolehGantiMode}
+                onChange={(e) =>
+                  setForm((s) => ({ ...s, bolehGantiMode: e.target.checked }))
+                }
+                className="w-3.5 h-3.5 accent-[#D4AF37] cursor-pointer"
+              />
+              <span>Pengunjung boleh ganti mode tampilan</span>
+            </label>
+          </div>
+
+          {/* 7. Status Aktif */}
+          <label className="flex items-center gap-2.5 bg-[#141821] rounded-xl border border-white/[0.08] px-3.5 py-2.5 text-xs text-[#F8FAFC] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.isActive}
+              onChange={(e) => setForm((s) => ({ ...s, isActive: e.target.checked }))}
+              className="w-4 h-4 accent-emerald-500 cursor-pointer"
+            />
+            <div>
+              <span className="font-semibold">Aktif (QR bisa di-scan)</span>
+              <span className="block text-[11px] text-[#71717A]">
+                Jika tidak dicentang, halaman publik menampilkan pesan bahwa akses QR dinonaktifkan.
+              </span>
+            </div>
+          </label>
+        </div>
+
+        {/* Footer Modal */}
+        <div className="px-5 py-3.5 bg-[#141821] border-t border-white/[0.08] flex items-center justify-end gap-2 shrink-0">
+          <TactileButton
+            type="button"
+            variant="secondary"
+            onClick={onClose}
+            className="px-4 py-2 text-xs"
+          >
+            Batal
+          </TactileButton>
+          <TactileButton
+            type="submit"
+            variant="gold"
+            disabled={saveMutation.isPending}
+            icon="disk"
+            iconVariant="sr"
+            className="px-5 py-2 text-xs"
+          >
+            {saveMutation.isPending
+              ? 'Menyimpan...'
+              : isEditing
+                ? 'Simpan Perubahan'
+                : 'Simpan & Buat QR'}
+          </TactileButton>
+        </div>
+      </form>
+    </div>
+  );
+
+  if (typeof document === 'undefined') return modalContent;
+  return createPortal(modalContent, document.body);
+};

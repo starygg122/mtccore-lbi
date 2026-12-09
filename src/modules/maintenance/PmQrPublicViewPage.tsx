@@ -1,0 +1,642 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { usePublicPmQrSchedule } from '../../hooks/usePmQrQueries';
+import {
+  MONTH_NAMES_ID,
+  buildMonthlyPmMatrix,
+  buildPmCategoryTabs,
+  computePmDataset,
+  filterAssetsByCategoryTab,
+  formatShortDateId,
+  type PmDisplayMode,
+  type PmGridCell,
+} from '../../utils/pmScheduleEngine';
+import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonCard, SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+
+interface PmQrPublicViewPageProps {
+  qrCode: string;
+}
+
+const YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030] as const;
+
+export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }) => {
+  const [visitorYear, setVisitorYear] = useState<number | null>(null);
+  const [visitorMonth, setVisitorMonth] = useState<number | null>(null);
+  const [visitorMode, setVisitorMode] = useState<PmDisplayMode | null>(null);
+  const [selectedTabId, setSelectedTabId] = useState<string>('ALL_FILTERED');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [tableScrollEl, setTableScrollEl] = useState<HTMLDivElement | null>(null);
+
+  const { data, isLoading, isError, error } = usePublicPmQrSchedule(qrCode, visitorYear);
+
+  const monitor = data?.monitor;
+  const serverWibDate = data?.server_wib_date || '2026-12-09';
+  const serverYear = Number(serverWibDate.slice(0, 4)) || 2026;
+  const serverMonth = Number(serverWibDate.slice(5, 7)) || 12;
+
+  const isAllMonths = monitor?.periode_type === 'semua_bulan';
+  const activeYear = isAllMonths
+    ? (visitorYear ?? data?.effective_year ?? serverYear)
+    : (monitor?.tahun ?? data?.effective_year ?? serverYear);
+  const activeMonth = isAllMonths
+    ? (visitorMonth ?? serverMonth)
+    : (monitor?.bulan ?? serverMonth);
+  const activeMode: PmDisplayMode = monitor?.boleh_ganti_mode
+    ? (visitorMode ?? monitor.mode)
+    : (monitor?.mode ?? 'lengkap');
+
+  // Dynamic document title
+  useEffect(() => {
+    const prev = document.title;
+    if (monitor?.nama) {
+      document.title = `${monitor.nama} — Jadwal PM | MTCCore LBI`;
+    } else {
+      document.title = 'QR Monitoring Jadwal PM | MTCCore LBI';
+    }
+    return () => {
+      document.title = prev;
+    };
+  }, [monitor?.nama]);
+
+  // Native non-passive wheel listener: Shift + Scroll => horizontal scroll
+  useEffect(() => {
+    const el = tableScrollEl;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.shiftKey) {
+        const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+        if (delta !== 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          el.scrollLeft += delta;
+        }
+      }
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, [tableScrollEl]);
+
+  const assets = useMemo(() => data?.assets || [], [data?.assets]);
+  const plans = useMemo(() => data?.plans || [], [data?.plans]);
+  const histories = useMemo(() => data?.histories || [], [data?.histories]);
+  const revisions = useMemo(() => data?.revisions || [], [data?.revisions]);
+
+  const isUnrestrictedLocation =
+    !monitor?.building_id &&
+    !monitor?.room_id &&
+    (monitor?.lokasi || '').toLowerCase().startsWith('semua lokasi');
+
+  const categoryTabs = useMemo(() => {
+    const raw = buildPmCategoryTabs(assets);
+    return raw.filter((t) => t.count > 0);
+  }, [assets]);
+
+  const effectiveTabId = useMemo(() => {
+    if (!isUnrestrictedLocation) {
+      if (selectedTabId === 'ALL_FILTERED') return 'ALL_FILTERED';
+      return categoryTabs.some((t) => t.id === selectedTabId) ? selectedTabId : 'ALL_FILTERED';
+    }
+    if (categoryTabs.length === 0) return 'ALL_FILTERED';
+    return categoryTabs.some((t) => t.id === selectedTabId) ? selectedTabId : categoryTabs[0].id;
+  }, [isUnrestrictedLocation, categoryTabs, selectedTabId]);
+
+  const tabAssets = useMemo(() => {
+    if (effectiveTabId === 'ALL_FILTERED') return assets;
+    return filterAssetsByCategoryTab(assets, effectiveTabId);
+  }, [assets, effectiveTabId]);
+
+  const dataset = useMemo(
+    () =>
+      computePmDataset({
+        assets,
+        plans,
+        histories,
+        revisions,
+        year: activeYear,
+        refDateIso: serverWibDate,
+      }),
+    [assets, plans, histories, revisions, activeYear, serverWibDate]
+  );
+
+  const matrix = useMemo(
+    () =>
+      buildMonthlyPmMatrix({
+        dataset,
+        categoryAssets: tabAssets,
+        year: activeYear,
+        month: activeMonth,
+        displayMode: activeMode,
+      }),
+    [dataset, tabAssets, activeYear, activeMonth, activeMode]
+  );
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return matrix.rows;
+    return matrix.rows.filter(
+      (r) =>
+        r.asset.asset_name.toLowerCase().includes(q) ||
+        r.asset.asset_code.toLowerCase().includes(q) ||
+        r.roomDisplay.toLowerCase().includes(q) ||
+        r.areaDisplay.toLowerCase().includes(q)
+    );
+  }, [matrix.rows, searchQuery]);
+
+  const footerTotals = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return {
+        dailyPlan: matrix.dailyTotalPlan,
+        dailyDone: matrix.dailyTotalDone,
+        grandPlan: matrix.grandTotalPlan,
+        grandDone: matrix.grandTotalDone,
+      };
+    }
+    const dailyPlan = Array.from({ length: matrix.daysInMonth }, () => 0);
+    const dailyDone = Array.from({ length: matrix.daysInMonth }, () => 0);
+    let grandPlan = 0;
+    let grandDone = 0;
+    for (const row of filteredRows) {
+      for (let d = 1; d <= matrix.daysInMonth; d++) {
+        const c = row.cells[d];
+        if (!c) continue;
+        if (c.planCount > 0) {
+          dailyPlan[d - 1] += 1;
+          grandPlan += 1;
+        }
+        if (c.doneCount > 0) {
+          dailyDone[d - 1] += 1;
+          grandDone += 1;
+        }
+      }
+    }
+    return { dailyPlan, dailyDone, grandPlan, grandDone };
+  }, [matrix, filteredRows, searchQuery]);
+
+  const isPlanOnly = activeMode === 'rencana';
+
+  const getCellBadgeClass = (code: PmGridCell['code']) => {
+    switch (code) {
+      case 'P':
+        return 'bg-sky-500/20 text-sky-200 border border-sky-400/40';
+      case 'D':
+        return 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+      case 'PD':
+        return 'bg-emerald-600 text-white border border-emerald-400/70';
+      case '!':
+        return 'bg-rose-500/25 text-rose-200 border border-rose-400/50';
+      default:
+        return '';
+    }
+  };
+
+  return (
+    <div className="min-h-dvh h-dvh w-full overflow-y-auto bg-[#07080B] text-[#F8FAFC] flex flex-col lenis-scroller">
+      {/* Header Publik Read-Only */}
+      <header className="sticky top-0 z-30 bg-[#080A0E]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+            <FlaticonIcon name="qrcode" variant="sr" size="md" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium text-[#E8C670]">
+                PT Laukita Bersama Indonesia · Monitoring PM
+              </span>
+              <StatusBadge tone="info" icon={false} label="Read-Only (Publik)" />
+            </div>
+            <h1 className="text-sm sm:text-base font-semibold text-[#F8FAFC] truncate">
+              {monitor?.nama || `QR Monitoring (${qrCode})`}
+            </h1>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A1A1AA] tabular-nums">
+          <span>
+            Acuan WIB: <strong className="text-[#F8FAFC]">{formatShortDateId(serverWibDate)}</strong>
+          </span>
+          {monitor && (
+            <span className="font-mono px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[#E8C670]">
+              {monitor.kode}
+            </span>
+          )}
+        </div>
+      </header>
+
+      <main className="flex-1 w-full px-3 sm:px-5 lg:px-6 py-4 pb-12 space-y-4">
+        {isLoading ? (
+          <div className="space-y-3 max-w-6xl mx-auto">
+            <SkeletonCard />
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
+              <SkeletonTableRows rows={8} />
+            </div>
+          </div>
+        ) : isError ? (
+          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-rose-500/35 p-6 text-center space-y-2">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center">
+              <FlaticonIcon name="triangle-warning" variant="sr" size="lg" />
+            </div>
+            <h2 className="text-base font-semibold text-[#F8FAFC]">Gagal Memuat QR Monitoring</h2>
+            <p className="text-xs text-[#A1A1AA]">
+              {error instanceof Error ? error.message : 'Terjadi kesalahan saat mengambil data.'}
+            </p>
+          </div>
+        ) : !data?.found ? (
+          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-white/[0.1] p-6 text-center space-y-2.5">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#141821] border border-white/[0.1] text-[#E8C670] flex items-center justify-center">
+              <FlaticonIcon name="qrcode" size="lg" />
+            </div>
+            <h2 className="text-base font-semibold text-[#F8FAFC]">QR Monitoring Tidak Ditemukan</h2>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              Kode QR <span className="font-mono text-[#F3DC99]">{qrCode}</span> tidak terdaftar atau telah diganti dengan kode baru oleh Admin Maintenance.
+            </p>
+          </div>
+        ) : !data.is_active ? (
+          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-amber-500/40 p-6 text-center space-y-2.5">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center">
+              <FlaticonIcon name="lock" variant="sr" size="lg" />
+            </div>
+            <h2 className="text-base font-semibold text-[#F8FAFC]">Akses QR Sedang Dinonaktifkan</h2>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              Akses QR Monitoring <strong className="text-[#F8FAFC]">{monitor?.nama}</strong> saat ini berstatus <span className="text-rose-300 font-semibold">Nonaktif</span>. Hubungi tim Maintenance LBI untuk mengaktifkannya kembali.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Filter & Info Bar (Read-Only sesuai konfigurasi QR) */}
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+              {/* Lokasi & Area/Ruangan Info + Category Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <StatusBadge tone="gold" dot label={monitor?.lokasi || 'Semua Lokasi'} />
+                  {monitor?.area_label && monitor.area_label !== 'Semua Area / Ruangan' && (
+                    <StatusBadge tone="info" icon={false} label={monitor.area_label} />
+                  )}
+                  <StatusBadge
+                    tone="neutral"
+                    icon={false}
+                    label={
+                      isAllMonths
+                        ? 'Semua Bulan'
+                        : `${MONTH_NAMES_ID[activeMonth - 1]} ${activeYear}`
+                    }
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Jika Semua Bulan -> Pengunjung bebas pilih Bulan & Tahun */}
+                  {isAllMonths && (
+                    <>
+                      <select
+                        value={activeMonth}
+                        onChange={(e) => setVisitorMonth(Number(e.target.value))}
+                        className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
+                      >
+                        {MONTH_NAMES_ID.map((mName, idx) => (
+                          <option key={mName} value={idx + 1}>
+                            {mName}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={activeYear}
+                        onChange={(e) => setVisitorYear(Number(e.target.value))}
+                        className="luxury-input px-2.5 py-1.5 rounded-xl text-xs tabular-nums"
+                      >
+                        {YEARS.map((y) => (
+                          <option key={y} value={y}>
+                            {y}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+
+                  {/* Jika boleh_ganti_mode -> Pengunjung boleh ganti mode tampilan */}
+                  {monitor?.boleh_ganti_mode ? (
+                    <select
+                      value={activeMode}
+                      onChange={(e) => setVisitorMode(e.target.value as PmDisplayMode)}
+                      className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
+                    >
+                      <option value="lengkap">Lengkap (P / D / PD / !)</option>
+                      <option value="rencana">Rencana saja (P)</option>
+                    </select>
+                  ) : (
+                    <span className="px-2.5 py-1.5 rounded-xl bg-[#141821] border border-white/[0.08] text-xs text-[#A1A1AA]">
+                      Mode: <strong className="text-[#F8FAFC]">{isPlanOnly ? 'Rencana saja (P)' : 'Lengkap (P/D/PD/!)'}</strong>
+                    </span>
+                  )}
+
+                  <InstantSearchInput
+                    value={searchQuery}
+                    onChange={setSearchQuery}
+                    placeholder="Cari nama mesin, kode, RMXX..."
+                    className="w-52 sm:w-64"
+                  />
+                </div>
+              </div>
+
+              {/* Category Tabs jika ada > 1 grup */}
+              {categoryTabs.length > 0 && (
+                <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-1.5">
+                  {!isUnrestrictedLocation && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTabId('ALL_FILTERED')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+                        effectiveTabId === 'ALL_FILTERED'
+                          ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
+                          : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      }`}
+                    >
+                      Semua Mesin ({assets.length})
+                    </button>
+                  )}
+                  {categoryTabs.map((tab) => {
+                    const active = effectiveTabId === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSelectedTabId(tab.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors flex items-center gap-1.5 ${
+                          active
+                            ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
+                            : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        <span>{tab.label}</span>
+                        <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#0B0D12] text-[#71717A] tabular-nums">
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Grid Tabel Jadwal Bulanan (Read-Only) */}
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+              <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-semibold text-[#F8FAFC]">
+                    Master Schedule PM · {matrix.monthLabel}
+                  </h2>
+                  <span className="text-[11px] text-[#A1A1AA] tabular-nums">
+                    ({filteredRows.length} mesin · {matrix.completedMachinesCount} selesai semua frek.)
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#71717A]">
+                  Shift + Scroll untuk geser tanggal ke kanan / kiri
+                </span>
+              </div>
+
+              <div
+                ref={setTableScrollEl}
+                className="max-h-[70vh] overflow-auto relative lenis-scroller"
+              >
+                <table className="w-max min-w-full border-collapse text-xs">
+                  <thead className="sticky top-0 z-30">
+                    <tr className="bg-[#141821] text-[#A1A1AA]">
+                      <th className="sticky left-0 z-40 bg-[#141821] border-b border-r border-white/[0.1] px-2 py-2 text-center font-semibold w-[42px] min-w-[42px]">
+                        No
+                      </th>
+                      <th className="sticky left-[42px] z-40 bg-[#141821] border-b border-r border-white/[0.14] px-3 py-2 text-left font-semibold min-w-[230px] max-w-[280px]">
+                        Nama Mesin ({filteredRows.length})
+                      </th>
+                      {matrix.days.map((d) => (
+                        <th
+                          key={d.day}
+                          className={`border-b border-r border-white/[0.08] px-0.5 py-1.5 text-center w-[34px] min-w-[34px] tabular-nums select-none ${
+                            d.isRefDate
+                              ? 'bg-sky-500/20 text-sky-200 border-x-2 border-x-sky-500'
+                              : d.isWeekend
+                                ? 'bg-[#1A1F2B] text-[#FCD34D]/80'
+                                : 'bg-[#141821] text-[#E4E4E7]'
+                          }`}
+                        >
+                          <div className="text-[11px] font-semibold leading-tight">{d.day}</div>
+                          <div
+                            className={`text-[10px] leading-tight mt-0.5 ${
+                              d.isRefDate
+                                ? 'text-sky-300 font-semibold'
+                                : d.isWeekend
+                                  ? 'text-[#F59E0B]'
+                                  : 'text-[#71717A]'
+                            }`}
+                          >
+                            {d.initial}
+                          </div>
+                        </th>
+                      ))}
+                      <th className="border-b border-r border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#E8C670]">
+                        Renc.
+                      </th>
+                      {!isPlanOnly && (
+                        <th className="border-b border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#6EE7B7]">
+                          Done
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {filteredRows.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={matrix.daysInMonth + (isPlanOnly ? 3 : 4)}
+                          className="p-10 text-center text-xs text-[#71717A]"
+                        >
+                          Tidak ada mesin pada filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRows.map((row, idx) => {
+                        const showFullDone = !isPlanOnly && row.allTargetsDone;
+                        const stickyBg = showFullDone ? 'bg-[#0E241C]' : 'bg-[#0E1117]';
+
+                        return (
+                          <tr key={row.asset.id}>
+                            <td
+                              className={`sticky left-0 z-20 border-r border-white/[0.08] px-2 py-1.5 text-center text-[11px] text-[#71717A] tabular-nums ${stickyBg}`}
+                            >
+                              {idx + 1}
+                            </td>
+                            <td
+                              className={`sticky left-[42px] z-20 border-r border-white/[0.14] px-3 py-1.5 min-w-[230px] max-w-[280px] ${stickyBg} ${
+                                showFullDone ? 'shadow-[inset_3px_0_0_#10B981]' : ''
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p
+                                    className={`text-xs truncate ${
+                                      showFullDone
+                                        ? 'text-[#6EE7B7] font-semibold'
+                                        : 'text-[#F8FAFC] font-medium'
+                                    }`}
+                                  >
+                                    {row.asset.asset_name}
+                                  </p>
+                                  <p className="text-[10px] text-[#71717A] truncate font-mono">
+                                    {row.asset.asset_code}
+                                    {row.roomDisplay ? ` · ${row.roomDisplay}` : ''}
+                                  </p>
+                                </div>
+                                {!isPlanOnly && row.frequencyProgress.length > 0 && (
+                                  <span
+                                    className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums border ${
+                                      row.allTargetsDone
+                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                        : row.monthOverdueCount > 0
+                                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                                          : 'bg-white/[0.04] text-[#71717A] border-white/[0.08]'
+                                    }`}
+                                  >
+                                    {row.monthPlannedCompletedCount}/{row.monthPlanTargetsCount}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            {matrix.days.map((d) => {
+                              const cell = row.cells[d.day];
+                              const code = cell?.code || '';
+                              return (
+                                <td
+                                  key={d.day}
+                                  className={`border-r border-white/[0.06] p-0.5 text-center align-middle w-[34px] min-w-[34px] h-[34px] ${
+                                    d.isRefDate
+                                      ? 'border-x-2 border-x-sky-500/85 bg-sky-500/[0.06]'
+                                      : d.isWeekend
+                                        ? 'bg-white/[0.025]'
+                                        : ''
+                                  }`}
+                                >
+                                  {code && (
+                                    <span
+                                      className={`inline-flex items-center justify-center w-[26px] h-[22px] rounded-md text-[10px] font-semibold leading-none select-none ${getCellBadgeClass(
+                                        code
+                                      )}`}
+                                    >
+                                      {code}
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+
+                            <td className="border-r border-white/[0.08] px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#E8C670]">
+                              {row.monthPlanCount > 0 ? row.monthPlanCount : ''}
+                            </td>
+                            {!isPlanOnly && (
+                              <td className="px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#6EE7B7]">
+                                {row.monthDoneCount > 0 ? row.monthDoneCount : ''}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+
+                  <tfoot className="sticky bottom-0 z-30">
+                    <tr className="bg-[#141821] border-t-2 border-white/[0.14] font-semibold">
+                      <td
+                        colSpan={2}
+                        className="sticky left-0 z-40 bg-[#141821] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#F3DC99]"
+                      >
+                        Total Rencana (P + PD + !)
+                      </td>
+                      {footerTotals.dailyPlan.map((val, i) => (
+                        <td
+                          key={i}
+                          className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                            matrix.days[i]?.isRefDate
+                              ? 'border-x-2 border-x-sky-500 bg-sky-500/15 text-sky-200'
+                              : val > 0
+                                ? 'text-[#E8C670]'
+                                : 'text-[#52525B]'
+                          }`}
+                        >
+                          {val > 0 ? val : ''}
+                        </td>
+                      ))}
+                      <td className="border-r border-white/[0.08] px-1.5 py-2 text-center text-xs tabular-nums text-[#F3DC99]">
+                        {footerTotals.grandPlan}
+                      </td>
+                      {!isPlanOnly && <td className="px-1.5 py-2" />}
+                    </tr>
+                    {!isPlanOnly && (
+                      <tr className="bg-[#0F1B17] border-t border-white/[0.08] text-[#6EE7B7] font-semibold">
+                        <td
+                          colSpan={2}
+                          className="sticky left-0 z-40 bg-[#0F1B17] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#6EE7B7]"
+                        >
+                          Total Dikerjakan (D + PD)
+                        </td>
+                        {footerTotals.dailyDone.map((val, i) => (
+                          <td
+                            key={i}
+                            className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                              matrix.days[i]?.isRefDate
+                                ? 'border-x-2 border-x-sky-500 bg-sky-500/10'
+                                : val > 0
+                                  ? 'text-[#6EE7B7]'
+                                  : 'text-[#52525B]'
+                            }`}
+                          >
+                            {val > 0 ? val : ''}
+                          </td>
+                        ))}
+                        <td className="border-r border-white/[0.08] px-1.5 py-2" />
+                        <td className="px-1.5 py-2 text-center text-xs tabular-nums text-[#6EE7B7]">
+                          {footerTotals.grandDone}
+                        </td>
+                      </tr>
+                    )}
+                  </tfoot>
+                </table>
+              </div>
+
+              {/* Legenda */}
+              <div className="px-4 py-3 border-t border-white/[0.08] bg-[#0B0D12] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#A1A1AA]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40">
+                    P
+                  </span>
+                  Rencana / Plan
+                </span>
+                {!isPlanOnly && (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                        D
+                      </span>
+                      Dikerjakan di luar tgl rencana
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-600 text-white border border-emerald-400/70">
+                        PD
+                      </span>
+                      Plan &amp; Done di hari sama
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/50">
+                        !
+                      </span>
+                      Overdue (lewat tgl acuan)
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+};

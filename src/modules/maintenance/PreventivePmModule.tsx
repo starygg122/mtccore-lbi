@@ -17,6 +17,7 @@ import {
   type PmHistoryRecord,
 } from '../../hooks/useMaintenanceQueries';
 import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
+import { usePmQrMonitors } from '../../hooks/usePmQrQueries';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -29,6 +30,7 @@ import {
   type OutstandingDurationFilter,
 } from './PmOutstandingView';
 import { PmMasterSettingsView } from './PmMasterSettingsView';
+import { PmQrMonitoringView } from './PmQrMonitoringView';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -37,6 +39,7 @@ interface Props {
 type PmSecView =
   | 'monthly_schedule'
   | 'outstanding'
+  | 'qr_monitoring'
   | 'history'
   | 'revision'
   | 'master_settings';
@@ -70,6 +73,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const { wibDate } = useServerTime(60_000);
   const todayIso = sessionOpDate || wibDate || '2026-12-09';
   const currentYear = Number(todayIso.slice(0, 4)) || 2026;
+  const currentMonth = Number(todayIso.slice(5, 7)) || 12;
   const currentPeriod = todayIso.slice(0, 7);
 
   const { data: plans = [] } = usePmPlans();
@@ -77,6 +81,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const { data: yearHistories = [] } = usePmHistoriesByYear(currentYear);
   const { data: templates = [] } = usePmChecklistTemplates();
   const { data: revisions = [] } = usePmScheduleRevisions();
+  const { data: qrMonitors = [] } = usePmQrMonitors();
   const { data: masterAssetsFull = [], isLoading: loadingMasterAssets } =
     useMasterAssetsWithSpecs();
   const shiftPmAlerts = useActiveShiftPmAlerts(true);
@@ -145,6 +150,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       icon: 'triangle-warning',
       badge: shiftPmAlerts.count,
       badgeTone: shiftPmAlerts.count > 0 ? 'kritis' : 'normal',
+    },
+    {
+      id: 'qr_monitoring',
+      label: 'QR Monitoring',
+      icon: 'qrcode',
+      badge: qrMonitors.filter((q) => q.is_active).length,
+      badgeTone: 'neutral',
     },
     { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
     {
@@ -344,6 +356,15 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               canManage={canManage}
               durationFilter={outstandingFilter}
               onDurationFilterChange={setOutstandingFilter}
+            />
+          )}
+
+          {/* 2B. QR MONITORING (DAFTAR QR + COMPACT RADIAL MENU + PUBLIK READ-ONLY) */}
+          {secView === 'qr_monitoring' && (
+            <PmQrMonitoringView
+              canManage={canManage}
+              defaultYear={currentYear}
+              defaultMonth={currentMonth}
             />
           )}
 
