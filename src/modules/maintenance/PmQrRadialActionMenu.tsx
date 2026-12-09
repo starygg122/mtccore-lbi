@@ -15,6 +15,8 @@ interface RadialActionItem {
 }
 
 const RADIAL_RADIUS = 62; // Compact circle radius (56px–68px)
+const BTN_SIZE = 36; // w-9 h-9 (36px)
+const RING_SIZE = RADIAL_RADIUS * 2 + 44; // 168px -> margin simetris 4px di luar seluruh 6 ikon
 
 const RADIAL_ITEMS: RadialActionItem[] = [
   { key: 'print', label: 'Cetak QR', icon: 'print', angleDeg: -90, tone: 'gold' },
@@ -94,7 +96,7 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-  const edgePad = 112;
+  const edgePad = 124;
   const cx = anchorRect
     ? Math.max(edgePad, Math.min(anchorRect.centerX, vw - edgePad))
     : vw / 2;
@@ -120,30 +122,32 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
             className="fixed inset-0 bg-black/25 backdrop-blur-[1px]"
           />
 
-          {/* Pusat Radial Menu */}
+          {/* Pusat Radial Menu — titik origin 0x0 tepat di (cx, cy) agar 100% konsentris */}
           <div
-            style={{ left: `${cx}px`, top: `${cy}px` }}
-            className="fixed -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${cx}px`, top: `${cy}px`, width: 0, height: 0 }}
+            className="fixed"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Ring Orbit Halus (Diameter = 2 * RADIAL_RADIUS) */}
+            {/* Ring Orbit Halus (Konsentris tepat di 0,0) */}
             <motion.div
               initial={{ opacity: 0, scale: 0.45 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.45 }}
               transition={{ type: 'spring', stiffness: 420, damping: 26 }}
               style={{
-                width: `${RADIAL_RADIUS * 2 + 44}px`,
-                height: `${RADIAL_RADIUS * 2 + 44}px`,
+                width: `${RING_SIZE}px`,
+                height: `${RING_SIZE}px`,
+                left: `${-RING_SIZE / 2}px`,
+                top: `${-RING_SIZE / 2}px`,
               }}
-              className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0E1117]/92 border border-[#D4AF37]/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] backdrop-blur-md"
+              className="pointer-events-none absolute rounded-full bg-[#0E1117]/92 border border-[#D4AF37]/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] backdrop-blur-md"
             />
 
-            {/* 6 Item Ikon Simetris (Interval 60°) */}
+            {/* 6 Item Ikon Simetris (Interval 60°, origin tepat di 0,0) */}
             {RADIAL_ITEMS.map((item, idx) => {
               const rad = (item.angleDeg * Math.PI) / 180;
-              const x = Math.round(Math.cos(rad) * RADIAL_RADIUS);
-              const y = Math.round(Math.sin(rad) * RADIAL_RADIUS);
+              const x = Number((Math.cos(rad) * RADIAL_RADIUS).toFixed(2));
+              const y = Number((Math.sin(rad) * RADIAL_RADIUS).toFixed(2));
               const disabled = Boolean(item.adminOnly && !canManage);
               const isHovered = activeHoveredKey === item.key;
 
@@ -167,6 +171,12 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
               return (
                 <motion.div
                   key={item.key}
+                  style={{
+                    width: `${BTN_SIZE}px`,
+                    height: `${BTN_SIZE}px`,
+                    left: `${-BTN_SIZE / 2}px`,
+                    top: `${-BTN_SIZE / 2}px`,
+                  }}
                   initial={{ opacity: 0, x: 0, y: 0, scale: 0.3 }}
                   animate={{ opacity: 1, x, y, scale: 1 }}
                   exit={{ opacity: 0, x: 0, y: 0, scale: 0.3 }}
@@ -176,9 +186,9 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
                     damping: 22,
                     delay: idx * 0.022,
                   }}
-                  className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 z-10"
+                  className={isHovered ? 'absolute z-30' : 'absolute z-10'}
                 >
-                  <div className="relative">
+                  <div className="relative w-full h-full">
                     <motion.button
                       type="button"
                       role="menuitem"
@@ -224,20 +234,24 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
                     {/* Pill Label Nama Aksi — hanya tampil saat ikon di-hover */}
                     <AnimatePresence>
                       {isHovered && (
-                        <motion.span
-                          initial={{ opacity: 0, scale: 0.88 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.88 }}
-                          transition={{ duration: 0.13 }}
-                          className={`pointer-events-none select-none absolute ${labelSideClass} z-30 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shadow-lg border ${
-                            item.tone === 'danger'
-                              ? 'bg-rose-950/95 text-rose-100 border-rose-500/50'
-                              : 'bg-slate-900/95 text-white border-white/15'
-                          }`}
+                        <span
+                          className={`pointer-events-none select-none absolute ${labelSideClass} z-30`}
                         >
-                          {item.label}
-                          {disabled ? ' (Admin)' : ''}
-                        </motion.span>
+                          <motion.span
+                            initial={{ opacity: 0, scale: 0.88 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.88 }}
+                            transition={{ duration: 0.13 }}
+                            className={`block px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shadow-lg border ${
+                              item.tone === 'danger'
+                                ? 'bg-rose-950/95 text-rose-100 border-rose-500/50'
+                                : 'bg-slate-900/95 text-white border-white/15'
+                            }`}
+                          >
+                            {item.label}
+                            {disabled ? ' (Admin)' : ''}
+                          </motion.span>
+                        </span>
                       )}
                     </AnimatePresence>
                   </div>
@@ -245,10 +259,16 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
               );
             })}
 
-            {/* Tombol Tengah: Transisi mulus ke ikon X (Exit) */}
+            {/* Tombol Tengah: Transisi mulus ke ikon X (Exit), konsentris tepat di 0,0 */}
             <motion.button
               type="button"
               aria-label="Tutup menu radial"
+              style={{
+                width: `${BTN_SIZE}px`,
+                height: `${BTN_SIZE}px`,
+                left: `${-BTN_SIZE / 2}px`,
+                top: `${-BTN_SIZE / 2}px`,
+              }}
               initial={{ rotate: -90, scale: 0.8 }}
               animate={{ rotate: 0, scale: 1 }}
               exit={{ rotate: 90, scale: 0.8 }}
@@ -256,7 +276,7 @@ export const PmQrRadialActionMenu: React.FC<PmQrRadialActionMenuProps> = ({
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.94 }}
               onClick={handleClose}
-              className="relative z-20 w-9 h-9 rounded-full bg-[#D4AF37] text-[#0B0D12] border border-[#F3DC99] shadow-lg flex items-center justify-center cursor-pointer"
+              className="absolute z-20 rounded-full bg-[#D4AF37] text-[#0B0D12] border border-[#F3DC99] shadow-lg flex items-center justify-center cursor-pointer"
             >
               <FlaticonIcon name="cross-small" variant="sr" size="md" />
             </motion.button>
