@@ -179,6 +179,14 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'clipboard-list-check',
       },
       {
+        tabId: 'tab-gdk-new-item-pr',
+        moduleKey: 'gdk_new_item_pr',
+        title: 'Permintaan Barang Baru',
+        description: 'Form permintaan pembelian barang jenis baru (belum terdaftar di master stok), TTD digital & cetak A4 Landscape',
+        icon: 'document',
+        defaultSubTabTitle: 'Form Barang Baru',
+      },
+      {
         tabId: 'tab-gdk-stock',
         moduleKey: 'gdk_stock',
         title: 'Inventory & Stok',

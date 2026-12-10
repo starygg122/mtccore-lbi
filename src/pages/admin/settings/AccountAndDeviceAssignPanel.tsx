@@ -59,6 +59,7 @@ const MATRIX_MODULES: Array<{ key: string; label: string }> = [
   { key: 'lbi_layout', label: 'Layout LBI' },
   { key: 'lbi_cad', label: 'Edit Web-CAD' },
   { key: 'gdk_purchasing', label: 'Gudangku PR/PO/RO' },
+  { key: 'gdk_new_item_pr', label: 'Permintaan Barang Baru' },
   { key: 'gdk_stock', label: 'Inventory & Opname' },
   { key: 'master_asset', label: 'Master Database' },
   { key: 'notif_center', label: 'Pusat Notifikasi' },

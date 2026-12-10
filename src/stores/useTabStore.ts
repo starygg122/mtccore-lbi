@@ -88,6 +88,7 @@ export type ModuleKey =
   | 'gdk_summary'
   | 'gdk_purchasing'
   | 'gdk_request'
+  | 'gdk_new_item_pr'
   | 'gdk_stock'
   | 'gdk_opname'
   // Database (1 Master Data Terpadu)

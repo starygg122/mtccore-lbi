@@ -31,6 +31,11 @@ const GudangkuRequestCalendarModule = lazy(() =>
     default: m.GudangkuRequestCalendarModule,
   }))
 );
+const NewItemPurchaseRequestModule = lazy(() =>
+  import('../../modules/gudangku/NewItemPurchaseRequestModule').then((m) => ({
+    default: m.NewItemPurchaseRequestModule,
+  }))
+);
 const GudangkuInventoryModule = lazy(() =>
   import('../../modules/gudangku/GudangkuInventoryModule').then((m) => ({
     default: m.GudangkuInventoryModule,
@@ -326,6 +331,8 @@ export const WorkspaceTabs: React.FC = () => {
         return <GudangkuPurchasingModule parentTab={tab} />;
       case 'gdk_request':
         return <GudangkuRequestCalendarModule parentTab={tab} />;
+      case 'gdk_new_item_pr':
+        return <NewItemPurchaseRequestModule parentTab={tab} />;
       case 'gdk_stock':
         return <GudangkuInventoryModule parentTab={tab} initialSection="stock" />;
       case 'gdk_opname':

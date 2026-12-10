@@ -116,6 +116,20 @@ export function useRealtimeSync() {
       )
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'new_item_purchase_requests' },
+        () => {
+          scheduleInvalidate('new_item_purchase_requests');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'new_item_purchase_request_items' },
+        () => {
+          scheduleInvalidate('new_item_purchase_requests');
+        }
+      )
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'stock_opnames' },
         () => {
           scheduleInvalidate('gudang_opnames');

@@ -72,6 +72,13 @@ export function canApproveGudang(role?: UserRole | null): boolean {
   return role === 'super_admin' || role === 'admin' || role === 'admin_wh';
 }
 
+/**
+ * Verifikasi & tanda tangan Koordinator untuk Form Permintaan Pembelian Barang Baru.
+ */
+export function canVerifyNewItemPr(role?: UserRole | null): boolean {
+  return role === 'super_admin' || role === 'admin' || role === 'koordinator';
+}
+
 const SUPER_ADMIN_ONLY_MODULES: ReadonlySet<ModuleKey> = new Set([
   'sys_devices',
   'sys_security',
@@ -110,6 +117,7 @@ const OPERATIONAL_MODULES: ReadonlySet<ModuleKey> = new Set([
   'gdk_summary',
   'gdk_purchasing',
   'gdk_request',
+  'gdk_new_item_pr',
   'gdk_stock',
   'gdk_opname',
   'master_asset',
@@ -134,6 +142,7 @@ const READ_ONLY_MODULES: ReadonlySet<ModuleKey> = new Set([
   'suhu_history',
   'lbi_layout',
   'gdk_summary',
+  'gdk_new_item_pr',
   'master_asset',
   'master_initials',
   'notif_center',
