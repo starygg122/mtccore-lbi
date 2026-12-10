@@ -226,13 +226,17 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
           {/* 1. KOP SURAT (HEADER BOX 3 KOLOM) */}
           <table className="fpb-kop-table">
             <colgroup>
-              <col style={{ width: '9%' }} />
-              <col style={{ width: '75%' }} />
+              <col style={{ width: '8.5%' }} />
+              <col style={{ width: '75.5%' }} />
               <col style={{ width: '16%' }} />
             </colgroup>
             <tbody>
               <tr>
-                <td rowSpan={3} className="align-middle text-center p-1 bg-white">
+                <td
+                  rowSpan={3}
+                  className="align-middle text-center bg-white"
+                  style={{ padding: '2px', overflow: 'hidden', height: '62px' }}
+                >
                   {!logoFailed ? (
                     <img
                       src="/images/logo-lbi.svg"
@@ -242,7 +246,15 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                       onError={() =>
                         setFailedImgs((prev) => ({ ...prev, [`${recordId}:logo`]: true }))
                       }
-                      style={{ height: '42px', width: 'auto', margin: '0 auto', display: 'block', objectFit: 'contain' }}
+                      style={{
+                        width: '94%',
+                        height: '58px',
+                        margin: '0 auto',
+                        display: 'block',
+                        objectFit: 'contain',
+                        transform: 'scale(1.42)',
+                        transformOrigin: 'center center',
+                      }}
                     />
                   ) : (
                     <span style={{ fontSize: '8pt', fontWeight: 700, color: '#000000' }}>LBI</span>
@@ -286,10 +298,10 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                 <td
                   className="align-middle text-center bg-white"
                   style={{
-                    fontSize: '8.5pt',
+                    fontSize: '8pt',
                     fontStyle: 'italic',
-                    padding: '2px 8px',
-                    lineHeight: 1.2,
+                    padding: '2px 6px',
+                    lineHeight: 1.18,
                     color: '#222222',
                   }}
                 >
@@ -307,7 +319,7 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
           </table>
 
           {/* 2. BLOK INFO PENGAJUAN (2 KOLOM — TANPA TUJUAN & RUANG LINGKUP) */}
-          <div style={{ marginTop: '10px', marginBottom: '8px', fontSize: '8.5pt' }}>
+          <div style={{ marginTop: '8px', marginBottom: '7px', fontSize: '8.5pt' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <tbody>
                 <tr>
@@ -568,8 +580,8 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
           {/* 4. CATATAN KAKI ITALIC TEPAT DI BAWAH TABEL */}
           <p
             style={{
-              marginTop: '6px',
-              marginBottom: '10px',
+              marginTop: '5px',
+              marginBottom: '8px',
               fontSize: '7pt',
               fontStyle: 'italic',
               color: '#555555',
@@ -580,20 +592,21 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
           </p>
 
           {/* 5. BLOK TANDA TANGAN 2 KOLOM BAWAH */}
-          <div className="fpb-sign-block" style={{ marginTop: '6px', paddingTop: '4px' }}>
+          <div className="fpb-sign-block" style={{ marginTop: '4px', paddingTop: '2px' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <tbody>
                 <tr>
                   <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top' }}>
-                    <div style={{ fontSize: '8.5pt', fontWeight: 700, marginBottom: '4px' }}>
+                    <div style={{ fontSize: '8.5pt', fontWeight: 700, marginBottom: '2px' }}>
                       Diajukan oleh
                     </div>
                     <div
                       style={{
-                        height: '52px',
+                        height: '62px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        margin: '0 auto',
                       }}
                     >
                       {techSigUrl && !techFailed ? (
@@ -605,24 +618,49 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                           onError={() =>
                             setFailedImgs((prev) => ({ ...prev, [`${recordId}:tech`]: true }))
                           }
-                          style={{ maxHeight: '48px', maxWidth: '160px', objectFit: 'contain' }}
+                          style={{
+                            maxHeight: '60px',
+                            maxWidth: '185px',
+                            width: 'auto',
+                            height: 'auto',
+                            display: 'block',
+                            margin: '0 auto',
+                            objectFit: 'contain',
+                          }}
                         />
                       ) : null}
                     </div>
-                    <div style={{ fontSize: '8.5pt', fontWeight: 600, marginTop: '2px' }}>
-                      ({' '}
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        fontSize: '8.5pt',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                      }}
+                    >
                       <span
                         style={{
-                          display: 'inline-block',
-                          minWidth: '150px',
-                          borderBottom: '1px solid #000000',
-                          textAlign: 'center',
-                          padding: '0 6px 1px',
+                          display: 'inline-flex',
+                          alignItems: 'baseline',
+                          justifyContent: 'center',
+                          gap: '4px',
                         }}
                       >
-                        {record.technician_name || '\u00A0'}
-                      </span>{' '}
-                      )
+                        <span>(</span>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            minWidth: '165px',
+                            borderBottom: '1px solid #000000',
+                            textAlign: 'center',
+                            padding: '0 8px 1px',
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {record.technician_name?.trim() || '\u00A0'}
+                        </span>
+                        <span>)</span>
+                      </span>
                     </div>
                     <div style={{ fontSize: '8.5pt', fontWeight: 700, marginTop: '2px' }}>
                       (Teknisi)
@@ -630,15 +668,16 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                   </td>
 
                   <td style={{ width: '50%', textAlign: 'center', verticalAlign: 'top' }}>
-                    <div style={{ fontSize: '8.5pt', fontWeight: 700, marginBottom: '4px' }}>
+                    <div style={{ fontSize: '8.5pt', fontWeight: 700, marginBottom: '2px' }}>
                       Diperiksa &amp; Diajukan oleh
                     </div>
                     <div
                       style={{
-                        height: '52px',
+                        height: '62px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        margin: '0 auto',
                       }}
                     >
                       {coordSigUrl && !coordFailed ? (
@@ -650,24 +689,49 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                           onError={() =>
                             setFailedImgs((prev) => ({ ...prev, [`${recordId}:coord`]: true }))
                           }
-                          style={{ maxHeight: '48px', maxWidth: '160px', objectFit: 'contain' }}
+                          style={{
+                            maxHeight: '60px',
+                            maxWidth: '185px',
+                            width: 'auto',
+                            height: 'auto',
+                            display: 'block',
+                            margin: '0 auto',
+                            objectFit: 'contain',
+                          }}
                         />
                       ) : null}
                     </div>
-                    <div style={{ fontSize: '8.5pt', fontWeight: 600, marginTop: '2px' }}>
-                      ({' '}
+                    <div
+                      style={{
+                        textAlign: 'center',
+                        fontSize: '8.5pt',
+                        fontWeight: 600,
+                        marginTop: '3px',
+                      }}
+                    >
                       <span
                         style={{
-                          display: 'inline-block',
-                          minWidth: '150px',
-                          borderBottom: '1px solid #000000',
-                          textAlign: 'center',
-                          padding: '0 6px 1px',
+                          display: 'inline-flex',
+                          alignItems: 'baseline',
+                          justifyContent: 'center',
+                          gap: '4px',
                         }}
                       >
-                        {record.coordinator_name?.trim() ? record.coordinator_name.trim() : '\u00A0'}
-                      </span>{' '}
-                      )
+                        <span>(</span>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            minWidth: '165px',
+                            borderBottom: '1px solid #000000',
+                            textAlign: 'center',
+                            padding: '0 8px 1px',
+                            lineHeight: 1.2,
+                          }}
+                        >
+                          {record.coordinator_name?.trim() ? record.coordinator_name.trim() : '\u00A0'}
+                        </span>
+                        <span>)</span>
+                      </span>
                     </div>
                     <div style={{ fontSize: '8.5pt', fontWeight: 700, marginTop: '2px' }}>
                       (Koordinator)
