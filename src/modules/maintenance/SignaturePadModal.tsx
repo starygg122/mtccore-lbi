@@ -129,7 +129,6 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
       open={open}
       onClose={onClose}
       title={`Tanda Tangan & Verifikasi · ${activity.activity_code}`}
-      subtitle={`Bagian: ${activity.bagian_dept} · Status Approval: ${activity.approval_status}`}
       icon="edit"
       size="xl"
       footer={

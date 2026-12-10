@@ -151,9 +151,6 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
             <h3 className="text-xs sm:text-sm font-semibold text-[#F8FAFC] truncate">
               MASTER PREVENTIVE SCHEDULE {kop.buildingTitle} · {matrix.monthLabel}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              Mode: {isPlanOnly ? 'Rencana (P saja)' : 'Lengkap (P / D / PD / !)'} · {matrix.rows.length} mesin · Skala terkunci {paperSize} Landscape
-            </p>
           </div>
         </div>
 

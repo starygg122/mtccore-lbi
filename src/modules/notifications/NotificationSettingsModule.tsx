@@ -355,7 +355,6 @@ export const NotificationSettingsModule: React.FC = () => {
         open={sigDrawerOpen}
         onClose={() => setSigDrawerOpen(false)}
         title="Tambah TTD Penanda"
-        subtitle="Goreskan tanda tangan untuk disimpan ke cmms-signatures"
         icon="edit"
         size="md"
       >

@@ -185,9 +185,6 @@ export const DataHealthModule: React.FC = () => {
         open={Boolean(selectedIssue)}
         onClose={() => setSelectedIssue(null)}
         title={selectedIssue?.title || 'Sampel Anomali'}
-        subtitle={
-          selectedIssue ? `${selectedIssue.domain} · ${selectedIssue.count} record terdampak` : undefined
-        }
         icon="stethoscope"
         size="md"
         footer={

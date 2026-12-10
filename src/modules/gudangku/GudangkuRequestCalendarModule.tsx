@@ -974,7 +974,6 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
           setTabDirty(parentTab.id, false);
         }}
         title="Ajukan Permintaan Barang"
-        subtitle="Pilih sparepart dari master atau tandai Barang Baru (Menunggu PR)"
         icon="clipboard-list-check"
         size="xl"
         isDirty={isReqFormOpen}
@@ -1341,11 +1340,6 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         open={Boolean(selectedReq)}
         onClose={() => setSelectedReqId(null)}
         title={selectedReq?.nomor_permintaan || 'Detail Permintaan'}
-        subtitle={
-          selectedReq
-            ? `${selectedReq.req_code} • ${formatDateId(selectedReq.tanggal)} • Teknisi: ${selectedReq.nama_teknisi}`
-            : undefined
-        }
         icon="clipboard-list-check"
         badge={selectedReq ? <StatusBadge tone={reqStatusTone(selectedReq.status)} label={selectedReq.status} /> : undefined}
         size="lg"
@@ -1524,7 +1518,6 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         open={Boolean(editingDitItem)}
         onClose={() => setEditingDitItem(null)}
         title={editingDitItem ? `Tracking DIT / RIT • ${editingDitItem.req_line_code}` : 'DIT / RIT'}
-        subtitle={editingDitItem ? `${editingDitItem.nama_barang} (${editingDitItem.nomorPermintaan})` : undefined}
         icon="layers"
         size="md"
         footer={
@@ -1596,7 +1589,6 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         open={Boolean(selectedCalDate)}
         onClose={() => setSelectedCalDate(null)}
         title={selectedCalDate ? `Jadwal ${formatDateId(selectedCalDate)}` : 'Detail Tanggal'}
-        subtitle={calMode === 'dit_rit' ? 'Mode DIT / RIT & Permintaan' : 'Mode PR / PO / RO'}
         icon="calendar-check"
         size="md"
         footer={

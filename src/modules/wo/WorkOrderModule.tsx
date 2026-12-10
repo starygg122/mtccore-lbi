@@ -732,7 +732,6 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
                   setNewPicTechIds(ids);
                   setInputDirty(true);
                 }}
-                helperText="Pilih 1 atau lebih teknisi dari tim shift aktif, atau klik 'Pilih Semua Tim Shift'."
               />
 
               {canApprove && (
@@ -911,7 +910,6 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
                   setNewPicTechIds(ids);
                   setInputDirty(true);
                 }}
-                helperText="Pilih 1 atau lebih teknisi dari tim shift aktif, atau klik 'Pilih Semua Tim Shift'."
               />
 
               {canApprove && (
@@ -1237,7 +1235,6 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         open={Boolean(qrAssignTarget)}
         onClose={() => setQrAssignTarget(null)}
         title={qrAssignTarget ? `Kerahkan Tim · ${qrAssignTarget.report_code}` : ''}
-        subtitle={qrAssignTarget ? `${qrAssignTarget.id_mesin} — ${qrAssignTarget.nama_mesin}` : ''}
         icon="qrcode"
         size="md"
         footer={
@@ -1441,11 +1438,6 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         open={Boolean(execTarget)}
         onClose={() => setExecTarget(null)}
         title={execTarget ? `Penyelesaian ${execTarget.wo_number}` : ''}
-        subtitle={
-          execTarget
-            ? `Kerja: ${execTarget.menit_kerja} mnt · Tunggu Part: ${execTarget.menit_tunggu} mnt`
-            : ''
-        }
         icon="wrench-simple"
         size="xl"
         footer={

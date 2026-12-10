@@ -10,7 +10,6 @@ interface QrScannerModalProps {
   onClose: () => void;
   onDetected: (parsed: ParsedQrPayload) => void;
   title?: string;
-  subtitle?: string;
 }
 
 export const QrScannerModal: React.FC<QrScannerModalProps> = ({
@@ -18,7 +17,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   onClose,
   onDetected,
   title = 'Scan QR Mesin / Sparepart',
-  subtitle = 'Arahkan kamera ke stiker QR pada mesin (50×50 mm) atau rak sparepart (35×35 mm).',
 }) => {
   const regionId = useId().replace(/:/g, '_');
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -121,7 +119,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-[#F8FAFC] truncate">{title}</h3>
-              <p className="text-[11px] text-[#A1A1AA] truncate">{subtitle}</p>
             </div>
           </div>
           <button

@@ -81,9 +81,6 @@ export const FrPmt43PdfTemplate: React.FC<FrPmt43PdfTemplateProps> = ({
             <h3 className="text-sm font-semibold text-[#F8FAFC]">
               Export PDF FR.PMT.43-00 — {activity.activity_code}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              Single Page Fit A4 (1 Halaman Penuh) · Logo PT LBI · White-Paper Override
-            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">

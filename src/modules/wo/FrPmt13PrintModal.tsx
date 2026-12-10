@@ -67,9 +67,6 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
             <h3 className="text-sm font-semibold text-[#F8FAFC]">
               Cetak Form Work Order FR.PMT.13 — {wo.wo_number}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              Mode White-Paper Override A4 · 6 Slot Tanda Tangan &amp; Lampiran Foto Before/After
-            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">

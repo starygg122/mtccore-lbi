@@ -109,7 +109,6 @@ export const AnnouncementsBanner: React.FC = () => {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title="Papan Info Shift & Safety MTC"
-        subtitle="Pengumuman internal operasional PT Laukita Bersama Indonesia"
         icon="megaphone"
         size="md"
         footer={

@@ -4088,7 +4088,6 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             ? 'Arsip Laporan Inspeksi Layout LBI'
             : 'Log Riwayat Penggantian / Perbaikan'
         }
-        subtitle="Klik baris laporan untuk melihat rincian titik yang diperiksa."
         icon="document"
         size="xl"
         activeTabId={reportsTab}

@@ -322,7 +322,6 @@ export const MasterRoomModule: React.FC = () => {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit ${form.location_type} · ${effectiveRoomCode}` : 'Tambah Ruangan / Area Baru'}
-        subtitle="Pilih Gedung terlebih dahulu untuk mendapatkan kode RMXX otomatis"
         icon="apps"
         size="sm"
         footerLeft={
@@ -430,16 +429,11 @@ export const MasterRoomModule: React.FC = () => {
           </div>
 
           <AutoCodeField
-            label="2. Kode Ruangan / Area (Otomatis per Gedung)"
+            label="2. Kode Ruangan / Area"
             value={effectiveRoomCode}
             placeholder="Pilih Gedung di atas terlebih dahulu"
             leadingIcon="apps"
             badgeText={form.id ? 'Terkunci' : 'Auto'}
-            helperText={
-              selectedBuilding
-                ? `Format 2 digit tanpa strip (RM01, RM02...) di Gedung "${selectedBuilding.building_name}" (Gap-Filling aktif)`
-                : 'Setiap gedung mulai dari RM01, RM02 secara independen (dipakai pada ID Equipment)'
-            }
           />
 
           <div>

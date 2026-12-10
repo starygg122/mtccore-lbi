@@ -678,11 +678,6 @@ export const MonitoringEditDetailModal: React.FC<{
       open={open && Boolean(target)}
       onClose={onClose}
       title="Edit Detail History Monitoring"
-      subtitle={
-        target
-          ? `Super Admin / Admin · ${target.category === 'energi' ? 'Kategori Energi' : 'Kategori Suhu'}`
-          : undefined
-      }
       icon="edit"
       size="md"
     >
@@ -1071,7 +1066,6 @@ export const MonitoringAddDetailModal: React.FC<{
       open={open}
       onClose={onClose}
       title={`Tambah Item ${category === 'energi' ? 'Energi' : 'Suhu'} Susulan`}
-      subtitle={`${logDate} · Shift ${shift} · Tercatat ke Audit Log`}
       icon="plus-small"
       size="md"
     >

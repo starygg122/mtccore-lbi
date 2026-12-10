@@ -406,7 +406,6 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
       open={open}
       onClose={handleClose}
       title="Pengaturan Tarif (BP / LBP / kVArh), Faktor CT & Rumus"
-      subtitle="Atur tarif Rupiah per golongan tarif, rasio CT/PT meteran, serta sesuaikan rumus custom utilitas."
       icon="settings-sliders"
       size="xl"
       isDirty={isDirty}

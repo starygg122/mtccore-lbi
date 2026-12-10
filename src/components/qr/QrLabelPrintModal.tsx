@@ -134,9 +134,6 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
                 ? 'Cetak Label QR Mesin (Presisi 50 × 50 mm)'
                 : 'Cetak Label QR Sparepart (Presisi 35 × 35 mm)'}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              {items.length} item dipilih • Total {expandedLabels.length} stiker label • White-Paper Override aktif
-            </p>
           </div>
         </div>
 

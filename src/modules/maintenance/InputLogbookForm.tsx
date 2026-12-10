@@ -824,7 +824,6 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             setPicIds(ids);
             markDirty();
           }}
-          helperText="Klik 'Pilih Semua Tim Shift' untuk memilih seluruh teknisi yang sedang bertugas."
         />
       </div>
 

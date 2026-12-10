@@ -715,7 +715,6 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         open={tplModalOpen}
         onClose={() => setTplModalOpen(false)}
         title="Tambah Item Checklist PM"
-        subtitle={`Total ${templates.length} item template terdaftar`}
         icon="clipboard-list-check"
         size="md"
         footer={

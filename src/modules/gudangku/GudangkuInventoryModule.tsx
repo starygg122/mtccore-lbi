@@ -1437,7 +1437,6 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         open={isRsvFormOpen}
         onClose={() => setIsRsvFormOpen(false)}
         title="Buat Reservasi Stok"
-        subtitle="Kunci stok tersedia agar tidak terpakai oleh pekerjaan lain"
         icon="lock"
         size="md"
         footer={
@@ -1518,7 +1517,6 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           setTabDirty(parentTab.id, false);
         }}
         title="Sesi Stock Opname Internal MTC"
-        subtitle="Isi Qty Fisik hasil hitung gudang; sistem otomatis menghitung selisih & mencatat mutasi OPN"
         icon="clipboard-list-check"
         size="xl"
         isDirty={isOpnameFormOpen}
@@ -1671,11 +1669,6 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         open={Boolean(selectedOpname)}
         onClose={() => setSelectedOpname(null)}
         title={selectedOpname ? `${selectedOpname.doc_no} (${selectedOpname.so_code})` : 'Detail Opname'}
-        subtitle={
-          selectedOpname
-            ? `${selectedOpname.nama_audit} • ${formatDateId(selectedOpname.tanggal_audit)} • Auditor: ${selectedOpname.auditor_name}`
-            : undefined
-        }
         icon="clipboard-list-check"
         size="lg"
         footer={
@@ -1729,7 +1722,6 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         open={Boolean(selectedTaker)}
         onClose={() => setSelectedTaker(null)}
         title={selectedTaker ? `Profil Pengambil: ${selectedTaker}` : 'Profil Pengambil'}
-        subtitle={`${selectedTakerTx.length} transaksi pengeluaran barang`}
         icon="users"
         size="lg"
         footer={

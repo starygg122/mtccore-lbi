@@ -401,7 +401,6 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
           setDrawerOpen(false);
         }}
         title={formState.id ? `Profil Teknisi: ${formState.nama}` : 'Tambah Teknisi Baru'}
-        subtitle="Tertaut ke akun aktif (non-Super Admin)"
         icon="users"
         size="md"
         isDirty={formDirty}
@@ -456,7 +455,6 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                   value={formState.tech_code || localNextTechCode}
                   leadingIcon="users"
                   badgeText={formState.id ? 'Terkunci' : 'Auto'}
-                  helperText="Nomor urut otomatis teknisi (TEK-001, TEK-002, dst. dengan Gap-Filling)"
                 />
 
                 <div>

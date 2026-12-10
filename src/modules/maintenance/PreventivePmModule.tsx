@@ -526,7 +526,6 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 open={revModalOpen && canOperate}
                 onClose={() => setRevModalOpen(false)}
                 title="Ajukan Revisi Jadwal PM"
-                subtitle="Usulkan pergeseran tanggal pelaksanaan PM ke Admin / SPV MTC"
                 icon="calendar-check"
                 size="md"
                 footer={

@@ -26,7 +26,6 @@ export interface DraggableModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  subtitle?: string;
   icon?: FlaticonName;
   badge?: React.ReactNode;
   size?: DraggableModalSize;
@@ -52,7 +51,6 @@ const VIEWPORT_MARGIN = 8;
 const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
   onClose,
   title,
-  subtitle,
   icon = 'layers',
   badge,
   size = 'lg',
@@ -224,7 +222,6 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
           {/* Dark Navy Drag Handle Header */}
           <header
             onPointerDown={handleHeaderPointerDown}
-            title="Klik & seret untuk memindahkan posisi popup"
             className="px-4 sm:px-5 py-3 bg-[#1e3a5f] text-white border-b border-white/[0.12] flex items-center justify-between gap-3 shrink-0 cursor-move select-none touch-none"
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -241,17 +238,10 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
                   )}
                   {badge}
                 </div>
-                {subtitle && (
-                  <p className="text-[11px] text-slate-200/80 mt-0.5 truncate">{subtitle}</p>
-                )}
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 text-[10px] text-slate-200/80">
-                <FlaticonIcon name="menu-dots" size="xs" />
-                <span>Geser</span>
-              </span>
               <button
                 type="button"
                 data-no-drag="true"

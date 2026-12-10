@@ -205,9 +205,6 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               <h3 className="text-sm font-semibold text-[#F8FAFC]">
                 {isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}
               </h3>
-              <p className="text-[11px] text-[#A1A1AA] truncate">
-                Akses publik read-only Jadwal Bulanan PM tanpa login
-              </p>
             </div>
           </div>
           <button

@@ -255,7 +255,6 @@ export const SystemSettingsModule: React.FC = () => {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={isNewKey ? 'Tambah Parameter Sistem' : `Ubah Parameter: ${editKey}`}
-        subtitle="Tersimpan di public.app_settings"
         icon="settings-sliders"
         size="md"
       >

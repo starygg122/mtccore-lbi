@@ -566,7 +566,6 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             value={spForm.category_code || calcNextSparepartCategoryCode(spCats)}
             leadingIcon="layers"
             badgeText={spForm.id ? 'Terkunci' : 'Auto'}
-            helperText="Nomor urut otomatis kategori (CAT-01, CAT-02, dst. dengan Gap-Filling)"
           />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
@@ -691,7 +690,6 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             value={uomForm.uom_code || calcNextUomCode(uoms)}
             leadingIcon="database"
             badgeText={uomForm.id ? 'Terkunci' : 'Auto'}
-            helperText="Nomor urut internal UOM (UOM-01, UOM-02, ...)"
           />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
@@ -802,7 +800,6 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
             }
             leadingIcon="microchip"
             badgeText={acForm.id ? 'Terkunci' : 'Auto'}
-            helperText="Nomor urut otomatis Kategori Pekerjaan (KPK-01, KPK-02, ...)"
           />
           <div>
             <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">

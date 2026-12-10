@@ -16,7 +16,6 @@ interface SlideOverLayerProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  subtitle?: string;
   icon?: FlaticonName;
   badge?: React.ReactNode;
   size?: SlideOverSize;
@@ -35,7 +34,6 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
   open,
   onClose,
   title,
-  subtitle,
   icon = 'layers',
   badge,
   size = 'lg',
@@ -105,9 +103,6 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
                     )}
                     {badge}
                   </div>
-                  {subtitle && (
-                    <p className="text-xs text-[#A1A1AA] mt-0.5 truncate">{subtitle}</p>
-                  )}
                 </div>
               </div>
 

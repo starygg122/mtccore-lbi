@@ -1437,7 +1437,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         open={extendDrawerOpen}
         onClose={() => setExtendDrawerOpen(false)}
         title={`Extend Waktu Shift ${effectiveShift}`}
-        subtitle={`Tanggal ${effectiveDate} • Tersimpan ke shift_extend_overrides`}
         icon="clock"
         size="sm"
       >

@@ -88,9 +88,6 @@ export const PmScheduleQrPrintModal: React.FC<PmScheduleQrPrintModalProps> = ({
             <h3 className="text-sm font-semibold text-[#F8FAFC]">
               Cetak QR Jadwal Bulanan PM (A4) — {periodeLabel}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              {plans.length} rencana PM · Lokasi: {lokasiFilter} · White-Paper Override A4
-            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">

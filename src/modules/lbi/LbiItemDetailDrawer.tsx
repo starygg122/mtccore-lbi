@@ -17,7 +17,6 @@ import {
   LBI_LAYER_MAP,
   formatNumberId,
   getActionTypeLabel,
-  getItemTypeLabel,
 } from './lbiConstants';
 
 interface LbiItemDetailDrawerProps {
@@ -152,7 +151,6 @@ const LbiItemDetailDrawerInner: React.FC<{
       open={open}
       onClose={onClose}
       title={`${item.item_code} — ${item.room_name || item.area_title}`}
-      subtitle={`${item.area_title} · ${layerMeta.label} (${getItemTypeLabel(item.layer_key, item.item_type)})`}
       icon={layerMeta.icon}
       size="lg"
       badge={<StatusBadge tone={condMeta.tone} label={condMeta.label} />}

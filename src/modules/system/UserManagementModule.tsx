@@ -648,7 +648,6 @@ export const UserManagementModule: React.FC = () => {
         open={Boolean(editingUserAccess)}
         onClose={() => setEditingUserAccess(null)}
         title={`Override Akses: ${editingUserAccess?.full_name || ''}`}
-        subtitle={editingUserAccess ? `@${editingUserAccess.username} · ${editingUserAccess.role}` : undefined}
         icon="shield-check"
         size="md"
         footer={

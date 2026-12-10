@@ -1347,11 +1347,6 @@ export const DashboardSuhuEnergyView: React.FC<{
         open={Boolean(photoPreviewPoint)}
         onClose={() => setPhotoPreviewPoint(null)}
         title={photoPreviewPoint?.item_name || 'Foto Bukti Monitoring'}
-        subtitle={
-          photoPreviewPoint
-            ? `${photoPreviewPoint.log_date} · Shift ${photoPreviewPoint.shift} · ${photoPreviewPoint.submitted_by}`
-            : undefined
-        }
         icon="camera"
         size="md"
         footer={
@@ -1406,6 +1401,12 @@ export const DashboardSuhuEnergyView: React.FC<{
                   </span>
                 </div>
               )}
+              <div className="flex justify-between">
+                <span className="text-[#A1A1AA]">Tanggal / Shift</span>
+                <span className="font-mono text-[#CBD5E1]">
+                  {photoPreviewPoint.log_date} · Shift {photoPreviewPoint.shift}
+                </span>
+              </div>
               <div className="flex justify-between">
                 <span className="text-[#A1A1AA]">Petugas</span>
                 <span className="text-[#F8FAFC]">{photoPreviewPoint.submitted_by}</span>

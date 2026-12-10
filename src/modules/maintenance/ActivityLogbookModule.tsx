@@ -538,7 +538,6 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
         open={Boolean(editTarget)}
         onClose={() => setEditTarget(null)}
         title={editTarget ? `Edit Activity · ${editTarget.activity_code}` : ''}
-        subtitle="Perubahan dicatat ke log audit secara internal"
         icon="edit"
         size="md"
         footer={

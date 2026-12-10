@@ -1932,11 +1932,6 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         open={Boolean(selectedPr)}
         onClose={() => setSelectedPrId(null)}
         title={selectedPr ? displayPrCode(selectedPr) : 'Detail PR'}
-        subtitle={
-          selectedPr
-            ? `Diajukan ${formatDateId(selectedPr.tgl_pengajuan)} oleh ${selectedPr.diajukan_oleh}`
-            : undefined
-        }
         icon="memo-pad"
         badge={
           selectedPr ? (
@@ -2184,7 +2179,6 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
           setTabDirty(parentTab.id, false);
         }}
         title="Buat Purchase Order (PO)"
-        subtitle="Pilih Tahun/Bulan/Nomor PO & masukkan harga satuan barang"
         icon="shopping-cart"
         size="xl"
         isDirty={isPoFormOpen}
@@ -2709,11 +2703,6 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         open={Boolean(selectedPo)}
         onClose={() => setSelectedPoId(null)}
         title={selectedPo ? selectedPo.nomor_po : 'Detail PO'}
-        subtitle={
-          selectedPo
-            ? `${selectedPo.penyedia} • Tgl PO ${formatDateId(selectedPo.tgl_po)} • Est. Tiba ${formatDateId(selectedPo.est_tiba)}`
-            : undefined
-        }
         icon="shopping-cart"
         badge={selectedPo ? <StatusBadge tone={poStatusTone(selectedPo.status)} label={selectedPo.status} /> : undefined}
         size="xl"

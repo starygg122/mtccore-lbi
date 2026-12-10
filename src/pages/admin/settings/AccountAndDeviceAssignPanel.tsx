@@ -640,7 +640,6 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="Tambah Akun Pengguna Baru"
-        subtitle="Otomatis terhubung ke Supabase Auth (@mtccore.lbi)"
         icon="user-add"
         size="md"
         footer={
@@ -756,7 +755,6 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         open={Boolean(activeUser)}
         onClose={() => setActiveUser(null)}
         title={activeUser ? `Detail & Edit Akun · ${activeUser.full_name}` : ''}
-        subtitle={activeUser ? `@${activeUser.username} · Role: ${activeUser.role}` : undefined}
         icon="users"
         size="lg"
         footer={
@@ -1087,7 +1085,6 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         open={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
         title={resetTarget ? `Reset Password · @${resetTarget.username}` : ''}
-        subtitle={resetTarget ? resetTarget.full_name : undefined}
         icon="key"
         size="sm"
         footer={

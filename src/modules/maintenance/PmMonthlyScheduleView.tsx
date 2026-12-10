@@ -1778,11 +1778,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         open={Boolean(editPlanAsset)}
         onClose={() => setEditPlanAsset(null)}
         title={editPlanAsset ? `Edit Plan PM · ${editPlanAsset.asset_name}` : 'Edit Plan PM'}
-        subtitle={
-          editPlanAsset
-            ? `${editPlanAsset.asset_code} · ${editPlanAsset.lokasi}`
-            : undefined
-        }
         icon="calendar-check"
         size="md"
         footerLeft={

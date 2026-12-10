@@ -420,11 +420,6 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             ? `Detail Shift ${selectedBatch.log.shift} (${selectedBatch.log.log_date})`
             : 'Detail Monitoring'
         }
-        subtitle={
-          selectedBatch
-            ? `Oleh: ${selectedBatch.log.submitted_by} • Sumber: ${selectedBatch.log.source_type || 'Input Monitoring Web'} • Batch: ${selectedBatch.log.batch_code || '-'}`
-            : undefined
-        }
         icon="thermometer-half"
         size="lg"
         badge={

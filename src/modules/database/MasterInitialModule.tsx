@@ -261,7 +261,6 @@ export const MasterInitialModule: React.FC = () => {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit Inisial: ${form.inisial}` : 'Tambah Master Inisial Mesin'}
-        subtitle="Dipakai untuk auto-lookup segmen SingkatanMesin-XX pada ID Equipment"
         icon="tags"
         size="md"
         footer={
@@ -302,9 +301,6 @@ export const MasterInitialModule: React.FC = () => {
               placeholder="Contoh: Kompresor, Boiler, AC Indoor, Air Blast Chiller"
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
             />
-            <p className="text-[10px] text-[#71717A] mt-1">
-              Saat user mengetik nama mesin yang mengandung kata kunci ini, inisial 3 huruf ditarik otomatis. Kata kunci lebih panjang diprioritaskan.
-            </p>
           </div>
 
           <div>

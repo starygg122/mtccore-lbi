@@ -966,11 +966,6 @@ const SparepartFormModal: React.FC<{
           ? `Edit Sparepart · ${initialData.part_code}`
           : 'Tambah Master Sparepart Baru'
       }
-      subtitle={
-        initialData
-          ? `${initialData.part_name} • ${initialData.category}`
-          : 'Isi rincian barang, satuan bertingkat, batas stok & kompatibilitas mesin'
-      }
       icon="package"
       size="xl"
       isDirty={isDirty}
@@ -991,7 +986,7 @@ const SparepartFormModal: React.FC<{
             onClick={async () => {
               if (
                 !window.confirm(
-                  `Hapus sparepart ${initialData.part_code} (${initialData.part_name})? Nomor kode yang kosong akan otomatis tersedia kembali (Gap-Filling) untuk input berikutnya.`
+                  `Hapus sparepart ${initialData.part_code} (${initialData.part_name})?`
                 )
               ) {
                 return;
@@ -1061,18 +1056,12 @@ const SparepartFormModal: React.FC<{
                   value={effectiveIdItem}
                   leadingIcon="database"
                   badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
-                  helperText="Indeks urut otomatis Master Sparepart (ITM-XXXXXX)"
                 />
                 <AutoCodeField
                   label="Kode Barang (QR Rak)"
                   value={effectivePartCode}
                   leadingIcon="qrcode"
                   badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
-                  helperText={
-                    initialData?.id
-                      ? 'Kode QR fisik dikunci agar histori WO tetap konsisten'
-                      : `Otomatis mengikuti kategori (${localAutoCodes.prefix}-XXX)`
-                  }
                 />
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -1101,13 +1090,9 @@ const SparepartFormModal: React.FC<{
                       }`}
                     />
                   </div>
-                  {duplicateSkuMatch ? (
+                  {duplicateSkuMatch && (
                     <p className="text-[10px] text-red-300 mt-1">
                       SKU sudah dipakai pada {duplicateSkuMatch.part_code} ({duplicateSkuMatch.part_name}).
-                    </p>
-                  ) : (
-                    <p className="text-[10px] text-[#71717A] mt-1">
-                      Otomatis UPPERCASE &amp; divalidasi anti-duplikat
                     </p>
                   )}
                 </div>

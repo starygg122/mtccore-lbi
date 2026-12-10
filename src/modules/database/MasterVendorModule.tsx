@@ -296,7 +296,6 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
               value={formState.vendor_code || calcNextVendorCode(vendors)}
               leadingIcon="document"
               badgeText={formState.id ? 'Terkunci' : 'Auto'}
-              helperText="Otomatis gap-filling (VND-0001)"
             />
             <div>
               <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Status</label>

@@ -210,7 +210,6 @@ export const MasterAreaModule: React.FC = () => {
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={form.id ? `Edit Gedung · ${effectiveBldgCode}` : 'Tambah Gedung Baru'}
-        subtitle="Kode Gedung terisi otomatis oleh sistem (Gap-Filling)"
         icon="building"
         size="sm"
         footerLeft={
@@ -278,7 +277,6 @@ export const MasterAreaModule: React.FC = () => {
             value={effectiveBldgCode}
             leadingIcon="building"
             badgeText={form.id ? 'Terkunci' : 'Auto'}
-            helperText="Otomatis berurutan & mengisi celah nomor kosong (GDG-01, GDG-02, ...)"
           />
 
           <div>

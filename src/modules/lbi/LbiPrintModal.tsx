@@ -181,9 +181,6 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
             <h3 className="text-sm font-semibold text-[#F8FAFC]">
               Cetak Denah Kondisi &amp; QR Monitoring Layout LBI
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
-              Render vektor SVG murni A4 Landscape — seluruh simbol &amp; label tercetak tajam tanpa terpotong
-            </p>
           </div>
         </div>
 

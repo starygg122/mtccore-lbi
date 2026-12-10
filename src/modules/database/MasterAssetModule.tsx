@@ -1406,11 +1406,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           setDrawerOpen(false);
         }}
         title={formState.id ? `Kartu Mesin: ${formState.asset_code}` : 'Tambah Mesin Baru'}
-        subtitle={
-          formState.id
-            ? `${formState.asset_name} • ${formState.lokasi}`
-            : 'Lengkapi data aset, spesifikasi lokasi, rencana PM, dan QR mesin'
-        }
         icon="microchip"
         size="xl"
         isDirty={formDirty}
@@ -1601,9 +1596,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           setFormDirty(true);
                         }}
                       />
-                      <p className="text-[10px] text-[#71717A] mt-1">
-                        Ketik nama ruangan (&ldquo;Cooking&rdquo;) atau kode (&ldquo;RM01&rdquo;). Hanya kode <span className="font-mono">RMXX</span> yang masuk ke ID.
-                      </p>
                     </div>
                   </div>
 
@@ -1628,9 +1620,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         }}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
                       />
-                      <p className="text-[10px] text-[#71717A] mt-1">
-                        Kosongkan untuk fallback <span className="font-mono">000000</span>
-                      </p>
                     </div>
 
                     <AutoCodeField
@@ -1638,7 +1627,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       value={effectiveSystemCode}
                       leadingIcon="database"
                       badgeText={formState.id ? 'Terkunci' : 'Auto'}
-                      helperText="Indeks internal Master Mesin (AST-0001)"
                     />
                   </div>
 
@@ -1839,18 +1827,17 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   <div className="pt-2 border-t border-white/[0.06]">
                     {formState.numbering_mode === 'auto' ? (
                       <AutoCodeField
-                        label="ID Equipment (Otomatis — Terkunci)"
+                        label="ID Equipment"
                         value={effectiveAssetCode}
                         placeholder="Ketik Nama Mesin untuk membentuk ID Equipment"
                         leadingIcon="qrcode"
                         badgeText="Auto"
-                        helperText={`Urutan #${localEquipmentPreview.seqStr} otomatis re-index saat hapus & ter-update jika periode, ruangan, inisial, atau gedung berubah`}
                       />
                     ) : (
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                           <label className="text-[11px] font-medium text-[#E8C670]">
-                            ID Equipment (Mode Manual — Bebas Diedit) *
+                            ID Equipment *
                           </label>
                           {canEdit && (
                             <button
@@ -1885,9 +1872,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           placeholder="EQP/001/202707/RM01/CMP-02/ME/LBI1"
                           className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-semibold uppercase"
                         />
-                        <p className="text-[10px] text-[#71717A] mt-1">
-                          Mode Manual tidak akan ditimpa otomatis saat terjadi re-index urutan mesin lain.
-                        </p>
                       </div>
                     )}
                   </div>
@@ -2592,12 +2576,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       <DraggableModal
         open={Boolean(inspectedReport)}
         onClose={() => setInspectedReport(null)}
-        title={inspectedReport ? `Laporan QR ${inspectedReport.report_code}` : ''}
-        subtitle={
-          inspectedReport
-            ? `${inspectedReport.id_mesin} — ${inspectedReport.nama_mesin}`
-            : ''
-        }
+        title={inspectedReport ? `Laporan QR ${inspectedReport.report_code} · ${inspectedReport.id_mesin}` : ''}
         icon="shield-exclamation"
         size="md"
         footer={
@@ -2664,7 +2643,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         open={reportMachineCode !== null}
         onClose={() => setReportMachineCode(null)}
         title="Form Lapor Masalah QR"
-        subtitle={reportMachineCode ? `Kode Mesin: ${reportMachineCode}` : 'Scan atau pilih mesin'}
         icon="qrcode"
         size="lg"
       >
@@ -2695,7 +2673,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         open={migrateModalOpen}
         onClose={() => setMigrateModalOpen(false)}
         title="Konversi Format ID Equipment Lama"
-        subtitle={`${legacyNonEqpAssets.length} mesin belum menggunakan format standar EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG`}
         icon="refresh"
         size="md"
         footer={

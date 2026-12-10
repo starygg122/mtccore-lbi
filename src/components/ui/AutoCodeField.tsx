@@ -5,7 +5,6 @@ interface AutoCodeFieldProps {
   label: string;
   value: string;
   placeholder?: string;
-  helperText?: string;
   leadingIcon?: FlaticonName;
   badgeText?: string;
   className?: string;
@@ -19,7 +18,6 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
   label,
   value,
   placeholder = 'Otomatis oleh sistem',
-  helperText,
   leadingIcon = 'key',
   badgeText = 'Auto',
   className = '',
@@ -29,7 +27,6 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
       <div className="flex items-center justify-between gap-2 mb-1">
         <label className="text-[11px] font-medium text-[#A1A1AA]">{label}</label>
         <span
-          title="Nomor urut dikelola otomatis oleh sistem (Gap-Filling & Anti-Duplikat)"
           className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#D4AF37]/14 border border-[#D4AF37]/30 text-[10px] font-semibold text-[#F3DC99] select-none"
         >
           <FlaticonIcon name="lock" variant="sr" size="xs" className="text-[#E8C670]" />
@@ -58,10 +55,6 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
           className="text-[#71717A] absolute right-3 pointer-events-none"
         />
       </div>
-
-      {helperText && (
-        <p className="text-[10px] text-[#71717A] mt-1 leading-snug">{helperText}</p>
-      )}
     </div>
   );
 };

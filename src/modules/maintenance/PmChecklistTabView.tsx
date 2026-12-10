@@ -648,7 +648,6 @@ export const PmChecklistTabView: React.FC<PmChecklistTabViewProps> = ({ parentTa
                 setExecTek3(techs[2]?.nama || '');
                 setFormDirty(true);
               }}
-              helperText="Pilih minimal 1 teknisi atau klik 'Pilih Semua Tim Shift'."
             />
           </div>
 

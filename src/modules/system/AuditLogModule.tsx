@@ -342,13 +342,6 @@ export const AuditLogModule: React.FC = () => {
         open={Boolean(selectedLog)}
         onClose={() => setSelectedLog(null)}
         title={`Detail Audit · ${selectedLog?.aksi || ''}`}
-        subtitle={
-          selectedLog
-            ? `${selectedLog.modul} · @${selectedLog.username} · ${new Date(
-                selectedLog.occurred_at
-              ).toLocaleString('id-ID')}`
-            : undefined
-        }
         icon="time-past"
         size="lg"
         footer={

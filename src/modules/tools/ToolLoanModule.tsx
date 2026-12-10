@@ -362,8 +362,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       <DraggableModal
         open={Boolean(borrowTool)}
         onClose={() => setBorrowTool(null)}
-        title={borrowTool ? `Pinjam Alat · ${borrowTool.kode_alat}` : ''}
-        subtitle={borrowTool?.nama_alat}
+        title={borrowTool ? `Pinjam Alat · ${borrowTool.kode_alat} — ${borrowTool.nama_alat}` : ''}
         icon="tool-box"
         size="sm"
         footer={
@@ -462,8 +461,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       <DraggableModal
         open={Boolean(returnLoan)}
         onClose={() => setReturnLoan(null)}
-        title={returnLoan ? `Kembalikan · ${returnLoan.loan_code}` : ''}
-        subtitle={returnLoan ? `${returnLoan.kode_alat} — ${returnLoan.nama_alat}` : ''}
+        title={returnLoan ? `Kembalikan · ${returnLoan.loan_code} — ${returnLoan.nama_alat}` : ''}
         icon="check-circle"
         size="sm"
         footer={

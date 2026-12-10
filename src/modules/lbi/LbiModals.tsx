@@ -124,9 +124,6 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
         <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-white/[0.08]">
           <div>
             <h3 className="text-base font-semibold text-[#F8FAFC]">Mulai Mode Monitoring</h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">
-              Pilih layer yang dicek pada keliling ini.
-            </p>
           </div>
           <button
             type="button"
@@ -440,9 +437,6 @@ const MasterSpecPopulationModalInner: React.FC<
             <h3 className="text-base font-semibold text-[#F8FAFC]">
               Master Data Jenis Lampu &amp; Rekapitulasi Populasi Stok
             </h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">
-              Perhitungan otomatis jumlah titik berdasarkan Merk + Watt (Philips, Ecova, dll).
-            </p>
           </div>
           <div className="flex items-center gap-2">
             {canEdit && onImportJson && (
@@ -1347,11 +1341,11 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
             </div>
           </div>
 
-          <p className="text-[11px] text-[#A1A1AA]">
-            {initialPos
-              ? `Posisi titik: (${initialPos.x_pct}%, ${initialPos.y_pct}%) pada denah.`
-              : 'Titik muncul di tengah denah; geser posisinya lewat Edit Layout.'}
-          </p>
+          {initialPos && (
+            <p className="text-[11px] text-[#A1A1AA]">
+              Posisi titik: ({initialPos.x_pct}%, {initialPos.y_pct}%) pada denah.
+            </p>
+          )}
 
           <button
             type="submit"

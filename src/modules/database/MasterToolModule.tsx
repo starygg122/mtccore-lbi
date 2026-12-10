@@ -354,7 +354,6 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
           setDrawerOpen(false);
         }}
         title={formState.id ? `Edit Alat: ${effectiveKodeAlat}` : 'Tambah Alat Kerja Baru'}
-        subtitle="Penomoran ID Alat & Kode Alat terkunci otomatis (Gap-Filling)"
         icon="tool-box"
         size="md"
         isDirty={formDirty}
@@ -410,18 +409,12 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
               value={effectiveIdItem}
               leadingIcon="database"
               badgeText={formState.id ? 'Terkunci' : 'Auto'}
-              helperText="Khusus tabel Master Tools (TLS-XXXXXX)"
             />
             <AutoCodeField
               label="Kode Alat (Barcode Fisik)"
               value={effectiveKodeAlat}
               leadingIcon="qrcode"
               badgeText={formState.id ? 'Terkunci' : 'Auto'}
-              helperText={
-                formState.id
-                  ? 'Kode alat dikunci agar histori pinjam tetap utuh'
-                  : `Otomatis per kategori (${localAuto.prefix}-XXX)`
-              }
             />
           </div>
 

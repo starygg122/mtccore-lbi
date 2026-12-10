@@ -566,11 +566,6 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         open={Boolean(selectedVendor)}
         onClose={() => setSelectedVendor(null)}
         title={selectedVendor?.nama_vendor || 'Detail Vendor'}
-        subtitle={
-          selectedVendor
-            ? `${selectedVendor.vendor_code} · Skor Kemahalan ${Number(selectedVendor.rating_kemahalan).toFixed(2)}/5.00 · Deviasi ${selectedVendor.avg_deviasi_persen}%`
-            : undefined
-        }
         icon="chart-histogram"
         size="lg"
         footer={

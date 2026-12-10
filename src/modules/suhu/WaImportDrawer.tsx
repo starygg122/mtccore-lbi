@@ -304,7 +304,6 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
       open={open}
       onClose={onClose}
       title="Paste Laporan WA — Monitoring Suhu & Energi"
-      subtitle="Tempel teks laporan rutin WhatsApp (Suhu per Shift dan/atau Energi Harian), periksa pratinjau, lalu simpan atomik via UPSERT."
       icon="clipboard-list-check"
       size="xl"
       isDirty={rawText.trim().length > 0 && !importMutation.isPending}

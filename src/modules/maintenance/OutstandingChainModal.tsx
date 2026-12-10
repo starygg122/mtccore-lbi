@@ -32,7 +32,6 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
       open={open}
       onClose={onClose}
       title={`Rantai Outstanding · ${outstanding.outstanding_code}`}
-      subtitle={`Bagian: ${outstanding.bagian} · Target Shift ${outstanding.target_shift}`}
       icon="layers"
       badge={
         <StatusBadge
