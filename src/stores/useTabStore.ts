@@ -406,9 +406,13 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   },
 
   setTabDirty: (tabId, isDirty) =>
-    set((state) => ({
-      tabs: state.tabs.map((t) => (t.id === tabId ? { ...t, isDirty } : t)),
-    })),
+    set((state) => {
+      const target = state.tabs.find((t) => t.id === tabId);
+      if (!target || target.isDirty === isDirty) return state;
+      return {
+        tabs: state.tabs.map((t) => (t.id === tabId ? { ...t, isDirty } : t)),
+      };
+    }),
 
   openSubTab: (parentTabId, subTab) =>
     set((state) => ({
@@ -457,17 +461,22 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     })),
 
   setSubTabDirty: (parentTabId, subTabId, isDirty) =>
-    set((state) => ({
-      tabs: state.tabs.map((tab) => {
-        if (tab.id !== parentTabId) return tab;
-        const updatedSubs = tab.subTabs.map((st) =>
-          st.id === subTabId ? { ...st, isDirty } : st
-        );
-        return {
-          ...tab,
-          subTabs: updatedSubs,
-          isDirty: updatedSubs.some((st) => st.isDirty),
-        };
-      }),
-    })),
+    set((state) => {
+      const parent = state.tabs.find((t) => t.id === parentTabId);
+      const targetSub = parent?.subTabs.find((st) => st.id === subTabId);
+      if (!parent || !targetSub || targetSub.isDirty === isDirty) return state;
+      return {
+        tabs: state.tabs.map((tab) => {
+          if (tab.id !== parentTabId) return tab;
+          const updatedSubs = tab.subTabs.map((st) =>
+            st.id === subTabId ? { ...st, isDirty } : st
+          );
+          return {
+            ...tab,
+            subTabs: updatedSubs,
+            isDirty: updatedSubs.some((st) => st.isDirty),
+          };
+        }),
+      };
+    }),
 }));

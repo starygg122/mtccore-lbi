@@ -1,4 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { Asset, Sparepart } from '../../../hooks/useCmmsQueries';
 import type { UomUnit } from '../../../hooks/useMasterDatabaseQueries';
 import {
@@ -104,13 +110,7 @@ export const NewItemPrEditModal: React.FC<NewItemPrEditModalProps> = ({
   ...rest
 }) => {
   if (!open || !record) return null;
-  return (
-    <NewItemPrEditModalInner
-      key={`${record.id}-${record.updated_at}`}
-      record={record}
-      {...rest}
-    />
-  );
+  return <NewItemPrEditModalInner key={record.id} record={record} {...rest} />;
 };
 
 const NewItemPrEditModalInner: React.FC<
@@ -137,9 +137,26 @@ const NewItemPrEditModalInner: React.FC<
   const [revDate, setRevDate] = useState(record.rev_date);
   const [adminNotes] = useState(record.admin_notes);
   const [rows, setRows] = useState<EditableRow[]>(() => recordToEditableRows(record));
+  const deferredRows = useDeferredValue(rows);
   const [woPickerOpen, setWoPickerOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  const [sigDirty, setSigDirty] = useState(false);
+
+  const handleTechSigStateChange = useCallback(() => {
+    if (techSigRef.current?.isModified()) {
+      setSigDirty(true);
+    }
+  }, []);
+
+  const similarMatchesMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof findSimilarSpareparts>>();
+    deferredRows.forEach((row) => {
+      map.set(row.key, findSimilarSpareparts(spareparts, row.nama_spek, row.part_no_merk, 2));
+    });
+    return map;
+  }, [deferredRows, spareparts]);
 
   const satuanList = useMemo(() => {
     const set = new Set<string>(DEFAULT_SATUAN_OPTIONS);
@@ -155,10 +172,12 @@ const NewItemPrEditModalInner: React.FC<
   }, [isAdmin, activeTechnicians, allMasterTechnicians]);
 
   const updateRow = (key: string, patch: Partial<EditableRow>) => {
+    setFormDirty(true);
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   };
 
   const handleSelectWoPm = (sel: WoPmSelection) => {
+    setFormDirty(true);
     setRefMode('auto');
     setRefType(sel.refType);
     setRefWoId(sel.refWoId);
@@ -261,6 +280,7 @@ const NewItemPrEditModalInner: React.FC<
     <>
       <DraggableModal
         open
+        isDirty={formDirty || sigDirty}
         onClose={onClose}
         title={`Edit Permintaan Barang Baru — ${record.request_code}`}
         icon="edit"
@@ -300,6 +320,7 @@ const NewItemPrEditModalInner: React.FC<
                 value={technicianId}
                 onChange={(e) => {
                   const id = e.target.value;
+                  setFormDirty(true);
                   setTechnicianId(id);
                   const found = techPool.find((t) => t.id === id);
                   if (found) setTechnicianName(found.nama);
@@ -323,7 +344,10 @@ const NewItemPrEditModalInner: React.FC<
                 type="text"
                 value={shiftLabel}
                 readOnly={!isAdmin}
-                onChange={(e) => setShiftLabel(e.target.value)}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setShiftLabel(e.target.value);
+                }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
             </div>
@@ -336,7 +360,10 @@ const NewItemPrEditModalInner: React.FC<
                 type="date"
                 value={requestDate}
                 readOnly={!isAdmin}
-                onChange={(e) => setRequestDate(e.target.value)}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setRequestDate(e.target.value);
+                }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
               />
             </div>
@@ -358,6 +385,7 @@ const NewItemPrEditModalInner: React.FC<
                 type="text"
                 value={woPmNumber}
                 onChange={(e) => {
+                  setFormDirty(true);
                   setWoPmNumber(e.target.value);
                   setRefMode('manual');
                   setRefType('');
@@ -380,7 +408,10 @@ const NewItemPrEditModalInner: React.FC<
                 <input
                   type="text"
                   value={docNo}
-                  onChange={(e) => setDocNo(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setDocNo(e.target.value);
+                  }}
                   className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                 />
               </div>
@@ -391,7 +422,10 @@ const NewItemPrEditModalInner: React.FC<
                 <input
                   type="text"
                   value={revNo}
-                  onChange={(e) => setRevNo(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setRevNo(e.target.value);
+                  }}
                   className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                 />
               </div>
@@ -402,7 +436,10 @@ const NewItemPrEditModalInner: React.FC<
                 <input
                   type="text"
                   value={revDate}
-                  onChange={(e) => setRevDate(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setRevDate(e.target.value);
+                  }}
                   className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                 />
               </div>
@@ -417,7 +454,10 @@ const NewItemPrEditModalInner: React.FC<
               <TactileButton
                 variant="secondary"
                 icon="plus"
-                onClick={() => setRows((prev) => [...prev, makeEmptyEditRow()])}
+                onClick={() => {
+                  setFormDirty(true);
+                  setRows((prev) => [...prev, makeEmptyEditRow()]);
+                }}
                 className="px-3 py-1.5 text-xs"
               >
                 Tambah Baris
@@ -446,12 +486,7 @@ const NewItemPrEditModalInner: React.FC<
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
                   {rows.map((r, idx) => {
-                    const simMatches = findSimilarSpareparts(
-                      spareparts,
-                      r.nama_spek,
-                      r.part_no_merk,
-                      2
-                    );
+                    const simMatches = similarMatchesMap.get(r.key) ?? [];
                     return (
                       <tr key={r.key} className="align-top">
                         <td className="px-2 py-2 text-center font-mono text-[#A1A1AA] tabular-nums">
@@ -587,9 +622,10 @@ const NewItemPrEditModalInner: React.FC<
                           <button
                             type="button"
                             disabled={rows.length <= 1}
-                            onClick={() =>
-                              setRows((prev) => prev.filter((item) => item.key !== r.key))
-                            }
+                            onClick={() => {
+                              setFormDirty(true);
+                              setRows((prev) => prev.filter((item) => item.key !== r.key));
+                            }}
                             aria-label="Hapus baris"
                             className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
@@ -621,6 +657,7 @@ const NewItemPrEditModalInner: React.FC<
             )}
             initialStoragePath={record.tech_signature_path}
             height={110}
+            onStateChange={handleTechSigStateChange}
           />
 
           {errorMsg && (
@@ -660,13 +697,7 @@ export const NewItemPrVerifyModal: React.FC<NewItemPrVerifyModalProps> = ({
   ...rest
 }) => {
   if (!open || !record) return null;
-  return (
-    <NewItemPrVerifyModalInner
-      key={`${record.id}-${record.updated_at}`}
-      record={record}
-      {...rest}
-    />
-  );
+  return <NewItemPrVerifyModalInner key={record.id} record={record} {...rest} />;
 };
 
 const NewItemPrVerifyModalInner: React.FC<
@@ -691,17 +722,19 @@ const NewItemPrVerifyModalInner: React.FC<
   const [docNo, setDocNo] = useState(record.doc_no || '');
   const [revNo, setRevNo] = useState(record.rev_no || '');
   const [revDate, setRevDate] = useState(record.rev_date || '');
-  const [itemStatuses, setItemStatuses] = useState<Record<string, string>>(() => {
-    const map: Record<string, string> = {};
-    record.items.forEach((it) => {
-      map[it.id] = it.admin_pr_status || '';
-    });
-    return map;
-  });
+  const [itemStatuses, setItemStatuses] = useState<Record<string, string>>({});
   const [registeredLocal, setRegisteredLocal] = useState<Record<string, string>>({});
   const [registerTarget, setRegisterTarget] = useState<NewItemPrItemRecord | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  const [sigDirty, setSigDirty] = useState(false);
+
+  const handleCoordSigStateChange = useCallback(() => {
+    if (coordSigRef.current?.isModified()) {
+      setSigDirty(true);
+    }
+  }, []);
 
   const isPrProcessed =
     status === 'Diproses PR' ||
@@ -740,7 +773,7 @@ const NewItemPrVerifyModalInner: React.FC<
         rev_date: revDate.trim(),
         item_updates: record.items.map((it) => ({
           id: it.id,
-          admin_pr_status: (itemStatuses[it.id] || '').trim(),
+          admin_pr_status: (itemStatuses[it.id] ?? it.admin_pr_status ?? '').trim(),
         })),
       });
 
@@ -757,6 +790,7 @@ const NewItemPrVerifyModalInner: React.FC<
     <>
       <DraggableModal
         open
+        isDirty={formDirty || sigDirty}
         onClose={onClose}
         title={`Verifikasi & TTD Koordinator — ${record.request_code}`}
         icon="shield-check"
@@ -787,7 +821,10 @@ const NewItemPrVerifyModalInner: React.FC<
               </label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value as NewItemPrStatus)}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setStatus(e.target.value as NewItemPrStatus);
+                }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
@@ -803,7 +840,10 @@ const NewItemPrVerifyModalInner: React.FC<
               <input
                 type="text"
                 value={coordinatorName}
-                onChange={(e) => setCoordinatorName(e.target.value)}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setCoordinatorName(e.target.value);
+                }}
                 placeholder="Nama pemeriksa / koordinator"
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
@@ -816,21 +856,30 @@ const NewItemPrVerifyModalInner: React.FC<
                 <input
                   type="text"
                   value={docNo}
-                  onChange={(e) => setDocNo(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setDocNo(e.target.value);
+                  }}
                   placeholder="Doc No."
                   className="luxury-input px-2 py-2 rounded-lg text-[11px]"
                 />
                 <input
                   type="text"
                   value={revNo}
-                  onChange={(e) => setRevNo(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setRevNo(e.target.value);
+                  }}
                   placeholder="Rev No."
                   className="luxury-input px-2 py-2 rounded-lg text-[11px]"
                 />
                 <input
                   type="text"
                   value={revDate}
-                  onChange={(e) => setRevDate(e.target.value)}
+                  onChange={(e) => {
+                    setFormDirty(true);
+                    setRevDate(e.target.value);
+                  }}
                   placeholder="Rev."
                   className="luxury-input px-2 py-2 rounded-lg text-[11px]"
                 />
@@ -843,7 +892,10 @@ const NewItemPrVerifyModalInner: React.FC<
               <input
                 type="text"
                 value={adminNotes}
-                onChange={(e) => setAdminNotes(e.target.value)}
+                onChange={(e) => {
+                  setFormDirty(true);
+                  setAdminNotes(e.target.value);
+                }}
                 placeholder="Catatan verifikasi opsional"
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
@@ -894,10 +946,11 @@ const NewItemPrVerifyModalInner: React.FC<
                       <td className="px-2.5 py-1.5">
                         <input
                           type="text"
-                          value={itemStatuses[it.id] ?? ''}
-                          onChange={(e) =>
-                            setItemStatuses((prev) => ({ ...prev, [it.id]: e.target.value }))
-                          }
+                          value={itemStatuses[it.id] ?? it.admin_pr_status ?? ''}
+                          onChange={(e) => {
+                            setFormDirty(true);
+                            setItemStatuses((prev) => ({ ...prev, [it.id]: e.target.value }));
+                          }}
                           placeholder="Masukkan Nomor PR / status"
                           className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs border-[#D4AF37]/35"
                         />
@@ -949,6 +1002,7 @@ const NewItemPrVerifyModalInner: React.FC<
             )}
             initialStoragePath={record.coordinator_signature_path}
             height={128}
+            onStateChange={handleCoordSigStateChange}
           />
 
           {errorMsg && (

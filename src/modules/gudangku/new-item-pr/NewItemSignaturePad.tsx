@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { supabase } from '../../../lib/supabase';
+import { ErrorBoundary } from '../../../components/ui/ErrorBoundary';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 
 export interface UploadedSignatureAsset {
@@ -40,7 +41,25 @@ interface NewItemSignaturePadProps {
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
-export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItemSignaturePadProps>(
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  try {
+    const parts = dataUrl.split(',');
+    if (parts.length < 2) return null;
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+    const binary = atob(parts[1]);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  } catch {
+    return null;
+  }
+}
+
+const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSignaturePadProps>(
   (
     {
       label,
@@ -56,8 +75,16 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
     ref
   ) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const containerRef = useRef<HTMLDivElement | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const drawingRef = useRef(false);
+    const hasInkRef = useRef(false);
+
+    // Stabilkan callback agar tidak pernah memicu infinite re-render loop
+    const onStateChangeRef = useRef(onStateChange);
+    useEffect(() => {
+      onStateChangeRef.current = onStateChange;
+    }, [onStateChange]);
 
     const [hasInk, setHasInk] = useState(false);
     const [uploadedFile, setUploadedFile] = useState<File | null>(null);
@@ -80,66 +107,136 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
     }, [uploadedPreviewUrl]);
 
     const hasAnySignature = Boolean(hasInk || uploadedFile || savedPreviewUrl);
+    const prevNotifiedRef = useRef<boolean | null>(null);
 
     useEffect(() => {
-      onStateChange?.(hasAnySignature);
-    }, [hasAnySignature, onStateChange]);
+      if (prevNotifiedRef.current === hasAnySignature) return;
+      prevNotifiedRef.current = hasAnySignature;
+      onStateChangeRef.current?.(hasAnySignature);
+    }, [hasAnySignature]);
 
-    const setupContext = useCallback(() => {
-      const canvas = canvasRef.current;
-      if (!canvas) return null;
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.max(260, Math.round(rect.width * dpr));
-      const targetH = Math.round(height * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 2.4 * dpr;
-      }
-      return ctx;
-    }, [height]);
+    /**
+     * Inisialisasi ukuran backing buffer canvas secara aman tanpa menghapus goresan yang sudah ada.
+     */
+    const ensureCanvasInitialized = useCallback(
+      (allowResizePreserve = false): CanvasRenderingContext2D | null => {
+        const canvas = canvasRef.current;
+        if (!canvas) return null;
+
+        const rect = canvas.getBoundingClientRect();
+        const fallbackWidth = containerRef.current?.clientWidth || 320;
+        const cssWidth = rect.width > 10 ? rect.width : fallbackWidth;
+        const cssHeight = rect.height > 10 ? rect.height : height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const targetW = Math.max(260, Math.round(cssWidth * dpr));
+        const targetH = Math.max(80, Math.round(cssHeight * dpr));
+
+        const needsInit = canvas.width === 0 || canvas.height === 0;
+        const significantSizeChange =
+          allowResizePreserve &&
+          Math.abs(canvas.width - targetW) > 12 &&
+          !drawingRef.current;
+
+        if (needsInit || significantSizeChange) {
+          let snapshot: HTMLCanvasElement | null = null;
+          if (hasInkRef.current && canvas.width > 0 && canvas.height > 0) {
+            snapshot = document.createElement('canvas');
+            snapshot.width = canvas.width;
+            snapshot.height = canvas.height;
+            const snapCtx = snapshot.getContext('2d');
+            if (snapCtx) {
+              snapCtx.drawImage(canvas, 0, 0);
+            }
+          }
+
+          canvas.width = targetW;
+          canvas.height = targetH;
+
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            if (snapshot) {
+              ctx.drawImage(snapshot, 0, 0, targetW, targetH);
+            }
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 2.4 * dpr;
+          }
+          return ctx;
+        }
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = '#0F172A';
+          ctx.lineWidth = 2.4 * dpr;
+        }
+        return ctx;
+      },
+      [height]
+    );
 
     useEffect(() => {
-      if (!savedPreviewUrl && !uploadedPreviewUrl) {
-        setupContext();
-      }
-    }, [setupContext, savedPreviewUrl, uploadedPreviewUrl]);
+      if (savedPreviewUrl || uploadedPreviewUrl) return;
+      ensureCanvasInitialized(false);
+
+      const el = containerRef.current;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+
+      const observer = new ResizeObserver(() => {
+        ensureCanvasInitialized(true);
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [ensureCanvasInitialized, savedPreviewUrl, uploadedPreviewUrl]);
 
     const getPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
       const canvas = canvasRef.current;
       if (!canvas) return { x: 0, y: 0 };
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / Math.max(1, rect.width);
-      const scaleY = canvas.height / Math.max(1, rect.height);
+      const safeW = Math.max(1, rect.width);
+      const safeH = Math.max(1, rect.height);
       return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY,
+        x: ((e.clientX - rect.left) * canvas.width) / safeW,
+        y: ((e.clientY - rect.top) * canvas.height) / safeH,
       };
     };
 
     const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      e.stopPropagation();
       if (disabled) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
-      const ctx = setupContext();
+
+      const ctx = ensureCanvasInitialized(false);
       if (!ctx) return;
-      e.currentTarget.setPointerCapture(e.pointerId);
+
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if pointer capture is unsupported or already captured
+      }
+
       const pt = getPoint(e);
       ctx.beginPath();
       ctx.moveTo(pt.x, pt.y);
+      // Gambar titik awal langsung agar klik tunggal (dot/paraf singkat) juga terlihat
+      ctx.lineTo(pt.x + 0.01, pt.y + 0.01);
+      ctx.stroke();
+
       drawingRef.current = true;
-      setHasInk(true);
+      if (!hasInkRef.current) {
+        hasInkRef.current = true;
+        setHasInk(true);
+      }
       setErrorMsg(null);
     };
 
     const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
       if (!drawingRef.current || disabled) return;
+      e.stopPropagation();
       const ctx = canvasRef.current?.getContext('2d');
       if (!ctx) return;
       const pt = getPoint(e);
@@ -148,6 +245,7 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
     };
 
     const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+      e.stopPropagation();
       if (!drawingRef.current) return;
       drawingRef.current = false;
       try {
@@ -166,6 +264,8 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
       if (uploadedPreviewUrl) {
         URL.revokeObjectURL(uploadedPreviewUrl);
       }
+      drawingRef.current = false;
+      hasInkRef.current = false;
       setHasInk(false);
       setUploadedFile(null);
       setUploadedPreviewUrl('');
@@ -197,6 +297,8 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
         URL.revokeObjectURL(uploadedPreviewUrl);
       }
       const nextPreview = URL.createObjectURL(file);
+      drawingRef.current = false;
+      hasInkRef.current = false;
       setUploadedFile(file);
       setUploadedPreviewUrl(nextPreview);
       setHasInk(false);
@@ -208,8 +310,8 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
     useImperativeHandle(
       ref,
       () => ({
-        hasSignature: () => Boolean(hasInk || uploadedFile || savedPreviewUrl),
-        isModified: () => Boolean(hasInk || uploadedFile),
+        hasSignature: () => Boolean(hasInkRef.current || hasInk || uploadedFile || savedPreviewUrl),
+        isModified: () => Boolean(hasInkRef.current || hasInk || uploadedFile),
         clear: handleClear,
         captureAndUpload: async (filePrefix: string): Promise<UploadedSignatureAsset | null> => {
           setErrorMsg(null);
@@ -237,28 +339,48 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
             return { storagePath, publicUrl: urlData.publicUrl };
           }
 
-          // 2. Live canvas stroke
-          if (hasInk && canvasRef.current) {
-            const blob = await new Promise<Blob | null>((resolve) =>
-              canvasRef.current?.toBlob(resolve, 'image/png')
-            );
+          // 2. Live canvas stroke (pakai toDataURL('image/png') yang aman di semua bundler Vite tanpa trim-canvas)
+          if ((hasInkRef.current || hasInk) && canvasRef.current) {
+            const canvas = canvasRef.current;
+            const dataUrl = canvas.toDataURL('image/png');
+            let blob = await new Promise<Blob | null>((resolve) => {
+              try {
+                canvas.toBlob(resolve, 'image/png');
+              } catch {
+                resolve(null);
+              }
+            });
             if (!blob) {
-              const err = new Error('Gagal mengonversi tanda tangan menjadi PNG.');
-              setErrorMsg(err.message);
-              throw err;
+              blob = dataUrlToBlob(dataUrl);
             }
-            const storagePath = `new_item_pr/${safePrefix}_${Date.now()}.png`;
-            const { error } = await supabase.storage
-              .from('cmms-signatures')
-              .upload(storagePath, blob, { contentType: 'image/png' });
-            if (error) {
+
+            if (blob) {
+              const storagePath = `new_item_pr/${safePrefix}_${Date.now()}.png`;
+              const { error } = await supabase.storage
+                .from('cmms-signatures')
+                .upload(storagePath, blob, { contentType: 'image/png' });
+
+              if (!error) {
+                const { data: urlData } = supabase.storage
+                  .from('cmms-signatures')
+                  .getPublicUrl(storagePath);
+                return { storagePath, publicUrl: urlData.publicUrl };
+              }
+
+              // Fallback aman jika storage bucket sementara gagal diakses namun PNG raster valid
+              if (dataUrl.startsWith('data:image/png;base64,')) {
+                return { storagePath: '', publicUrl: dataUrl };
+              }
               setErrorMsg(error.message);
               throw error;
             }
-            const { data: urlData } = supabase.storage
-              .from('cmms-signatures')
-              .getPublicUrl(storagePath);
-            return { storagePath, publicUrl: urlData.publicUrl };
+
+            if (dataUrl.startsWith('data:image/png;base64,')) {
+              return { storagePath: '', publicUrl: dataUrl };
+            }
+            const err = new Error('Gagal mengonversi tanda tangan menjadi PNG.');
+            setErrorMsg(err.message);
+            throw err;
           }
 
           // 3. Existing persisted signature
@@ -279,7 +401,13 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
     const previewSrc = uploadedPreviewUrl || savedPreviewUrl;
 
     return (
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5">
+      <div
+        data-no-drag="true"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
@@ -335,13 +463,20 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
             </span>
           </div>
         ) : (
-          <div className="relative rounded-xl border-2 border-dashed border-[#D4AF37]/35 bg-[#F8FAFC] overflow-hidden touch-none">
+          <div
+            ref={containerRef}
+            data-no-drag="true"
+            className="relative rounded-xl border-2 border-dashed border-[#D4AF37]/35 bg-[#F8FAFC] overflow-hidden touch-none"
+          >
             <canvas
               ref={canvasRef}
+              data-no-drag="true"
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
               style={{ height: `${height}px` }}
               className={`w-full block ${disabled ? 'cursor-not-allowed opacity-70' : 'cursor-crosshair'}`}
             />
@@ -362,6 +497,16 @@ export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItem
       </div>
     );
   }
+);
+
+NewItemSignaturePadInner.displayName = 'NewItemSignaturePadInner';
+
+export const NewItemSignaturePad = forwardRef<NewItemSignaturePadHandle, NewItemSignaturePadProps>(
+  (props, ref) => (
+    <ErrorBoundary title="Komponen Tanda Tangan mengalami kendala">
+      <NewItemSignaturePadInner {...props} ref={ref} />
+    </ErrorBoundary>
+  )
 );
 
 NewItemSignaturePad.displayName = 'NewItemSignaturePad';

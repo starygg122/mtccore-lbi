@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import {
   canVerifyNewItemPr,
@@ -114,8 +114,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   const canCreate = isOperationalRole(currentUser?.role);
   const canVerify = canVerifyNewItemPr(currentUser?.role);
 
-  // Server Time WIB & Shift Session Engine (identik dengan Monitoring Suhu)
-  const { serverNowMs, isSynced, wibDate, wibTimeShort } = useServerTime(1000);
+  // Server Time WIB & Shift Session Engine (interval 15s agar form input & signature canvas tidak re-render setiap detik)
+  const { serverNowMs, isSynced, wibDate, wibTimeShort } = useServerTime(15_000);
   const { data: schedules = DEFAULT_SHIFT_SCHEDULES } = useShiftSchedules();
   const { data: allOverrides = [] } = useShiftExtendOverrides();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
@@ -210,6 +210,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
   // Dynamic Item Rows
   const [lines, setLines] = useState<FormLineItem[]>(() => [createEmptyLine()]);
+  const deferredLines = useDeferredValue(lines);
   const techSigRef = useRef<NewItemSignaturePadHandle | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -231,10 +232,44 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     centerX: number;
     centerY: number;
   } | null>(null);
-  const [editRecord, setEditRecord] = useState<NewItemPrRecord | null>(null);
-  const [verifyRecord, setVerifyRecord] = useState<NewItemPrRecord | null>(null);
-  const [detailRecord, setDetailRecord] = useState<NewItemPrRecord | null>(null);
-  const [printRecord, setPrintRecord] = useState<NewItemPrRecord | null>(null);
+  const [editTarget, setEditRecord] = useState<NewItemPrRecord | null>(null);
+  const [verifyTarget, setVerifyRecord] = useState<NewItemPrRecord | null>(null);
+  const [detailTarget, setDetailRecord] = useState<NewItemPrRecord | null>(null);
+  const [printTarget, setPrintRecord] = useState<NewItemPrRecord | null>(null);
+
+  const editRecord = useMemo(
+    () => (editTarget ? requests.find((r) => r.id === editTarget.id) ?? editTarget : null),
+    [editTarget, requests]
+  );
+  const verifyRecord = useMemo(
+    () => (verifyTarget ? requests.find((r) => r.id === verifyTarget.id) ?? verifyTarget : null),
+    [verifyTarget, requests]
+  );
+  const detailRecord = useMemo(
+    () => (detailTarget ? requests.find((r) => r.id === detailTarget.id) ?? detailTarget : null),
+    [detailTarget, requests]
+  );
+  const printRecord = useMemo(
+    () => (printTarget ? requests.find((r) => r.id === printTarget.id) ?? printTarget : null),
+    [printTarget, requests]
+  );
+
+  const handleTechSigStateChange = useCallback(
+    (filled: boolean) => {
+      if (filled && techSigRef.current?.isModified()) {
+        setTabDirty(parentTab.id, true);
+      }
+    },
+    [parentTab.id, setTabDirty]
+  );
+
+  const similarMatchesMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof findSimilarSpareparts>>();
+    deferredLines.forEach((line) => {
+      map.set(line.key, findSimilarSpareparts(spareparts, line.nama_spek, line.part_no_merk, 2));
+    });
+    return map;
+  }, [deferredLines, spareparts]);
 
   // Auto-bind Nama Teknisi secara derivatif dari tim shift on-duty
   const resolvedTech = useMemo(() => {
@@ -1109,12 +1144,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     </thead>
                     <tbody className="divide-y divide-white/[0.06]">
                       {lines.map((line, idx) => {
-                        const similarMatches = findSimilarSpareparts(
-                          spareparts,
-                          line.nama_spek,
-                          line.part_no_merk,
-                          2
-                        );
+                        const similarMatches = similarMatchesMap.get(line.key) ?? [];
                         return (
                           <tr key={line.key} className="align-top hover:bg-white/[0.015]">
                             <td className="px-2 py-2.5 text-center font-mono text-[#A1A1AA] tabular-nums">
@@ -1302,9 +1332,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                   required
                   allowImageUpload={isAdmin}
                   height={132}
-                  onStateChange={(filled) => {
-                    if (filled) setTabDirty(parentTab.id, true);
-                  }}
+                  onStateChange={handleTechSigStateChange}
                 />
 
                 <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3 min-h-[196px]">

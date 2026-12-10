@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   resolveSignatureImageUrl,
@@ -76,6 +76,9 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
     };
   }, [open, onClose]);
 
+  const [failedImgs, setFailedImgs] = useState<Record<string, boolean>>({});
+  const recordId = record?.id || '';
+
   if (!open || !record) return null;
 
   const techSigUrl = resolveSignatureImageUrl(record.tech_signature_path, record.tech_signature_url);
@@ -83,6 +86,9 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
     record.coordinator_signature_path,
     record.coordinator_signature_url
   );
+  const logoFailed = Boolean(failedImgs[`${recordId}:logo`]);
+  const techFailed = Boolean(failedImgs[`${recordId}:tech`]);
+  const coordFailed = Boolean(failedImgs[`${recordId}:coord`]);
 
   const totalRows = Math.max(11, record.items.length);
   const displayRows = Array.from({ length: totalRows }, (_, idx) => ({
@@ -227,11 +233,20 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
             <tbody>
               <tr>
                 <td rowSpan={3} className="align-middle text-center p-1 bg-white">
-                  <img
-                    src="/images/logo-lbi.svg"
-                    alt="PT Laukita Bersama Indonesia"
-                    style={{ height: '42px', width: 'auto', margin: '0 auto', display: 'block', objectFit: 'contain' }}
-                  />
+                  {!logoFailed ? (
+                    <img
+                      src="/images/logo-lbi.svg"
+                      alt="PT Laukita Bersama Indonesia"
+                      loading="eager"
+                      decoding="sync"
+                      onError={() =>
+                        setFailedImgs((prev) => ({ ...prev, [`${recordId}:logo`]: true }))
+                      }
+                      style={{ height: '42px', width: 'auto', margin: '0 auto', display: 'block', objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <span style={{ fontSize: '8pt', fontWeight: 700, color: '#000000' }}>LBI</span>
+                  )}
                 </td>
                 <td
                   rowSpan={2}
@@ -581,10 +596,15 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                         justifyContent: 'center',
                       }}
                     >
-                      {techSigUrl ? (
+                      {techSigUrl && !techFailed ? (
                         <img
                           src={techSigUrl}
                           alt="TTD Teknisi"
+                          loading="eager"
+                          decoding="sync"
+                          onError={() =>
+                            setFailedImgs((prev) => ({ ...prev, [`${recordId}:tech`]: true }))
+                          }
                           style={{ maxHeight: '48px', maxWidth: '160px', objectFit: 'contain' }}
                         />
                       ) : null}
@@ -621,10 +641,15 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
                         justifyContent: 'center',
                       }}
                     >
-                      {coordSigUrl ? (
+                      {coordSigUrl && !coordFailed ? (
                         <img
                           src={coordSigUrl}
                           alt="TTD Koordinator"
+                          loading="eager"
+                          decoding="sync"
+                          onError={() =>
+                            setFailedImgs((prev) => ({ ...prev, [`${recordId}:coord`]: true }))
+                          }
                           style={{ maxHeight: '48px', maxWidth: '160px', objectFit: 'contain' }}
                         />
                       ) : null}

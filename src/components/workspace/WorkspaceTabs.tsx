@@ -4,6 +4,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, WorkspaceTab } from '../../stores/useTabStore';
 import { canAccessModule } from '../../lib/rbac';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ModuleSkeleton } from '../ui/SkeletonShimmer';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
@@ -562,7 +563,9 @@ export const WorkspaceTabs: React.FC = () => {
               isActive={isActive}
               disableScroll={isFullViewportCanvas}
             >
-              <Suspense fallback={<TabLoadingFallback />}>{renderTabContent(tab)}</Suspense>
+              <ErrorBoundary title={`Terjadi kendala pada tab "${tab.title}"`}>
+                <Suspense fallback={<TabLoadingFallback />}>{renderTabContent(tab)}</Suspense>
+              </ErrorBoundary>
             </TabScrollContainer>
           );
         })}
