@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type ShiftCode = 'SHIFT_1' | 'SHIFT_2' | 'SHIFT_3';
 
-export type ShiftDraftModuleKey = 'monitoring' | 'activity' | 'pm' | 'wo';
+export type ShiftDraftModuleKey = 'monitoring' | 'activity' | 'pm' | 'wo' | 'new_item_pr';
 
 export type ToastTone = 'info' | 'warning' | 'success' | 'danger';
 

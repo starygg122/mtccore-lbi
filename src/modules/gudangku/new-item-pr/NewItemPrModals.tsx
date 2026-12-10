@@ -1,13 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
-import type { Asset } from '../../../hooks/useCmmsQueries';
+import type { Asset, Sparepart } from '../../../hooks/useCmmsQueries';
 import type { UomUnit } from '../../../hooks/useMasterDatabaseQueries';
 import {
+  normalizeDisplayStatus,
   resolveSignatureImageUrl,
   useUpdateNewItemPr,
   useVerifyNewItemPr,
   type NewItemFotoInfo,
   type NewItemPriority,
   type NewItemPrItemInput,
+  type NewItemPrItemRecord,
   type NewItemPrRecord,
   type NewItemPrStatus,
 } from '../../../hooks/useNewItemPrQueries';
@@ -20,9 +22,12 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { EquipmentHybridInput } from './EquipmentHybridInput';
 import { NewItemSignaturePad, type NewItemSignaturePadHandle } from './NewItemSignaturePad';
 import { WoPmPickerModal, type WoPmSelection } from './WoPmPickerModal';
+import { RegisterToWarehouseModal } from './RegisterToWarehouseModal';
+import { findSimilarSpareparts } from './sparepartMatchUtils';
 import {
   DEFAULT_SATUAN_OPTIONS,
   JENIS_KEBUTUHAN_OPTIONS,
+  newItemPriorityTone,
   newItemStatusTone,
   PRIORITAS_OPTIONS,
 } from './newItemPrConstants';
@@ -87,6 +92,7 @@ interface NewItemPrEditModalProps {
   record: NewItemPrRecord | null;
   isAdmin: boolean;
   assets: Asset[];
+  spareparts: Sparepart[];
   uomUnits: UomUnit[];
   onClose: () => void;
   onSaved: (message: string) => void;
@@ -109,7 +115,7 @@ export const NewItemPrEditModal: React.FC<NewItemPrEditModalProps> = ({
 
 const NewItemPrEditModalInner: React.FC<
   Omit<NewItemPrEditModalProps, 'open' | 'record'> & { record: NewItemPrRecord }
-> = ({ record, isAdmin, assets, uomUnits, onClose, onSaved }) => {
+> = ({ record, isAdmin, assets, spareparts, uomUnits, onClose, onSaved }) => {
   const updateMut = useUpdateNewItemPr();
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
@@ -423,7 +429,7 @@ const NewItemPrEditModalInner: React.FC<
                 <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
                   <tr>
                     <th className="px-2 py-2 text-center w-9">No</th>
-                    <th className="px-2 py-2 text-left min-w-[210px]">
+                    <th className="px-2 py-2 text-left min-w-[230px]">
                       Nama Sparepart &amp; Spesifikasi Teknis
                     </th>
                     <th className="px-2 py-2 text-left w-36">Part No. / Merek</th>
@@ -439,139 +445,160 @@ const NewItemPrEditModalInner: React.FC<
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.06]">
-                  {rows.map((r, idx) => (
-                    <tr key={r.key} className="align-top">
-                      <td className="px-2 py-2 text-center font-mono text-[#A1A1AA] tabular-nums">
-                        {idx + 1}
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          type="text"
-                          value={r.nama_spek}
-                          onChange={(e) => updateRow(r.key, { nama_spek: e.target.value })}
-                          placeholder="Nama sparepart & spesifikasi teknis"
-                          className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          type="text"
-                          value={r.part_no_merk}
-                          onChange={(e) => updateRow(r.key, { part_no_merk: e.target.value })}
-                          placeholder="Part No. / Merek"
-                          className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <EquipmentHybridInput
-                          assets={assets}
-                          value={r.mesin_unit}
-                          assetId={r.asset_id}
-                          onChange={(mesin_unit, asset_id) =>
-                            updateRow(r.key, { mesin_unit, asset_id })
-                          }
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <select
-                          value={r.jenis_kebutuhan}
-                          onChange={(e) => updateRow(r.key, { jenis_kebutuhan: e.target.value })}
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                        >
-                          {JENIS_KEBUTUHAN_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          type="number"
-                          min="0.001"
-                          step="any"
-                          value={r.qty_diminta}
-                          onChange={(e) => updateRow(r.key, { qty_diminta: e.target.value })}
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs text-center font-mono tabular-nums"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          list="fpb-edit-satuan-list"
-                          value={r.satuan}
-                          onChange={(e) => updateRow(r.key, { satuan: e.target.value })}
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <select
-                          value={r.prioritas}
-                          onChange={(e) =>
-                            updateRow(r.key, { prioritas: e.target.value as NewItemPriority })
-                          }
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                        >
-                          {PRIORITAS_OPTIONS.map((p) => (
-                            <option key={p} value={p}>
-                              {p}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
-                          {(['Sudah', 'Belum'] as const).map((opt) => (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => updateRow(r.key, { foto_info_grup: opt })}
-                              className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer ${
-                                r.foto_info_grup === opt
-                                  ? opt === 'Sudah'
-                                    ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                  : 'text-[#71717A] hover:text-[#E4E4E7]'
-                              }`}
+                  {rows.map((r, idx) => {
+                    const simMatches = findSimilarSpareparts(
+                      spareparts,
+                      r.nama_spek,
+                      r.part_no_merk,
+                      2
+                    );
+                    return (
+                      <tr key={r.key} className="align-top">
+                        <td className="px-2 py-2 text-center font-mono text-[#A1A1AA] tabular-nums">
+                          {idx + 1}
+                        </td>
+                        <td className="px-1.5 py-1.5 space-y-1">
+                          <input
+                            type="text"
+                            value={r.nama_spek}
+                            onChange={(e) => updateRow(r.key, { nama_spek: e.target.value })}
+                            placeholder="Nama sparepart & spesifikasi teknis"
+                            className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+                          />
+                          {simMatches.map((m) => (
+                            <p
+                              key={m.sparepart.id}
+                              className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1 leading-snug"
                             >
-                              {opt}
-                            </button>
+                              Item serupa sudah terdaftar di Gudang:{' '}
+                              <strong className="font-mono">{m.sparepart.part_code}</strong> -{' '}
+                              {m.sparepart.part_name}, Stok:{' '}
+                              <strong className="tabular-nums">
+                                {m.sparepart.current_stock} {m.sparepart.unit}
+                              </strong>
+                            </p>
                           ))}
-                        </div>
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          type="text"
-                          value={r.admin_pr_status}
-                          disabled={!isAdmin}
-                          onChange={(e) => updateRow(r.key, { admin_pr_status: e.target.value })}
-                          placeholder={isAdmin ? 'No. PR / Status' : 'Khusus Admin'}
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs disabled:opacity-45 disabled:cursor-not-allowed"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5">
-                        <input
-                          type="text"
-                          value={r.keterangan}
-                          onChange={(e) => updateRow(r.key, { keterangan: e.target.value })}
-                          placeholder="Unit stop, seal bocor"
-                          className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                        />
-                      </td>
-                      <td className="px-1.5 py-1.5 text-center">
-                        <button
-                          type="button"
-                          disabled={rows.length <= 1}
-                          onClick={() =>
-                            setRows((prev) => prev.filter((item) => item.key !== r.key))
-                          }
-                          aria-label="Hapus baris"
-                          className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                        >
-                          <FlaticonIcon name="trash" size="xs" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <input
+                            type="text"
+                            value={r.part_no_merk}
+                            onChange={(e) => updateRow(r.key, { part_no_merk: e.target.value })}
+                            placeholder="Part No. / Merek"
+                            className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <EquipmentHybridInput
+                            assets={assets}
+                            value={r.mesin_unit}
+                            assetId={r.asset_id}
+                            onChange={(mesin_unit, asset_id) =>
+                              updateRow(r.key, { mesin_unit, asset_id })
+                            }
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <select
+                            value={r.jenis_kebutuhan}
+                            onChange={(e) => updateRow(r.key, { jenis_kebutuhan: e.target.value })}
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                          >
+                            {JENIS_KEBUTUHAN_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <input
+                            type="number"
+                            min="0.001"
+                            step="any"
+                            value={r.qty_diminta}
+                            onChange={(e) => updateRow(r.key, { qty_diminta: e.target.value })}
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs text-center font-mono tabular-nums"
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <input
+                            list="fpb-edit-satuan-list"
+                            value={r.satuan}
+                            onChange={(e) => updateRow(r.key, { satuan: e.target.value })}
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <select
+                            value={r.prioritas}
+                            onChange={(e) =>
+                              updateRow(r.key, { prioritas: e.target.value as NewItemPriority })
+                            }
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                          >
+                            {PRIORITAS_OPTIONS.map((p) => (
+                              <option key={p} value={p}>
+                                {p}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
+                            {(['Sudah', 'Belum'] as const).map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => updateRow(r.key, { foto_info_grup: opt })}
+                                className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer ${
+                                  r.foto_info_grup === opt
+                                    ? opt === 'Sudah'
+                                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                    : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                }`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <input
+                            type="text"
+                            value={r.admin_pr_status}
+                            disabled={!isAdmin}
+                            onChange={(e) => updateRow(r.key, { admin_pr_status: e.target.value })}
+                            placeholder={isAdmin ? 'No. PR / Status' : 'Khusus Admin'}
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs disabled:opacity-45 disabled:cursor-not-allowed"
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5">
+                          <input
+                            type="text"
+                            value={r.keterangan}
+                            onChange={(e) => updateRow(r.key, { keterangan: e.target.value })}
+                            placeholder="Unit stop, seal bocor"
+                            className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                          />
+                        </td>
+                        <td className="px-1.5 py-1.5 text-center">
+                          <button
+                            type="button"
+                            disabled={rows.length <= 1}
+                            onClick={() =>
+                              setRows((prev) => prev.filter((item) => item.key !== r.key))
+                            }
+                            aria-label="Hapus baris"
+                            className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                          >
+                            <FlaticonIcon name="trash" size="xs" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               <datalist id="fpb-edit-satuan-list">
@@ -615,11 +642,12 @@ const NewItemPrEditModalInner: React.FC<
 };
 
 // ============================================================================
-// 2. MODAL VERIFIKASI & TTD KOORDINATOR (ADMIN / SUPER ADMIN / KOORDINATOR)
+// 2. MODAL VERIFIKASI & TTD KOORDINATOR + "+ DAFTARKAN KE MASTER GUDANG"
 // ============================================================================
 interface NewItemPrVerifyModalProps {
   open: boolean;
   record: NewItemPrRecord | null;
+  isAdmin: boolean;
   defaultCoordinatorName: string;
   allowUploadSignature: boolean;
   onClose: () => void;
@@ -643,13 +671,19 @@ export const NewItemPrVerifyModal: React.FC<NewItemPrVerifyModalProps> = ({
 
 const NewItemPrVerifyModalInner: React.FC<
   Omit<NewItemPrVerifyModalProps, 'open' | 'record'> & { record: NewItemPrRecord }
-> = ({ record, defaultCoordinatorName, allowUploadSignature, onClose, onVerified }) => {
+> = ({ record, isAdmin, defaultCoordinatorName, allowUploadSignature, onClose, onVerified }) => {
   const verifyMut = useVerifyNewItemPr();
   const coordSigRef = useRef<NewItemSignaturePadHandle | null>(null);
 
-  const [status, setStatus] = useState<NewItemPrStatus>(() =>
-    record.status === 'Menunggu Verifikasi' ? 'Sudah Diajukan PR' : record.status
-  );
+  const initialNormalizedStatus = (() => {
+    const norm = normalizeDisplayStatus(record.status);
+    if (norm === 'Diproses PR' || norm === 'Selesai' || norm === 'Ditolak') {
+      return norm as NewItemPrStatus;
+    }
+    return 'Diproses PR' as NewItemPrStatus;
+  })();
+
+  const [status, setStatus] = useState<NewItemPrStatus>(initialNormalizedStatus);
   const [coordinatorName, setCoordinatorName] = useState(
     () => record.coordinator_name || defaultCoordinatorName
   );
@@ -664,8 +698,16 @@ const NewItemPrVerifyModalInner: React.FC<
     });
     return map;
   });
+  const [registeredLocal, setRegisteredLocal] = useState<Record<string, string>>({});
+  const [registerTarget, setRegisterTarget] = useState<NewItemPrItemRecord | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const isPrProcessed =
+    status === 'Diproses PR' ||
+    status === 'Selesai' ||
+    status === 'Diproses Admin' ||
+    status === 'Sudah Diajukan PR';
 
   const handleVerifySave = async () => {
     setErrorMsg(null);
@@ -712,179 +754,225 @@ const NewItemPrVerifyModalInner: React.FC<
   };
 
   return (
-    <DraggableModal
-      open
-      onClose={onClose}
-      title={`Verifikasi & TTD Koordinator — ${record.request_code}`}
-      icon="shield-check"
-      size="2xl"
-      footer={
-        <>
-          <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
-            Batal
-          </TactileButton>
-          <TactileButton
-            variant="gold"
-            disabled={saving}
-            onClick={handleVerifySave}
-            icon="check"
-            iconVariant="sr"
-            className="px-4 py-2 text-xs font-semibold"
-          >
-            {saving ? 'Menyimpan...' : 'Simpan Verifikasi & TTD'}
-          </TactileButton>
-        </>
-      }
-    >
-      <div className="space-y-4 text-xs">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Status Pengajuan
-            </label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as NewItemPrStatus)}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+    <>
+      <DraggableModal
+        open
+        onClose={onClose}
+        title={`Verifikasi & TTD Koordinator — ${record.request_code}`}
+        icon="shield-check"
+        size="2xl"
+        footer={
+          <>
+            <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant="gold"
+              disabled={saving}
+              onClick={handleVerifySave}
+              icon="check"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs font-semibold"
             >
-              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
-              <option value="Diproses Admin">Diproses Admin</option>
-              <option value="Sudah Diajukan PR">Sudah Diajukan PR</option>
-              <option value="Ditolak">Ditolak</option>
-            </select>
-          </div>
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Nama Koordinator <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              value={coordinatorName}
-              onChange={(e) => setCoordinatorName(e.target.value)}
-              placeholder="Nama pemeriksa / koordinator"
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Doc No. / Rev No. / Rev.
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
+              {saving ? 'Menyimpan...' : 'Simpan Verifikasi & TTD'}
+            </TactileButton>
+          </>
+        }
+      >
+        <div className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Status Pengajuan
+              </label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as NewItemPrStatus)}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                <option value="Diproses PR">Diproses PR</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Ditolak">Ditolak</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Nama Koordinator <span className="text-red-400">*</span>
+              </label>
               <input
                 type="text"
-                value={docNo}
-                onChange={(e) => setDocNo(e.target.value)}
-                placeholder="Doc No."
-                className="luxury-input px-2 py-2 rounded-lg text-[11px]"
+                value={coordinatorName}
+                onChange={(e) => setCoordinatorName(e.target.value)}
+                placeholder="Nama pemeriksa / koordinator"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Doc No. / Rev No. / Rev.
+              </label>
+              <div className="grid grid-cols-3 gap-1.5">
+                <input
+                  type="text"
+                  value={docNo}
+                  onChange={(e) => setDocNo(e.target.value)}
+                  placeholder="Doc No."
+                  className="luxury-input px-2 py-2 rounded-lg text-[11px]"
+                />
+                <input
+                  type="text"
+                  value={revNo}
+                  onChange={(e) => setRevNo(e.target.value)}
+                  placeholder="Rev No."
+                  className="luxury-input px-2 py-2 rounded-lg text-[11px]"
+                />
+                <input
+                  type="text"
+                  value={revDate}
+                  onChange={(e) => setRevDate(e.target.value)}
+                  placeholder="Rev."
+                  className="luxury-input px-2 py-2 rounded-lg text-[11px]"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                Catatan Admin
+              </label>
               <input
                 type="text"
-                value={revNo}
-                onChange={(e) => setRevNo(e.target.value)}
-                placeholder="Rev No."
-                className="luxury-input px-2 py-2 rounded-lg text-[11px]"
-              />
-              <input
-                type="text"
-                value={revDate}
-                onChange={(e) => setRevDate(e.target.value)}
-                placeholder="Rev."
-                className="luxury-input px-2 py-2 rounded-lg text-[11px]"
+                value={adminNotes}
+                onChange={(e) => setAdminNotes(e.target.value)}
+                placeholder="Catatan verifikasi opsional"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
             </div>
           </div>
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Catatan Admin
-            </label>
-            <input
-              type="text"
-              value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
-              placeholder="Catatan verifikasi opsional"
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            />
-          </div>
-        </div>
 
-        <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
-          <table className="w-full min-w-[780px] text-xs border-collapse">
-            <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
-              <tr>
-                <th className="px-2.5 py-2 text-center w-10">No</th>
-                <th className="px-2.5 py-2 text-left">Nama Sparepart &amp; Spesifikasi</th>
-                <th className="px-2.5 py-2 text-left w-36">Mesin / Unit</th>
-                <th className="px-2.5 py-2 text-center w-20">Qty</th>
-                <th className="px-2.5 py-2 text-center w-20">Prioritas</th>
-                <th className="px-2.5 py-2 text-left w-56 text-[#F3DC99]">
-                  isi sudah diajukan (admin)
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.06]">
-              {record.items.map((it) => (
-                <tr key={it.id}>
-                  <td className="px-2.5 py-2 text-center font-mono text-[#A1A1AA]">{it.line_no}</td>
-                  <td className="px-2.5 py-2">
-                    <div className="font-medium text-[#F8FAFC]">{it.nama_spek}</div>
-                    {it.part_no_merk && (
-                      <div className="text-[10px] text-[#71717A]">{it.part_no_merk}</div>
-                    )}
-                  </td>
-                  <td className="px-2.5 py-2 text-[#A1A1AA]">{it.mesin_unit || '-'}</td>
-                  <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
-                    {it.qty_diminta} {it.satuan}
-                  </td>
-                  <td className="px-2.5 py-2 text-center">
-                    <StatusBadge
-                      tone={
-                        it.prioritas === 'Emergency'
-                          ? 'kritis'
-                          : it.prioritas === 'Urgent'
-                            ? 'waspada'
-                            : 'normal'
-                      }
-                      label={it.prioritas}
-                    />
-                  </td>
-                  <td className="px-2.5 py-1.5">
-                    <input
-                      type="text"
-                      value={itemStatuses[it.id] ?? ''}
-                      onChange={(e) =>
-                        setItemStatuses((prev) => ({ ...prev, [it.id]: e.target.value }))
-                      }
-                      placeholder="Masukkan Nomor PR / status"
-                      className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs border-[#D4AF37]/35"
-                    />
-                  </td>
+          <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
+            <table className="w-full min-w-[960px] text-xs border-collapse">
+              <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                <tr>
+                  <th className="px-2.5 py-2 text-center w-10">No</th>
+                  <th className="px-2.5 py-2 text-left">Nama Sparepart &amp; Spesifikasi</th>
+                  <th className="px-2.5 py-2 text-left w-36">Mesin / Unit</th>
+                  <th className="px-2.5 py-2 text-center w-20">Qty</th>
+                  <th className="px-2.5 py-2 text-center w-24">Prioritas</th>
+                  <th className="px-2.5 py-2 text-left w-48 text-[#F3DC99]">
+                    isi sudah diajukan (admin)
+                  </th>
+                  {isAdmin && (
+                    <th className="px-2.5 py-2 text-right w-48">Master Gudang</th>
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <NewItemSignaturePad
-          ref={coordSigRef}
-          label="Diperiksa & Diajukan oleh — TTD Koordinator"
-          signerName={coordinatorName}
-          allowImageUpload={allowUploadSignature}
-          initialPreviewUrl={resolveSignatureImageUrl(
-            record.coordinator_signature_path,
-            record.coordinator_signature_url
-          )}
-          initialStoragePath={record.coordinator_signature_path}
-          height={128}
-        />
-
-        {errorMsg && (
-          <div className="p-3 rounded-xl mieruka-pill-kritis text-xs font-medium flex items-center gap-2">
-            <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
-            <span>{errorMsg}</span>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06]">
+                {record.items.map((it) => {
+                  const regCode = registeredLocal[it.id] || it.registered_part_code || '';
+                  return (
+                    <tr key={it.id}>
+                      <td className="px-2.5 py-2 text-center font-mono text-[#A1A1AA]">
+                        {it.line_no}
+                      </td>
+                      <td className="px-2.5 py-2">
+                        <div className="font-medium text-[#F8FAFC]">{it.nama_spek}</div>
+                        {it.part_no_merk && (
+                          <div className="text-[10px] text-[#71717A]">{it.part_no_merk}</div>
+                        )}
+                      </td>
+                      <td className="px-2.5 py-2 text-[#A1A1AA]">{it.mesin_unit || '-'}</td>
+                      <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
+                        {it.qty_diminta} {it.satuan}
+                      </td>
+                      <td className="px-2.5 py-2 text-center">
+                        <StatusBadge
+                          tone={newItemPriorityTone(it.prioritas)}
+                          label={it.prioritas}
+                        />
+                      </td>
+                      <td className="px-2.5 py-1.5">
+                        <input
+                          type="text"
+                          value={itemStatuses[it.id] ?? ''}
+                          onChange={(e) =>
+                            setItemStatuses((prev) => ({ ...prev, [it.id]: e.target.value }))
+                          }
+                          placeholder="Masukkan Nomor PR / status"
+                          className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs border-[#D4AF37]/35"
+                        />
+                      </td>
+                      {isAdmin && (
+                        <td className="px-2.5 py-1.5 text-right">
+                          {regCode ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold mieruka-pill-normal">
+                              <FlaticonIcon name="check-circle" variant="sr" size="xs" />
+                              Terdaftar: {regCode}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={!isPrProcessed}
+                              title={
+                                isPrProcessed
+                                  ? 'Daftarkan item ini ke Master Sparepart Gudang'
+                                  : 'Ubah status ke Diproses PR atau Selesai terlebih dahulu'
+                              }
+                              onClick={() =>
+                                setRegisterTarget({
+                                  ...it,
+                                  admin_pr_status: itemStatuses[it.id] ?? it.admin_pr_status,
+                                })
+                              }
+                              className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#141821] hover:bg-[#D4AF37] hover:text-[#0B0D12] text-[#F3DC99] text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                            >
+                              + Daftarkan ke Master Gudang
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        )}
-      </div>
-    </DraggableModal>
+
+          <NewItemSignaturePad
+            ref={coordSigRef}
+            label="Diperiksa & Diajukan oleh — TTD Koordinator"
+            signerName={coordinatorName}
+            allowImageUpload={allowUploadSignature}
+            initialPreviewUrl={resolveSignatureImageUrl(
+              record.coordinator_signature_path,
+              record.coordinator_signature_url
+            )}
+            initialStoragePath={record.coordinator_signature_path}
+            height={128}
+          />
+
+          {errorMsg && (
+            <div className="p-3 rounded-xl mieruka-pill-kritis text-xs font-medium flex items-center gap-2">
+              <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+        </div>
+      </DraggableModal>
+
+      <RegisterToWarehouseModal
+        open={Boolean(registerTarget)}
+        requestCode={record.request_code}
+        item={registerTarget}
+        onClose={() => setRegisterTarget(null)}
+        onRegistered={(partCode) => {
+          if (registerTarget) {
+            setRegisteredLocal((prev) => ({ ...prev, [registerTarget.id]: partCode }));
+          }
+          onVerified(`Item berhasil didaftarkan ke Master Gudang dengan kode ${partCode}.`);
+        }}
+      />
+    </>
   );
 };
 
@@ -911,6 +999,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
     record.coordinator_signature_path,
     record.coordinator_signature_url
   );
+  const displayStatus = normalizeDisplayStatus(record.status);
 
   return (
     <DraggableModal
@@ -919,7 +1008,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
       title={`Detail Permintaan — ${record.request_code}`}
       icon="document"
       size="xl"
-      badge={<StatusBadge tone={newItemStatusTone(record.status)} label={record.status} />}
+      badge={<StatusBadge tone={newItemStatusTone(record.status)} label={displayStatus} />}
       footer={
         <>
           <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
@@ -986,7 +1075,14 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
               {record.items.map((it) => (
                 <tr key={it.id}>
                   <td className="px-2 py-2 text-center font-mono text-[#A1A1AA]">{it.line_no}</td>
-                  <td className="px-2 py-2 text-[#F8FAFC] font-medium">{it.nama_spek}</td>
+                  <td className="px-2 py-2 text-[#F8FAFC] font-medium">
+                    <div>{it.nama_spek}</div>
+                    {it.registered_part_code && (
+                      <span className="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-mono mieruka-pill-normal">
+                        Master Gudang: {it.registered_part_code}
+                      </span>
+                    )}
+                  </td>
                   <td className="px-2 py-2 text-[#A1A1AA]">{it.part_no_merk || '-'}</td>
                   <td className="px-2 py-2 text-[#A1A1AA]">{it.mesin_unit || '-'}</td>
                   <td className="px-2 py-2 text-center text-[#E4E4E7]">{it.jenis_kebutuhan}</td>
@@ -994,16 +1090,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                     {it.qty_diminta} {it.satuan}
                   </td>
                   <td className="px-2 py-2 text-center">
-                    <StatusBadge
-                      tone={
-                        it.prioritas === 'Emergency'
-                          ? 'kritis'
-                          : it.prioritas === 'Urgent'
-                            ? 'waspada'
-                            : 'normal'
-                      }
-                      label={it.prioritas}
-                    />
+                    <StatusBadge tone={newItemPriorityTone(it.prioritas)} label={it.prioritas} />
                   </td>
                   <td className="px-2 py-2 text-center">
                     <StatusBadge

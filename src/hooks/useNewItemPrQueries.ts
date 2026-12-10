@@ -6,10 +6,13 @@ import { isAdminOrSuper } from '../lib/rbac';
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
 export type NewItemPrStatus =
+  | 'DRAFT'
   | 'Menunggu Verifikasi'
+  | 'Diproses PR'
+  | 'Selesai'
+  | 'Ditolak'
   | 'Diproses Admin'
-  | 'Sudah Diajukan PR'
-  | 'Ditolak';
+  | 'Sudah Diajukan PR';
 
 export type NewItemPriority = 'Normal' | 'Urgent' | 'Emergency';
 export type NewItemFotoInfo = 'Sudah' | 'Belum';
@@ -29,6 +32,9 @@ export interface NewItemPrItemRecord {
   foto_info_grup: NewItemFotoInfo;
   admin_pr_status: string;
   keterangan: string;
+  registered_sparepart_id?: string | null;
+  registered_part_code?: string;
+  registered_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -40,6 +46,7 @@ export interface NewItemPrRecord {
   rev_no: string;
   rev_date: string;
   request_date: string;
+  operational_date?: string | null;
   shift: number;
   shift_code: string;
   shift_label: string;
@@ -65,6 +72,7 @@ export interface NewItemPrRecord {
   coordinator_signed_at: string | null;
   verified_at: string | null;
   admin_notes: string;
+  draft_payload?: Record<string, unknown> | null;
   created_by: string | null;
   created_by_name: string;
   created_at: string;
@@ -106,6 +114,24 @@ export interface CreateNewItemPrPayload {
   rev_no?: string;
   rev_date?: string;
   items: NewItemPrItemInput[];
+  draft_id?: string | null;
+}
+
+export interface SaveNewItemPrDraftPayload {
+  operational_date: string;
+  shift: number;
+  shift_code: string;
+  shift_label: string;
+  technician_id: string | null;
+  technician_name: string;
+  ref_mode: 'manual' | 'auto';
+  ref_type: '' | 'WO' | 'PM';
+  ref_wo_id: string | null;
+  ref_pm_plan_id: string | null;
+  ref_pm_history_id: string | null;
+  wo_pm_number: string;
+  draft_payload: Record<string, unknown>;
+  draft_id?: string | null;
 }
 
 export interface UpdateNewItemPrPayload {
@@ -154,7 +180,12 @@ const SUPABASE_ORIGIN = (() => {
 
 export function resolveSignatureImageUrl(pathOrUrl?: string | null, fallbackUrl?: string | null): string {
   const storagePath = (pathOrUrl || '').trim();
-  if (storagePath && !storagePath.includes('..') && !/^https?:\/\//i.test(storagePath) && !storagePath.startsWith('data:')) {
+  if (
+    storagePath &&
+    !storagePath.includes('..') &&
+    !/^https?:\/\//i.test(storagePath) &&
+    !storagePath.startsWith('data:')
+  ) {
     return supabase.storage.from('cmms-signatures').getPublicUrl(storagePath).data.publicUrl;
   }
 
@@ -181,6 +212,52 @@ export function resolveSignatureImageUrl(pathOrUrl?: string | null, fallbackUrl?
   return '';
 }
 
+export function normalizeDisplayStatus(status: NewItemPrStatus): string {
+  if (status === 'Diproses Admin') return 'Diproses PR';
+  if (status === 'Sudah Diajukan PR') return 'Selesai';
+  return status;
+}
+
+export function getHighestPriority(items: Array<{ prioritas?: NewItemPriority | string }>): NewItemPriority {
+  let rank = 0;
+  for (const it of items) {
+    if (it.prioritas === 'Emergency') return 'Emergency';
+    if (it.prioritas === 'Urgent') rank = Math.max(rank, 1);
+  }
+  return rank === 1 ? 'Urgent' : 'Normal';
+}
+
+export function formatWibDateTimeFromIso(iso?: string | null): string {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '-';
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '00';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')} WIB`;
+}
+
+export function toWibIsoDateFromIso(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value || '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
 /**
  * Evaluasi izin edit pada baris permintaan barang baru selaras 100% dengan RPC server:
  * - Admin / Super Admin: edit tanpa batas.
@@ -191,6 +268,10 @@ export function evaluateEditPermission(
   role?: UserRole | null,
   currentUserId?: string | null
 ): { canEdit: boolean; reason?: string } {
+  if (record.status === 'DRAFT') {
+    return { canEdit: false, reason: 'Gunakan Lanjutkan Draft untuk menyelesaikan form.' };
+  }
+
   if (isAdminOrSuper(role)) {
     return { canEdit: true };
   }
@@ -227,22 +308,22 @@ export function useNewItemPurchaseRequests(limit = 300) {
         .from('new_item_purchase_requests')
         .select(
           `
-          id, request_code, doc_no, rev_no, rev_date, request_date,
+          id, request_code, doc_no, rev_no, rev_date, request_date, operational_date,
           shift, shift_code, shift_label, technician_id, technician_name,
           ref_mode, ref_type, ref_wo_id, ref_pm_plan_id, ref_pm_history_id, wo_pm_number,
           status, edit_count, last_edited_at, last_edited_by,
           tech_signature_path, tech_signature_url, tech_signed_at,
           coordinator_user_id, coordinator_name, coordinator_signature_path, coordinator_signature_url,
-          coordinator_signed_at, verified_at, admin_notes,
+          coordinator_signed_at, verified_at, admin_notes, draft_payload,
           created_by, created_by_name, created_at, updated_at,
           new_item_purchase_request_items (
             id, request_id, line_no, nama_spek, part_no_merk, asset_id, mesin_unit,
             jenis_kebutuhan, qty_diminta, satuan, prioritas, foto_info_grup,
-            admin_pr_status, keterangan, created_at, updated_at
+            admin_pr_status, keterangan, registered_sparepart_id, registered_part_code, registered_at,
+            created_at, updated_at
           )
         `
         )
-        .order('request_date', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(limit);
 
@@ -273,6 +354,26 @@ export function useNewItemPurchaseRequests(limit = 300) {
   });
 }
 
+/**
+ * Counter pengajuan berstatus 'Menunggu Verifikasi' untuk badge sidebar Admin & Super Admin.
+ */
+export function usePendingNewItemPrCount(enabled = true) {
+  return useQuery({
+    queryKey: ['new_item_purchase_requests', 'pending_count'],
+    enabled,
+    staleTime: 1000 * 30,
+    refetchInterval: 1000 * 60,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('new_item_purchase_requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'Menunggu Verifikasi');
+      if (error) return 0;
+      return count || 0;
+    },
+  });
+}
+
 export function useCreateNewItemPr() {
   const qc = useQueryClient();
   return useMutation({
@@ -296,13 +397,45 @@ export function useCreateNewItemPr() {
         p_rev_no: payload.rev_no || '',
         p_rev_date: payload.rev_date || '',
         p_items: payload.items,
+        p_draft_id: payload.draft_id || null,
       });
       if (error) throw error;
       return data as { id: string; request_code: string; item_count: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
+      qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useSaveNewItemPrDraft() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: SaveNewItemPrDraftPayload) => {
+      const { data, error } = await supabase.rpc('rpc_save_new_item_pr_draft', {
+        p_operational_date: payload.operational_date,
+        p_shift: payload.shift,
+        p_shift_code: payload.shift_code,
+        p_shift_label: payload.shift_label,
+        p_technician_id: payload.technician_id || null,
+        p_technician_name: payload.technician_name,
+        p_ref_mode: payload.ref_mode,
+        p_ref_type: payload.ref_type,
+        p_ref_wo_id: payload.ref_wo_id || null,
+        p_ref_pm_plan_id: payload.ref_pm_plan_id || null,
+        p_ref_pm_history_id: payload.ref_pm_history_id || null,
+        p_wo_pm_number: payload.wo_pm_number,
+        p_draft_payload: payload.draft_payload,
+        p_draft_id: payload.draft_id || null,
+      });
+      if (error) throw error;
+      return data as { id: string; request_code: string; item_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
+      qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
     },
   });
 }
@@ -368,6 +501,29 @@ export function useVerifyNewItemPr() {
   });
 }
 
+export function useLinkNewItemRegisteredSparepart() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { item_id: string; sparepart_id: string }) => {
+      const { data, error } = await supabase.rpc('rpc_link_new_item_registered_sparepart', {
+        p_item_id: params.item_id,
+        p_sparepart_id: params.sparepart_id,
+      });
+      if (error) throw error;
+      return data as {
+        item_id: string;
+        sparepart_id: string;
+        part_code: string;
+        part_name: string;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
+      qc.invalidateQueries({ queryKey: ['spareparts'] });
+    },
+  });
+}
+
 export function useDeleteNewItemPr() {
   const qc = useQueryClient();
   return useMutation({
@@ -380,6 +536,7 @@ export function useDeleteNewItemPr() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
+      qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
     },
   });
 }

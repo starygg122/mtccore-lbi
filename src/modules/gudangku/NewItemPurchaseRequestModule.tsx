@@ -1,18 +1,23 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import {
   canVerifyNewItemPr,
   isAdminOrSuper,
   isOperationalRole,
 } from '../../lib/rbac';
-import { useAssets } from '../../hooks/useCmmsQueries';
+import { useAssets, useSpareparts } from '../../hooks/useCmmsQueries';
 import { useUomUnits } from '../../hooks/useMasterDatabaseQueries';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import {
   DEFAULT_SHIFT_SCHEDULES,
+  useShiftExtendOverrides,
   useShiftSchedules,
 } from '../../hooks/useMonitoringQueries';
-import { resolveActiveShiftState, useServerTime } from '../../hooks/useServerTime';
+import {
+  evaluateShiftModuleWindow,
+  resolveActiveShiftState,
+  useServerTime,
+} from '../../hooks/useServerTime';
 import {
   shiftCodeToNumber,
   shiftNumberToCode,
@@ -20,14 +25,19 @@ import {
 } from '../../store/useShiftSessionStore';
 import {
   evaluateEditPermission,
+  formatWibDateTimeFromIso,
+  getHighestPriority,
+  normalizeDisplayStatus,
+  toWibIsoDateFromIso,
   useCreateNewItemPr,
   useDeleteNewItemPr,
   useNewItemPurchaseRequests,
+  usePendingNewItemPrCount,
+  useSaveNewItemPrDraft,
   type NewItemFotoInfo,
   type NewItemPriority,
   type NewItemPrItemInput,
   type NewItemPrRecord,
-  type NewItemPrStatus,
 } from '../../hooks/useNewItemPrQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
@@ -53,10 +63,12 @@ import {
 import {
   DEFAULT_SATUAN_OPTIONS,
   JENIS_KEBUTUHAN_OPTIONS,
+  newItemPriorityTone,
   newItemStatusTone,
   PRIORITAS_OPTIONS,
 } from './new-item-pr/newItemPrConstants';
 import { NewItemPrPrintModal } from './new-item-pr/NewItemPrPrintModal';
+import { findSimilarSpareparts } from './new-item-pr/sparepartMatchUtils';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -105,26 +117,43 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   // Server Time WIB & Shift Session Engine (identik dengan Monitoring Suhu)
   const { serverNowMs, isSynced, wibDate, wibTimeShort } = useServerTime(1000);
   const { data: schedules = DEFAULT_SHIFT_SCHEDULES } = useShiftSchedules();
+  const { data: allOverrides = [] } = useShiftExtendOverrides();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const setPendingDraftToResume = useShiftSessionStore((s) => s.setPendingDraftToResume);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+
+  const getExtendForDateShift = useCallback(
+    (isoDate: string, shiftNo: number) => {
+      const found = allOverrides.find((ov) => ov.tanggal === isoDate && ov.shift === shiftNo);
+      return found ? found.extend_menit : 0;
+    },
+    [allOverrides]
+  );
 
   const activeServerShift = useMemo(
-    () => resolveActiveShiftState(schedules, serverNowMs, 'suhu', () => 0),
-    [schedules, serverNowMs]
+    () => resolveActiveShiftState(schedules, serverNowMs, 'suhu', getExtendForDateShift),
+    [schedules, serverNowMs, getExtendForDateShift]
   );
 
   // Queries
   const { data: assets = [] } = useAssets();
+  const { data: spareparts = [] } = useSpareparts();
   const { data: uomUnits = [] } = useUomUnits();
   const { data: requests = [], isLoading: loadingRequests } = useNewItemPurchaseRequests(300);
+  const { data: pendingVerifyCountServer = 0 } = usePendingNewItemPrCount(canVerify);
 
   // Mutations
   const createMut = useCreateNewItemPr();
+  const saveDraftMut = useSaveNewItemPrDraft();
   const deleteMut = useDeleteNewItemPr();
 
-  // Navigation state
+  // Navigation state (2 Tab Workspace: "Input Permintaan" & "History Permintaan")
   const [section, setSection] = useState<SectionKey>(canCreate ? 'input' : 'history');
   const [secCollapsed, setSecCollapsed] = useState(false);
 
@@ -148,6 +177,19 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     [schedules, effectiveShift]
   );
 
+  const activeDbOverrideMin = getExtendForDateShift(effectiveDate, effectiveShift);
+  const resolvedWindow = useMemo(
+    () =>
+      evaluateShiftModuleWindow(
+        currentSchedule,
+        effectiveDate,
+        'suhu',
+        serverNowMs,
+        activeDbOverrideMin
+      ),
+    [currentSchedule, effectiveDate, serverNowMs, activeDbOverrideMin]
+  );
+
   const shiftLabel = useMemo(() => {
     const start = String(currentSchedule.start_time || '07:00').slice(0, 5);
     const end = String(currentSchedule.end_time || '15:00').slice(0, 5);
@@ -155,6 +197,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   }, [currentSchedule, effectiveShift]);
 
   // Form Header State (manual selection override; jika kosong otomatis auto-bind dari shift on-duty)
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [selectedTechId, setSelectedTechId] = useState<string | null>(null);
   const [selectedTechName, setSelectedTechName] = useState<string>('');
   const [refMode, setRefMode] = useState<'manual' | 'auto'>('manual');
@@ -169,12 +212,20 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   const [lines, setLines] = useState<FormLineItem[]>(() => [createEmptyLine()]);
   const techSigRef = useRef<NewItemSignaturePadHandle | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [banner, setBanner] = useState<{ text: string; createdId?: string } | null>(null);
 
-  // History Filters & Modals
-  const [historySearch, setHistorySearch] = useState('');
-  const [historyStatusFilter, setHistoryStatusFilter] = useState<'all' | NewItemPrStatus>('all');
+  // History Filters & Expanded Rows
+  const [historyKeyword, setHistoryKeyword] = useState('');
+  const [historyDateFilter, setHistoryDateFilter] = useState('');
+  const [historyShiftFilter, setHistoryShiftFilter] = useState<'all' | '1' | '2' | '3'>('all');
+  const [historyTechFilter, setHistoryTechFilter] = useState('all');
+  const [historyPriorityFilter, setHistoryPriorityFilter] = useState<'all' | NewItemPriority>('all');
+  const [historyStatusFilter, setHistoryStatusFilter] = useState<string>('all');
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+
+  // Modals
   const [radialState, setRadialState] = useState<{
     record: NewItemPrRecord;
     centerX: number;
@@ -185,7 +236,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   const [detailRecord, setDetailRecord] = useState<NewItemPrRecord | null>(null);
   const [printRecord, setPrintRecord] = useState<NewItemPrRecord | null>(null);
 
-  // Auto-bind Nama Teknisi secara derivatif dari tim shift on-duty (0 cascading render)
+  // Auto-bind Nama Teknisi secara derivatif dari tim shift on-duty
   const resolvedTech = useMemo(() => {
     const pool =
       activeTechnicians.length > 0 ? activeTechnicians : isAdmin ? allMasterTechnicians : [];
@@ -211,6 +262,17 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
   const technicianId = resolvedTech.id;
   const technicianName = resolvedTech.nama;
+
+  const hasUnsavedContent = useMemo(() => {
+    if (woPmNumber.trim()) return true;
+    return lines.some(
+      (l) =>
+        l.nama_spek.trim() !== '' ||
+        l.part_no_merk.trim() !== '' ||
+        l.mesin_unit.trim() !== '' ||
+        l.keterangan.trim() !== ''
+    );
+  }, [lines, woPmNumber]);
 
   const satuanList = useMemo(() => {
     const set = new Set<string>(DEFAULT_SATUAN_OPTIONS);
@@ -245,7 +307,6 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     setRefPmHistoryId(sel.refPmHistoryId);
     setWoPmNumber(sel.woPmNumber);
 
-    // Jika baris pertama belum memiliki Mesin/Unit, bantu isi otomatis dari WO/PM terpilih
     if (sel.machineName && sel.machineName !== '-') {
       setLines((prev) =>
         prev.map((l, idx) =>
@@ -257,7 +318,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     }
   };
 
-  const resetForm = () => {
+  const resetForm = useCallback(() => {
+    setActiveDraftId(null);
     setRefMode('manual');
     setRefType('');
     setRefWoId(null);
@@ -268,7 +330,192 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     techSigRef.current?.clear();
     setFormError(null);
     setTabDirty(parentTab.id, false);
-  };
+  }, [parentTab.id, setTabDirty]);
+
+  const hydrateFromDraftPayload = useCallback(
+    (
+      draftId: string,
+      payload: Record<string, unknown>,
+      fallbackTech?: { id?: string | null; name?: string }
+    ) => {
+      setActiveDraftId(draftId);
+      if (typeof payload.technicianId === 'string' && payload.technicianId) {
+        setSelectedTechId(payload.technicianId);
+      } else if (fallbackTech?.id) {
+        setSelectedTechId(fallbackTech.id);
+      }
+      if (typeof payload.technicianName === 'string' && payload.technicianName) {
+        setSelectedTechName(payload.technicianName);
+      } else if (fallbackTech?.name) {
+        setSelectedTechName(fallbackTech.name);
+      }
+
+      setRefMode(payload.refMode === 'auto' ? 'auto' : 'manual');
+      setRefType(payload.refType === 'WO' || payload.refType === 'PM' ? payload.refType : '');
+      setRefWoId(typeof payload.refWoId === 'string' ? payload.refWoId : null);
+      setRefPmPlanId(typeof payload.refPmPlanId === 'string' ? payload.refPmPlanId : null);
+      setRefPmHistoryId(typeof payload.refPmHistoryId === 'string' ? payload.refPmHistoryId : null);
+      setWoPmNumber(typeof payload.woPmNumber === 'string' ? payload.woPmNumber : '');
+
+      const rawLines = Array.isArray(payload.lines) ? payload.lines : [];
+      if (rawLines.length > 0) {
+        setLines(
+          rawLines.map((raw, idx) => {
+            const obj = (raw || {}) as Record<string, unknown>;
+            return {
+              ...createEmptyLine(),
+              key: `drf-${draftId}-${idx}`,
+              nama_spek: typeof obj.nama_spek === 'string' ? obj.nama_spek : '',
+              part_no_merk: typeof obj.part_no_merk === 'string' ? obj.part_no_merk : '',
+              asset_id: typeof obj.asset_id === 'string' ? obj.asset_id : null,
+              mesin_unit: typeof obj.mesin_unit === 'string' ? obj.mesin_unit : '',
+              jenis_kebutuhan:
+                typeof obj.jenis_kebutuhan === 'string' ? obj.jenis_kebutuhan : 'Sparepart',
+              qty_diminta:
+                obj.qty_diminta !== undefined && obj.qty_diminta !== null
+                  ? String(obj.qty_diminta)
+                  : '1',
+              satuan: typeof obj.satuan === 'string' ? obj.satuan : 'Pcs',
+              prioritas:
+                obj.prioritas === 'Urgent' || obj.prioritas === 'Emergency'
+                  ? obj.prioritas
+                  : 'Normal',
+              foto_info_grup: obj.foto_info_grup === 'Sudah' ? 'Sudah' : 'Belum',
+              admin_pr_status: '',
+              keterangan: typeof obj.keterangan === 'string' ? obj.keterangan : '',
+            };
+          })
+        );
+      }
+      setSection('input');
+      setTabDirty(parentTab.id, true);
+    },
+    [parentTab.id, setTabDirty]
+  );
+
+  // Resume otomatis jika user klik "Lanjutkan Pengisian" pada ShiftDraftBanner
+  useEffect(() => {
+    if (!pendingDraftToResume || pendingDraftToResume.module !== 'new_item_pr') return;
+    const draft = pendingDraftToResume;
+    setPendingDraftToResume(null);
+    queueMicrotask(() => {
+      hydrateFromDraftPayload(
+        draft.id,
+        (draft.draft_payload || {}) as Record<string, unknown>
+      );
+    });
+  }, [pendingDraftToResume, hydrateFromDraftPayload, setPendingDraftToResume]);
+
+  const saveNewItemDraftNow = useCallback(
+    async (silent = false) => {
+      if (!currentUser || !canCreate) return;
+      if (silent && !hasUnsavedContent) return;
+      if (!silent) setSavingDraft(true);
+      try {
+        const res = await saveDraftMut.mutateAsync({
+          operational_date: effectiveDate,
+          shift: effectiveShift,
+          shift_code: shiftNumberToCode(effectiveShift),
+          shift_label: shiftLabel,
+          technician_id: technicianId || null,
+          technician_name: technicianName || currentUser.full_name,
+          ref_mode: refMode,
+          ref_type: refType,
+          ref_wo_id: refWoId,
+          ref_pm_plan_id: refPmPlanId,
+          ref_pm_history_id: refPmHistoryId,
+          wo_pm_number: woPmNumber.trim(),
+          draft_id: activeDraftId,
+          draft_payload: {
+            technicianId,
+            technicianName,
+            refMode,
+            refType,
+            refWoId,
+            refPmPlanId,
+            refPmHistoryId,
+            woPmNumber: woPmNumber.trim(),
+            lines,
+          },
+        });
+        setActiveDraftId(res.id);
+        setTabDirty(parentTab.id, false);
+        if (!silent) {
+          showRealtimeToast(
+            `Draft Permintaan Barang Baru (${res.request_code}) tersimpan sementara.`,
+            'info',
+            3000
+          );
+        }
+      } catch (err: unknown) {
+        if (!silent) {
+          alert(err instanceof Error ? err.message : 'Gagal menyimpan draft.');
+        }
+      } finally {
+        if (!silent) setSavingDraft(false);
+      }
+    },
+    [
+      activeDraftId,
+      canCreate,
+      currentUser,
+      effectiveDate,
+      effectiveShift,
+      hasUnsavedContent,
+      lines,
+      parentTab.id,
+      refMode,
+      refPmHistoryId,
+      refPmPlanId,
+      refType,
+      refWoId,
+      saveDraftMut,
+      setTabDirty,
+      shiftLabel,
+      showRealtimeToast,
+      technicianId,
+      technicianName,
+      woPmNumber,
+    ]
+  );
+
+  // Daftarkan saver ke Shift Cutoff Engine (`useServerShiftClock`)
+  useEffect(() => {
+    if (!canCreate || section !== 'input' || !hasUnsavedContent) {
+      unregisterDraftSaver('new-item-pr');
+      return;
+    }
+    registerDraftSaver('new-item-pr', () => saveNewItemDraftNow(true));
+    return () => unregisterDraftSaver('new-item-pr');
+  }, [
+    canCreate,
+    hasUnsavedContent,
+    registerDraftSaver,
+    saveNewItemDraftNow,
+    section,
+    unregisterDraftSaver,
+  ]);
+
+  // Auto-save draft otomatis jika Teknisi masih mengisi melewati batas akhir jendela shift + extend_minutes
+  const autoCutoffSavedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (isAdmin || !canCreate || section !== 'input' || !hasUnsavedContent) return;
+    if (serverNowMs <= resolvedWindow.fillEndEffectiveMs) return;
+    const key = `${effectiveDate}::S${effectiveShift}`;
+    if (autoCutoffSavedRef.current === key) return;
+    autoCutoffSavedRef.current = key;
+    void saveNewItemDraftNow(true);
+  }, [
+    canCreate,
+    effectiveDate,
+    effectiveShift,
+    hasUnsavedContent,
+    isAdmin,
+    resolvedWindow.fillEndEffectiveMs,
+    saveNewItemDraftNow,
+    section,
+    serverNowMs,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -341,6 +588,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         tech_signature_path: uploadedSig.storagePath,
         tech_signature_url: uploadedSig.publicUrl,
         items: parsedItems,
+        draft_id: activeDraftId,
       });
 
       resetForm();
@@ -355,11 +603,43 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     }
   };
 
+  // Unique technicians for history filter dropdown
+  const historyTechOptions = useMemo(() => {
+    const names = new Set<string>();
+    requests.forEach((r) => {
+      if (r.technician_name) names.add(r.technician_name.trim());
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [requests]);
+
   // Filtered history list
   const filteredRequests = useMemo(() => {
-    const q = historySearch.trim().toLowerCase();
+    const q = historyKeyword.trim().toLowerCase();
     return requests.filter((rec) => {
-      if (historyStatusFilter !== 'all' && rec.status !== historyStatusFilter) return false;
+      if (historyShiftFilter !== 'all' && String(rec.shift) !== historyShiftFilter) return false;
+      if (
+        historyTechFilter !== 'all' &&
+        rec.technician_name.trim().toLowerCase() !== historyTechFilter.toLowerCase()
+      ) {
+        return false;
+      }
+      if (historyDateFilter) {
+        const createdWibDate = toWibIsoDateFromIso(rec.created_at);
+        if (rec.request_date !== historyDateFilter && createdWibDate !== historyDateFilter) {
+          return false;
+        }
+      }
+
+      const highestPrio = getHighestPriority(rec.items);
+      if (historyPriorityFilter !== 'all' && highestPrio !== historyPriorityFilter) {
+        return false;
+      }
+
+      const normStatus = normalizeDisplayStatus(rec.status);
+      if (historyStatusFilter !== 'all' && normStatus !== historyStatusFilter) {
+        return false;
+      }
+
       if (!q) return true;
       const inHeader =
         rec.request_code.toLowerCase().includes(q) ||
@@ -373,15 +653,53 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           it.nama_spek.toLowerCase().includes(q) ||
           it.part_no_merk.toLowerCase().includes(q) ||
           it.mesin_unit.toLowerCase().includes(q) ||
-          it.admin_pr_status.toLowerCase().includes(q)
+          it.admin_pr_status.toLowerCase().includes(q) ||
+          it.keterangan.toLowerCase().includes(q)
       );
     });
-  }, [requests, historySearch, historyStatusFilter]);
+  }, [
+    requests,
+    historyKeyword,
+    historyDateFilter,
+    historyShiftFilter,
+    historyTechFilter,
+    historyPriorityFilter,
+    historyStatusFilter,
+  ]);
 
-  const waitingVerifyCount = useMemo(
-    () => requests.filter((r) => r.status === 'Menunggu Verifikasi').length,
-    [requests]
-  );
+  const waitingVerifyCount = useMemo(() => {
+    const localCount = requests.filter((r) => r.status === 'Menunggu Verifikasi').length;
+    return Math.max(localCount, pendingVerifyCountServer);
+  }, [requests, pendingVerifyCountServer]);
+
+  const toggleExpandRow = (id: string) => {
+    setExpandedRows((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleResumeDraftRow = (rec: NewItemPrRecord) => {
+    if (rec.draft_payload && typeof rec.draft_payload === 'object') {
+      hydrateFromDraftPayload(rec.id, rec.draft_payload, {
+        id: rec.technician_id,
+        name: rec.technician_name,
+      });
+      return;
+    }
+    hydrateFromDraftPayload(
+      rec.id,
+      {
+        technicianId: rec.technician_id,
+        technicianName: rec.technician_name,
+        refMode: rec.ref_mode,
+        refType: rec.ref_type,
+        refWoId: rec.ref_wo_id,
+        refPmPlanId: rec.ref_pm_plan_id,
+        refPmHistoryId: rec.ref_pm_history_id,
+        woPmNumber: rec.wo_pm_number,
+        lines: rec.items,
+      },
+      { id: rec.technician_id, name: rec.technician_name }
+    );
+  };
 
   const handleRadialAction = async (
     record: NewItemPrRecord,
@@ -396,6 +714,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
       return;
     }
     if (action === 'edit') {
+      if (record.status === 'DRAFT') {
+        handleResumeDraftRow(record);
+        return;
+      }
       const perm = evaluateEditPermission(record, currentUser?.role, currentUser?.id);
       if (!perm.canEdit) {
         alert(perm.reason || 'Akses edit terkunci.');
@@ -405,7 +727,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
       return;
     }
     if (action === 'verify') {
-      if (!canVerify) return;
+      if (!canVerify || record.status === 'DRAFT') return;
       setVerifyRecord(record);
       return;
     }
@@ -432,7 +754,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
       ? [
           {
             id: 'input',
-            label: 'Input Pengajuan',
+            label: 'Input Permintaan',
             icon: 'document' as const,
             badge: lines.length,
             badgeTone: 'gold' as const,
@@ -441,7 +763,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
       : []),
     {
       id: 'history',
-      label: 'Riwayat Pengajuan',
+      label: 'History Permintaan',
       icon: 'list',
       badge: waitingVerifyCount > 0 ? waitingVerifyCount : requests.length || undefined,
       badgeTone: waitingVerifyCount > 0 ? 'waspada' : 'normal',
@@ -449,7 +771,9 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   ];
 
   const radialEditPerm = radialState
-    ? evaluateEditPermission(radialState.record, currentUser?.role, currentUser?.id)
+    ? radialState.record.status === 'DRAFT'
+      ? { canEdit: canCreate, reason: '' }
+      : evaluateEditPermission(radialState.record, currentUser?.role, currentUser?.id)
     : { canEdit: false, reason: '' };
 
   const newlyCreatedRecord = useMemo(
@@ -481,6 +805,69 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
+          {/* Accurate Online-style 2-Tab Workspace Bar ("Input Permintaan" | "History Permintaan") */}
+          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+            <nav aria-label="Tab Permintaan Barang Baru" className="flex items-center gap-1">
+              {canCreate && (
+                <button
+                  type="button"
+                  onClick={() => setSection('input')}
+                  className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
+                    section === 'input'
+                      ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/[0.08]'
+                      : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <FlaticonIcon
+                    name="document"
+                    variant={section === 'input' ? 'sr' : 'rr'}
+                    size="xs"
+                  />
+                  <span>Input Permintaan</span>
+                  {activeDraftId && (
+                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-mono mieruka-pill-waspada">
+                      DRAFT
+                    </span>
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSection('history')}
+                className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
+                  section === 'history'
+                    ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/[0.08]'
+                    : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                }`}
+              >
+                <FlaticonIcon
+                  name="list"
+                  variant={section === 'history' ? 'sr' : 'rr'}
+                  size="xs"
+                />
+                <span>History Permintaan</span>
+                {waitingVerifyCount > 0 ? (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums bg-red-500 text-white">
+                    {waitingVerifyCount}
+                  </span>
+                ) : (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-white/[0.06] text-[#A1A1AA]">
+                    {requests.length}
+                  </span>
+                )}
+              </button>
+            </nav>
+
+            <div className="py-1.5 flex items-center gap-2 text-[11px] text-[#A1A1AA]">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 text-[#6EE7B7] border border-emerald-500/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {isSynced ? `WIB ${wibTimeShort}` : 'Sinkronisasi...'}
+              </span>
+              <span className="font-mono hidden sm:inline">{shiftLabel}</span>
+            </div>
+          </div>
+
           {banner && (
             <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-medium">
@@ -511,33 +898,24 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           )}
 
           {/* ============================================================== */}
-          {/* VIEW 1: INPUT PENGAJUAN (MINIMALIST & ZERO-DELAY ALA SUHU)     */}
+          {/* TAB 1: INPUT PERMINTAAN                                        */}
           {/* ============================================================== */}
           {section === 'input' && canCreate && (
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Top Bar Ringkas */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 text-[#6EE7B7] border border-emerald-500/30">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      {isSynced ? `WIB ${wibTimeShort}` : 'Sinkronisasi...'}
-                    </span>
-                    <span className="text-[11px] font-mono text-[#A1A1AA]">{shiftLabel}</span>
-                  </div>
-                  <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                    Form Permintaan Pembelian Barang Baru
-                  </h1>
-                </div>
+                <h1 className="text-xl font-semibold text-[#F8FAFC]">
+                  Form Permintaan Pembelian Barang Baru
+                </h1>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <TactileButton
                     variant="secondary"
-                    icon="list"
-                    onClick={() => setSection('history')}
+                    icon="clock"
+                    disabled={savingDraft}
+                    onClick={() => void saveNewItemDraftNow(false)}
                     className="px-3.5 py-2 text-xs"
                   >
-                    Riwayat ({requests.length})
+                    {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft'}
                   </TactileButton>
                   <TactileButton
                     type="submit"
@@ -552,7 +930,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 </div>
               </div>
 
-              {/* Header Form 4 Field (Auto-bind Shift, Tanggal WIB, Teknisi On-Duty, No. WO/PM) */}
+              {/* Header Form 4 Field */}
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 <div>
                   <ShiftTechnicianSelector
@@ -691,7 +1069,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 </div>
               </div>
 
-              {/* Tabel Item Barang 11 Kolom (Header Persis Dokumen Fisik) */}
+              {/* Tabel Item Barang 11 Kolom + Cek Cepat Anti-Duplikat Master Gudang */}
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
                 <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#141821]/60">
                   <span className="text-xs font-semibold text-[#F8FAFC] tabular-nums">
@@ -712,7 +1090,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
                       <tr>
                         <th className="px-2 py-2.5 text-center w-9 font-semibold">No</th>
-                        <th className="px-2 py-2.5 text-left min-w-[240px] font-semibold">
+                        <th className="px-2 py-2.5 text-left min-w-[260px] font-semibold">
                           Nama Sparepart &amp; Spesifikasi Teknis
                         </th>
                         <th className="px-2 py-2.5 text-left w-36 font-semibold">Part No. / Merek</th>
@@ -730,150 +1108,181 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.06]">
-                      {lines.map((line, idx) => (
-                        <tr key={line.key} className="align-top hover:bg-white/[0.015]">
-                          <td className="px-2 py-2.5 text-center font-mono text-[#A1A1AA] tabular-nums">
-                            {idx + 1}
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              type="text"
-                              value={line.nama_spek}
-                              onChange={(e) => updateLine(line.key, { nama_spek: e.target.value })}
-                              placeholder="Mechanical Seal Pompa Chilled Water CHWP-02 (Dia. Shaft 45 mm, SiC/SiC/Viton)"
-                              className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              type="text"
-                              value={line.part_no_merk}
-                              onChange={(e) =>
-                                updateLine(line.key, { part_no_merk: e.target.value })
-                              }
-                              placeholder="Burgmann MG1-45"
-                              className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <EquipmentHybridInput
-                              assets={assets}
-                              value={line.mesin_unit}
-                              assetId={line.asset_id}
-                              onChange={(mesin_unit, asset_id) =>
-                                updateLine(line.key, { mesin_unit, asset_id })
-                              }
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <select
-                              value={line.jenis_kebutuhan}
-                              onChange={(e) =>
-                                updateLine(line.key, { jenis_kebutuhan: e.target.value })
-                              }
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                            >
-                              {JENIS_KEBUTUHAN_OPTIONS.map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              type="number"
-                              min="0.001"
-                              step="any"
-                              value={line.qty_diminta}
-                              onChange={(e) =>
-                                updateLine(line.key, { qty_diminta: e.target.value })
-                              }
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs text-center font-mono tabular-nums"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              list="fpb-main-satuan-list"
-                              value={line.satuan}
-                              onChange={(e) => updateLine(line.key, { satuan: e.target.value })}
-                              placeholder="Pcs"
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <select
-                              value={line.prioritas}
-                              onChange={(e) =>
-                                updateLine(line.key, {
-                                  prioritas: e.target.value as NewItemPriority,
-                                })
-                              }
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                            >
-                              {PRIORITAS_OPTIONS.map((p) => (
-                                <option key={p} value={p}>
-                                  {p}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
-                              {(['Sudah', 'Belum'] as const).map((opt) => (
-                                <button
-                                  key={opt}
-                                  type="button"
-                                  onClick={() => updateLine(line.key, { foto_info_grup: opt })}
-                                  className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
-                                    line.foto_info_grup === opt
-                                      ? opt === 'Sudah'
-                                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                      : 'text-[#71717A] hover:text-[#E4E4E7]'
-                                  }`}
+                      {lines.map((line, idx) => {
+                        const similarMatches = findSimilarSpareparts(
+                          spareparts,
+                          line.nama_spek,
+                          line.part_no_merk,
+                          2
+                        );
+                        return (
+                          <tr key={line.key} className="align-top hover:bg-white/[0.015]">
+                            <td className="px-2 py-2.5 text-center font-mono text-[#A1A1AA] tabular-nums">
+                              {idx + 1}
+                            </td>
+                            <td className="px-1.5 py-2 space-y-1">
+                              <input
+                                type="text"
+                                value={line.nama_spek}
+                                onChange={(e) => updateLine(line.key, { nama_spek: e.target.value })}
+                                placeholder="Mechanical Seal Pompa Chilled Water CHWP-02 (Dia. Shaft 45 mm, SiC/SiC/Viton)"
+                                className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+                              />
+                              {similarMatches.map((m) => (
+                                <div
+                                  key={m.sparepart.id}
+                                  className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1 flex items-start gap-1.5 leading-snug"
                                 >
-                                  {opt}
-                                </button>
+                                  <FlaticonIcon
+                                    name="triangle-warning"
+                                    variant="sr"
+                                    size="xs"
+                                    className="text-amber-400 mt-0.5 shrink-0"
+                                  />
+                                  <span>
+                                    Item serupa sudah terdaftar di Gudang:{' '}
+                                    <strong className="font-mono text-[#F3DC99]">
+                                      {m.sparepart.part_code}
+                                    </strong>{' '}
+                                    - {m.sparepart.part_name}, Stok:{' '}
+                                    <strong className="tabular-nums text-white">
+                                      {m.sparepart.current_stock} {m.sparepart.unit}
+                                    </strong>
+                                  </span>
+                                </div>
                               ))}
-                            </div>
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              type="text"
-                              value={line.admin_pr_status}
-                              disabled={!isAdmin}
-                              onChange={(e) =>
-                                updateLine(line.key, { admin_pr_status: e.target.value })
-                              }
-                              placeholder={isAdmin ? 'No. PR / Status' : 'Diisi Admin'}
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2">
-                            <input
-                              type="text"
-                              value={line.keterangan}
-                              onChange={(e) =>
-                                updateLine(line.key, { keterangan: e.target.value })
-                              }
-                              placeholder="Unit stop, seal bocor"
-                              className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
-                            />
-                          </td>
-                          <td className="px-1.5 py-2 text-center">
-                            <button
-                              type="button"
-                              disabled={lines.length <= 1}
-                              onClick={() => removeLine(line.key)}
-                              aria-label="Hapus baris"
-                              className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                            >
-                              <FlaticonIcon name="trash" size="xs" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <input
+                                type="text"
+                                value={line.part_no_merk}
+                                onChange={(e) =>
+                                  updateLine(line.key, { part_no_merk: e.target.value })
+                                }
+                                placeholder="Burgmann MG1-45"
+                                className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+                              />
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <EquipmentHybridInput
+                                assets={assets}
+                                value={line.mesin_unit}
+                                assetId={line.asset_id}
+                                onChange={(mesin_unit, asset_id) =>
+                                  updateLine(line.key, { mesin_unit, asset_id })
+                                }
+                              />
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <select
+                                value={line.jenis_kebutuhan}
+                                onChange={(e) =>
+                                  updateLine(line.key, { jenis_kebutuhan: e.target.value })
+                                }
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                              >
+                                {JENIS_KEBUTUHAN_OPTIONS.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <input
+                                type="number"
+                                min="0.001"
+                                step="any"
+                                value={line.qty_diminta}
+                                onChange={(e) =>
+                                  updateLine(line.key, { qty_diminta: e.target.value })
+                                }
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs text-center font-mono tabular-nums"
+                              />
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <input
+                                list="fpb-main-satuan-list"
+                                value={line.satuan}
+                                onChange={(e) => updateLine(line.key, { satuan: e.target.value })}
+                                placeholder="Pcs"
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                              />
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <select
+                                value={line.prioritas}
+                                onChange={(e) =>
+                                  updateLine(line.key, {
+                                    prioritas: e.target.value as NewItemPriority,
+                                  })
+                                }
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                              >
+                                {PRIORITAS_OPTIONS.map((p) => (
+                                  <option key={p} value={p}>
+                                    {p}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
+                                {(['Sudah', 'Belum'] as const).map((opt) => (
+                                  <button
+                                    key={opt}
+                                    type="button"
+                                    onClick={() => updateLine(line.key, { foto_info_grup: opt })}
+                                    className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
+                                      line.foto_info_grup === opt
+                                        ? opt === 'Sudah'
+                                          ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                        : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                    }`}
+                                  >
+                                    {opt}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <input
+                                type="text"
+                                value={line.admin_pr_status}
+                                disabled={!isAdmin}
+                                onChange={(e) =>
+                                  updateLine(line.key, { admin_pr_status: e.target.value })
+                                }
+                                placeholder={isAdmin ? 'No. PR / Status' : 'Diisi Admin'}
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                              />
+                            </td>
+                            <td className="px-1.5 py-2">
+                              <input
+                                type="text"
+                                value={line.keterangan}
+                                onChange={(e) =>
+                                  updateLine(line.key, { keterangan: e.target.value })
+                                }
+                                placeholder="Unit stop, seal bocor"
+                                className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
+                              />
+                            </td>
+                            <td className="px-1.5 py-2 text-center">
+                              <button
+                                type="button"
+                                disabled={lines.length <= 1}
+                                onClick={() => removeLine(line.key)}
+                                aria-label="Hapus baris"
+                                className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                              >
+                                <FlaticonIcon name="trash" size="xs" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                   <datalist id="fpb-main-satuan-list">
@@ -884,7 +1293,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 </div>
               </div>
 
-              {/* Tanda Tangan Digital Teknisi (WAJIB, tanpa upload gambar untuk Teknisi) */}
+              {/* Tanda Tangan Digital Teknisi */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                 <NewItemSignaturePad
                   ref={techSigRef}
@@ -904,7 +1313,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       Diperiksa &amp; Diajukan oleh — Koordinator
                     </p>
                     <p className="text-[11px] text-[#71717A]">
-                      Verifikasi, pengisian nomor PR admin, dan TTD Koordinator dilakukan melalui menu Riwayat setelah pengajuan dikirim.
+                      Jika belum selesai hingga batas akhir shift, pengisian tersimpan otomatis sebagai DRAFT milik shift aktif.
                     </p>
                   </div>
 
@@ -941,49 +1350,22 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           )}
 
           {/* ============================================================== */}
-          {/* VIEW 2: RIWAYAT PENGAJUAN + RADIAL ACTION MENU ALA MODUL PM    */}
+          {/* TAB 2: HISTORY PERMINTAAN (LENGKAP, EXPANDABLE & FILTER LENGKAP)*/}
           {/* ============================================================== */}
           {section === 'history' && (
             <div className="space-y-4">
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold text-[#F8FAFC]">
-                    Riwayat Permintaan Pembelian Barang Baru
-                  </h2>
-                  <p className="text-xs text-[#A1A1AA] tabular-nums">
-                    {filteredRequests.length} dokumen · {waitingVerifyCount} menunggu verifikasi
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative w-56">
-                    <FlaticonIcon
-                      name="search"
-                      size="xs"
-                      className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
-                    />
-                    <input
-                      type="text"
-                      value={historySearch}
-                      onChange={(e) => setHistorySearch(e.target.value)}
-                      placeholder="Cari kode, teknisi, sparepart, WO/PM"
-                      className="luxury-input w-full pl-8 pr-3 py-2 rounded-xl text-xs"
-                    />
+              {/* Header & Multi-Filter Bar */}
+              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#F8FAFC]">
+                      History Permintaan Barang Baru
+                    </h2>
+                    <p className="text-xs text-[#A1A1AA] tabular-nums">
+                      Menampilkan {filteredRequests.length} dari {requests.length} dokumen ·{' '}
+                      <span className="text-[#FCD34D]">{waitingVerifyCount} Menunggu Verifikasi</span>
+                    </p>
                   </div>
-
-                  <select
-                    value={historyStatusFilter}
-                    onChange={(e) =>
-                      setHistoryStatusFilter(e.target.value as 'all' | NewItemPrStatus)
-                    }
-                    className="luxury-input px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="all">Semua Status</option>
-                    <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
-                    <option value="Diproses Admin">Diproses Admin</option>
-                    <option value="Sudah Diajukan PR">Sudah Diajukan PR</option>
-                    <option value="Ditolak">Ditolak</option>
-                  </select>
 
                   {canCreate && (
                     <TactileButton
@@ -993,25 +1375,106 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       onClick={() => setSection('input')}
                       className="px-3.5 py-2 text-xs font-semibold"
                     >
-                      Buat Pengajuan
+                      Input Permintaan Baru
                     </TactileButton>
                   )}
                 </div>
+
+                {/* 6 Filter Pencarian: Kata Kunci Barang, Tanggal, Shift, Nama Teknisi, Prioritas, Status */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5">
+                  <div className="relative">
+                    <FlaticonIcon
+                      name="search"
+                      size="xs"
+                      className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={historyKeyword}
+                      onChange={(e) => setHistoryKeyword(e.target.value)}
+                      placeholder="Kata kunci barang, PR, WO/PM"
+                      className="luxury-input w-full pl-8 pr-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <input
+                    type="date"
+                    value={historyDateFilter}
+                    onChange={(e) => setHistoryDateFilter(e.target.value)}
+                    aria-label="Filter Tanggal"
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+                  />
+
+                  <select
+                    value={historyShiftFilter}
+                    onChange={(e) =>
+                      setHistoryShiftFilter(e.target.value as 'all' | '1' | '2' | '3')
+                    }
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Shift</option>
+                    <option value="1">Shift 1</option>
+                    <option value="2">Shift 2</option>
+                    <option value="3">Shift 3</option>
+                  </select>
+
+                  <select
+                    value={historyTechFilter}
+                    onChange={(e) => setHistoryTechFilter(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Teknisi</option>
+                    {historyTechOptions.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={historyPriorityFilter}
+                    onChange={(e) =>
+                      setHistoryPriorityFilter(e.target.value as 'all' | NewItemPriority)
+                    }
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Prioritas</option>
+                    <option value="Normal">Normal</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="Emergency">Emergency</option>
+                  </select>
+
+                  <select
+                    value={historyStatusFilter}
+                    onChange={(e) => setHistoryStatusFilter(e.target.value)}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Status</option>
+                    <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                    <option value="Diproses PR">Diproses PR</option>
+                    <option value="Selesai">Selesai</option>
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="Ditolak">Ditolak</option>
+                  </select>
+                </div>
               </div>
 
+              {/* Tabel History Permintaan */}
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
                 <div className="overflow-x-auto lenis-scroller">
-                  <table className="w-full min-w-[960px] text-xs text-left border-collapse">
+                  <table className="w-full min-w-[1100px] text-xs text-left border-collapse">
                     <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
                       <tr>
-                        <th className="px-3.5 py-2.5 font-semibold w-36">No. Dokumen</th>
-                        <th className="px-3.5 py-2.5 font-semibold w-28">Tanggal</th>
-                        <th className="px-3.5 py-2.5 font-semibold w-44">Teknisi &amp; Shift</th>
-                        <th className="px-3.5 py-2.5 font-semibold w-36">No. WO / PM</th>
-                        <th className="px-3.5 py-2.5 font-semibold">Ringkasan Item</th>
-                        <th className="px-3.5 py-2.5 font-semibold w-36">Status</th>
-                        <th className="px-3.5 py-2.5 font-semibold w-36">Koordinator</th>
-                        <th className="px-3.5 py-2.5 font-semibold text-center w-20">Aksi</th>
+                        <th className="px-3.5 py-2.5 font-semibold w-44">Tanggal &amp; Jam Input</th>
+                        <th className="px-3 py-2.5 font-semibold w-24">Shift</th>
+                        <th className="px-3 py-2.5 font-semibold w-40">Nama Teknisi</th>
+                        <th className="px-3 py-2.5 font-semibold w-36">No. WO / PM</th>
+                        <th className="px-3 py-2.5 font-semibold min-w-[290px]">
+                          Barang yang Diminta
+                        </th>
+                        <th className="px-3 py-2.5 font-semibold w-28 text-center">Prioritas</th>
+                        <th className="px-3 py-2.5 font-semibold w-44">Status Pengajuan</th>
+                        <th className="px-3 py-2.5 font-semibold text-center w-20">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.06]">
@@ -1024,13 +1487,14 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       ) : filteredRequests.length === 0 ? (
                         <tr>
                           <td colSpan={8} className="px-4 py-10 text-center text-[#71717A]">
-                            Belum ada data permintaan pembelian barang baru.
+                            Tidak ada data permintaan barang baru yang sesuai filter.
                           </td>
                         </tr>
                       ) : (
                         filteredRequests.map((rec) => {
-                          const firstItem = rec.items[0];
-                          const extraCount = Math.max(0, rec.items.length - 1);
+                          const isExpanded = Boolean(expandedRows[rec.id]);
+                          const highestPriority = getHighestPriority(rec.items);
+                          const displayStatus = normalizeDisplayStatus(rec.status);
                           const editPerm = evaluateEditPermission(
                             rec,
                             currentUser?.role,
@@ -1039,102 +1503,239 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                           const isRadialOpenForRow = radialState?.record.id === rec.id;
 
                           return (
-                            <tr
-                              key={rec.id}
-                              className="hover:bg-white/[0.02] transition-colors align-middle"
-                            >
-                              <td className="px-3.5 py-3">
-                                <div className="font-mono font-semibold text-[#F3DC99]">
-                                  {rec.request_code}
-                                </div>
-                                {!isAdmin && (
-                                  <div className="text-[10px] text-[#71717A] tabular-nums mt-0.5">
-                                    {editPerm.canEdit
-                                      ? `Edit ${rec.edit_count}/1`
-                                      : 'Terkunci (Read-Only)'}
+                            <React.Fragment key={rec.id}>
+                              <tr className="hover:bg-white/[0.02] transition-colors align-top">
+                                <td className="px-3.5 py-3">
+                                  <div className="font-mono font-medium text-[#F8FAFC] tabular-nums">
+                                    {formatWibDateTimeFromIso(rec.created_at)}
                                   </div>
-                                )}
-                              </td>
-                              <td className="px-3.5 py-3 font-mono tabular-nums text-[#E4E4E7]">
-                                {rec.request_date}
-                              </td>
-                              <td className="px-3.5 py-3">
-                                <div className="font-medium text-[#F8FAFC] truncate max-w-[170px]">
-                                  {rec.technician_name}
-                                </div>
-                                <div className="text-[10px] text-[#A1A1AA] font-mono">
-                                  {rec.shift_label || `Shift ${rec.shift}`}
-                                </div>
-                              </td>
-                              <td className="px-3.5 py-3 font-mono text-[#E4E4E7]">
-                                {rec.wo_pm_number ? (
-                                  <span className="inline-flex items-center gap-1">
-                                    {rec.ref_type && (
-                                      <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-[#E8C670]">
-                                        {rec.ref_type}
-                                      </span>
-                                    )}
-                                    <span>{rec.wo_pm_number}</span>
+                                  <div className="text-[10px] font-mono text-[#E8C670] mt-0.5">
+                                    {rec.request_code}
+                                  </div>
+                                </td>
+
+                                <td className="px-3 py-3">
+                                  <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] font-mono font-semibold text-[#E4E4E7] whitespace-nowrap">
+                                    Shift {rec.shift}
                                   </span>
-                                ) : (
-                                  <span className="text-[#52525B]">-</span>
-                                )}
-                              </td>
-                              <td className="px-3.5 py-3">
-                                {firstItem ? (
-                                  <div>
-                                    <div className="text-[#F8FAFC] font-medium truncate max-w-[260px]">
-                                      {firstItem.nama_spek}
-                                    </div>
-                                    <div className="text-[10px] text-[#A1A1AA] tabular-nums">
-                                      {firstItem.qty_diminta} {firstItem.satuan} ·{' '}
-                                      {firstItem.prioritas}
-                                      {extraCount > 0 ? ` · +${extraCount} item lainnya` : ''}
-                                      {firstItem.admin_pr_status
-                                        ? ` · PR: ${firstItem.admin_pr_status}`
-                                        : ''}
-                                    </div>
+                                </td>
+
+                                <td className="px-3 py-3">
+                                  <div className="font-medium text-[#F8FAFC]">
+                                    {rec.technician_name}
                                   </div>
-                                ) : (
-                                  '-'
-                                )}
-                              </td>
-                              <td className="px-3.5 py-3">
-                                <StatusBadge
-                                  tone={newItemStatusTone(rec.status)}
-                                  label={rec.status}
-                                />
-                              </td>
-                              <td className="px-3.5 py-3">
-                                <div className="text-[#E4E4E7] truncate max-w-[130px]">
-                                  {rec.coordinator_name || '-'}
-                                </div>
-                                {rec.coordinator_signature_path && (
-                                  <span className="text-[10px] text-emerald-400">TTD Lengkap</span>
-                                )}
-                              </td>
-                              <td className="px-3.5 py-3 text-center">
-                                <button
-                                  type="button"
-                                  aria-label={`Menu aksi ${rec.request_code}`}
-                                  onClick={(e) => {
-                                    const rect = e.currentTarget.getBoundingClientRect();
-                                    setRadialState({
-                                      record: rec,
-                                      centerX: rect.left + rect.width / 2,
-                                      centerY: rect.top + rect.height / 2,
-                                    });
-                                  }}
-                                  className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                                    isRadialOpenForRow
-                                      ? 'bg-[#D4AF37] border-[#F3DC99] text-[#0B0D12]'
-                                      : 'bg-[#141821] border-white/[0.12] text-[#E8C670] hover:border-[#D4AF37]/50'
-                                  }`}
-                                >
-                                  <FlaticonIcon name="apps" size="sm" />
-                                </button>
-                              </td>
-                            </tr>
+                                  {rec.coordinator_name && (
+                                    <div className="text-[10px] text-[#71717A] truncate max-w-[150px]">
+                                      Koord: {rec.coordinator_name}
+                                    </div>
+                                  )}
+                                </td>
+
+                                <td className="px-3 py-3 font-mono text-[#E4E4E7]">
+                                  {rec.wo_pm_number ? (
+                                    <span className="inline-flex items-center gap-1">
+                                      {rec.ref_type && (
+                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-[#E8C670]">
+                                          {rec.ref_type}
+                                        </span>
+                                      )}
+                                      <span>{rec.wo_pm_number}</span>
+                                    </span>
+                                  ) : (
+                                    <span className="text-[#52525B]">-</span>
+                                  )}
+                                </td>
+
+                                {/* Kolom Barang yang Diminta (daftar ringkas per baris + Expandable Detail) */}
+                                <td className="px-3 py-3">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpandRow(rec.id)}
+                                    className="w-full text-left group cursor-pointer space-y-1"
+                                  >
+                                    {rec.items.length === 0 ? (
+                                      <span className="text-[#71717A] italic">
+                                        (Draft tanpa baris barang)
+                                      </span>
+                                    ) : (
+                                      <div className="space-y-0.5">
+                                        {rec.items.slice(0, 3).map((it) => (
+                                          <div
+                                            key={it.id}
+                                            className="flex items-center justify-between gap-2 text-xs"
+                                          >
+                                            <span className="text-[#F8FAFC] group-hover:text-[#F3DC99] truncate max-w-[230px]">
+                                              • {it.nama_spek}
+                                            </span>
+                                            <span className="font-mono tabular-nums text-[#A1A1AA] shrink-0">
+                                              {it.qty_diminta} {it.satuan}
+                                            </span>
+                                          </div>
+                                        ))}
+                                        {rec.items.length > 3 && (
+                                          <div className="text-[10px] text-[#E8C670]">
+                                            +{rec.items.length - 3} item lainnya...
+                                          </div>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#E8C670] pt-0.5">
+                                      <FlaticonIcon
+                                        name={isExpanded ? 'angle-small-down' : 'angle-small-right'}
+                                        size="xs"
+                                      />
+                                      <span>
+                                        {isExpanded
+                                          ? 'Sembunyikan detail item & No. PR'
+                                          : `Lihat ${rec.items.length} detail item & No. PR`}
+                                      </span>
+                                    </div>
+                                  </button>
+                                </td>
+
+                                <td className="px-3 py-3 text-center">
+                                  <StatusBadge
+                                    tone={newItemPriorityTone(highestPriority)}
+                                    label={highestPriority}
+                                  />
+                                </td>
+
+                                <td className="px-3 py-3 space-y-1">
+                                  <StatusBadge
+                                    tone={newItemStatusTone(rec.status)}
+                                    label={displayStatus}
+                                  />
+                                  {rec.status === 'DRAFT' && canCreate && (
+                                    <div>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResumeDraftRow(rec)}
+                                        className="mt-1 px-2 py-0.5 rounded-md bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#F3DC99] text-[10px] font-semibold hover:bg-[#D4AF37] hover:text-[#0B0D12] cursor-pointer transition-colors"
+                                      >
+                                        Lanjutkan Draft
+                                      </button>
+                                    </div>
+                                  )}
+                                  {!isAdmin && rec.status !== 'DRAFT' && (
+                                    <div className="text-[10px] text-[#71717A] tabular-nums">
+                                      {editPerm.canEdit
+                                        ? `Edit ${rec.edit_count}/1`
+                                        : 'Terkunci (Read-Only)'}
+                                    </div>
+                                  )}
+                                </td>
+
+                                <td className="px-3 py-3 text-center">
+                                  <button
+                                    type="button"
+                                    aria-label={`Menu aksi ${rec.request_code}`}
+                                    onClick={(e) => {
+                                      const rect = e.currentTarget.getBoundingClientRect();
+                                      setRadialState({
+                                        record: rec,
+                                        centerX: rect.left + rect.width / 2,
+                                        centerY: rect.top + rect.height / 2,
+                                      });
+                                    }}
+                                    className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                                      isRadialOpenForRow
+                                        ? 'bg-[#D4AF37] border-[#F3DC99] text-[#0B0D12]'
+                                        : 'bg-[#141821] border-white/[0.12] text-[#E8C670] hover:border-[#D4AF37]/50'
+                                    }`}
+                                  >
+                                    <FlaticonIcon name="apps" size="sm" />
+                                  </button>
+                                </td>
+                              </tr>
+
+                              {/* Expandable Detail Row: seluruh item beserta Status Nomor PR & Master Gudang */}
+                              {isExpanded && (
+                                <tr className="bg-[#090B0F]">
+                                  <td colSpan={8} className="px-4 py-3 border-t border-white/[0.06]">
+                                    <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
+                                      <table className="w-full min-w-[900px] text-xs border-collapse">
+                                        <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                                          <tr>
+                                            <th className="px-2.5 py-2 text-center w-9">No</th>
+                                            <th className="px-2.5 py-2 text-left">
+                                              Nama Sparepart &amp; Spesifikasi Teknis
+                                            </th>
+                                            <th className="px-2.5 py-2 text-left w-32">
+                                              Part No. / Merek
+                                            </th>
+                                            <th className="px-2.5 py-2 text-left w-36">
+                                              Mesin / Unit
+                                            </th>
+                                            <th className="px-2.5 py-2 text-center w-24">Qty</th>
+                                            <th className="px-2.5 py-2 text-center w-24">Prioritas</th>
+                                            <th className="px-2.5 py-2 text-center w-24">
+                                              Foto Grup
+                                            </th>
+                                            <th className="px-2.5 py-2 text-left w-44 text-[#F3DC99]">
+                                              Status Nomor PR (Admin)
+                                            </th>
+                                            <th className="px-2.5 py-2 text-left">Keterangan</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-white/[0.06]">
+                                          {rec.items.map((it) => (
+                                            <tr key={it.id}>
+                                              <td className="px-2.5 py-2 text-center font-mono text-[#A1A1AA]">
+                                                {it.line_no}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-[#F8FAFC] font-medium">
+                                                <div>{it.nama_spek}</div>
+                                                {it.registered_part_code && (
+                                                  <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono mieruka-pill-normal">
+                                                    Terdaftar di Gudang: {it.registered_part_code}
+                                                  </span>
+                                                )}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                                {it.part_no_merk || '-'}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                                {it.mesin_unit || '-'}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
+                                                {it.qty_diminta} {it.satuan}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-center">
+                                                <StatusBadge
+                                                  tone={newItemPriorityTone(it.prioritas)}
+                                                  label={it.prioritas}
+                                                />
+                                              </td>
+                                              <td className="px-2.5 py-2 text-center">
+                                                <StatusBadge
+                                                  tone={
+                                                    it.foto_info_grup === 'Sudah'
+                                                      ? 'normal'
+                                                      : 'waspada'
+                                                  }
+                                                  label={it.foto_info_grup}
+                                                />
+                                              </td>
+                                              <td className="px-2.5 py-2 font-mono font-semibold text-[#F3DC99]">
+                                                {it.admin_pr_status || (
+                                                  <span className="text-[#52525B] font-normal">
+                                                    Belum diisi
+                                                  </span>
+                                                )}
+                                              </td>
+                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                                {it.keterangan || '-'}
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
                           );
                         })
                       )}
@@ -1154,7 +1755,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         onSelect={handleSelectWoPm}
       />
 
-      {/* Radial Action Menu (identik dengan modul Preventive PM) */}
+      {/* Radial Action Menu */}
       <NewItemPrRadialActionMenu
         open={Boolean(radialState)}
         anchorRect={
@@ -1162,7 +1763,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         }
         canEdit={radialEditPerm.canEdit}
         editDisabledReason={radialEditPerm.reason}
-        canVerify={canVerify}
+        canVerify={Boolean(canVerify && radialState?.record.status !== 'DRAFT')}
         canDelete={isAdmin}
         onClose={() => setRadialState(null)}
         onAction={(action) => {
@@ -1178,15 +1779,17 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         record={editRecord}
         isAdmin={isAdmin}
         assets={assets}
+        spareparts={spareparts}
         uomUnits={uomUnits}
         onClose={() => setEditRecord(null)}
         onSaved={(msg) => setBanner({ text: msg })}
       />
 
-      {/* Draggable Verify & TTD Koordinator Modal */}
+      {/* Draggable Verify & TTD Koordinator + "+ Daftarkan ke Master Gudang" */}
       <NewItemPrVerifyModal
         open={Boolean(verifyRecord)}
         record={verifyRecord}
+        isAdmin={isAdmin}
         defaultCoordinatorName={currentUser?.full_name || ''}
         allowUploadSignature={isAdmin}
         onClose={() => setVerifyRecord(null)}

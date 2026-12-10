@@ -38,6 +38,12 @@ const MODULE_ROUTE_MAP: Record<
     title: 'Work Order (WO)',
     defaultSubTabTitle: 'Daftar Work Order',
   },
+  new_item_pr: {
+    tabId: 'tab-gdk-new-item-pr',
+    moduleKey: 'gdk_new_item_pr',
+    title: 'Permintaan Barang Baru',
+    defaultSubTabTitle: 'Input Permintaan',
+  },
 };
 
 export const ShiftDraftBanner: React.FC = () => {

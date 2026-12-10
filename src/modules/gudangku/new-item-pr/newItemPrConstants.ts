@@ -25,8 +25,14 @@ export const DEFAULT_SATUAN_OPTIONS = [
 export const PRIORITAS_OPTIONS: NewItemPriority[] = ['Normal', 'Urgent', 'Emergency'];
 
 export function newItemStatusTone(status: NewItemPrStatus): MierukaStatusTone {
-  if (status === 'Sudah Diajukan PR') return 'normal';
-  if (status === 'Diproses Admin') return 'info';
+  if (status === 'Selesai' || status === 'Sudah Diajukan PR') return 'normal';
+  if (status === 'Diproses PR' || status === 'Diproses Admin') return 'info';
   if (status === 'Ditolak') return 'kritis';
   return 'waspada';
+}
+
+export function newItemPriorityTone(priority: NewItemPriority): MierukaStatusTone {
+  if (priority === 'Emergency') return 'kritis';
+  if (priority === 'Urgent') return 'waspada';
+  return 'normal';
 }

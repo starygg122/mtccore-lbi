@@ -2,10 +2,11 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
-import { canAccessModule, isSuperAdmin } from '../../lib/rbac';
+import { canAccessModule, isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
 import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
 import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
+import { usePendingNewItemPrCount } from '../../hooks/useNewItemPrQueries';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 interface SubMenuOption {
@@ -407,6 +408,7 @@ interface FloatingGroupPopoverProps {
   outstandingCount: number;
   pmAlertCount: number;
   pendingDevicesCount: number;
+  pendingNewItemPrCount: number;
   popoverRef: React.RefObject<HTMLDivElement | null>;
   onSelectSub: (sub: SubMenuOption) => void;
   onSelectPmOutstanding: () => void;
@@ -426,6 +428,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   outstandingCount,
   pmAlertCount,
   pendingDevicesCount,
+  pendingNewItemPrCount,
   popoverRef,
   onSelectSub,
   onSelectPmOutstanding,
@@ -545,6 +548,14 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                     {pendingDevicesCount}
                   </span>
                 )}
+                {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
+                  <span
+                    title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                  >
+                    {pendingNewItemPrCount}
+                  </span>
+                )}
                 {alreadyOpen && (
                   <span
                     title="Tab sedang terbuka"
@@ -639,6 +650,9 @@ export const SidebarPopover: React.FC = () => {
   const pmAlertCount = shiftPmAlerts.count;
   const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(
     isSuperAdmin(currentUser?.role)
+  );
+  const { data: pendingNewItemPrCount = 0 } = usePendingNewItemPrCount(
+    isAdminOrSuper(currentUser?.role)
   );
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [anchorTop, setAnchorTop] = useState<number>(52);
@@ -830,6 +844,16 @@ export const SidebarPopover: React.FC = () => {
                         {pendingDevicesCount > 99 ? '99+' : pendingDevicesCount}
                       </span>
                     )}
+                    {!isSidebarExpanded &&
+                      grp.id === 'grp-gudangku' &&
+                      pendingNewItemPrCount > 0 && (
+                        <span
+                          title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
+                          className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                        >
+                          {pendingNewItemPrCount > 99 ? '99+' : pendingNewItemPrCount}
+                        </span>
+                      )}
                     {!isSidebarExpanded && grp.subMenus && (
                       <span
                         className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
@@ -922,6 +946,14 @@ export const SidebarPopover: React.FC = () => {
                                 {pendingDevicesCount}
                               </span>
                             )}
+                            {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
+                              <span
+                                title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
+                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                              >
+                                {pendingNewItemPrCount}
+                              </span>
+                            )}
                             <span
                               className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
                                 isSubActive
@@ -983,6 +1015,7 @@ export const SidebarPopover: React.FC = () => {
             outstandingCount={outstandingCount}
             pmAlertCount={pmAlertCount}
             pendingDevicesCount={pendingDevicesCount}
+            pendingNewItemPrCount={pendingNewItemPrCount}
             popoverRef={popoverRef}
             onClose={() => setOpenGroupId(null)}
             onSelectPmOutstanding={() => {
