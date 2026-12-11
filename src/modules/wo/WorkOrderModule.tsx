@@ -209,19 +209,19 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
       disabled: !canOperate,
     },
     {
+      id: 'execution',
+      label: 'Eksekusi & TTD',
+      icon: 'wrench-simple',
+      badge: counts.execution,
+      badgeTone: counts.execution > 0 ? 'gold' : 'neutral',
+    },
+    {
       id: 'approval',
       label: 'Approval & Assign',
       icon: 'shield-check',
       badge: counts.approval,
       badgeTone: counts.approval > 0 ? 'waspada' : 'neutral',
       disabled: !canApprove,
-    },
-    {
-      id: 'execution',
-      label: 'Eksekusi & TTD',
-      icon: 'wrench-simple',
-      badge: counts.execution,
-      badgeTone: counts.execution > 0 ? 'gold' : 'neutral',
     },
     {
       id: 'closing',

@@ -104,6 +104,22 @@ export interface WorkOrderV4 {
   operational_date?: string | null;
   shift_code?: string | null;
   pic_technician_ids?: string[];
+  target_shift?: number;
+  target_operational_date?: string | null;
+  escalation_status?:
+    | 'NONE'
+    | 'HANDOVER_NEXT'
+    | 'WAITING_ADMIN_RESCHEDULE'
+    | 'MISSED'
+    | 'RESCHEDULED';
+  escalation_reason?: string;
+  escalation_action?: string;
+  escalated_by?: string | null;
+  escalated_by_name?: string;
+  escalated_at?: string | null;
+  kpi_penalty_flag?: boolean;
+  kpi_excused_flag?: boolean;
+  missed_at?: string | null;
   master_assets?: { asset_code: string; asset_name: string; facility: string; lokasi: string } | null;
   technician?: { full_name: string } | null;
   work_order_parts?: WorkOrderPartItem[];
@@ -337,6 +353,9 @@ export function useWorkOrdersV4() {
           qc_status, qc_name, user_status, user_name, rejected_reason,
           sparepart_id, sparepart_qty, created_at, approved_at, completed_at, verified_at,
           operational_date, shift_code, pic_technician_ids,
+          target_shift, target_operational_date, escalation_status, escalation_reason,
+          escalation_action, escalated_by, escalated_by_name, escalated_at,
+          kpi_penalty_flag, kpi_excused_flag, missed_at,
           master_assets ( asset_code, asset_name, facility, lokasi ),
           technician:users!work_orders_assigned_technician_id_fkey ( full_name ),
           work_order_parts ( id, work_order_id, sparepart_id, part_code, part_name, unit, uom_id, conversion_factor, qty_base, qty, unit_price, created_at )
@@ -558,6 +577,33 @@ export function useCompleteWo() {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
       qc.invalidateQueries({ queryKey: ['spareparts'] });
       qc.invalidateQueries({ queryKey: ['wo_signatures'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useUpdateWoTargetShift() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      wo_id: string;
+      target_shift: number;
+      target_date?: string | null;
+      catatan?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_update_wo_target_shift', {
+        p_wo_id: params.wo_id,
+        p_target_shift: params.target_shift,
+        p_target_date: params.target_date || null,
+        p_catatan: params.catatan || '',
+      });
+      if (error) throw error;
+      return data as { wo_id: string; wo_number: string; target_shift: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
     },
   });
@@ -578,6 +624,7 @@ export function useClosingWo() {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
       qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
       qc.invalidateQueries({ queryKey: ['wo_signatures'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
     },
   });
 }

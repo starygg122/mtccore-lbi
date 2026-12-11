@@ -4,6 +4,11 @@ import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { isAdminOrSuper, isOperationalRole, isSuperAdmin } from '../../lib/rbac';
 import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import {
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
 import {
   ActivityLogFr43,
   ActivityOutstandingRecord,
@@ -48,7 +53,14 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const canOperate = isOperationalRole(currentUser?.role);
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
-  const { wibDate } = useServerTime(60_000);
+  const { wibDate, wibTimeShort } = useServerTime(60_000);
+  const { data: shiftRules = [] } = useShiftRulesConfig();
+  const activeShiftNo = resolveCurrentOperationalShift(
+    shiftRules,
+    wibTimeShort,
+    activeShiftCode,
+    isAdmin
+  );
 
   const { data: logs = [], isLoading } = useActivityLogsFr43();
   const { data: outstandings = [] } = useActivityOutstandings();
@@ -111,8 +123,13 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   }, [outstandings]);
 
   const openOutstandingCount = useMemo(
-    () => outstandings.filter((o) => o.status === 'Open').length,
-    [outstandings]
+    () =>
+      outstandings.filter(
+        (o) =>
+          o.status === 'Open' &&
+          isItemVisibleInShift(o.target_shift, activeShiftNo, isAdmin)
+      ).length,
+    [outstandings, activeShiftNo, isAdmin]
   );
 
   const filteredLogs = useMemo(() => {
@@ -143,7 +160,6 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const secItems: SecBarItem[] = [
     { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
     { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate },
-    { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
     {
       id: 'handover',
       label: 'Serah Terima Shift',
@@ -151,6 +167,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
       badge: handoverBanners.length > 0 ? handoverBanners.length : undefined,
       badgeTone: handoverBanners.length > 0 ? 'waspada' : 'neutral',
     },
+    { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
   ];
 
   const handleExportExcel = () => {

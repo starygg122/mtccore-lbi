@@ -70,9 +70,9 @@ const OutstandingActivityView = lazy(() =>
     default: m.OutstandingActivityView,
   }))
 );
-const OutstandingWoPlaceholder = lazy(() =>
-  import('../../modules/maintenance/OutstandingActivityView').then((m) => ({
-    default: m.OutstandingWoPlaceholder,
+const OutstandingWoView = lazy(() =>
+  import('../../modules/maintenance/OutstandingWoView').then((m) => ({
+    default: m.OutstandingWoView,
   }))
 );
 const MasterAreaModule = lazy(() =>
@@ -106,11 +106,6 @@ const LayoutLbiModule = lazy(() =>
 const LayoutWebCadModule = lazy(() =>
   import('../../modules/lbi/LayoutWebCadModule').then((m) => ({
     default: m.LayoutWebCadModule,
-  }))
-);
-const AturShiftModule = lazy(() =>
-  import('../../modules/database/AturShiftModule').then((m) => ({
-    default: m.AturShiftModule,
   }))
 );
 const MasterAssetToolHubModule = lazy(() =>
@@ -350,7 +345,7 @@ export const WorkspaceTabs: React.FC = () => {
       case 'outstanding_activity':
         return <OutstandingActivityView />;
       case 'outstanding_wo':
-        return <OutstandingWoPlaceholder />;
+        return <OutstandingWoView />;
       case 'tool_loans':
         return <ToolLoanModule parentTab={tab} />;
       case 'master_areas':
@@ -362,7 +357,7 @@ export const WorkspaceTabs: React.FC = () => {
       case 'suhu_history':
         return <RiwayatSuhuModule />;
       case 'suhu_shift':
-        return <AturShiftModule />;
+        return <MasterTeknisiHubModule parentTab={tab} initialSection="shift" />;
       case 'master_asset':
         return <MasterAssetToolHubModule parentTab={tab} />;
       case 'master_initials':
@@ -394,7 +389,7 @@ export const WorkspaceTabs: React.FC = () => {
       case 'sys_users':
         return <SystemAndAccountSettings initialSection="accounts" parentTab={tab} />;
       case 'sys_shift_rules':
-        return <SystemAndAccountSettings initialSection="shift_rules" parentTab={tab} />;
+        return <MasterTeknisiHubModule parentTab={tab} initialSection="shift" />;
       case 'sys_security':
         return <SystemAndAccountSettings initialSection="security" parentTab={tab} />;
       case 'sys_logs_utils':

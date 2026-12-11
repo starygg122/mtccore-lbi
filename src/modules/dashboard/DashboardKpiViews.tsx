@@ -1,6 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { PmHistoryRecord, PmPlanRecord, WorkOrderV4 } from '../../hooks/useMaintenanceQueries';
-import type { ActivityLogFr43 } from '../../hooks/useActivityFr43Queries';
+import {
+  useSyncMissedOutstandings,
+  useTechnicianKpiEvents,
+  type ActivityLogFr43,
+} from '../../hooks/useActivityFr43Queries';
 import type { Sparepart, TechnicianUser } from '../../hooks/useCmmsQueries';
 import {
   usePurchaseOrders,
@@ -543,7 +547,10 @@ interface TechnicianPerfRow {
   avgWoMinutes: number;
   pmDone: number;
   activityCount: number;
+  missedCount: number;
+  excusedCount: number;
   completionRate: number;
+  kpiScore: number;
 }
 
 export const DashboardTeknisiView: React.FC<{
@@ -553,6 +560,12 @@ export const DashboardTeknisiView: React.FC<{
   activities: ActivityLogFr43[];
 }> = ({ technicians, workOrders, pmHistories, activities }) => {
   const [selectedTechIdx, setSelectedTechIdx] = useState<number | null>(null);
+  const { data: kpiEvents = [] } = useTechnicianKpiEvents(500);
+  const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
+
+  useEffect(() => {
+    void syncMissedAsync(false).catch(() => {});
+  }, [syncMissedAsync]);
 
   const rows = useMemo<TechnicianPerfRow[]>(() => {
     const eligible = technicians.filter(
@@ -606,6 +619,24 @@ export const DashboardTeknisiView: React.FC<{
           return lowerName !== '' && String(a.pic_names || '').toLowerCase().includes(lowerName);
         }).length;
 
+        const myEvents = kpiEvents.filter(
+          (ev) =>
+            ev.user_id === tech.id ||
+            ev.technician_id === tech.id ||
+            (lowerName !== '' && String(ev.technician_name || '').trim().toLowerCase() === lowerName)
+        );
+        const missedCount = myEvents.filter(
+          (ev) => ev.event_type === 'MISSED' && ev.kpi_penalty_flag
+        ).length;
+        const excusedCount = myEvents.filter(
+          (ev) =>
+            !ev.kpi_penalty_flag &&
+            (ev.event_type === 'EXCUSED_OPER' || ev.event_type === 'EXCUSED_RESCHEDULE')
+        ).length;
+        const completionRate =
+          myWos.length > 0 ? Math.round((woDoneList.length / myWos.length) * 100) : 100;
+        const kpiScore = Math.max(0, Math.min(100, completionRate - missedCount * 10));
+
         return {
           id: tech.id,
           full_name: fullName || '-',
@@ -617,11 +648,14 @@ export const DashboardTeknisiView: React.FC<{
           avgWoMinutes: woDoneList.length > 0 ? Math.round(totalMin / woDoneList.length) : 0,
           pmDone,
           activityCount,
-          completionRate: myWos.length > 0 ? Math.round((woDoneList.length / myWos.length) * 100) : 100,
+          missedCount,
+          excusedCount,
+          completionRate,
+          kpiScore,
         };
       })
       .sort((a, b) => b.woDone + b.pmDone + b.activityCount - (a.woDone + a.pmDone + a.activityCount));
-  }, [technicians, workOrders, pmHistories, activities]);
+  }, [technicians, workOrders, pmHistories, activities, kpiEvents]);
 
   const topChartRows = rows.slice(0, 10);
   const activeTech =
@@ -679,6 +713,42 @@ export const DashboardTeknisiView: React.FC<{
       align: 'right',
       render: (r) => <span className="font-mono text-[#CBD5E1]">{r.activityCount}</span>,
     },
+    {
+      key: 'missed',
+      header: 'Missed',
+      align: 'center',
+      sortValue: (r) => r.missedCount,
+      render: (r) =>
+        r.missedCount > 0 ? (
+          <StatusBadge tone="kritis" icon={false} label={`${r.missedCount} Missed`} />
+        ) : (
+          <span className="text-xs font-mono text-[#71717A]">0</span>
+        ),
+    },
+    {
+      key: 'excused',
+      header: 'Excused',
+      align: 'center',
+      sortValue: (r) => r.excusedCount,
+      render: (r) =>
+        r.excusedCount > 0 ? (
+          <StatusBadge tone="normal" icon={false} label={`${r.excusedCount} Oper/Resch`} />
+        ) : (
+          <span className="text-xs font-mono text-[#71717A]">0</span>
+        ),
+    },
+    {
+      key: 'kpi',
+      header: 'Skor KPI',
+      align: 'center',
+      sortValue: (r) => r.kpiScore,
+      render: (r) => (
+        <StatusBadge
+          tone={r.kpiScore >= 85 ? 'normal' : r.kpiScore >= 65 ? 'waspada' : 'kritis'}
+          label={`${r.kpiScore}%`}
+        />
+      ),
+    },
   ];
 
   return (
@@ -703,6 +773,12 @@ export const DashboardTeknisiView: React.FC<{
                 label: 'Activity Shift',
                 color: '#38BDF8',
                 values: topChartRows.map((t) => t.activityCount),
+              },
+              {
+                key: 'missed',
+                label: 'Missed (Penalti)',
+                color: '#EF4444',
+                values: topChartRows.map((t) => t.missedCount),
               },
             ]}
             mode="stacked"
@@ -738,9 +814,21 @@ export const DashboardTeknisiView: React.FC<{
                 <span className="text-[#A1A1AA]">Preventive PM Selesai</span>
                 <span className="font-mono font-semibold text-[#6EE7B7]">{activeTech.pmDone}</span>
               </div>
-              <div className="flex justify-between py-1.5">
+              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
                 <span className="text-[#A1A1AA]">Activity Logbook Shift</span>
                 <span className="font-mono font-semibold text-sky-300">{activeTech.activityCount}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+                <span className="text-[#A1A1AA]">Missed / Tidak Dikerjakan</span>
+                <span className="font-mono font-semibold text-[#FCA5A5]">{activeTech.missedCount}</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
+                <span className="text-[#A1A1AA]">Oper Shift / Reschedule (Excused)</span>
+                <span className="font-mono font-semibold text-[#6EE7B7]">{activeTech.excusedCount}</span>
+              </div>
+              <div className="flex justify-between py-1.5">
+                <span className="text-[#A1A1AA]">Skor KPI Teknisi</span>
+                <span className="font-mono font-bold text-[#F3DC99]">{activeTech.kpiScore}%</span>
               </div>
             </div>
           ) : (

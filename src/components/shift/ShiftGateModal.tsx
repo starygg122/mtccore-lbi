@@ -232,7 +232,14 @@ export const ShiftGateModal: React.FC = () => {
                 <span className="text-sm font-bold text-[#f59e0b] group-hover:text-amber-300">
                   Lanjutkan Shift Sebelumnya
                 </span>
-                <StatusBadge tone="waspada" label={overlapOptions.previous.shiftName} />
+                <div className="flex items-center gap-1.5">
+                  {overlapOptions.previous.timeRangeLabel && (
+                    <span className="text-[10px] font-mono text-[#E4E4E7] bg-white/[0.06] px-2 py-0.5 rounded">
+                      {overlapOptions.previous.timeRangeLabel}
+                    </span>
+                  )}
+                  <StatusBadge tone="waspada" label={overlapOptions.previous.shiftName} />
+                </div>
               </div>
               <p className="text-xs text-[#94a3b8] mt-1">
                 Tanggal Operasional:{' '}
@@ -258,7 +265,14 @@ export const ShiftGateModal: React.FC = () => {
                 <span className="text-sm font-bold text-[#38bdf8] group-hover:text-sky-300">
                   Mulai Shift Baru
                 </span>
-                <StatusBadge tone="normal" label={overlapOptions.next.shiftName} />
+                <div className="flex items-center gap-1.5">
+                  {overlapOptions.next.timeRangeLabel && (
+                    <span className="text-[10px] font-mono text-[#E4E4E7] bg-white/[0.06] px-2 py-0.5 rounded">
+                      {overlapOptions.next.timeRangeLabel}
+                    </span>
+                  )}
+                  <StatusBadge tone="normal" label={overlapOptions.next.shiftName} />
+                </div>
               </div>
               <p className="text-xs text-[#94a3b8] mt-1">
                 Tanggal Operasional:{' '}

@@ -8,6 +8,14 @@ import {
   useActivityOutstandings,
   useOverrideOutstandingShift,
 } from '../../hooks/useActivityFr43Queries';
+import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import {
+  formatTargetShiftLabel,
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -15,12 +23,20 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 export const SerahTerimaShift: React.FC = () => {
   const { currentUser, openTab } = useTabStore();
   const isAdmin = isAdminOrSuper(currentUser?.role);
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
 
+  const { data: rules = [] } = useShiftRulesConfig();
+  const { wibTimeShort } = useServerTime(30_000);
   const { data: banners = [] } = useActiveShiftHandoverBanners();
   const { data: outstandings = [] } = useActivityOutstandings();
   const { data: activities = [] } = useActivityLogsFr43();
   const { data: technicians = [] } = useTechnicians();
   const overrideShift = useOverrideOutstandingShift();
+
+  const activeShiftNo = useMemo(
+    () => resolveCurrentOperationalShift(rules, wibTimeShort, sessionShiftCode, isAdmin),
+    [rules, wibTimeShort, sessionShiftCode, isAdmin]
+  );
 
   const [selectedOutId, setSelectedOutId] = useState('');
   const [targetShift, setTargetShift] = useState<number>(2);
@@ -28,8 +44,13 @@ export const SerahTerimaShift: React.FC = () => {
   const [catatan, setCatatan] = useState('');
 
   const openOutstandings = useMemo(
-    () => outstandings.filter((o) => o.status === 'Open'),
-    [outstandings]
+    () =>
+      outstandings.filter(
+        (o) =>
+          o.status === 'Open' &&
+          isItemVisibleInShift(o.target_shift, activeShiftNo, isAdmin)
+      ),
+    [outstandings, activeShiftNo, isAdmin]
   );
 
   const actById = useMemo(() => {
@@ -104,7 +125,7 @@ export const SerahTerimaShift: React.FC = () => {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-xs font-semibold text-[#FCD34D]">
-                      {b.handover_code} · Target Shift {b.to_shift || '-'}
+                      {b.handover_code} · Target {formatTargetShiftLabel(b.to_shift ?? 0)}
                     </span>
                     <StatusBadge
                       tone="waspada"
@@ -159,7 +180,9 @@ export const SerahTerimaShift: React.FC = () => {
                   const act = o.latest_activity_id ? actById.get(o.latest_activity_id) : undefined;
                   return (
                     <option key={o.id} value={o.id}>
-                      {o.outstanding_code} · {act?.activity_code || ''} — {act?.nama_mesin || o.bagian} ({o.temporary_sub_status})
+                      {o.outstanding_code} · {act?.activity_code || o.title || 'Serah Terima'} —{' '}
+                      {act?.nama_mesin || o.bagian} ({o.temporary_sub_status} ·{' '}
+                      {formatTargetShiftLabel(o.target_shift)})
                     </option>
                   );
                 })}
@@ -174,6 +197,7 @@ export const SerahTerimaShift: React.FC = () => {
                 onChange={(e) => setTargetShift(Number(e.target.value))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
+                <option value={0}>Semua Shift</option>
                 <option value={1}>Shift 1</option>
                 <option value={2}>Shift 2</option>
                 <option value={3}>Shift 3</option>

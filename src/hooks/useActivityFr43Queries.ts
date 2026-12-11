@@ -151,12 +151,49 @@ export interface ActivityOutstandingRecord {
   temporary_sub_status: 'Jalan dengan catatan' | 'Not Done';
   bagian: BagianDept;
   target_shift: number;
+  target_operational_date?: string | null;
+  title?: string;
+  description?: string;
+  source_handover_id?: string | null;
+  escalation_status?:
+    | 'NONE'
+    | 'HANDOVER_NEXT'
+    | 'WAITING_ADMIN_RESCHEDULE'
+    | 'MISSED'
+    | 'RESCHEDULED';
+  escalation_reason?: string;
+  escalation_action?: string;
+  escalated_by?: string | null;
+  escalated_by_name?: string;
+  escalated_at?: string | null;
+  kpi_penalty_flag?: boolean;
+  kpi_excused_flag?: boolean;
+  missed_at?: string | null;
+  assigned_technician_ids?: string[];
   root_activity_id: string | null;
   latest_activity_id: string | null;
   closed_by_activity_id: string | null;
   closed_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface TechnicianKpiEventRecord {
+  id: string;
+  item_type: 'ACTIVITY' | 'WO';
+  item_id: string;
+  item_code: string;
+  operational_date: string;
+  shift: number;
+  technician_id: string | null;
+  user_id: string | null;
+  technician_name: string;
+  event_type: 'MISSED' | 'EXCUSED_OPER' | 'EXCUSED_RESCHEDULE' | 'COMPLETED';
+  kpi_penalty_flag: boolean;
+  kpi_score_delta: number;
+  reason: string;
+  target_next_shift: number | null;
+  created_at: string;
 }
 
 export interface ActiveHandoverBanner {
@@ -559,7 +596,7 @@ export function useActivityOutstandings() {
       const { data, error } = await supabase
         .from('activity_outstandings')
         .select(
-          'id, outstanding_code, status, temporary_sub_status, bagian, target_shift, root_activity_id, latest_activity_id, closed_by_activity_id, closed_at, created_at, updated_at'
+          'id, outstanding_code, status, temporary_sub_status, bagian, target_shift, target_operational_date, title, description, source_handover_id, escalation_status, escalation_reason, escalation_action, escalated_by, escalated_by_name, escalated_at, kpi_penalty_flag, kpi_excused_flag, missed_at, assigned_technician_ids, root_activity_id, latest_activity_id, closed_by_activity_id, closed_at, created_at, updated_at'
         )
         .order('created_at', { ascending: false })
         .limit(300);
@@ -725,7 +762,91 @@ export function useOverrideOutstandingShift() {
       qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
       qc.invalidateQueries({ queryKey: ['shift_handovers'] });
       qc.invalidateQueries({ queryKey: ['shift_handovers_banners'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useEscalateOutstandingItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      item_type: 'ACTIVITY' | 'WO';
+      item_id: string;
+      action: 'OPER_NEXT_SHIFT' | 'RESCHEDULE_ADMIN';
+      reason: string;
+      current_shift?: number;
+      operational_date?: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_escalate_outstanding_item', {
+        p_item_type: params.item_type,
+        p_item_id: params.item_id,
+        p_action: params.action,
+        p_reason: params.reason,
+        p_current_shift: params.current_shift ?? null,
+        p_operational_date: params.operational_date ?? null,
+      });
+      if (error) throw error;
+      return data as {
+        item_type: 'ACTIVITY' | 'WO';
+        item_id: string;
+        item_code: string;
+        action: string;
+        next_shift: number | null;
+        kpi_excused: boolean;
+      };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers_banners'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+let lastMissedSyncAt = 0;
+
+export function useTechnicianKpiEvents(limit = 500) {
+  return useQuery({
+    queryKey: ['technician_kpi_events', limit],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('technician_kpi_events')
+        .select(
+          'id, item_type, item_id, item_code, operational_date, shift, technician_id, user_id, technician_name, event_type, kpi_penalty_flag, kpi_score_delta, reason, target_next_shift, created_at'
+        )
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data || []) as TechnicianKpiEventRecord[];
+    },
+  });
+}
+
+export function useSyncMissedOutstandings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (force?: boolean) => {
+      const now = Date.now();
+      if (!force && now - lastMissedSyncAt < 60_000) {
+        return { marked_activity: 0, marked_wo: 0, skipped: true };
+      }
+      lastMissedSyncAt = now;
+      const { data, error } = await supabase.rpc('rpc_sync_missed_outstandings');
+      if (error) throw error;
+      return data as { marked_activity: number; marked_wo: number; skipped?: boolean };
+    },
+    onSuccess: (res) => {
+      if ((res?.marked_activity || 0) > 0 || (res?.marked_wo || 0) > 0) {
+        qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+        qc.invalidateQueries({ queryKey: ['work_orders'] });
+        qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+      }
     },
   });
 }

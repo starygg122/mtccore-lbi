@@ -1,29 +1,38 @@
-import React, { useMemo, useState } from 'react';
-import { useTabStore } from '../../stores/useTabStore';
-import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityLogFr43,
   ActivityOutstandingRecord,
   BagianDept,
+  useActiveShiftHandoverBanners,
   useActivityLogsFr43,
   useActivityOutstandings,
   useOverrideOutstandingShift,
+  useSyncMissedOutstandings,
 } from '../../hooks/useActivityFr43Queries';
+import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { useTabStore } from '../../stores/useTabStore';
+import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { getErrorMessage } from '../../lib/supabase';
+import {
+  formatEscalationStatusBadge,
+  formatTargetShiftLabel,
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
+import { OutstandingEscalationModal } from './OutstandingEscalationModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { DraggableModal } from '../../components/ui/DraggableModal';
-import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
-import { OutstandingChainModal } from './OutstandingChainModal';
-import { FrPmt43PdfTemplate } from './FrPmt43PdfTemplate';
-import { SignaturePadModal } from './SignaturePadModal';
 
 export const OutstandingWoPlaceholder: React.FC = () => (
   <div className="w-full px-3 sm:px-5 lg:px-6 py-8">
     <EmptyState
       icon="clock"
-      title="Outstanding WO — Akan Segera Hadir"
-      description="Antrean tindak lanjut Work Order lintas shift sedang disiapkan untuk pembaruan berikutnya."
+      title="Outstanding WO — Sedang Dimuat"
+      description="Antrean Work Order lintas shift."
     />
   </div>
 );
@@ -32,55 +41,123 @@ export const OutstandingActivityView: React.FC = () => {
   const { currentUser, openTab, setPendingOutstandingContinue } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
 
+  const { data: rules = [] } = useShiftRulesConfig();
+  const { wibDate, wibTimeShort } = useServerTime(30_000);
   const { data: outstandings = [], isLoading } = useActivityOutstandings();
   const { data: activities = [] } = useActivityLogsFr43();
+  const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
   const overrideShift = useOverrideOutstandingShift();
+  const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
+
+  const activeShiftNo = useMemo(
+    () => resolveCurrentOperationalShift(rules, wibTimeShort, sessionShiftCode, canOverride),
+    [rules, wibTimeShort, sessionShiftCode, canOverride]
+  );
+
+  useEffect(() => {
+    void syncMissedAsync(false).catch(() => {});
+  }, [wibDate, activeShiftNo, syncMissedAsync]);
 
   const [filterBagian, setFilterBagian] = useState<'all' | BagianDept>('all');
-  const [filterShift, setFilterShift] = useState<'all' | '1' | '2' | '3'>('all');
+  const [filterShift, setFilterShift] = useState<'all' | '0' | '1' | '2' | '3' | 'reschedule' | 'missed'>('all');
   const [showDone, setShowDone] = useState(false);
+  const [editingTargetMap, setEditingTargetMap] = useState<Record<string, number>>({});
+  const [escalationTarget, setEscalationTarget] = useState<{
+    out: ActivityOutstandingRecord;
+    title: string;
+  } | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const [chainTarget, setChainTarget] = useState<ActivityOutstandingRecord | null>(null);
-  const [overrideTarget, setOverrideTarget] = useState<ActivityOutstandingRecord | null>(null);
-  const [overrideToShift, setOverrideToShift] = useState<number>(1);
-  const [overrideNote, setOverrideNote] = useState('');
-  const [pdfAct, setPdfAct] = useState<ActivityLogFr43 | null>(null);
-  const [signAct, setSignAct] = useState<ActivityLogFr43 | null>(null);
-
-  const actById = useMemo(() => {
+  const actMap = useMemo(() => {
     const map = new Map<string, ActivityLogFr43>();
     activities.forEach((a) => map.set(a.id, a));
     return map;
   }, [activities]);
 
+  const handoverById = useMemo(() => {
+    const map = new Map<string, (typeof handoverBanners)[number]>();
+    handoverBanners.forEach((h) => map.set(h.id, h));
+    return map;
+  }, [handoverBanners]);
+
+  const chainCountByOut = useMemo(() => {
+    const map = new Map<string, ActivityLogFr43[]>();
+    activities.forEach((a) => {
+      if (!a.outstanding_id) return;
+      const arr = map.get(a.outstanding_id) || [];
+      arr.push(a);
+      map.set(a.outstanding_id, arr);
+    });
+    return map;
+  }, [activities]);
+
+  const allOpenCount = useMemo(
+    () => outstandings.filter((o) => o.status === 'Open').length,
+    [outstandings]
+  );
+
+  const visibleOpenCount = useMemo(
+    () =>
+      outstandings.filter(
+        (o) =>
+          o.status === 'Open' &&
+          isItemVisibleInShift(o.target_shift, activeShiftNo, canOverride)
+      ).length,
+    [outstandings, activeShiftNo, canOverride]
+  );
+
+  const hiddenByShiftCount = Math.max(0, allOpenCount - visibleOpenCount);
+
   const filtered = useMemo(() => {
     return outstandings.filter((o) => {
       if (!showDone && o.status !== 'Open') return false;
       if (filterBagian !== 'all' && o.bagian !== filterBagian) return false;
-      if (filterShift !== 'all' && String(o.target_shift) !== filterShift) return false;
+
+      if (o.status === 'Open' && !isItemVisibleInShift(o.target_shift, activeShiftNo, canOverride)) {
+        return false;
+      }
+
+      if (canOverride) {
+        if (filterShift === '0' && Number(o.target_shift ?? 0) !== 0) return false;
+        if (
+          (filterShift === '1' || filterShift === '2' || filterShift === '3') &&
+          Number(o.target_shift ?? 0) !== Number(filterShift)
+        ) {
+          return false;
+        }
+        if (filterShift === 'reschedule' && o.escalation_status !== 'WAITING_ADMIN_RESCHEDULE') {
+          return false;
+        }
+        if (filterShift === 'missed' && o.escalation_status !== 'MISSED') {
+          return false;
+        }
+      }
       return true;
     });
-  }, [outstandings, showDone, filterBagian, filterShift]);
-
-  const openCount = outstandings.filter((o) => o.status === 'Open').length;
+  }, [outstandings, showDone, filterBagian, activeShiftNo, canOverride, filterShift]);
 
   const handleContinue = (o: ActivityOutstandingRecord, latestAct?: ActivityLogFr43) => {
-    if (!latestAct) return;
+    const linkedHandover = o.source_handover_id ? handoverById.get(o.source_handover_id) : undefined;
     setPendingOutstandingContinue({
       outstanding_id: o.id,
       outstanding_code: o.outstanding_code,
-      parent_activity_id: latestAct.id,
-      parent_activity_code: latestAct.activity_code,
-      parent_date: latestAct.tanggal,
-      parent_shift: latestAct.shift,
-      bagian_dept: latestAct.bagian_dept,
-      area_id: latestAct.area_id,
-      room_id: latestAct.room_id,
-      room_name: latestAct.room_name,
-      asset_id: latestAct.asset_id,
-      is_non_machine: latestAct.is_non_machine,
+      parent_activity_id: latestAct?.id || null,
+      parent_activity_code:
+        latestAct?.activity_code || linkedHandover?.handover_code || o.title || o.outstanding_code,
+      parent_date: latestAct?.tanggal || linkedHandover?.tanggal || o.target_operational_date || wibDate,
+      parent_shift:
+        latestAct?.shift ||
+        (Number(o.target_shift) >= 1 ? Number(o.target_shift) : activeShiftNo),
+      bagian_dept: latestAct?.bagian_dept || o.bagian || 'Facility',
+      area_id: latestAct?.area_id || null,
+      room_id: latestAct?.room_id || null,
+      room_name: latestAct?.room_name || '',
+      asset_id: latestAct?.asset_id || null,
+      is_non_machine: latestAct ? latestAct.is_non_machine : o.bagian === 'Facility',
     });
+
     openTab({
       id: 'tab-act-logbook',
       moduleKey: 'act_logbook',
@@ -89,152 +166,257 @@ export const OutstandingActivityView: React.FC = () => {
     });
   };
 
+  const handleSaveTargetShift = async (o: ActivityOutstandingRecord) => {
+    setNotice(null);
+    const nextShift = editingTargetMap[o.id] ?? Number(o.target_shift ?? 0);
+    try {
+      await overrideShift.mutateAsync({
+        outstanding_id: o.id,
+        target_shift: nextShift,
+        catatan: `Penetapan Target Shift ${formatTargetShiftLabel(nextShift)} oleh ${currentUser?.full_name || 'Admin'}`,
+      });
+      setNotice({
+        type: 'ok',
+        text: `Target Shift ${o.outstanding_code} diperbarui menjadi ${formatTargetShiftLabel(nextShift)}.`,
+      });
+    } catch (err) {
+      setNotice({
+        type: 'err',
+        text: getErrorMessage(err, 'Gagal memperbarui Target Shift Outstanding.'),
+      });
+    }
+  };
+
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <AnnouncementsBanner />
-
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
-            Linked Chain Handover · FR.PMT.43-00
-          </span>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">
-            Outstanding Activity Lintas Shift
+          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
+            <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-[#F59E0B]" />
+            Outstanding: Activity Maintenance
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold mieruka-pill-kritis tabular-nums">
+              {visibleOpenCount} Open
+            </span>
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
-            Pilih pekerjaan Temporary prioritas lalu klik Lanjutkan untuk mencatat eksekusi shift berjalan.
+          <p className="text-xs text-[#A1A1AA] mt-0.5">
+            Daftar pekerjaan Temporary, Serah Terima Shift, serta tugas ber-target shift dengan kontrol oper shift &amp; reschedule tanpa penalti KPI.
           </p>
         </div>
-        <StatusBadge
-          tone={openCount > 0 ? 'kritis' : 'normal'}
-          dot
-          label={`${openCount} Outstanding Aktif`}
-        />
-      </div>
 
-      {/* Filter Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
+          {!canOverride && (
+            <div className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[11px] text-[#F3DC99] flex items-center gap-2">
+              <FlaticonIcon name="clock" size="xs" />
+              <span>
+                Filter Aktif: <strong>Shift {activeShiftNo}</strong> + Semua Shift
+                {hiddenByShiftCount > 0 ? ` (${hiddenByShiftCount} item shift lain tersembunyi)` : ''}
+              </span>
+            </div>
+          )}
+
           <select
             value={filterBagian}
             onChange={(e) => setFilterBagian(e.target.value as 'all' | BagianDept)}
-            className="luxury-input px-3 py-2 rounded-xl text-xs"
+            className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Bagian</option>
-            <option value="Machine">Machine</option>
-            <option value="Facility">Facility</option>
+            <option value="Machine">Mesin (Machine)</option>
+            <option value="Facility">Fasilitas (Facility)</option>
           </select>
-          <select
-            value={filterShift}
-            onChange={(e) => setFilterShift(e.target.value as 'all' | '1' | '2' | '3')}
-            className="luxury-input px-3 py-2 rounded-xl text-xs"
-          >
-            <option value="all">Semua Target Shift</option>
-            <option value="1">Target Shift 1</option>
-            <option value="2">Target Shift 2</option>
-            <option value="3">Target Shift 3</option>
-          </select>
-        </div>
 
-        <label className="flex items-center gap-2 text-xs text-[#A1A1AA] cursor-pointer">
-          <input
-            type="checkbox"
-            checked={showDone}
-            onChange={(e) => setShowDone(e.target.checked)}
-          />
-          Tampilkan yang sudah Done
-        </label>
+          {canOverride && (
+            <select
+              value={filterShift}
+              onChange={(e) => setFilterShift(e.target.value as typeof filterShift)}
+              className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+            >
+              <option value="all">Semua Shift ({allOpenCount})</option>
+              <option value="0">Target: Semua Shift</option>
+              <option value="1">Target: Shift 1</option>
+              <option value="2">Target: Shift 2</option>
+              <option value="3">Target: Shift 3</option>
+              <option value="reschedule">Butuh Reschedule Admin</option>
+              <option value="missed">Missed / Penalti KPI</option>
+            </select>
+          )}
+
+          <label className="flex items-center gap-1.5 text-xs text-[#A1A1AA] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showDone}
+              onChange={(e) => setShowDone(e.target.checked)}
+              className="accent-[#D4AF37] rounded cursor-pointer"
+            />
+            Tampilkan Done
+          </label>
+        </div>
       </div>
 
+      {notice && (
+        <div
+          className={`rounded-xl px-4 py-2.5 text-xs border ${
+            notice.type === 'ok'
+              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
+              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
       {isLoading ? (
-        <p className="text-xs text-[#A1A1AA]">Memuat antrean Outstanding...</p>
+        <div className="text-xs text-[#A1A1AA] py-8 text-center">
+          Memuat antrean Outstanding Activity...
+        </div>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="check-circle"
-          title="Tidak ada Outstanding Activity aktif"
-          description="Seluruh pekerjaan maintenance shift sebelumnya telah tuntas (Final)."
+          title="Tidak ada Outstanding Activity"
+          description={
+            !canOverride && hiddenByShiftCount > 0
+              ? `Tidak ada tugas Temporary/Serah Terima untuk Shift ${activeShiftNo} saat ini (${hiddenByShiftCount} item ditugaskan ke shift lain).`
+              : 'Semua pekerjaan untuk filter saat ini telah berstatus Final atau Done.'
+          }
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
           {filtered.map((o) => {
-            const latest = o.latest_activity_id ? actById.get(o.latest_activity_id) : undefined;
-            const chainCount = activities.filter((a) => a.outstanding_id === o.id).length;
+            const latest = o.latest_activity_id ? actMap.get(o.latest_activity_id) : undefined;
+            const linkedHandover = o.source_handover_id
+              ? handoverById.get(o.source_handover_id)
+              : undefined;
+            const chain = chainCountByOut.get(o.id) || [];
+            const escBadge = formatEscalationStatusBadge(o.escalation_status);
+            const curTarget = editingTargetMap[o.id] ?? Number(o.target_shift ?? 0);
+            const isDirtyTarget = curTarget !== Number(o.target_shift ?? 0);
+
+            const displayTitle =
+              latest?.nama_mesin ||
+              o.title ||
+              linkedHandover?.handover_code ||
+              o.outstanding_code;
+            const displayIssue =
+              latest?.issue_text ||
+              o.description ||
+              linkedHandover?.catatan ||
+              '-';
 
             return (
               <div
                 key={o.id}
-                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5 shadow-[var(--shadow-luxury-card)]"
+                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 hover:border-[#D4AF37]/30 transition-colors"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#E8C670]">
-                      {o.outstanding_code}
-                    </span>
-                    <StatusBadge tone="gold" icon={false} label={`Target Shift ${o.target_shift}`} />
-                    <StatusBadge tone="neutral" icon={false} label={o.bagian} />
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-[#F3DC99]">
+                        {o.outstanding_code}
+                      </span>
+                      <StatusBadge
+                        tone={o.status === 'Done' ? 'normal' : 'waspada'}
+                        label={o.status}
+                      />
+                      <StatusBadge
+                        tone={o.temporary_sub_status === 'Not Done' ? 'kritis' : 'gold'}
+                        icon={false}
+                        label={o.temporary_sub_status}
+                      />
+                      <StatusBadge
+                        tone={Number(o.target_shift ?? 0) === 0 ? 'neutral' : 'gold'}
+                        icon={false}
+                        label={formatTargetShiftLabel(o.target_shift)}
+                      />
+                      {escBadge && <StatusBadge tone={escBadge.tone} label={escBadge.label} />}
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#F8FAFC] mt-1.5">{displayTitle}</h4>
+                    <p className="text-[11px] text-[#71717A]">
+                      {o.bagian} ·{' '}
+                      {latest
+                        ? `${latest.activity_code} · ${latest.tanggal} (Shift ${latest.shift})`
+                        : linkedHandover
+                        ? `Handover ${linkedHandover.handover_code} · ${linkedHandover.tanggal}`
+                        : `Dibuat ${String(o.created_at || '').slice(0, 10)}`}{' '}
+                      · Rantai: {chain.length} log
+                    </p>
                   </div>
-                  <StatusBadge
-                    tone={
-                      o.status === 'Done'
-                        ? 'normal'
-                        : o.temporary_sub_status === 'Not Done'
-                        ? 'kritis'
-                        : 'waspada'
-                    }
-                    dot
-                    label={o.status === 'Done' ? 'Done' : o.temporary_sub_status}
-                  />
                 </div>
 
-                {latest && (
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
-                      {latest.nama_mesin || latest.lokasi || 'Umum / Non-Mesin'}{' '}
-                      <span className="font-mono text-[11px] text-[#A1A1AA]">
-                        ({latest.activity_code})
-                      </span>
+                <div className="text-xs text-[#E4E4E7] bg-[#07080B] border border-white/[0.06] rounded-xl p-3 space-y-1.5">
+                  <p>
+                    <span className="text-[#A1A1AA]">Isu / Catatan:</span> {displayIssue}
+                  </p>
+                  {latest?.pic_names && (
+                    <p className="text-[11px] text-[#A1A1AA]">PIC Terakhir: {latest.pic_names}</p>
+                  )}
+                  {o.escalation_reason && (
+                    <p className="text-[11px] text-[#FCD34D] border-t border-white/[0.06] pt-1.5">
+                      <strong>Kendala / Alasan ({o.escalated_by_name || 'Tim Shift'}):</strong>{' '}
+                      {o.escalation_reason}
                     </p>
-                    <p className="text-xs text-[#A1A1AA] line-clamp-2">{latest.issue_text}</p>
-                    <p className="text-[11px] text-[#71717A]">
-                      Terakhir: {latest.tanggal} Shift {latest.shift} · PIC: {latest.pic_names} ·{' '}
-                      {chainCount} rantai log
-                    </p>
+                  )}
+                </div>
+
+                {canOverride && o.status === 'Open' && (
+                  <div className="flex flex-wrap items-center gap-2 bg-[#07080B] border border-white/[0.06] rounded-xl px-3 py-2 text-xs">
+                    <span className="text-[11px] text-[#A1A1AA] font-medium">Target Shift:</span>
+                    <select
+                      value={curTarget}
+                      onChange={(e) =>
+                        setEditingTargetMap((prev) => ({
+                          ...prev,
+                          [o.id]: Number(e.target.value),
+                        }))
+                      }
+                      className="luxury-input px-2.5 py-1 rounded-lg text-xs"
+                    >
+                      <option value={0}>Semua Shift</option>
+                      <option value={1}>Shift 1</option>
+                      <option value={2}>Shift 2</option>
+                      <option value={3}>Shift 3</option>
+                    </select>
+                    <TactileButton
+                      variant={isDirtyTarget ? 'gold' : 'secondary'}
+                      disabled={!isDirtyTarget || overrideShift.isPending}
+                      onClick={() => void handleSaveTargetShift(o)}
+                      className="px-3 py-1 text-[11px]"
+                    >
+                      Simpan Target
+                    </TactileButton>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
-                  <TactileButton
-                    variant="secondary"
-                    onClick={() => setChainTarget(o)}
-                    icon="layers"
-                    className="px-3 py-1.5 text-xs"
-                  >
-                    Rantai ({chainCount})
-                  </TactileButton>
-                  {canOverride && o.status === 'Open' && (
-                    <TactileButton
-                      variant="obsidian"
-                      onClick={() => {
-                        setOverrideTarget(o);
-                        setOverrideToShift(o.target_shift);
-                        setOverrideNote('');
-                      }}
-                      icon="exchange"
-                      className="px-3 py-1.5 text-xs"
-                    >
-                      Atur Shift
-                    </TactileButton>
-                  )}
-                  {canOperate && o.status === 'Open' && latest && (
-                    <TactileButton
-                      variant="gold"
-                      onClick={() => handleContinue(o, latest)}
-                      icon="play"
-                      iconVariant="sr"
-                      className="px-3.5 py-1.5 text-xs"
-                    >
-                      Lanjutkan
-                    </TactileButton>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                    Update: {String(o.updated_at || o.created_at).slice(0, 10)}
+                  </span>
+
+                  {o.status === 'Open' && canOperate && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {o.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (
+                        <TactileButton
+                          variant="obsidian"
+                          icon="exchange"
+                          onClick={() =>
+                            setEscalationTarget({
+                              out: o,
+                              title: `${displayTitle} — ${displayIssue}`,
+                            })
+                          }
+                          className="px-3 py-1.5 text-xs"
+                        >
+                          Kendala / Oper Shift
+                        </TactileButton>
+                      )}
+                      <TactileButton
+                        variant="gold"
+                        onClick={() => handleContinue(o, latest)}
+                        icon="play"
+                        iconVariant="sr"
+                        className="px-3.5 py-1.5 text-xs"
+                      >
+                        Lanjutkan
+                      </TactileButton>
+                    </div>
                   )}
                 </div>
               </div>
@@ -243,82 +425,18 @@ export const OutstandingActivityView: React.FC = () => {
         </div>
       )}
 
-      {/* Modal Timeline Linked Chain */}
-      <OutstandingChainModal
-        open={Boolean(chainTarget)}
-        onClose={() => setChainTarget(null)}
-        outstanding={chainTarget}
-        chainActivities={
-          chainTarget ? activities.filter((a) => a.outstanding_id === chainTarget.id) : []
-        }
-        onPrintPdf={(act) => setPdfAct(act)}
-        onOpenSign={(act) => setSignAct(act)}
-      />
-
-      {/* Modal Override Target Shift (Admin / Super Admin) */}
-      <DraggableModal
-        open={Boolean(overrideTarget)}
-        onClose={() => setOverrideTarget(null)}
-        title={overrideTarget ? `Atur Shift Tujuan · ${overrideTarget.outstanding_code}` : ''}
-        icon="exchange"
-        size="sm"
-        footer={
-          <>
-            <TactileButton
-              variant="secondary"
-              onClick={() => setOverrideTarget(null)}
-              className="px-4 py-2 text-xs"
-            >
-              Batal
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              disabled={overrideShift.isPending}
-              onClick={async () => {
-                if (!overrideTarget) return;
-                await overrideShift.mutateAsync({
-                  outstanding_id: overrideTarget.id,
-                  target_shift: overrideToShift,
-                  catatan: overrideNote,
-                });
-                setOverrideTarget(null);
-              }}
-              icon="check"
-              iconVariant="sr"
-              className="px-4 py-2 text-xs"
-            >
-              Simpan Target Shift
-            </TactileButton>
-          </>
-        }
-      >
-        <div className="space-y-3 text-xs">
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Tampilkan Banner &amp; Antrean pada Shift:
-            </label>
-            <select
-              value={overrideToShift}
-              onChange={(e) => setOverrideToShift(Number(e.target.value))}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              <option value={1}>Shift 1 (07:00 - 15:00)</option>
-              <option value={2}>Shift 2 (15:00 - 23:00)</option>
-              <option value={3}>Shift 3 (23:00 - 07:00)</option>
-            </select>
-          </div>
-          <textarea
-            rows={3}
-            value={overrideNote}
-            onChange={(e) => setOverrideNote(e.target.value)}
-            placeholder="Catatan handover untuk shift tujuan..."
-            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-          />
-        </div>
-      </DraggableModal>
-
-      <SignaturePadModal open={Boolean(signAct)} onClose={() => setSignAct(null)} activity={signAct} />
-      <FrPmt43PdfTemplate open={Boolean(pdfAct)} onClose={() => setPdfAct(null)} activity={pdfAct} />
+      {escalationTarget && (
+        <OutstandingEscalationModal
+          key={escalationTarget.out.id}
+          open={Boolean(escalationTarget)}
+          onClose={() => setEscalationTarget(null)}
+          itemType="ACTIVITY"
+          itemId={escalationTarget.out.id}
+          itemCode={escalationTarget.out.outstanding_code}
+          itemTitle={escalationTarget.title}
+          currentTargetShift={escalationTarget.out.target_shift}
+        />
+      )}
     </div>
   );
 };

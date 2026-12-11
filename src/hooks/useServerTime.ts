@@ -144,7 +144,11 @@ export function evaluateShiftModuleWindow(
   const shiftEndMs = wibDateTimeToUtcMs(operationalDate, shiftEndStr, shiftEndOffset);
   const fillStartMs = wibDateTimeToUtcMs(operationalDate, fillStartStr, fillStartOffset);
   const fillEndBaseMs = wibDateTimeToUtcMs(operationalDate, fillEndStr, fillEndOffset);
-  const safeExt = Math.max(0, Math.round(extendMinutes || 0));
+  const moduleExt =
+    typeof win.extend_minutes === 'number' && Number.isFinite(win.extend_minutes)
+      ? Math.max(0, Math.round(win.extend_minutes))
+      : 0;
+  const safeExt = Math.max(0, moduleExt + Math.round(extendMinutes || 0));
   const fillEndEffectiveMs = fillEndBaseMs + safeExt * 60_000;
 
   const isBeforeFillStart = serverNowMs < fillStartMs;

@@ -31,13 +31,14 @@ import {
   type ReconcileStatus,
 } from '../../lib/accurateParser';
 import { formatStockWithConversions } from '../../lib/uomUtils';
+import { MasterUomModule } from '../database/MasterUomModule';
 
 interface Props {
   parentTab: WorkspaceTab;
   initialSection?: InventorySection;
 }
 
-type InventorySection = 'stock' | 'accurate' | 'mutations' | 'opname' | 'usage';
+type InventorySection = 'stock' | 'mutations' | 'opname' | 'accurate' | 'uom' | 'usage';
 
 function todayIso(): string {
   const now = new Date();
@@ -148,6 +149,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       if (!q) return true;
       return (
         p.part_code.toLowerCase().includes(q) ||
+        (p.id_item || '').toLowerCase().includes(q) ||
         p.part_name.toLowerCase().includes(q) ||
         (p.kode_sku_accurate || '').toLowerCase().includes(q) ||
         (p.rack_location || '').toLowerCase().includes(q)
@@ -219,6 +221,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         (t.id_mutasi || '').toLowerCase().includes(q) ||
         t.doc_no.toLowerCase().includes(q) ||
         (t.master_spareparts?.part_code || '').toLowerCase().includes(q) ||
+        (t.master_spareparts?.id_item || '').toLowerCase().includes(q) ||
+        (t.master_spareparts?.kode_sku_accurate || '').toLowerCase().includes(q) ||
         (t.master_spareparts?.part_name || '').toLowerCase().includes(q) ||
         t.oleh_penerima.toLowerCase().includes(q) ||
         t.area_mesin.toLowerCase().includes(q)
@@ -419,18 +423,6 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       badgeTooltip: `Total ${filteredStock.length} SKU aktif pada filter stok saat ini`,
     },
     {
-      id: 'accurate',
-      label: 'Cocokkan Accurate',
-      description: 'Upload .xlsx / .pdf',
-      icon: 'file-excel',
-      badge: reconcileRows.length > 0 ? reconcileStats.kurang + reconcileStats.lebih : undefined,
-      badgeTone: reconcileStats.kurang > 0 ? 'kritis' : 'waspada',
-      badgeTooltip:
-        reconcileRows.length > 0
-          ? `${reconcileStats.kurang} item kurang dan ${reconcileStats.lebih} item lebih terhadap Accurate`
-          : undefined,
-    },
-    {
       id: 'mutations',
       label: 'Mutasi & Reservasi',
       description: 'MOV- & RSV- atomik',
@@ -447,9 +439,27 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       badgeTooltip: `${opnames.length} sesi Stock Opname tercatat`,
     },
     {
+      id: 'accurate',
+      label: 'Cocokkan Accurate',
+      description: 'Upload .xlsx / .pdf',
+      icon: 'file-excel',
+      badge: reconcileRows.length > 0 ? reconcileStats.kurang + reconcileStats.lebih : undefined,
+      badgeTone: reconcileStats.kurang > 0 ? 'kritis' : 'waspada',
+      badgeTooltip:
+        reconcileRows.length > 0
+          ? `${reconcileStats.kurang} item kurang dan ${reconcileStats.lebih} item lebih terhadap Accurate`
+          : undefined,
+    },
+    {
+      id: 'uom',
+      label: 'Kategori & Satuan (UOM)',
+      description: 'Kategori item, aset & satuan',
+      icon: 'layers',
+    },
+    {
       id: 'usage',
       label: 'Penggunaan & Pengambil',
-      description: 'Konsumsi per mesin & orang',
+      description: 'Histori konsumsi per mesin & orang',
       icon: 'users',
     },
   ];
@@ -457,18 +467,34 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   // Column definitions
   const stockColumns: VirtualColumn<Sparepart>[] = [
     {
-      key: 'code',
-      header: showSkuCol ? 'Kode / SKU Accurate' : 'Kode Barang',
-      width: '155px',
+      key: 'part_code',
+      header: 'Kode Item',
+      width: '132px',
       sortValue: (p) => p.part_code,
-      filterValue: (p) => `${p.part_code} ${p.kode_sku_accurate || ''}`,
+      filterValue: (p) => `${p.part_code} ${p.id_item || ''}`,
       render: (p) => (
         <div>
           <p className="font-mono text-[#F3DC99] font-medium">{p.part_code}</p>
-          {showSkuCol && <p className="text-[10px] text-[#71717A] font-mono">{p.kode_sku_accurate || '-'}</p>}
+          {p.id_item && <p className="text-[10px] text-[#71717A] font-mono">{p.id_item}</p>}
         </div>
       ),
     },
+    ...(showSkuCol
+      ? [
+          {
+            key: 'kode_sku',
+            header: 'Kode SKU',
+            width: '128px',
+            sortValue: (p: Sparepart) => p.kode_sku_accurate || '',
+            filterValue: (p: Sparepart) => p.kode_sku_accurate || '',
+            render: (p: Sparepart) => (
+              <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+                {p.kode_sku_accurate || '-'}
+              </span>
+            ),
+          } as VirtualColumn<Sparepart>,
+        ]
+      : []),
     {
       key: 'name',
       header: 'Nama Sparepart',
@@ -578,11 +604,42 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         <div>
           <p className="text-[#F8FAFC] font-medium">{t.master_spareparts?.part_name || '-'}</p>
           <p className="text-[11px] text-[#71717A]">
-            {t.master_spareparts?.part_code || '-'} • Dok: {t.doc_no || '-'} • {t.area_mesin || '-'}
+            Dok: {t.doc_no || '-'} • {t.area_mesin || '-'}
           </p>
         </div>
       ),
     },
+    {
+      key: 'part_code',
+      header: 'Kode Item',
+      width: '125px',
+      sortValue: (t) => t.master_spareparts?.part_code || '',
+      filterValue: (t) => `${t.master_spareparts?.part_code || ''} ${t.master_spareparts?.id_item || ''}`,
+      render: (t) => (
+        <div>
+          <p className="font-mono text-xs text-[#F3DC99]">{t.master_spareparts?.part_code || '-'}</p>
+          {t.master_spareparts?.id_item && (
+            <p className="text-[10px] font-mono text-[#71717A]">{t.master_spareparts.id_item}</p>
+          )}
+        </div>
+      ),
+    },
+    ...(showSkuCol
+      ? [
+          {
+            key: 'kode_sku',
+            header: 'Kode SKU',
+            width: '125px',
+            sortValue: (t: SparepartTransaction) => t.master_spareparts?.kode_sku_accurate || '',
+            filterValue: (t: SparepartTransaction) => t.master_spareparts?.kode_sku_accurate || '',
+            render: (t: SparepartTransaction) => (
+              <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+                {t.master_spareparts?.kode_sku_accurate || '-'}
+              </span>
+            ),
+          } as VirtualColumn<SparepartTransaction>,
+        ]
+      : []),
     {
       key: 'type',
       header: 'Tipe',
@@ -656,8 +713,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         const price = Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0);
         return {
           'ID Item': p.id_item || '',
-          'Kode Barang': p.part_code,
-          'Kode SKU Accurate': p.kode_sku_accurate || '',
+          'Kode Item': p.part_code,
+          'Kode SKU': p.kode_sku_accurate || '',
           'Nama Sparepart': p.part_name,
           Kategori: p.category,
           Jenis: p.jenis || 'Sparepart',
@@ -681,8 +738,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   const handleExportAccurate = () => {
     exportRowsToExcel(
       filteredReconcile.map((r) => ({
-        'Kode Barang MTC': r.partCode,
-        'SKU Accurate': r.skuAccurate,
+        'Kode Item': r.partCode,
+        'Kode SKU': r.skuAccurate,
         'Nama Barang': r.partName,
         Rak: r.rackLocation,
         Satuan: r.unit,
@@ -702,7 +759,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       filteredTx.map((t) => ({
         'ID Mutasi': t.id_mutasi || '',
         Tanggal: formatDateId(t.tanggal_transaksi),
-        'Kode Barang': t.master_spareparts?.part_code || '',
+        'Kode Item': t.master_spareparts?.part_code || '',
+        'Kode SKU': t.master_spareparts?.kode_sku_accurate || '',
         'Nama Barang': t.master_spareparts?.part_name || '',
         Tipe: t.tx_type,
         Masuk: t.masuk,
@@ -745,6 +803,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 ? 'Pergerakan Stok & Manajemen Reservasi'
                 : section === 'opname'
                 ? 'Stock Opname Internal MTC'
+                : section === 'uom'
+                ? 'Master Kategori & Satuan (UOM)'
                 : 'Laporan Penggunaan Barang & Profil Pengambil'}
             </h1>
             <p className="text-xs text-[#A1A1AA]">
@@ -756,6 +816,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 ? 'Jejak mutasi MOV- masuk/keluar/opname dan penguncian stok reservasi RSV- atomik.'
                 : section === 'opname'
                 ? 'Audit fisik internal (SOH- / OPN-) yang otomatis menghitung selisih dan mencatat penyesuaian stok.'
+                : section === 'uom'
+                ? 'Kelola daftar kategori sparepart, kategori pekerjaan/aset, serta satuan dasar & konversi UOM.'
                 : 'Analisis pemakaian sparepart berdasarkan teknisi pengambil dan mesin/area fasilitas.'}
             </p>
           </div>
@@ -991,14 +1053,23 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   emptyIcon="check-circle"
                   columns={[
                     {
-                      key: 'sku',
-                      header: 'Kode MTC / SKU',
-                      width: '150px',
+                      key: 'partCode',
+                      header: 'Kode Item',
+                      width: '130px',
+                      sortValue: (r) => r.partCode,
+                      filterValue: (r) => r.partCode,
+                      render: (r) => <span className="font-mono text-[#F3DC99]">{r.partCode || '-'}</span>,
+                    },
+                    {
+                      key: 'skuAccurate',
+                      header: 'Kode SKU',
+                      width: '130px',
+                      sortValue: (r) => r.skuAccurate,
+                      filterValue: (r) => r.skuAccurate,
                       render: (r) => (
-                        <div>
-                          <p className="font-mono text-[#F3DC99]">{r.partCode}</p>
-                          <p className="text-[10px] font-mono text-[#71717A]">SKU: {r.skuAccurate}</p>
-                        </div>
+                        <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+                          {r.skuAccurate || '-'}
+                        </span>
                       ),
                     },
                     {
@@ -1276,7 +1347,12 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           />
         )}
 
-        {/* SECTION 5: LAPORAN PENGGUNAAN & PROFIL PENGAMBIL */}
+        {/* SECTION 5: KATEGORI & SATUAN (UOM) */}
+        {section === 'uom' && (
+          <MasterUomModule parentTab={parentTab} embedded />
+        )}
+
+        {/* SECTION 6: LAPORAN PENGGUNAAN & PROFIL PENGAMBIL */}
         {section === 'usage' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

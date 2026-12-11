@@ -33,6 +33,7 @@ export interface ShiftOverlapOption {
   shiftCode: ShiftCode;
   shiftName: string;
   operationalDate: string;
+  timeRangeLabel?: string;
   label: string;
 }
 

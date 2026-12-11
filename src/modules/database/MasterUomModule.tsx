@@ -33,11 +33,12 @@ import {
 
 interface Props {
   parentTab: WorkspaceTab;
+  embedded?: boolean;
 }
 
 type UomSecView = 'sparepart_cat' | 'uom' | 'asset_cat';
 
-export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
+export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedded = false }) => {
   const { currentUser } = useTabStore();
   const canEdit = isAdminOrSuper(currentUser?.role);
 
@@ -395,20 +396,48 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab }) => {
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
-        <SecondarySidebar
-          title="Kategori & UOM"
-          subtitle="Master Referensi Kode"
-          items={secItems}
-          activeItemId={secView}
-          onSelect={(id) => {
-            setSecView(id as UomSecView);
-            setSearch('');
-          }}
-          collapsed={secCollapsed}
-          onToggleCollapse={() => setSecCollapsed((p) => !p)}
-        />
+    <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20'}>
+      <div className={embedded ? 'w-full space-y-4' : 'flex flex-col lg:flex-row gap-4 items-start'}>
+        {!embedded ? (
+          <SecondarySidebar
+            title="Kategori & UOM"
+            subtitle="Master Referensi Kode"
+            items={secItems}
+            activeItemId={secView}
+            onSelect={(id) => {
+              setSecView(id as UomSecView);
+              setSearch('');
+            }}
+            collapsed={secCollapsed}
+            onToggleCollapse={() => setSecCollapsed((p) => !p)}
+          />
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5 bg-[#0E1117] p-1.5 rounded-xl border border-white/[0.08]">
+            {secItems.map((it) => (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => {
+                  setSecView(it.id as UomSecView);
+                  setSearch('');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
+                  secView === it.id
+                    ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/35'
+                    : 'text-[#A1A1AA] hover:text-[#F8FAFC] border border-transparent'
+                }`}
+              >
+                <FlaticonIcon name={it.icon || 'layers'} size="xs" />
+                <span>{it.label}</span>
+                {typeof it.badge === 'number' && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/[0.06] text-[#E8C670] tabular-nums">
+                    {it.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="flex-1 min-w-0 w-full space-y-4">
           <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">

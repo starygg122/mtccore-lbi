@@ -74,6 +74,7 @@ export interface ModuleFillWindow {
   enabled: boolean;
   fill_start: string;
   fill_end: string;
+  extend_minutes?: number;
 }
 
 export type ModuleWindowsMap = Record<ModuleWindowKey, ModuleFillWindow>;
@@ -88,15 +89,26 @@ export const DEFAULT_CONNECTED_MODULES: ConnectedShiftModules = {
 export function createDefaultModuleWindows(
   startTime: string,
   endTime: string,
-  connected: ConnectedShiftModules = DEFAULT_CONNECTED_MODULES
+  connected: ConnectedShiftModules = DEFAULT_CONNECTED_MODULES,
+  defaultSuhuExtend = 15
 ): ModuleWindowsMap {
   const s = String(startTime || '07:00').slice(0, 5);
   const e = String(endTime || '15:00').slice(0, 5);
   return {
-    wo: { enabled: connected.wo !== false, fill_start: s, fill_end: e },
-    activity: { enabled: connected.activity !== false, fill_start: s, fill_end: e },
-    pm: { enabled: connected.pm !== false, fill_start: s, fill_end: e },
-    suhu: { enabled: connected.suhu !== false, fill_start: s, fill_end: e },
+    wo: { enabled: connected.wo !== false, fill_start: s, fill_end: e, extend_minutes: 0 },
+    activity: {
+      enabled: connected.activity !== false,
+      fill_start: s,
+      fill_end: e,
+      extend_minutes: 0,
+    },
+    pm: { enabled: connected.pm !== false, fill_start: s, fill_end: e, extend_minutes: 0 },
+    suhu: {
+      enabled: connected.suhu !== false,
+      fill_start: s,
+      fill_end: e,
+      extend_minutes: defaultSuhuExtend,
+    },
   };
 }
 
@@ -148,19 +160,28 @@ function normalizeModuleWindows(
   raw: unknown,
   startTime: string,
   endTime: string,
-  connected: ConnectedShiftModules
+  connected: ConnectedShiftModules,
+  defaultSuhuExtend = 15
 ): ModuleWindowsMap {
-  const fallback = createDefaultModuleWindows(startTime, endTime, connected);
+  const fallback = createDefaultModuleWindows(startTime, endTime, connected, defaultSuhuExtend);
   if (!raw || typeof raw !== 'object') return fallback;
   const obj = raw as Record<string, unknown>;
   const pick = (k: ModuleWindowKey): ModuleFillWindow => {
     const entry = obj[k];
     if (!entry || typeof entry !== 'object') return fallback[k];
     const e = entry as Record<string, unknown>;
+    const rawExt = e.extend_minutes;
+    const ext =
+      typeof rawExt === 'number' && Number.isFinite(rawExt)
+        ? Math.max(0, Math.min(240, Math.round(rawExt)))
+        : typeof rawExt === 'string' && rawExt.trim() !== '' && Number.isFinite(Number(rawExt))
+        ? Math.max(0, Math.min(240, Math.round(Number(rawExt))))
+        : fallback[k].extend_minutes ?? 0;
     return {
       enabled: e.enabled !== false,
       fill_start: String(e.fill_start || fallback[k].fill_start).slice(0, 5),
       fill_end: String(e.fill_end || fallback[k].fill_end).slice(0, 5),
+      extend_minutes: ext,
     };
   };
   return {
@@ -385,7 +406,7 @@ export function useShiftSchedules() {
           versi_jadwal: Number(row.versi_jadwal ?? 1),
           is_active: row.is_active !== false,
           connected_modules: conn,
-          module_windows: normalizeModuleWindows(row.module_windows, startT, endT, conn),
+          module_windows: normalizeModuleWindows(row.module_windows, startT, endT, conn, editMin),
         };
       }) as ShiftSchedule[];
     },
@@ -903,9 +924,16 @@ export function useSaveConnectedShiftModules() {
       updated_by?: string;
     }) => {
       for (const s of payload.shifts) {
+        const suhuExt = Math.max(
+          0,
+          Math.min(240, Math.round(Number(s.module_windows.suhu.extend_minutes ?? 15) || 0))
+        );
+        const autoDeadline = computeDeadlineTime(s.end_time, suhuExt, 0);
         const { error } = await supabase
           .from('shift_schedules')
           .update({
+            edit_window_minutes: suhuExt,
+            deadline_time: autoDeadline,
             connected_modules: {
               wo: s.module_windows.wo.enabled,
               activity: s.module_windows.activity.enabled,

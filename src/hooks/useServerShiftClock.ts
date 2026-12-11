@@ -45,20 +45,37 @@ function toMinutesOfDay(timeStr: string): number {
   return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
 }
 
-function computeHardCutoffUtcMs(rule: ShiftRuleConfig, operationalDate: string): number {
-  const inStartMin = toMinutesOfDay(rule.input_start);
-  const inEndMin = toMinutesOfDay(rule.input_end);
-  const workStartMin = toMinutesOfDay(rule.work_start);
+function isMinInCircularRange(curMin: number, startMin: number, endMin: number): boolean {
+  if (startMin === endMin) return false;
+  if (startMin < endMin) return curMin >= startMin && curMin < endMin;
+  return curMin >= startMin || curMin < endMin;
+}
 
+function fmtShiftRange(rule: ShiftRuleConfig): string {
+  return `${String(rule.work_start || '').slice(0, 5)} - ${String(rule.work_end || '').slice(0, 5)} WIB`;
+}
+
+function computeHardCutoffUtcMs(rule: ShiftRuleConfig, operationalDate: string): number {
+  const workStartStr = String(rule.work_start || '07:00').slice(0, 5);
+  const workEndStr = String(rule.work_end || '15:30').slice(0, 5);
+  const workStartMin = toMinutesOfDay(workStartStr);
+  const workEndMin = toMinutesOfDay(workEndStr);
+  const workEndOffset = workEndMin <= workStartMin ? 1 : 0;
+  const workEndMs = wibDateTimeToUtcMs(operationalDate, workEndStr, workEndOffset);
+
+  const inStartStr = String(rule.input_start || workStartStr).slice(0, 5);
+  const inEndStr = String(rule.input_end || workEndStr).slice(0, 5);
+  if (inEndStr === workEndStr) {
+    return workEndMs;
+  }
+
+  const inStartMin = toMinutesOfDay(inStartStr);
+  const inEndMin = toMinutesOfDay(inEndStr);
   const startDayOffset = inStartMin < workStartMin ? 1 : 0;
   const endDayOffset = startDayOffset + (inEndMin <= inStartMin ? 1 : 0);
-
-  const baseEndMs = wibDateTimeToUtcMs(
-    operationalDate,
-    String(rule.input_end).slice(0, 5),
-    endDayOffset
-  );
-  return baseEndMs + Math.max(0, Number(rule.extend_minutes) || 0) * 60_000;
+  const baseEndMs = wibDateTimeToUtcMs(operationalDate, inEndStr, endDayOffset);
+  const extMs = Math.max(0, Number(rule.extend_minutes) || 0) * 60_000;
+  return Math.max(workEndMs, baseEndMs + extMs);
 }
 
 function evaluateClockSnapshot(
@@ -87,52 +104,62 @@ function evaluateClockSnapshot(
   let isInOverlapWindow = false;
   let overlapOptions: { previous: ShiftOverlapOption; next: ShiftOverlapOption } | null = null;
 
-  if (curMin >= s1Start && curMin < s3End) {
+  if (isMinInCircularRange(curMin, s1Start, s3End)) {
     isInOverlapWindow = true;
+    const s3OpDate = curMin >= s3Start ? wibDate : yesterdayWib;
+    const s1OpDate = curMin < s1Start ? yesterdayWib : wibDate;
     overlapOptions = {
       previous: {
         shiftCode: 'SHIFT_3',
         shiftName: r3.shift_name,
-        operationalDate: yesterdayWib,
-        label: `Lanjutkan Shift Sebelumnya (${r3.shift_name} · ${yesterdayWib})`,
+        operationalDate: s3OpDate,
+        timeRangeLabel: fmtShiftRange(r3),
+        label: `Lanjutkan Shift Sebelumnya (${r3.shift_name} · ${s3OpDate})`,
       },
       next: {
         shiftCode: 'SHIFT_1',
         shiftName: r1.shift_name,
-        operationalDate: wibDate,
-        label: `Mulai Shift Baru (${r1.shift_name} · ${wibDate})`,
+        operationalDate: s1OpDate,
+        timeRangeLabel: fmtShiftRange(r1),
+        label: `Mulai Shift Baru (${r1.shift_name} · ${s1OpDate})`,
       },
     };
-  } else if (curMin >= s2Start && curMin < s1End) {
+  } else if (isMinInCircularRange(curMin, s2Start, s1End)) {
     isInOverlapWindow = true;
     overlapOptions = {
       previous: {
         shiftCode: 'SHIFT_1',
         shiftName: r1.shift_name,
         operationalDate: wibDate,
+        timeRangeLabel: fmtShiftRange(r1),
         label: `Lanjutkan Shift Sebelumnya (${r1.shift_name} · ${wibDate})`,
       },
       next: {
         shiftCode: 'SHIFT_2',
         shiftName: r2.shift_name,
         operationalDate: wibDate,
+        timeRangeLabel: fmtShiftRange(r2),
         label: `Mulai Shift Baru (${r2.shift_name} · ${wibDate})`,
       },
     };
-  } else if (curMin >= s3Start && curMin < s2End) {
+  } else if (isMinInCircularRange(curMin, s3Start, s2End)) {
     isInOverlapWindow = true;
+    const s2OpDate = s2End < s3Start && curMin < s2End ? yesterdayWib : wibDate;
+    const s3OpDate = curMin >= s3Start ? wibDate : yesterdayWib;
     overlapOptions = {
       previous: {
         shiftCode: 'SHIFT_2',
         shiftName: r2.shift_name,
-        operationalDate: wibDate,
-        label: `Lanjutkan Shift Sebelumnya (${r2.shift_name} · ${wibDate})`,
+        operationalDate: s2OpDate,
+        timeRangeLabel: fmtShiftRange(r2),
+        label: `Lanjutkan Shift Sebelumnya (${r2.shift_name} · ${s2OpDate})`,
       },
       next: {
         shiftCode: 'SHIFT_3',
         shiftName: r3.shift_name,
-        operationalDate: wibDate,
-        label: `Mulai Shift Baru (${r3.shift_name} · ${wibDate})`,
+        operationalDate: s3OpDate,
+        timeRangeLabel: fmtShiftRange(r3),
+        label: `Mulai Shift Baru (${r3.shift_name} · ${s3OpDate})`,
       },
     };
   }
@@ -140,10 +167,10 @@ function evaluateClockSnapshot(
   let autoShiftCode: ShiftCode = 'SHIFT_1';
   let autoOpDate = wibDate;
 
-  if (curMin >= s1Start && curMin < s2Start) {
+  if (isMinInCircularRange(curMin, s1Start, s2Start)) {
     autoShiftCode = 'SHIFT_1';
     autoOpDate = wibDate;
-  } else if (curMin >= s2Start && curMin < s3Start) {
+  } else if (isMinInCircularRange(curMin, s2Start, s3Start)) {
     autoShiftCode = 'SHIFT_2';
     autoOpDate = wibDate;
   } else {

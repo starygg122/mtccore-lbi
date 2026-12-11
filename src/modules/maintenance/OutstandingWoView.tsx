@@ -1,0 +1,353 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  useUpdateWoTargetShift,
+  useWorkOrdersV4,
+  type WorkOrderV4,
+} from '../../hooks/useMaintenanceQueries';
+import { useSyncMissedOutstandings } from '../../hooks/useActivityFr43Queries';
+import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { useTabStore } from '../../stores/useTabStore';
+import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { getErrorMessage } from '../../lib/supabase';
+import {
+  WORK_ORDER_OUTSTANDING_STATUSES,
+  formatEscalationStatusBadge,
+  formatTargetShiftLabel,
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
+import { OutstandingEscalationModal } from './OutstandingEscalationModal';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+
+function woStatusTone(status: string): MierukaStatusTone {
+  switch (status) {
+    case 'Approval':
+      return 'gold';
+    case 'Waiting Part':
+      return 'waspada';
+    case 'Kurang TTD':
+      return 'kritis';
+    case 'In Progress':
+      return 'normal';
+    default:
+      return 'neutral';
+  }
+}
+
+export const OutstandingWoView: React.FC = () => {
+  const { currentUser, openTab } = useTabStore();
+  const canOperate = isOperationalRole(currentUser?.role);
+  const canAdmin = isAdminOrSuper(currentUser?.role);
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+
+  const { data: rules = [] } = useShiftRulesConfig();
+  const { wibDate, wibTimeShort } = useServerTime(30_000);
+  const { data: workOrders = [], isLoading } = useWorkOrdersV4();
+  const updateTargetShift = useUpdateWoTargetShift();
+  const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
+
+  const activeShiftNo = useMemo(
+    () => resolveCurrentOperationalShift(rules, wibTimeShort, sessionShiftCode, canAdmin),
+    [rules, wibTimeShort, sessionShiftCode, canAdmin]
+  );
+
+  useEffect(() => {
+    void syncMissedAsync(false).catch(() => {});
+  }, [wibDate, activeShiftNo, syncMissedAsync]);
+
+  const [search, setSearch] = useState('');
+  const [filterShift, setFilterShift] = useState<'all' | '0' | '1' | '2' | '3' | 'reschedule' | 'missed'>('all');
+  const [editingTargetMap, setEditingTargetMap] = useState<Record<string, number>>({});
+  const [escalationTarget, setEscalationTarget] = useState<WorkOrderV4 | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const allOutstandingWos = useMemo(
+    () => workOrders.filter((w) => WORK_ORDER_OUTSTANDING_STATUSES.has(w.status)),
+    [workOrders]
+  );
+
+  const visibleShiftWos = useMemo(
+    () =>
+      allOutstandingWos.filter((w) =>
+        isItemVisibleInShift(w.target_shift, activeShiftNo, canAdmin)
+      ),
+    [allOutstandingWos, activeShiftNo, canAdmin]
+  );
+
+  const hiddenByShiftCount = Math.max(0, allOutstandingWos.length - visibleShiftWos.length);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return visibleShiftWos.filter((w) => {
+      if (canAdmin) {
+        if (filterShift === '0' && Number(w.target_shift ?? 0) !== 0) return false;
+        if ((filterShift === '1' || filterShift === '2' || filterShift === '3') && Number(w.target_shift ?? 0) !== Number(filterShift)) {
+          return false;
+        }
+        if (filterShift === 'reschedule' && w.escalation_status !== 'WAITING_ADMIN_RESCHEDULE') {
+          return false;
+        }
+        if (filterShift === 'missed' && w.escalation_status !== 'MISSED') {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
+        w.wo_number.toLowerCase().includes(q) ||
+        w.problem_description.toLowerCase().includes(q) ||
+        w.departemen.toLowerCase().includes(q) ||
+        w.lokasi_wo.toLowerCase().includes(q) ||
+        (w.master_assets?.asset_name || '').toLowerCase().includes(q) ||
+        (w.master_assets?.asset_code || '').toLowerCase().includes(q)
+      );
+    });
+  }, [visibleShiftWos, canAdmin, filterShift, search]);
+
+  const waitingRescheduleCount = useMemo(
+    () => allOutstandingWos.filter((w) => w.escalation_status === 'WAITING_ADMIN_RESCHEDULE').length,
+    [allOutstandingWos]
+  );
+  const missedCount = useMemo(
+    () => allOutstandingWos.filter((w) => w.escalation_status === 'MISSED').length,
+    [allOutstandingWos]
+  );
+
+  const handleSaveTargetShift = async (w: WorkOrderV4) => {
+    setNotice(null);
+    const nextShift = editingTargetMap[w.id] ?? Number(w.target_shift ?? 0);
+    try {
+      await updateTargetShift.mutateAsync({
+        wo_id: w.id,
+        target_shift: nextShift,
+        target_date: nextShift === 0 ? null : wibDate,
+      });
+      setNotice({
+        type: 'ok',
+        text: `Target Shift ${w.wo_number} diperbarui ke ${formatTargetShiftLabel(nextShift)}.`,
+      });
+    } catch (err) {
+      setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal memperbarui Target Shift WO.') });
+    }
+  };
+
+  return (
+    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
+            <FlaticonIcon name="wrench" size="md" className="text-[#E8C670]" />
+            Outstanding: Work Order (WO)
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold mieruka-pill-kritis tabular-nums">
+              {visibleShiftWos.length} Aktif
+            </span>
+          </h2>
+          <p className="text-xs text-[#A1A1AA] mt-0.5">
+            Antrean Work Order aktif (Approval, Open, In Progress, Waiting Part, Kurang TTD) dengan filter Target Shift &amp; eskalasi kendala tanpa penalti KPI.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!canAdmin && (
+            <div className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[11px] text-[#F3DC99] flex items-center gap-2">
+              <FlaticonIcon name="clock" size="xs" />
+              <span>
+                Filter Aktif: <strong>Shift {activeShiftNo}</strong> + Semua Shift
+                {hiddenByShiftCount > 0 ? ` (${hiddenByShiftCount} item shift lain tersembunyi)` : ''}
+              </span>
+            </div>
+          )}
+          <div className="relative">
+            <FlaticonIcon name="search" size="xs" className="text-[#71717A] absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Cari no. WO, mesin, kendala..."
+              className="luxury-input pl-8 pr-3 py-1.5 rounded-xl text-xs w-56"
+            />
+          </div>
+          {canAdmin && (
+            <select
+              value={filterShift}
+              onChange={(e) => setFilterShift(e.target.value as typeof filterShift)}
+              className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+            >
+              <option value="all">Semua WO ({allOutstandingWos.length})</option>
+              <option value="0">Target: Semua Shift</option>
+              <option value="1">Target: Shift 1</option>
+              <option value="2">Target: Shift 2</option>
+              <option value="3">Target: Shift 3</option>
+              <option value="reschedule">Butuh Reschedule Admin ({waitingRescheduleCount})</option>
+              <option value="missed">Missed / Penalti KPI ({missedCount})</option>
+            </select>
+          )}
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          className={`rounded-xl px-4 py-2.5 text-xs border ${
+            notice.type === 'ok'
+              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
+              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="text-xs text-[#A1A1AA] py-8 text-center">
+          Memuat daftar Outstanding Work Order...
+        </div>
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          icon="check-circle"
+          title="Tidak ada Outstanding Work Order"
+          description={
+            !canAdmin && hiddenByShiftCount > 0
+              ? `Tidak ada WO untuk Shift ${activeShiftNo} saat ini (${hiddenByShiftCount} WO ditugaskan ke shift lain).`
+              : 'Seluruh Work Order aktif untuk filter ini sudah selesai atau dijadwalkan.'
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          {filtered.map((w) => {
+            const escBadge = formatEscalationStatusBadge(w.escalation_status);
+            const curTarget = editingTargetMap[w.id] ?? Number(w.target_shift ?? 0);
+            const isDirtyTarget = curTarget !== Number(w.target_shift ?? 0);
+
+            return (
+              <div
+                key={w.id}
+                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 hover:border-[#D4AF37]/30 transition-colors"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono text-xs font-bold text-[#F3DC99]">
+                        {w.wo_number}
+                      </span>
+                      <StatusBadge tone={woStatusTone(w.status)} label={w.status} />
+                      <StatusBadge
+                        tone={Number(w.target_shift ?? 0) === 0 ? 'neutral' : 'gold'}
+                        icon={false}
+                        label={formatTargetShiftLabel(w.target_shift)}
+                      />
+                      {escBadge && <StatusBadge tone={escBadge.tone} label={escBadge.label} />}
+                    </div>
+                    <h4 className="text-sm font-semibold text-[#F8FAFC] mt-1.5">
+                      {w.master_assets?.asset_name || w.objek_non_mesin || w.lokasi_wo || w.departemen}
+                    </h4>
+                    <p className="text-[11px] text-[#71717A] tabular-nums">
+                      {w.departemen} · {w.lokasi_wo || '-'} · Prioritas: {w.priority}
+                      {w.technician?.full_name ? ` · PIC: ${w.technician.full_name}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-xs text-[#E4E4E7] bg-[#07080B] border border-white/[0.06] rounded-xl p-3 space-y-1.5">
+                  <p className="leading-relaxed">
+                    <span className="text-[#A1A1AA]">Masalah:</span>{' '}
+                    {w.problem_description || '-'}
+                  </p>
+                  {w.escalation_reason && (
+                    <p className="text-[11px] text-[#FCD34D] border-t border-white/[0.06] pt-1.5">
+                      <strong>Catatan Kendala ({w.escalated_by_name || 'Tim Shift'}):</strong>{' '}
+                      {w.escalation_reason}
+                    </p>
+                  )}
+                </div>
+
+                {canAdmin && (
+                  <div className="flex flex-wrap items-center gap-2 bg-[#07080B] border border-white/[0.06] rounded-xl px-3 py-2 text-xs">
+                    <span className="text-[11px] text-[#A1A1AA] font-medium">Target Shift:</span>
+                    <select
+                      value={curTarget}
+                      onChange={(e) =>
+                        setEditingTargetMap((prev) => ({
+                          ...prev,
+                          [w.id]: Number(e.target.value),
+                        }))
+                      }
+                      className="luxury-input px-2.5 py-1 rounded-lg text-xs"
+                    >
+                      <option value={0}>Semua Shift</option>
+                      <option value={1}>Shift 1</option>
+                      <option value={2}>Shift 2</option>
+                      <option value={3}>Shift 3</option>
+                    </select>
+                    <TactileButton
+                      variant={isDirtyTarget ? 'gold' : 'secondary'}
+                      disabled={!isDirtyTarget || updateTargetShift.isPending}
+                      onClick={() => void handleSaveTargetShift(w)}
+                      className="px-3 py-1 text-[11px]"
+                    >
+                      Simpan Target
+                    </TactileButton>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                    Dibuat: {String(w.created_at || '').slice(0, 10)}
+                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canOperate && w.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (
+                      <TactileButton
+                        variant="obsidian"
+                        icon="exchange"
+                        onClick={() => setEscalationTarget(w)}
+                        className="px-3 py-1.5 text-xs"
+                      >
+                        Kendala / Oper Shift
+                      </TactileButton>
+                    )}
+                    <TactileButton
+                      variant="gold"
+                      icon="wrench"
+                      onClick={() =>
+                        openTab({
+                          id: 'tab-wo-main',
+                          moduleKey: 'wo_list',
+                          title: 'Work Order (WO)',
+                          defaultSubTabTitle: 'Dashboard WO',
+                        })
+                      }
+                      className="px-3.5 py-1.5 text-xs"
+                    >
+                      Proses di Work Order
+                    </TactileButton>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {escalationTarget && (
+        <OutstandingEscalationModal
+          key={escalationTarget.id}
+          open={Boolean(escalationTarget)}
+          onClose={() => setEscalationTarget(null)}
+          itemType="WO"
+          itemId={escalationTarget.id}
+          itemCode={escalationTarget.wo_number}
+          itemTitle={
+            escalationTarget.master_assets?.asset_name ||
+            escalationTarget.objek_non_mesin ||
+            escalationTarget.problem_description
+          }
+          currentTargetShift={escalationTarget.target_shift}
+        />
+      )}
+    </div>
+  );
+};

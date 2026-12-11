@@ -5,14 +5,12 @@ import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DeviceAndTokenPanel } from './settings/DeviceAndTokenPanel';
 import { AccountAndDeviceAssignPanel } from './settings/AccountAndDeviceAssignPanel';
-import { ShiftRulesConfigPanel } from './settings/ShiftRulesConfigPanel';
 import { WifiGeofenceSecurityPanel } from './settings/WifiGeofenceSecurityPanel';
 import { AccessLogsAndUtilitiesPanel } from './settings/AccessLogsAndUtilitiesPanel';
 
 export type SystemSettingsSectionId =
   | 'devices'
   | 'accounts'
-  | 'shift_rules'
   | 'security'
   | 'logs_utils';
 
@@ -72,12 +70,6 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
       description: 'User, Role, Password & Binding',
       icon: 'users',
     },
-    {
-      id: 'shift_rules',
-      label: 'Operasional Shift (3 Zona)',
-      description: 'Jam Kerja, Input, Extends & Slot',
-      icon: 'clock',
-    },
     ...(isSA
       ? [
           {
@@ -113,7 +105,6 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
         <div className="flex-1 min-w-0 w-full">
           {activeSection === 'devices' && isSA && <DeviceAndTokenPanel />}
           {activeSection === 'accounts' && <AccountAndDeviceAssignPanel />}
-          {activeSection === 'shift_rules' && <ShiftRulesConfigPanel />}
           {activeSection === 'security' && isSA && <WifiGeofenceSecurityPanel />}
           {activeSection === 'logs_utils' && (
             <AccessLogsAndUtilitiesPanel parentTab={parentTab} />

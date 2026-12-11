@@ -38,6 +38,7 @@ import {
   formatNumberId,
   formatStockWithConversions,
 } from '../../lib/uomUtils';
+import { exportRowsToExcel } from '../../lib/accurateParser';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -129,6 +130,33 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
     }
   };
 
+  const handleExportExcel = () => {
+    exportRowsToExcel(
+      filtered.map((row) => {
+        const stockDisp = formatStockWithConversions(row);
+        return {
+          'ID Item': row.id_item || '',
+          'Kode Item': row.part_code,
+          'Kode SKU': row.kode_sku_accurate || '',
+          'Nama Barang': row.part_name,
+          Kategori: row.category,
+          Jenis: row.jenis || 'Sparepart',
+          'Satuan Dasar': row.unit,
+          'Stok Fisik': row.current_stock,
+          'Konversi Satuan': stockDisp.secondaryText || '-',
+          'Stok Min': row.min_stock,
+          'Stok Max': row.stok_maksimal ?? 0,
+          Rak: row.rack_location || '',
+          'Harga Satuan': Number(row.harga_valid || row.unit_price || 0),
+          Verifikasi: row.verifikasi || 'Draft',
+          Status: row.status || 'Aktif',
+        };
+      }),
+      'Master_Sparepart',
+      `Master_Sparepart_MTCCore_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  };
+
   const columns: VirtualColumn<Sparepart>[] = [
     {
       key: 'select',
@@ -149,17 +177,30 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       ),
     },
     {
-      key: 'code',
-      header: 'Kode / ID Item',
-      width: '145px',
+      key: 'part_code',
+      header: 'Kode Item',
+      width: '132px',
+      sortValue: (row) => row.part_code,
+      filterValue: (row) => `${row.part_code} ${row.id_item || ''}`,
       render: (row) => (
         <div>
           <p className="font-mono font-semibold text-[#E8C670]">{row.part_code}</p>
           <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
             {row.id_item || '-'}
-            {row.kode_sku_accurate ? ` · SKU ${row.kode_sku_accurate}` : ''}
           </p>
         </div>
+      ),
+    },
+    {
+      key: 'kode_sku_accurate',
+      header: 'Kode SKU',
+      width: '132px',
+      sortValue: (row) => row.kode_sku_accurate || '',
+      filterValue: (row) => row.kode_sku_accurate || '',
+      render: (row) => (
+        <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+          {row.kode_sku_accurate || '-'}
+        </span>
       ),
     },
     {
@@ -313,6 +354,14 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
                 Cetak QR 35×35 mm ({selectedPrintableParts.length})
               </TactileButton>
             )}
+            <TactileButton
+              variant="secondary"
+              icon="file-excel"
+              onClick={handleExportExcel}
+              className="px-3 py-2 text-xs"
+            >
+              Ekspor Excel
+            </TactileButton>
             <button
               type="button"
               onClick={handleToggleAllFiltered}
@@ -1058,7 +1107,7 @@ const SparepartFormModal: React.FC<{
                   badgeText={initialData?.id ? 'Terkunci' : 'Auto'}
                 />
                 <AutoCodeField
-                  label="Kode Barang (QR Rak)"
+                  label="Kode Item (QR Rak)"
                   value={effectivePartCode}
                   leadingIcon="qrcode"
                   badgeText={initialData?.id ? 'Terkunci' : 'Auto'}

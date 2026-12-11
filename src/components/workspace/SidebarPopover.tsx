@@ -4,9 +4,17 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
 import { canAccessModule, isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
-import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
+import { useWorkOrdersV4 } from '../../hooks/useMaintenanceQueries';
+import { usePendingDevicesCount, useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
 import { usePendingNewItemPrCount } from '../../hooks/useNewItemPrQueries';
+import {
+  WORK_ORDER_OUTSTANDING_STATUSES,
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 interface SubMenuOption {
@@ -94,7 +102,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-outstanding-wo',
         moduleKey: 'outstanding_wo',
         title: 'Outstanding: WO',
-        description: 'Antrean Work Order tertunda (Akan Segera Hadir)',
+        description: 'Antrean Work Order tertunda lintas shift & eskalasi kendala',
         icon: 'clock',
         defaultSubTabTitle: 'Outstanding WO',
       },
@@ -194,6 +202,14 @@ const NAV_GROUPS: NavGroup[] = [
         description: 'Stok aktual, cocokkan Accurate, mutasi, opname & pemakaian',
         icon: 'package',
       },
+      {
+        tabId: 'tab-master-uom',
+        moduleKey: 'master_uom',
+        title: 'Kategori & Satuan (UOM)',
+        description: 'List Kategori Sparepart, Kategori Aset & List Satuan (UOM)',
+        icon: 'layers',
+        defaultSubTabTitle: 'Kategori & Satuan (UOM)',
+      },
     ],
   },
   {
@@ -204,17 +220,9 @@ const NAV_GROUPS: NavGroup[] = [
     subMenus: [
       {
         section: 'MASTER DATA',
-        tabId: 'tab-master-uom',
-        moduleKey: 'master_uom',
-        title: '1. Kategori & Satuan (UOM)',
-        description: 'List Kategori & List Satuan (UOM)',
-        icon: 'layers',
-      },
-      {
-        section: 'MASTER DATA',
         tabId: 'tab-gdk-sparepart',
         moduleKey: 'gdk_sparepart',
-        title: '2. Sparepart',
+        title: '1. Sparepart',
         description: 'List Sparepart, stok min/max & cetak QR 35x35 mm',
         icon: 'package',
         defaultSubTabTitle: 'Daftar Master Sparepart',
@@ -223,15 +231,15 @@ const NAV_GROUPS: NavGroup[] = [
         section: 'MASTER DATA',
         tabId: 'tab-master-tech',
         moduleKey: 'master_tech',
-        title: '3. Teknisi',
-        description: 'List Teknisi (tanpa Super Admin) & Pengaturan Shift MTC',
+        title: '2. Teknisi & Shift',
+        description: 'Database Master Teknisi & Jam Operasional (Shift & Pengisian Menu)',
         icon: 'users',
       },
       {
         section: 'LOKASI & ASET',
         tabId: 'tab-master-areas',
         moduleKey: 'master_areas',
-        title: '4. Gedung',
+        title: '3. Gedung',
         description: 'Daftar Gedung induk (LBI 1, LBI 2 - Mandu, LBI 2 - Seaweed, Non-Gedung)',
         icon: 'building',
       },
@@ -309,7 +317,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-sistem',
     label: 'Pengaturan Sistem & Akun',
-    tagline: 'Perangkat & Token, Manajemen Akun, Shift 3 Zona, WiFi & Geofencing, serta Log & Utilitas',
+    tagline: 'Perangkat & Token, Manajemen Akun, WiFi & Geofencing, serta Log & Utilitas',
     icon: 'shield-check',
     roles: ['super_admin', 'admin'],
     subMenus: [
@@ -328,24 +336,17 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'user-add',
       },
       {
-        tabId: 'tab-sys-shift-rules',
-        moduleKey: 'sys_shift_rules',
-        title: '3. Operasional Shift (3 Zona)',
-        description: 'Jam kerja, waktu pengisian normal, extends (menit) & maksimal slot teknisi',
-        icon: 'clock',
-      },
-      {
         tabId: 'tab-sys-security',
         moduleKey: 'sys_security',
-        title: '4. WiFi Kantor & Geofencing',
+        title: '3. WiFi Kantor & Geofencing',
         description: '3 saklar kunci teknisi, IP Public WiFi LBI & koordinat radius GPS',
         icon: 'map-marker',
       },
       {
         tabId: 'tab-sys-logs-utils',
         moduleKey: 'sys_logs_utils',
-        title: '5. Log Akses & Utilitas Sistem',
-        description: 'Audit login/IP/GPS perangkat, pengaturan umum, UOM, backup & health',
+        title: '4. Log Akses & Utilitas Sistem',
+        description: 'Audit login/IP/GPS perangkat, pengaturan umum, backup & health',
         icon: 'settings-sliders',
       },
     ],
@@ -406,6 +407,7 @@ interface FloatingGroupPopoverProps {
   tabs: { id: string }[];
   activeTabId: string;
   outstandingCount: number;
+  outstandingWoCount: number;
   pmAlertCount: number;
   pendingDevicesCount: number;
   pendingNewItemPrCount: number;
@@ -426,6 +428,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   tabs,
   activeTabId,
   outstandingCount,
+  outstandingWoCount,
   pmAlertCount,
   pendingDevicesCount,
   pendingNewItemPrCount,
@@ -540,6 +543,14 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                     {outstandingCount}
                   </span>
                 )}
+                {sub.moduleKey === 'outstanding_wo' && outstandingWoCount > 0 && (
+                  <span
+                    title={`${outstandingWoCount} Outstanding Work Order aktif`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
+                  >
+                    {outstandingWoCount}
+                  </span>
+                )}
                 {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
                   <span
                     title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
@@ -644,8 +655,30 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
  */
 export const SidebarPopover: React.FC = () => {
   const { currentUser, tabs, activeTabId, openTab, setPendingPmNavigation } = useTabStore();
+  const isAdmin = isAdminOrSuper(currentUser?.role);
+  const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const { data: shiftRules = [] } = useShiftRulesConfig();
+  const { wibTimeShort } = useServerTime(60_000);
+  const activeShiftNo = resolveCurrentOperationalShift(
+    shiftRules,
+    wibTimeShort,
+    sessionShiftCode,
+    isAdmin
+  );
+
   const { data: outstandings = [] } = useActivityOutstandings();
-  const outstandingCount = outstandings.filter((o) => o.status === 'Open').length;
+  const outstandingCount = outstandings.filter(
+    (o) =>
+      o.status === 'Open' &&
+      isItemVisibleInShift(o.target_shift, activeShiftNo, isAdmin)
+  ).length;
+
+  const { data: workOrders = [] } = useWorkOrdersV4();
+  const outstandingWoCount = workOrders.filter(
+    (w) =>
+      WORK_ORDER_OUTSTANDING_STATUSES.has(w.status) &&
+      isItemVisibleInShift(w.target_shift, activeShiftNo, isAdmin)
+  ).length;
   const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
   const pmAlertCount = shiftPmAlerts.count;
   const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(
@@ -826,14 +859,14 @@ export const SidebarPopover: React.FC = () => {
                     />
                     {!isSidebarExpanded &&
                       grp.id === 'grp-maintenance' &&
-                      outstandingCount + pmAlertCount > 0 && (
+                      outstandingCount + outstandingWoCount + pmAlertCount > 0 && (
                         <span
-                          title={`${outstandingCount} Outstanding Activity · ${pmAlertCount} PM H-2 s/d Hari Ini`}
+                          title={`${outstandingCount} Outstanding Activity · ${outstandingWoCount} Outstanding WO · ${pmAlertCount} PM H-2 s/d Hari Ini`}
                           className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
                         >
-                          {outstandingCount + pmAlertCount > 99
+                          {outstandingCount + outstandingWoCount + pmAlertCount > 99
                             ? '99+'
-                            : outstandingCount + pmAlertCount}
+                            : outstandingCount + outstandingWoCount + pmAlertCount}
                         </span>
                       )}
                     {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
@@ -930,6 +963,22 @@ export const SidebarPopover: React.FC = () => {
                                 className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
                               />
                             )}
+                            {sub.moduleKey === 'outstanding_activity' && outstandingCount > 0 && (
+                              <span
+                                title={`${outstandingCount} Outstanding Activity aktif`}
+                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
+                              >
+                                {outstandingCount}
+                              </span>
+                            )}
+                            {sub.moduleKey === 'outstanding_wo' && outstandingWoCount > 0 && (
+                              <span
+                                title={`${outstandingWoCount} Outstanding WO aktif`}
+                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
+                              >
+                                {outstandingWoCount}
+                              </span>
+                            )}
                             {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
                               <span
                                 title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
@@ -1013,6 +1062,7 @@ export const SidebarPopover: React.FC = () => {
             tabs={tabs}
             activeTabId={activeTabId}
             outstandingCount={outstandingCount}
+            outstandingWoCount={outstandingWoCount}
             pmAlertCount={pmAlertCount}
             pendingDevicesCount={pendingDevicesCount}
             pendingNewItemPrCount={pendingNewItemPrCount}

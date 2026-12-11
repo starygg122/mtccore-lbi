@@ -139,6 +139,7 @@ const READ_ONLY_MODULES: ReadonlySet<ModuleKey> = new Set([
   'wo_list',
   'pm_schedule',
   'outstanding_activity',
+  'outstanding_wo',
   'suhu_history',
   'lbi_layout',
   'gdk_summary',

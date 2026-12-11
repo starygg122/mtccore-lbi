@@ -5,7 +5,6 @@ import { formatWibDateTimeLabel } from '../../../utils/deviceAndLocationGuard';
 import { useTabStore, type WorkspaceTab } from '../../../stores/useTabStore';
 import { isAdminOrSuper, isSuperAdmin } from '../../../lib/rbac';
 import { SystemSettingsModule } from '../../../modules/system/SystemSettingsModule';
-import { MasterUomModule } from '../../../modules/database/MasterUomModule';
 import { AuditLogModule } from '../../../modules/system/AuditLogModule';
 import { BackupRestoreModule } from '../../../modules/system/BackupRestoreModule';
 import { LogBackupGridModule } from '../../../modules/system/LogBackupGridModule';
@@ -19,7 +18,6 @@ import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
 type UtilitySubTab =
   | 'access_logs'
   | 'sys_settings'
-  | 'uom'
   | 'audit'
   | 'backup'
   | 'logs_grid'
@@ -30,14 +28,8 @@ interface AccessLogsAndUtilitiesPanelProps {
   parentTab?: WorkspaceTab;
 }
 
-export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelProps> = ({
-  parentTab,
-}) => {
+export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelProps> = () => {
   const currentUser = useTabStore((s) => s.currentUser);
-  const tabs = useTabStore((s) => s.tabs);
-  const activeTabId = useTabStore((s) => s.activeTabId);
-  const resolvedParentTab =
-    parentTab || tabs.find((t) => t.id === activeTabId) || tabs[0];
   const canView = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
 
@@ -97,13 +89,13 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
       <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
-            Sub-Menu 5 · Audit Akses &amp; Utilitas Terintegrasi
+            Sub-Menu 4 · Audit Akses &amp; Utilitas Terintegrasi
           </span>
           <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
             Log Akses &amp; Utilitas Sistem
           </h2>
           <p className="text-xs text-[#94a3b8] mt-0.5">
-            Pantau riwayat percobaan login/IP/GPS perangkat serta kelola parameter umum, UOM, audit log, backup, dan kesehatan data.
+            Pantau riwayat percobaan login/IP/GPS perangkat serta kelola parameter umum, audit log, backup, dan kesehatan data.
           </p>
         </div>
 
@@ -111,7 +103,6 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
           {[
             { id: 'access_logs' as const, label: 'Log Akses Perangkat', show: true },
             { id: 'sys_settings' as const, label: 'Pengaturan Umum Aplikasi', show: isSA },
-            { id: 'uom' as const, label: 'Kategori & Satuan (UOM)', show: true },
             { id: 'audit' as const, label: 'Audit Log Sistem', show: true },
             { id: 'backup' as const, label: 'Backup & Restore', show: isSA },
             { id: 'logs_grid' as const, label: 'Log & Backup Grid', show: true },
@@ -242,9 +233,6 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
       )}
 
       {activeTab === 'sys_settings' && isSA && <SystemSettingsModule />}
-      {activeTab === 'uom' && resolvedParentTab && (
-        <MasterUomModule parentTab={resolvedParentTab} />
-      )}
       {activeTab === 'audit' && <AuditLogModule />}
       {activeTab === 'backup' && isSA && <BackupRestoreModule />}
       {activeTab === 'logs_grid' && <LogBackupGridModule />}

@@ -226,6 +226,8 @@ export interface SparepartTransaction {
   created_at: string;
   master_spareparts?: {
     part_code: string;
+    id_item?: string | null;
+    kode_sku_accurate?: string | null;
     part_name: string;
     unit: string;
     category: string;
@@ -880,7 +882,7 @@ export function useSparepartTransactions(limit = 500) {
           id, id_mutasi, tanggal_transaksi, sparepart_id, work_order_id, tx_type,
           qty, masuk, keluar, uom_id, input_unit, input_qty, conversion_factor, doc_no, ref_id, area_mesin, oleh_penerima, notes,
           nomor_dit, tgl_dit, nomor_rit, tgl_rit, dit_oleh, rit_oleh, created_at,
-          master_spareparts ( part_code, part_name, unit, category, jenis, unit_price, harga_valid )
+          master_spareparts ( part_code, id_item, kode_sku_accurate, part_name, unit, category, jenis, unit_price, harga_valid )
         `)
         .order('tanggal_transaksi', { ascending: false })
         .order('created_at', { ascending: false })

@@ -161,7 +161,6 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       badge: qrMonitors.length,
       badgeTone: qrMonitors.length > 0 ? 'gold' : 'neutral',
     },
-    { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
     {
       id: 'revision',
       label: 'Revisi Jadwal',
@@ -175,6 +174,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       icon: 'settings-sliders',
       disabled: !canManage,
     },
+    { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
   ];
 
   const handleExportPmExcel = () => {

@@ -53,7 +53,7 @@ export interface PendingPmNavigation {
 export interface PendingOutstandingContext {
   outstanding_id: string;
   outstanding_code: string;
-  parent_activity_id: string;
+  parent_activity_id: string | null;
   parent_activity_code: string;
   parent_date: string;
   parent_shift: number;

@@ -212,16 +212,29 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   const columns: VirtualColumn<ToolMasterRecord>[] = [
     {
       key: 'code',
-      header: 'Kode / ID Alat',
-      width: '155px',
+      header: 'Kode Alat',
+      width: '130px',
+      sortValue: (r) => r.kode_alat,
+      filterValue: (r) => `${r.kode_alat} ${r.id_item || ''}`,
       render: (r) => (
         <div>
           <p className="font-mono font-semibold text-[#E8C670]">{r.kode_alat}</p>
           <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
             {r.id_item || '-'}
-            {r.kode_sku_accurate ? ` · SKU ${r.kode_sku_accurate}` : ''}
           </p>
         </div>
+      ),
+    },
+    {
+      key: 'kode_sku_accurate',
+      header: 'Kode SKU',
+      width: '130px',
+      sortValue: (r) => r.kode_sku_accurate || '',
+      filterValue: (r) => r.kode_sku_accurate || '',
+      render: (r) => (
+        <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+          {r.kode_sku_accurate || '-'}
+        </span>
       ),
     },
     {

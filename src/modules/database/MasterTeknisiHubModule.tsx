@@ -7,15 +7,21 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 
 interface Props {
   parentTab: WorkspaceTab;
+  initialSection?: 'list' | 'shift';
 }
 
 /**
- * Hub Terpadu "3. Teknisi": List Teknisi & Pengaturan Shift MTC.
+ * Hub Terpadu "2. Teknisi & Shift": Manajemen Teknisi & Jam Operasional.
  */
-export const MasterTeknisiHubModule: React.FC<Props> = ({ parentTab }) => {
+export const MasterTeknisiHubModule: React.FC<Props> = ({
+  parentTab,
+  initialSection = 'list',
+}) => {
   const { currentUser } = useTabStore();
   const canEditShift = canManageShiftSchedule(currentUser?.role);
-  const [activeView, setActiveView] = useState<'list' | 'shift'>('list');
+  const [activeView, setActiveView] = useState<'list' | 'shift'>(
+    initialSection === 'shift' && canEditShift ? 'shift' : 'list'
+  );
 
   return (
     <div className="w-full">
@@ -30,7 +36,7 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({ parentTab }) => {
           }`}
         >
           <FlaticonIcon name="users" variant={activeView === 'list' ? 'sr' : 'rr'} size="sm" />
-          List Teknisi
+          Teknisi
         </button>
         {canEditShift && (
           <button
@@ -43,7 +49,7 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({ parentTab }) => {
             }`}
           >
             <FlaticonIcon name="clock" variant={activeView === 'shift' ? 'sr' : 'rr'} size="sm" />
-            Pengaturan Shift
+            Jam Operasional
           </button>
         )}
       </div>

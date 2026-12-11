@@ -352,6 +352,15 @@ export function useRealtimeSync() {
         () => {
           scheduleInvalidate('activity_outstandings');
           scheduleInvalidate('activity_logs');
+          scheduleInvalidate('shift_handovers_banners');
+          scheduleInvalidate('technician_kpi_events');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'technician_kpi_events' },
+        () => {
+          scheduleInvalidate('technician_kpi_events');
         }
       )
       .on(

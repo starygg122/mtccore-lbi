@@ -192,6 +192,11 @@ export function resolveNotificationTargetTab(tautanModul: string): {
       moduleKey: 'outstanding_activity',
       title: 'Outstanding: Activity',
     },
+    outstanding_wo: {
+      id: 'tab-outstanding-wo',
+      moduleKey: 'outstanding_wo',
+      title: 'Outstanding: WO',
+    },
     suhu_input: { id: 'tab-suhu-input', moduleKey: 'suhu_input', title: 'Monitoring Suhu & Energi' },
     suhu_history: { id: 'tab-suhu-history', moduleKey: 'suhu_history', title: 'Riwayat Suhu & Foto' },
     lbi_layout: { id: 'tab-lbi-layout', moduleKey: 'lbi_layout', title: 'Layout Multi-Layer' },
