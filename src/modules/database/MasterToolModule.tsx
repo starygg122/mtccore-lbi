@@ -8,6 +8,7 @@ import {
   useToolsMaster,
 } from '../../hooks/useMasterDatabaseQueries';
 import { isAdminOrSuper } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
@@ -23,7 +24,8 @@ interface Props {
 
 export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const canEdit = isAdminOrSuper(currentUser?.role);
+  const toolMasterPerm = useModulePermission('master_asset', 'alat');
+  const canEdit = isAdminOrSuper(currentUser?.role) && (toolMasterPerm.create || toolMasterPerm.edit);
 
   const { data: tools = [], isLoading } = useToolsMaster();
   const { data: categories = [] } = useSparepartCategories();

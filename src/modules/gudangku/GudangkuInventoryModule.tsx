@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
 import { useGudangkuSettings, useSparepartCategories } from '../../hooks/useMasterDatabaseQueries';
 import {
@@ -69,10 +70,10 @@ function reconcileTone(st: ReconcileStatus): MierukaStatusTone {
 
 export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSection = 'stock' }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const canOperate = isOperationalRole(currentUser?.role);
-  const canApprove = canApproveGudang(currentUser?.role);
-
   const [section, setSection] = useState<InventorySection>(initialSection);
+  const invPerm = useModulePermission('gdk_stock', section);
+  const canOperate = isOperationalRole(currentUser?.role) && (invPerm.create || invPerm.edit);
+  const canApprove = canApproveGudang(currentUser?.role) && (invPerm.create || invPerm.edit);
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -413,7 +414,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
 
   const activeRsvCount = reservations.filter((r) => r.status === 'Aktif').length;
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = invPerm.filterSecItems([
     {
       id: 'stock',
       label: 'Stok & Rekapitulasi',
@@ -462,7 +463,13 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       description: 'Histori konsumsi per mesin & orang',
       icon: 'users',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === section)) {
+      setSection(secItems[0].id as InventorySection);
+    }
+  }, [secItems, section]);
 
   // Column definitions
   const stockColumns: VirtualColumn<Sparepart>[] = [

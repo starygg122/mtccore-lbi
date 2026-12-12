@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
 import { useGudangkuSettings, useUomUnits, useVendors } from '../../hooks/useMasterDatabaseQueries';
 import {
@@ -151,10 +152,10 @@ function createEmptyPrLines(count = 3): PrDraftLine[] {
 
 export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const canOperate = isOperationalRole(currentUser?.role);
-  const canApprove = canApproveGudang(currentUser?.role);
-
   const [section, setSection] = useState<PurchasingSection>('pr');
+  const purchPerm = useModulePermission('gdk_purchasing', section);
+  const canOperate = isOperationalRole(currentUser?.role) && (purchPerm.create || purchPerm.edit);
+  const canApprove = canApproveGudang(currentUser?.role) && (purchPerm.create || purchPerm.edit);
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   // Filters
@@ -867,7 +868,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
   const openPoCount = pos.filter((p) => p.status === 'Belum diterima' || p.status === 'Sebagian').length;
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = purchPerm.filterSecItems([
     {
       id: 'pr',
       label: 'PR',
@@ -892,7 +893,13 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       badge: historyRows.length,
       badgeTone: 'neutral',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === section)) {
+      setSection(secItems[0].id as PurchasingSection);
+    }
+  }, [secItems, section]);
 
   // Kolom Daftar PR Aktif (tanpa kolom Harga Estimasi; kode REQ disembunyikan bila Nomor PR sudah terisi)
   const approvedPrColumns: VirtualColumn<PurchaseRequest>[] = [

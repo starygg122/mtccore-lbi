@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
 import {
   useApproveMaterialRequest,
@@ -104,10 +105,10 @@ const DAY_HEADERS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const canOperate = isOperationalRole(currentUser?.role);
-  const canApprove = canApproveGudang(currentUser?.role);
-
   const [section, setSection] = useState<ReqSection>('requests');
+  const reqPerm = useModulePermission('gdk_request', section);
+  const canOperate = isOperationalRole(currentUser?.role) && (reqPerm.create || reqPerm.edit);
+  const canApprove = canApproveGudang(currentUser?.role) && (reqPerm.create || reqPerm.edit);
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -484,7 +485,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
   const pendingReqCount = requests.filter((r) => r.status === 'Diajukan' || r.status === 'Disetujui').length;
   const openDitCount = ditRitItems.filter((i) => i.status_dit_rit === 'Belum DIT' || i.status_dit_rit === 'Menunggu RIT').length;
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = reqPerm.filterSecItems([
     {
       id: 'requests',
       label: 'Permintaan Barang',
@@ -507,7 +508,13 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       description: 'DIT/RIT & PR/PO/RO',
       icon: 'calendar-check',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === section)) {
+      setSection(secItems[0].id as ReqSection);
+    }
+  }, [secItems, section]);
 
   const reqColumns: VirtualColumn<MaterialRequest>[] = [
     {

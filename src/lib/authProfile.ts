@@ -21,6 +21,18 @@ export async function fetchVerifiedUserProfile(
 
   if (!rpcErr && rpcProfile) {
     const p = rpcProfile as CurrentUser & { is_active?: boolean };
+    // Hydrate menu_access bila tersedia (non-blocking)
+    let menuAccess: Record<string, unknown> | undefined = p.menu_access;
+    if (!menuAccess && p.id) {
+      const { data: maRow } = await supabase
+        .from('users')
+        .select('menu_access')
+        .eq('id', String(p.id))
+        .maybeSingle();
+      if (maRow?.menu_access && typeof maRow.menu_access === 'object') {
+        menuAccess = maRow.menu_access as Record<string, unknown>;
+      }
+    }
     return {
       profile: {
         id: String(p.id),
@@ -29,6 +41,7 @@ export async function fetchVerifiedUserProfile(
         role: p.role,
         department: p.department,
         is_active: p.is_active,
+        menu_access: menuAccess,
       },
     };
   }
@@ -40,7 +53,7 @@ export async function fetchVerifiedUserProfile(
   // 2. Fallback: query langsung tabel users berdasarkan auth_user_id (hanya kolom non-sensitif)
   const { data: byAuthId, error: authIdErr } = await supabase
     .from('users')
-    .select('id, username, full_name, role, department, is_active')
+    .select('id, username, full_name, role, department, is_active, menu_access')
     .eq('auth_user_id', authUserId)
     .maybeSingle();
 
@@ -53,6 +66,7 @@ export async function fetchVerifiedUserProfile(
         role: byAuthId.role,
         department: byAuthId.department,
         is_active: byAuthId.is_active,
+        menu_access: (byAuthId.menu_access as Record<string, unknown> | null) || undefined,
       },
     };
   }
@@ -62,7 +76,7 @@ export async function fetchVerifiedUserProfile(
   if (fallbackUsername) {
     const { data: byUsername, error: usernameErr } = await supabase
       .from('users')
-      .select('id, username, full_name, role, department, is_active')
+      .select('id, username, full_name, role, department, is_active, menu_access')
       .ilike('username', fallbackUsername)
       .maybeSingle();
 
@@ -75,6 +89,7 @@ export async function fetchVerifiedUserProfile(
           role: byUsername.role,
           department: byUsername.department,
           is_active: byUsername.is_active,
+          menu_access: (byUsername.menu_access as Record<string, unknown> | null) || undefined,
         },
       };
     }

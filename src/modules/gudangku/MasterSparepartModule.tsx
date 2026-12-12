@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -54,7 +55,10 @@ const JENIS_OPTIONS: Array<'Sparepart' | 'Consumable' | 'Tool' | 'Jasa' | 'Proje
 
 export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const canMutate = isOperationalRole(currentUser?.role);
+  const spPerm = useModulePermission('gdk_sparepart');
+  const canCreate = isOperationalRole(currentUser?.role) && spPerm.create;
+  const canMutate = isOperationalRole(currentUser?.role) && spPerm.edit;
+  const canDeletePart = isAdminOrSuper(currentUser?.role) && spPerm.delete;
   const { data: spareparts = [], isLoading } = useSpareparts();
   const { data: categories = [] } = useSparepartCategories();
 
@@ -369,7 +373,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             >
               Pilih Semua QR
             </button>
-            {canMutate && (
+            {canCreate && (
               <TactileButton
                 variant="gold"
                 onClick={handleNewForm}
@@ -457,7 +461,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
           open={modalOpen}
           initialData={editingItem}
           allSpareparts={spareparts}
-          canDelete={isAdminOrSuper(currentUser?.role)}
+          canDelete={canDeletePart}
           isDirty={formDirty}
           onDirtyChange={(dirty) => {
             setFormDirty(dirty);

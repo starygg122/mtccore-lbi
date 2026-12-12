@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { canAccessModule } from '../lib/rbac';
+import { resolveEffectiveCrud } from '../lib/rbacCatalog';
 
 export type UserRole =
   | 'super_admin'
@@ -25,6 +25,7 @@ export interface CurrentUser {
   role: UserRole;
   department?: string;
   approval_department?: 'Facility' | 'Machine' | 'Global';
+  menu_access?: Record<string, unknown>;
 }
 
 export interface PmChecklistTabMeta {
@@ -181,6 +182,11 @@ interface TabStoreState {
   setPendingActivitySection: (nav: { view: 'dashboard' | 'input' | 'outstanding' | 'handover' | 'history'; nonce: number } | null) => void;
   pendingWoSection: { view: 'dashboard' | 'input' | 'outstanding' | 'execution' | 'approval' | 'closing' | 'history'; nonce: number } | null;
   setPendingWoSection: (nav: { view: 'dashboard' | 'input' | 'outstanding' | 'execution' | 'approval' | 'closing' | 'history'; nonce: number } | null) => void;
+  pendingSuhuSection: { view: 'input' | 'limits' | 'history'; nonce: number } | null;
+  setPendingSuhuSection: (nav: { view: 'input' | 'limits' | 'history'; nonce: number } | null) => void;
+  effectiveRoleAccess: Record<string, unknown>;
+  effectiveUserAccess: Record<string, unknown>;
+  setEffectivePermissions: (roleAccess: Record<string, unknown>, userAccess: Record<string, unknown>) => void;
 
   loginSuccess: (user: CurrentUser, rememberDevice?: boolean) => void;
   syncAuthenticatedUser: (user: CurrentUser) => void;
@@ -230,6 +236,12 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   setPendingActivitySection: (nav) => set({ pendingActivitySection: nav }),
   pendingWoSection: null,
   setPendingWoSection: (nav) => set({ pendingWoSection: nav }),
+  pendingSuhuSection: null,
+  setPendingSuhuSection: (nav) => set({ pendingSuhuSection: nav }),
+  effectiveRoleAccess: {},
+  effectiveUserAccess: {},
+  setEffectivePermissions: (roleAccess, userAccess) =>
+    set({ effectiveRoleAccess: roleAccess, effectiveUserAccess: userAccess }),
 
   loginSuccess: (user, rememberDevice = true) => {
     const { savedAccounts } = get();
@@ -256,11 +268,22 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   syncAuthenticatedUser: (user) => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(user));
     set((state) => {
-      const allowedTabs = state.tabs.filter((t) => canAccessModule(user.role, t.moduleKey));
+      const nextUserAccess = user.menu_access || state.effectiveUserAccess;
+      const allowedTabs = state.tabs.filter(
+        (t) =>
+          t.pinned ||
+          resolveEffectiveCrud({
+            role: user.role,
+            roleAccess: state.effectiveRoleAccess,
+            userAccess: nextUserAccess,
+            moduleKey: t.moduleKey,
+          }).view
+      );
       const nextTabs = allowedTabs.length > 0 ? allowedTabs : [DEFAULT_PINNED_TAB];
       const activeStillExists = nextTabs.some((t) => t.id === state.activeTabId);
       return {
         currentUser: user,
+        effectiveUserAccess: nextUserAccess,
         tabs: nextTabs,
         activeTabId: activeStillExists ? state.activeTabId : nextTabs[0].id,
       };
@@ -271,6 +294,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     localStorage.removeItem(SESSION_KEY);
     set({
       currentUser: null,
+      effectiveRoleAccess: {},
+      effectiveUserAccess: {},
       isAddAccountModalOpen: false,
       pendingLoginUsername: null,
       tabs: [DEFAULT_PINNED_TAB],
@@ -316,10 +341,16 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     pinned = false,
     defaultSubTabTitle,
   }) => {
-    const { tabs, MAX_TABS, currentUser } = get();
-    if (!canAccessModule(currentUser?.role, moduleKey)) {
+    const { tabs, MAX_TABS, currentUser, effectiveRoleAccess, effectiveUserAccess } = get();
+    const canView = resolveEffectiveCrud({
+      role: currentUser?.role,
+      roleAccess: effectiveRoleAccess,
+      userAccess: currentUser?.menu_access ?? effectiveUserAccess,
+      moduleKey,
+    }).view;
+    if (!canView) {
       set({
-        toastWarning: `Akses ditolak: Role Anda tidak memiliki izin membuka modul "${title}".`,
+        toastWarning: `Akses ditolak: Akun Anda tidak memiliki izin "Lihat" untuk membuka modul "${title}".`,
       });
       return;
     }

@@ -24,6 +24,7 @@ import {
 import { useMasterBuildings, useMasterRooms } from '../../hooks/useActivityFr43Queries';
 import { getErrorMessage, supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { buildMachineIssueQrUrl, generateQrDataUrl } from '../../lib/qrUtils';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
@@ -170,8 +171,9 @@ function deriveLokasi(gedung: AssetGedungArea, divisi: AssetDivisi): AssetLokasi
 export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const queryClient = useQueryClient();
   const { currentUser, setTabDirty, pendingAssetCardId, setPendingAssetCardId } = useTabStore();
-  const canEdit = isAdminOrSuper(currentUser?.role);
-  const canOperate = isOperationalRole(currentUser?.role);
+  const assetPerm = useModulePermission('master_asset', 'mesin');
+  const canEdit = isAdminOrSuper(currentUser?.role) && (assetPerm.create || assetPerm.edit);
+  const canOperate = isOperationalRole(currentUser?.role) && (assetPerm.create || assetPerm.edit);
 
   const { data: assets = [], isLoading } = useMasterAssetsWithSpecs();
   const { data: buildings = [] } = useMasterBuildings();

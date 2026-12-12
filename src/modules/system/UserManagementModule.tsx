@@ -8,6 +8,11 @@ import {
   useUpdateAppRole,
   type AppRoleRecord,
 } from '../../hooks/useSystemAndNotifQueries';
+import {
+  buildEditableAccessSnapshot,
+  type CrudPerm,
+} from '../../lib/rbacCatalog';
+import { GranularRbacTreeEditor } from '../../components/rbac/GranularRbacTreeEditor';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -91,12 +96,15 @@ export const UserManagementModule: React.FC = () => {
   const [creating, setCreating] = useState(false);
 
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
-  const [roleMatrixDraft, setRoleMatrixDraft] = useState<Record<string, string> | null>(null);
+  const [roleMatrixDraft, setRoleMatrixDraft] = useState<Record<string, CrudPerm> | null>(null);
   const [matrixSavedMsg, setMatrixSavedMsg] = useState<string | null>(null);
 
   const selectedRole: AppRoleRecord | null =
     appRoles.find((r) => r.id === selectedRoleId) ?? appRoles[0] ?? null;
-  const activeRoleMatrix = roleMatrixDraft ?? selectedRole?.default_menu_access ?? {};
+  const activeRoleMatrix: Record<string, CrudPerm> = selectedRole
+    ? roleMatrixDraft ??
+      buildEditableAccessSnapshot(selectedRole.role_key, selectedRole.default_menu_access)
+    : {};
 
   const [editingUserAccess, setEditingUserAccess] = useState<UserRow | null>(null);
   const [userAccessDraft, setUserAccessDraft] = useState<Record<string, string>>({});
@@ -585,8 +593,8 @@ export const UserManagementModule: React.FC = () => {
               </div>
 
               {selectedRole && (
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
                     <div>
                       <p className="text-sm font-semibold text-[#F8FAFC]">{selectedRole.nama_role}</p>
                       <p className="text-xs text-[#A1A1AA]">{selectedRole.deskripsi}</p>
@@ -594,49 +602,14 @@ export const UserManagementModule: React.FC = () => {
                     <span className="font-mono text-xs text-[#E8C670]">{selectedRole.role_key}</span>
                   </div>
 
-                  <div className="divide-y divide-white/[0.06]">
-                    {MATRIX_MODULES.map((mod) => {
-                      const perm = activeRoleMatrix[mod.key] || '';
-                      return (
-                        <div
-                          key={mod.key}
-                          className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-white/[0.02]"
-                        >
-                          <div>
-                            <p className="text-xs font-medium text-[#F8FAFC]">{mod.label}</p>
-                            <p className="text-[11px] font-mono text-[#71717A]">{mod.key}</p>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            {PERM_FLAGS.map((flag) => {
-                              const enabled = perm.includes(flag);
-                              return (
-                                <button
-                                  key={flag}
-                                  type="button"
-                                  onClick={() =>
-                                    setRoleMatrixDraft((prev) => {
-                                      const base = prev ?? activeRoleMatrix;
-                                      return {
-                                        ...base,
-                                        [mod.key]: togglePermChar(base[mod.key] || '', flag),
-                                      };
-                                    })
-                                  }
-                                  className={`luxury-tactile w-8 h-8 rounded-lg font-mono text-xs font-semibold border cursor-pointer transition-colors ${
-                                    enabled
-                                      ? 'bg-[#D4AF37]/20 border-[#D4AF37]/60 text-[#F3DC99]'
-                                      : 'bg-[#0B0D12] border-white/[0.08] text-[#71717A] hover:text-[#CBD5E1]'
-                                  }`}
-                                >
-                                  {flag}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <GranularRbacTreeEditor
+                    value={activeRoleMatrix}
+                    onChange={(next) => {
+                      setRoleMatrixDraft(next);
+                      setMatrixSavedMsg(null);
+                    }}
+                    lockedFullAccess={selectedRole.role_key === 'super_admin'}
+                  />
                 </div>
               )}
             </div>

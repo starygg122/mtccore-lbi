@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useTechnicians } from '../../hooks/useCmmsQueries';
 import {
   ToolMasterRecord,
@@ -31,7 +32,9 @@ type ToolLoanSecView = 'available' | 'active_loans' | 'history';
 
 export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser } = useTabStore();
-  const canOperate = isOperationalRole(currentUser?.role);
+  const [secView, setSecView] = useState<ToolLoanSecView>('available');
+  const toolPerm = useModulePermission('tool_loans', secView);
+  const canOperate = isOperationalRole(currentUser?.role) && (toolPerm.create || toolPerm.edit);
 
   const { data: tools = [], isLoading: loadingTools } = useToolsMaster();
   const { data: toolCategories = [] } = useSparepartCategories();
@@ -42,7 +45,6 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const borrowOrReturn = useBorrowOrReturnTool();
   const createTool = useCreateToolFromLoan();
 
-  const [secView, setSecView] = useState<ToolLoanSecView>('available');
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   // Borrow Drawer
@@ -76,7 +78,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
     [loans]
   );
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = toolPerm.filterSecItems([
     { id: 'available', label: 'Daftar Alat', icon: 'tool-box', badge: tools.length, badgeTone: 'gold' },
     {
       id: 'active_loans',
@@ -86,7 +88,13 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       badgeTone: activeLoans.length > 0 ? 'waspada' : 'normal',
     },
     { id: 'history', label: 'Riwayat Peminjaman', icon: 'list', badge: loans.length },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as ToolLoanSecView);
+    }
+  }, [secItems, secView]);
 
   const handleBorrowSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -41,12 +41,14 @@ export interface AppSettingRecord {
   updated_at: string;
 }
 
+import type { GranularAccessMap } from '../lib/rbacCatalog';
+
 export interface AppRoleRecord {
   id: string;
   role_key: UserRole;
   nama_role: string;
   deskripsi: string;
-  default_menu_access: Record<string, string>;
+  default_menu_access: GranularAccessMap;
   updated_at: string;
 }
 
@@ -181,6 +183,7 @@ export function resolveNotificationTargetTab(tautanModul: string): {
   title: string;
   activitySection?: 'outstanding';
   woSection?: 'outstanding';
+  suhuSection?: 'history';
 } {
   const clean = (tautanModul || '').trim().toLowerCase();
   const mapping: Record<
@@ -191,6 +194,7 @@ export function resolveNotificationTargetTab(tautanModul: string): {
       title: string;
       activitySection?: 'outstanding';
       woSection?: 'outstanding';
+      suhuSection?: 'history';
     }
   > = {
     wo_list: { id: 'tab-wo-main', moduleKey: 'wo_list', title: 'Work Order (WO)' },
@@ -211,7 +215,12 @@ export function resolveNotificationTargetTab(tautanModul: string): {
       woSection: 'outstanding',
     },
     suhu_input: { id: 'tab-suhu-input', moduleKey: 'suhu_input', title: 'Monitoring Suhu & Energi' },
-    suhu_history: { id: 'tab-suhu-history', moduleKey: 'suhu_history', title: 'Riwayat Suhu & Foto' },
+    suhu_history: {
+      id: 'tab-suhu-input',
+      moduleKey: 'suhu_input',
+      title: 'Monitoring Suhu & Energi',
+      suhuSection: 'history',
+    },
     lbi_layout: { id: 'tab-lbi-layout', moduleKey: 'lbi_layout', title: 'Layout Multi-Layer' },
     lbi_monitoring: { id: 'tab-lbi-monitoring', moduleKey: 'lbi_monitoring', title: 'Monitoring Lampu' },
     gdk_purchasing: { id: 'tab-gdk-purchasing', moduleKey: 'gdk_purchasing', title: 'Pembelian (PR / PO / RO)' },
@@ -423,7 +432,7 @@ export function useAppRoles() {
         ...r,
         default_menu_access:
           r.default_menu_access && typeof r.default_menu_access === 'object'
-            ? (r.default_menu_access as Record<string, string>)
+            ? (r.default_menu_access as GranularAccessMap)
             : {},
       })) as AppRoleRecord[];
     },
@@ -437,7 +446,7 @@ export function useUpdateAppRole() {
       id: string;
       nama_role: string;
       deskripsi: string;
-      default_menu_access: Record<string, string>;
+      default_menu_access: GranularAccessMap;
     }) => {
       const { error } = await supabase
         .from('app_roles')
@@ -452,6 +461,7 @@ export function useUpdateAppRole() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['app_roles'] });
+      qc.invalidateQueries({ queryKey: ['my_effective_permissions'] });
     },
   });
 }

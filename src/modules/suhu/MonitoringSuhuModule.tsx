@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import {
   DEFAULT_SHIFT_SCHEDULES,
   evaluateMonitoringStatus,
@@ -23,6 +23,7 @@ import {
   isAdminOrSuper,
   isOperationalRole,
 } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import {
@@ -35,6 +36,7 @@ import { supabase } from '../../lib/supabase';
 import { useQueryClient } from '@tanstack/react-query';
 import { ShiftCountdown } from './ShiftTimer';
 import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
+import { RiwayatSuhuPanel } from './RiwayatSuhuModule';
 import { WaImportDrawer } from './WaImportDrawer';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
@@ -46,9 +48,10 @@ import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
 
 interface Props {
   parentTab: WorkspaceTab;
+  initialSection?: SuhuSecView;
 }
 
-type SuhuSecView = 'input' | 'limits';
+type SuhuSecView = 'input' | 'limits' | 'history';
 
 interface FormEntry {
   value: string;
@@ -69,9 +72,9 @@ const COLOR_PILL_CLASSES: Record<string, string> = {
 const CAUTION_TEXT =
   'Wajib isi dan ambil foto sesuai nama titik dan area yang tertera. Data dianggap tidak valid jika foto dan area berbeda.';
 
-export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
+export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty } = useTabStore();
+  const { currentUser, setTabDirty, pendingSuhuSection, setPendingSuhuSection } = useTabStore();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
@@ -90,8 +93,21 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
   const { data: allOverrides = [] } = useShiftExtendOverrides();
   const { data: snapshotRows = [] } = useLatestMonitoringSnapshot();
 
-  const [secView, setSecView] = useState<SuhuSecView>('input');
+  const [secView, setSecView] = useState<SuhuSecView>(
+    initialSection || (canInputField ? 'input' : 'history')
+  );
   const [secCollapsed, setSecCollapsed] = useState(false);
+  const suhuPerm = useModulePermission('suhu_input', secView);
+  const suhuInputPerm = suhuPerm.getSubPerm('input');
+  const suhuLimitsPerm = suhuPerm.getSubPerm('limits');
+  const suhuHistoryPerm = suhuPerm.getSubPerm('history');
+
+  useEffect(() => {
+    if (!pendingSuhuSection) return;
+    setSecView(pendingSuhuSection.view);
+    if (pendingSuhuSection.view !== 'input') setIsFilling(false);
+    setPendingSuhuSection(null);
+  }, [pendingSuhuSection, setPendingSuhuSection]);
 
   // Admin dapat memilih tanggal & shift manual; null = ikuti shift aktif jam server WIB
   const [adminSelectedDate, setAdminSelectedDate] = useState<string | null>(null);
@@ -648,30 +664,34 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
   const existingCurrent = todayLogs[effectiveShift];
   const slotPerm = checkAccessForSlot(existingCurrent);
 
-  const secItems: SecBarItem[] = [
-    ...(canInputField
-      ? [
-          {
-            id: 'input',
-            label: 'Input Monitoring',
-            description: `Shift ${effectiveShift} • ${activeItems.length} titik`,
-            icon: 'thermometer-half' as const,
-            badge: activeItems.length,
-            badgeTone: 'gold' as const,
-          },
-        ]
-      : []),
-    ...(isAdminLevel
-      ? [
-          {
-            id: 'limits',
-            label: 'Setting Master Titik',
-            description: 'Nama, Grup, Batas & Urutan',
-            icon: 'settings-sliders' as const,
-          },
-        ]
-      : []),
-  ];
+  const secItems: SecBarItem[] = suhuPerm.filterSecItems([
+    {
+      id: 'input',
+      label: 'Input Monitoring',
+      description: `Shift ${effectiveShift} • ${activeItems.length} titik`,
+      icon: 'thermometer-half' as const,
+      badge: activeItems.length,
+      badgeTone: 'gold' as const,
+    },
+    {
+      id: 'limits',
+      label: 'Setting Master Titik',
+      description: 'Nama, Grup, Batas & Urutan',
+      icon: 'settings-sliders' as const,
+    },
+    {
+      id: 'history',
+      label: 'Riwayat Suhu & Foto',
+      description: 'Log historis, alarm & foto',
+      icon: 'file-excel' as const,
+    },
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as SuhuSecView);
+    }
+  }, [secItems, secView]);
 
   const shiftRangeText = `${resolvedWindow.shiftStartStr} - ${resolvedWindow.shiftEndStr}`;
   const fillRangeText = `${resolvedWindow.fillStartStr} - ${resolvedWindow.fillEndStr}`;
@@ -690,7 +710,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
         {/* Zona 3 — Secondary Sidebar Obsidian (Auto-Adjust) */}
         <SecondarySidebar
           title="Monitoring Suhu"
-          subtitle="Input & Standar Titik"
+          subtitle="Input, Master & Riwayat"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => {
@@ -700,7 +720,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((prev) => !prev)}
           layoutIdPrefix="suhu-secbar"
-          className="w-full lg:w-auto"
+          className="w-full"
           footer={
             <div className="flex items-center justify-between">
               <span>Server WIB</span>
@@ -711,10 +731,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
 
         {/* Konten Utama (Fluid Penuh Layar) */}
         <div className="flex-1 min-w-0 w-full">
-          {secView === 'limits' && isAdminLevel && <MonitoringLimitsPanel items={items} />}
+          {secView === 'limits' && suhuLimitsPerm.view && <MonitoringLimitsPanel items={items} />}
+          {secView === 'history' && suhuHistoryPerm.view && <RiwayatSuhuPanel />}
 
           {/* VIEW: INPUT MONITORING SUHU & ENERGI */}
-          {canInputField && secView === 'input' && !isFilling && (
+          {suhuInputPerm.view && secView === 'input' && !isFilling && (
             <div className="@container w-full space-y-5">
               {/* Header & Toggle Latihan */}
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -730,7 +751,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                  {isAdminLevel && (
+                  {isAdminLevel && (suhuInputPerm.create || suhuInputPerm.edit) && (
                     <TactileButton
                       variant="gold"
                       icon="clipboard-list-check"
@@ -897,25 +918,29 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0 relative z-10">
-                  <TactileButton
-                    variant="gold"
-                    disabled={loadingItems || (!slotPerm.allowed && !practiceMode)}
-                    onClick={() => void openFormForSlot(existingCurrent)}
-                    icon={!slotPerm.allowed && !practiceMode ? 'lock' : 'edit'}
-                    iconVariant="sr"
-                    iconSize="md"
-                    className="px-5 py-2.5 text-sm font-bold"
-                  >
-                    {isAdminLevel
-                      ? !slotPerm.allowed && !practiceMode
-                        ? 'Terkunci'
-                        : practiceMode
-                        ? 'Mulai Latihan'
-                        : existingCurrent
-                        ? 'Edit / Revisi Data'
-                        : 'Mulai Isi'
-                      : technicianActionLabel}
-                  </TactileButton>
+                  {((existingCurrent && suhuInputPerm.edit) ||
+                    (!existingCurrent && suhuInputPerm.create) ||
+                    practiceMode) && (
+                    <TactileButton
+                      variant="gold"
+                      disabled={loadingItems || (!slotPerm.allowed && !practiceMode)}
+                      onClick={() => void openFormForSlot(existingCurrent)}
+                      icon={!slotPerm.allowed && !practiceMode ? 'lock' : 'edit'}
+                      iconVariant="sr"
+                      iconSize="md"
+                      className="px-5 py-2.5 text-sm font-bold"
+                    >
+                      {isAdminLevel
+                        ? !slotPerm.allowed && !practiceMode
+                          ? 'Terkunci'
+                          : practiceMode
+                          ? 'Mulai Latihan'
+                          : existingCurrent
+                          ? 'Edit / Revisi Data'
+                          : 'Mulai Isi'
+                        : technicianActionLabel}
+                    </TactileButton>
+                  )}
 
                   {isAdminLevel && (
                     <TactileButton

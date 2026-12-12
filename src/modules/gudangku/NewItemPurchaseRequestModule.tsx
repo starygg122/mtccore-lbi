@@ -5,6 +5,7 @@ import {
   isAdminOrSuper,
   isOperationalRole,
 } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useAssets, useSpareparts } from '../../hooks/useCmmsQueries';
 import { useUomUnits } from '../../hooks/useMasterDatabaseQueries';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
@@ -110,9 +111,12 @@ function createEmptyLine(): FormLineItem {
 
 export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
+  const newPrPerm = useModulePermission('gdk_new_item_pr');
+  const inputSubPerm = newPrPerm.getSubPerm('input');
+  const historySubPerm = newPrPerm.getSubPerm('history');
   const isAdmin = isAdminOrSuper(currentUser?.role);
-  const canCreate = isOperationalRole(currentUser?.role);
-  const canVerify = canVerifyNewItemPr(currentUser?.role);
+  const canCreate = isOperationalRole(currentUser?.role) && inputSubPerm.view && inputSubPerm.create;
+  const canVerify = canVerifyNewItemPr(currentUser?.role) && historySubPerm.edit;
 
   // Server Time WIB & Shift Session Engine (interval 15s agar form input & signature canvas tidak re-render setiap detik)
   const { serverNowMs, isSynced, wibDate, wibTimeShort } = useServerTime(15_000);
@@ -784,7 +788,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     }
   };
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = newPrPerm.filterSecItems([
     ...(canCreate
       ? [
           {
@@ -803,7 +807,13 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
       badge: waitingVerifyCount > 0 ? waitingVerifyCount : requests.length || undefined,
       badgeTone: waitingVerifyCount > 0 ? 'waspada' : 'normal',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === section)) {
+      setSection(secItems[0].id as SectionKey);
+    }
+  }, [secItems, section]);
 
   const radialEditPerm = radialState
     ? radialState.record.status === 'DRAFT'

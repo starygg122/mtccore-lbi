@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
-import { canAccessModule } from '../../lib/rbac';
+import { useGranularRbac, useModulePermission } from '../../hooks/useGranularRbac';
 import { useSpareparts } from '../../hooks/useCmmsQueries';
 import {
   usePurchaseOrders,
@@ -32,10 +32,12 @@ interface Props {
 type SummarySection = 'money_expense' | 'gudangku' | 'vendor_rating';
 
 export const GudangkuSummaryModule: React.FC<Props> = () => {
-  const { currentUser, openTab } = useTabStore();
-  const canOpenPurchasing = currentUser ? canAccessModule(currentUser.role, 'gdk_purchasing') : false;
+  const { openTab } = useTabStore();
+  const { canViewModule } = useGranularRbac();
+  const canOpenPurchasing = canViewModule('gdk_purchasing');
 
   const [section, setSection] = useState<SummarySection>('money_expense');
+  const sumPerm = useModulePermission('gdk_summary', section);
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   // Filter Rating Harga Vendor
@@ -99,7 +101,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
   }, [vendorMatrix, selectedVendor]);
 
   // Pemisahan arsitektur: Money Expense (sub-menu tunggal "Belanja MTC"), Gudangku (Stok & Part), Rating Vendor
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = sumPerm.filterSecItems([
     {
       id: 'money_expense',
       label: 'Money Expense',
@@ -129,7 +131,13 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       metaText: `${vendorRatings.length} vendor`,
       badgeTooltip: `Total ${vendorRatings.length} vendor dengan riwayat PO aktif`,
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === section)) {
+      setSection(secItems[0].id as SummarySection);
+    }
+  }, [secItems, section]);
 
   const handleOpenPurchaseRequestTab = () => {
     if (!canOpenPurchasing) return;

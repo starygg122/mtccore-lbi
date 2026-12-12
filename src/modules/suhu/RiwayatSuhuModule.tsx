@@ -9,6 +9,7 @@ import {
   useMonitoringLogsEnhanced,
 } from '../../hooks/useMonitoringQueries';
 import { canDeleteMonitoringLogs, isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -31,9 +32,11 @@ interface RiwayatSuhuPanelProps {
 export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRevision }) => {
   const { currentUser } = useTabStore();
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
-  const canDelete = canDeleteMonitoringLogs(currentUser?.role);
-  const canEditHistory = isAdminOrSuper(currentUser?.role);
-  const canCreateWo = isOperationalRole(currentUser?.role);
+  const histPerm = useModulePermission('suhu_input', 'history');
+  const canDelete = canDeleteMonitoringLogs(currentUser?.role) && histPerm.delete;
+  const canEditHistory = isAdminOrSuper(currentUser?.role) && histPerm.edit;
+  const canAddHistory = isAdminOrSuper(currentUser?.role) && histPerm.create;
+  const canCreateWo = isOperationalRole(currentUser?.role) && histPerm.create;
 
   const [filterDate, setFilterDate] = useState('');
   const [filterShift, setFilterShift] = useState<number | 'all'>('all');
@@ -495,7 +498,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
               </div>
             )}
 
-            {canEditHistory && selectedBatch.log.mode === 'Normal' && (
+            {canAddHistory && selectedBatch.log.mode === 'Normal' && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#141821] border border-white/[0.08] text-xs">
                 <span className="text-[#A1A1AA]">
                   Tambah titik yang terlewat pada sesi{' '}

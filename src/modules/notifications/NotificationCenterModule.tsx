@@ -180,6 +180,12 @@ export const NotificationCenterModule: React.FC = () => {
         nonce: Date.now(),
       });
     }
+    if (target.suhuSection) {
+      useTabStore.getState().setPendingSuhuSection({
+        view: target.suhuSection,
+        nonce: Date.now(),
+      });
+    }
     openTab(target);
   };
 

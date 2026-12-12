@@ -87,6 +87,12 @@ export const NotificationBell: React.FC = () => {
         nonce: Date.now(),
       });
     }
+    if (target.suhuSection) {
+      useTabStore.getState().setPendingSuhuSection({
+        view: target.suhuSection,
+        nonce: Date.now(),
+      });
+    }
     openTab(target);
     setOpen(false);
   };

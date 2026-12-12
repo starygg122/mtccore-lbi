@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AssetCategory,
   AssetDivisi,
@@ -16,6 +16,7 @@ import {
   useUomUnits,
 } from '../../hooks/useMasterDatabaseQueries';
 import { isAdminOrSuper } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { getErrorMessage } from '../../lib/supabase';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
@@ -40,7 +41,9 @@ type UomSecView = 'sparepart_cat' | 'uom' | 'asset_cat';
 
 export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedded = false }) => {
   const { currentUser } = useTabStore();
-  const canEdit = isAdminOrSuper(currentUser?.role);
+  const [secView, setSecView] = useState<UomSecView>('sparepart_cat');
+  const uomPerm = useModulePermission('master_uom', secView);
+  const canEdit = isAdminOrSuper(currentUser?.role) && (uomPerm.create || uomPerm.edit);
 
   const { data: spCats = [], isLoading: loadingSp } = useSparepartCategories();
   const { data: uoms = [], isLoading: loadingUom } = useUomUnits();
@@ -53,7 +56,6 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
   const saveAssetCat = useSaveAssetCategory();
   const deleteAssetCat = useDeleteAssetCategory();
 
-  const [secView, setSecView] = useState<UomSecView>('sparepart_cat');
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [search, setSearch] = useState('');
 
@@ -92,32 +94,39 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
   });
 
   const secItems: SecBarItem[] = useMemo(
-    () => [
-      {
-        id: 'sparepart_cat',
-        label: 'Kategori Sparepart',
-        description: 'Prefix kode & lacak stok',
-        icon: 'layers',
-        badge: spCats.length,
-        badgeTone: 'gold',
-      },
-      {
-        id: 'uom',
-        label: 'Satuan (UOM)',
-        description: 'Unit pengukuran barang',
-        icon: 'tags',
-        badge: uoms.length,
-      },
-      {
-        id: 'asset_cat',
-        label: 'Kategori Pekerjaan',
-        description: 'Master_Kategori mesin',
-        icon: 'microchip',
-        badge: assetCats.length,
-      },
-    ],
-    [spCats.length, uoms.length, assetCats.length]
+    () =>
+      uomPerm.filterSecItems([
+        {
+          id: 'sparepart_cat',
+          label: 'Kategori Sparepart',
+          description: 'Prefix kode & lacak stok',
+          icon: 'layers',
+          badge: spCats.length,
+          badgeTone: 'gold',
+        },
+        {
+          id: 'uom',
+          label: 'Satuan (UOM)',
+          description: 'Unit pengukuran barang',
+          icon: 'tags',
+          badge: uoms.length,
+        },
+        {
+          id: 'asset_cat',
+          label: 'Kategori Pekerjaan',
+          description: 'Master_Kategori mesin',
+          icon: 'microchip',
+          badge: assetCats.length,
+        },
+      ]),
+    [uomPerm, spCats.length, uoms.length, assetCats.length]
   );
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as UomSecView);
+    }
+  }, [secItems, secView]);
 
   const filteredSpCats = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
-import { canAccessModule, isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
+import { isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
+import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
 import { useWorkOrdersV4 } from '../../hooks/useMaintenanceQueries';
 import { usePendingDevicesCount, useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
@@ -43,8 +44,8 @@ interface NavGroup {
 }
 
 /**
- * 9 Grup Menu Induk Terkonfirmasi (App Shell Zona 1 — Primary Luxury Rail ala Accurate).
- * Hak akses per submenu disaring secara dinamis oleh `canAccessModule`.
+ * 8 Grup Menu Induk Terkonfirmasi (App Shell Zona 1 — Primary Luxury Rail ala Accurate).
+ * Hak akses per submenu disaring secara dinamis oleh RBAC granular.
  */
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -62,14 +63,14 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-maintenance',
     label: 'Maintenance Menu',
-    tagline: 'Operasional shift, Work Order v4, Preventive & FR.PMT.13',
+    tagline: 'Activity, Work Order, Preventive PM, Monitoring Suhu & Energi, dan Lampu',
     icon: 'wrench-simple',
     subMenus: [
       {
         tabId: 'tab-act-logbook',
         moduleKey: 'act_logbook',
         title: 'Activity (Logbook Shift)',
-        description: 'Logbook shift, multi-teknisi, potong stok & serah terima',
+        description: 'Logbook shift, multi-teknisi, potong stok, Outstanding & serah terima',
         icon: 'memo-pad',
         defaultSubTabTitle: 'Dashboard Activity',
       },
@@ -77,7 +78,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-wo-main',
         moduleKey: 'wo_list',
         title: 'Work Order (WO)',
-        description: 'Daftar WO, approval, tindakan perbaikan, TTD & FR.PMT.13',
+        description: 'Daftar WO, Outstanding WO, approval, tindakan perbaikan, TTD & FR.PMT.13',
         icon: 'wrench-simple',
         defaultSubTabTitle: 'Daftar Work Order',
       },
@@ -90,28 +91,13 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'calendar-check',
         defaultSubTabTitle: 'Jadwal & Monitoring PM',
       },
-    ],
-  },
-  {
-    id: 'grp-rutinitas',
-    label: 'Rutinitas MTC',
-    tagline: 'Monitoring suhu & energi 3 shift serta inspeksi penerangan',
-    icon: 'thermometer-half',
-    subMenus: [
       {
         tabId: 'tab-suhu-input',
         moduleKey: 'suhu_input',
         title: 'Monitoring Suhu & Energi',
-        description: 'Input Shift 1-3 (22/48 titik), Mode Latihan & Batas Min/Max',
+        description: 'Input Shift 1-3 (22/48 titik), Batas Min/Max & Riwayat Suhu & Foto',
         icon: 'thermometer-half',
         defaultSubTabTitle: 'Input Suhu & Energi',
-      },
-      {
-        tabId: 'tab-suhu-history',
-        moduleKey: 'suhu_history',
-        title: 'Riwayat Suhu & Foto',
-        description: 'Log historis, alarm out-of-range, foto watermark & Excel',
-        icon: 'file-excel',
       },
       {
         tabId: 'tab-lbi-monitoring',
@@ -727,19 +713,15 @@ export const SidebarPopover: React.FC = () => {
   const sidebarRef = useRef<HTMLElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
+  const { canViewModule } = useGranularRbac();
   const activeTab = tabs.find((t) => t.id === activeTabId);
 
   const visibleGroups = NAV_GROUPS.map((grp) => {
-    if (grp.roles && (!currentUser || !grp.roles.includes(currentUser.role))) {
-      return null;
-    }
-    if (grp.directTab && !canAccessModule(currentUser?.role, grp.directTab.moduleKey)) {
+    if (grp.directTab && !canViewModule(grp.directTab.moduleKey)) {
       return null;
     }
     if (grp.subMenus) {
-      const allowedSubMenus = grp.subMenus.filter((sm) =>
-        canAccessModule(currentUser?.role, sm.moduleKey)
-      );
+      const allowedSubMenus = grp.subMenus.filter((sm) => canViewModule(sm.moduleKey));
       if (allowedSubMenus.length === 0) return null;
       return { ...grp, subMenus: allowedSubMenus };
     }

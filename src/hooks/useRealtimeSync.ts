@@ -543,6 +543,21 @@ export function useRealtimeSync() {
           scheduleInvalidate('device_access_logs');
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_roles' },
+        () => {
+          scheduleInvalidate('app_roles');
+          scheduleInvalidate('my_effective_permissions');
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'users' },
+        () => {
+          scheduleInvalidate('my_effective_permissions');
+        }
+      )
       .subscribe();
 
     return () => {

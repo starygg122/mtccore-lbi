@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard } from '../../lib/dateFormat';
@@ -72,6 +73,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
   const canOperate = isOperationalRole(currentUser?.role);
   const canManage = isAdminOrSuper(currentUser?.role);
+  const [secView, setSecView] = useState<PmSecView>('monthly_schedule');
+  const pmPerm = useModulePermission('pm_schedule', secView);
   const { wibDate } = useServerTime(60_000);
   const todayIso = sessionOpDate || wibDate || '2026-12-09';
   const currentYear = Number(todayIso.slice(0, 4)) || 2026;
@@ -90,7 +93,6 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
   const saveRevision = useSavePmRevision();
 
-  const [secView, setSecView] = useState<PmSecView>('monthly_schedule');
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [monthlyReorderDirty, setMonthlyReorderDirty] = useState(false);
   const [outstandingFilter, setOutstandingFilter] =
@@ -139,7 +141,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
   // Navigasi Sec-bar PM yang ringkas: Daftar Plan & QR A4 dipindahkan ke Master & Pengaturan PM,
   // dan Checklist Lapangan dibuka melalui New Tab Browser independen.
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = pmPerm.filterSecItems([
     {
       id: 'monthly_schedule',
       label: 'Jadwal Bulanan',
@@ -172,10 +174,21 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       id: 'master_settings',
       label: 'Master & Pengaturan PM',
       icon: 'settings-sliders',
-      disabled: !canManage,
     },
     { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as PmSecView);
+    }
+  }, [secItems, secView]);
+
+  const monthlyPerm = pmPerm.getSubPerm('monthly_schedule');
+  const outstandingPerm = pmPerm.getSubPerm('outstanding');
+  const qrPerm = pmPerm.getSubPerm('qr_monitoring');
+  const revisionPerm = pmPerm.getSubPerm('revision');
+  const masterPerm = pmPerm.getSubPerm('master_settings');
 
   const handleExportPmExcel = () => {
     const rows = histories.map((h) => ({
@@ -323,17 +336,19 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setOutstandingFilter('h2_today');
-              setSecView('outstanding');
-            }}
-            className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer shrink-0"
-          >
-            <span>Outstanding PM (H-2 s/d Today)</span>
-            <FlaticonIcon name="arrow-right" variant="sr" size="xs" />
-          </button>
+          {outstandingPerm.view && (
+            <button
+              type="button"
+              onClick={() => {
+                setOutstandingFilter('h2_today');
+                setSecView('outstanding');
+              }}
+              className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer shrink-0"
+            >
+              <span>Outstanding PM (H-2 s/d Today)</span>
+              <FlaticonIcon name="arrow-right" variant="sr" size="xs" />
+            </button>
+          )}
         </div>
       )}
 
@@ -357,7 +372,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
           {/* 1. JADWAL BULANAN (MATRIKS KALENDER, KARTU PM, ATUR URUTAN, CETAK & EXPORT) */}
-          {secView === 'monthly_schedule' && (
+          {secView === 'monthly_schedule' && monthlyPerm.view && (
             <PmMonthlyScheduleView
               assets={masterAssetsFull}
               loadingAssets={loadingMasterAssets}
@@ -365,23 +380,25 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               revisions={revisions}
               fallbackHistories={histories}
               wibDate={todayIso}
-              canOperate={canOperate}
-              canManage={canManage}
+              canOperate={canOperate && (monthlyPerm.create || monthlyPerm.edit)}
+              canManage={canManage && monthlyPerm.edit}
               onDirtyChange={setMonthlyReorderDirty}
               onOpenCmmsCard={(assetId) => {
                 setPendingAssetCardId(assetId);
                 openTab({
                   id: 'tab-master-asset',
                   moduleKey: 'master_asset',
-                  title: '6. Alat / Mesin',
+                  title: '5. Alat / Mesin',
                 });
               }}
-              onOpenQrMonitoring={() => setSecView('qr_monitoring')}
+              onOpenQrMonitoring={() => {
+                if (qrPerm.view) setSecView('qr_monitoring');
+              }}
             />
           )}
 
           {/* 2. OUTSTANDING PM (FILTER KETAT & RBAC: DEFAULT TODAY / H-2 DARI NOTIF SHIFT) */}
-          {secView === 'outstanding' && (
+          {secView === 'outstanding' && outstandingPerm.view && (
             <PmOutstandingView
               assets={masterAssetsFull}
               loadingAssets={loadingMasterAssets}
@@ -389,25 +406,27 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               histories={mergedHistories}
               revisions={revisions}
               todayIso={todayIso}
-              canOperate={canOperate}
-              canManage={canManage}
+              canOperate={canOperate && (outstandingPerm.create || outstandingPerm.edit)}
+              canManage={canManage && outstandingPerm.edit}
               durationFilter={outstandingFilter}
               onDurationFilterChange={setOutstandingFilter}
             />
           )}
 
           {/* 2B. QR MONITORING (HISTORY & DAFTAR QR + COMPACT RADIAL MENU + PUBLIK READ-ONLY) */}
-          {secView === 'qr_monitoring' && (
+          {secView === 'qr_monitoring' && qrPerm.view && (
             <PmQrMonitoringView
-              canManage={canManage}
+              canManage={canManage && (qrPerm.create || qrPerm.edit)}
               defaultYear={currentYear}
               defaultMonth={currentMonth}
-              onGoToSchedule={() => setSecView('monthly_schedule')}
+              onGoToSchedule={() => {
+                if (monthlyPerm.view) setSecView('monthly_schedule');
+              }}
             />
           )}
 
           {/* 3. HISTORY PM */}
-          {secView === 'history' && (
+          {secView === 'history' && pmPerm.canViewSubMenu('history') && (
             <div className="space-y-3">
               <div className="flex justify-end">
                 <TactileButton
@@ -432,7 +451,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           )}
 
           {/* 4. REVISI JADWAL PM (Full-Width + Modal Ajukan Revisi) */}
-          {secView === 'revision' && (
+          {secView === 'revision' && revisionPerm.view && (
             <div className="space-y-3 w-full">
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -443,7 +462,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                     Pergeseran jadwal preventive maintenance yang diajukan teknisi maupun disetujui Admin/SPV.
                   </p>
                 </div>
-                {canOperate && (
+                {canOperate && revisionPerm.create && (
                   <TactileButton
                     variant="gold"
                     onClick={() => setRevModalOpen(true)}
@@ -487,7 +506,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                         <strong className="text-[#F8FAFC]">{r.tgl_revisi}</strong> ({r.frekuensi})
                       </p>
                       <p className="text-xs text-[#E4E4E7]">{r.alasan}</p>
-                      {canManage && r.status_manual === 'Menunggu Persetujuan' && (
+                      {canManage && revisionPerm.edit && r.status_manual === 'Menunggu Persetujuan' && (
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
                           <TactileButton
                             variant="danger"
@@ -645,14 +664,14 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           )}
 
           {/* 5. MASTER & PENGATURAN PM (Daftar Plan PM + Cetak QR A4 + Template Checklist) */}
-          {secView === 'master_settings' && canManage && (
+          {secView === 'master_settings' && masterPerm.view && (
             <PmMasterSettingsView
               assets={masterAssetsFull}
               plans={plans}
               histories={mergedHistories}
               templates={templates}
               currentPeriod={currentPeriod}
-              canOperate={canOperate}
+              canOperate={masterPerm.create || masterPerm.edit}
             />
           )}
         </div>

@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { isAdminOrSuper, isOperationalRole, isSuperAdmin } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useServerTime } from '../../hooks/useServerTime';
 import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
 import {
@@ -88,6 +89,9 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
   );
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
+  const actPerm = useModulePermission('act_logbook', secView);
+  const inputPerm = actPerm.getSubPerm('input');
+  const historyPerm = actPerm.getSubPerm('history');
 
   // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding Activity or Draft Banner
   if (
@@ -175,9 +179,9 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     return { total, selesai, totalDurasi };
   }, [logs]);
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = actPerm.filterSecItems([
     { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
-    { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate },
+    { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate || !inputPerm.create },
     {
       id: 'outstanding',
       label: 'Outstanding Activity',
@@ -193,7 +197,13 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       badgeTone: handoverBanners.length > 0 ? 'waspada' : 'neutral',
     },
     { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as ActivitySecView);
+    }
+  }, [secItems, secView]);
 
   const handleExportExcel = () => {
     const rows = filteredLogs.map((l) => ({
@@ -295,7 +305,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
             !isAdmin &&
             r.status === 'DRAFT' &&
             (r.shift_code || shiftNumberToCode(r.shift)) !== activeShiftCode
-          ) ? (
+          ) && historyPerm.edit ? (
             <button
               type="button"
               onClick={(e) => {
@@ -362,14 +372,16 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               {handoverBanners[0].catatan}
             </span>
           </div>
-          <TactileButton
-            variant="obsidian"
-            onClick={() => setSecView('outstanding')}
-            icon="arrow-right"
-            className="px-3 py-1 text-[11px] shrink-0"
-          >
-            Buka Outstanding ({openOutstandingCount})
-          </TactileButton>
+          {actPerm.canViewSubMenu('outstanding') && (
+            <TactileButton
+              variant="obsidian"
+              onClick={() => setSecView('outstanding')}
+              icon="arrow-right"
+              className="px-3 py-1 text-[11px] shrink-0"
+            >
+              Buka Outstanding ({openOutstandingCount})
+            </TactileButton>
+          )}
         </div>
       )}
 
@@ -416,7 +428,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[#F8FAFC]">Activity Terbaru (FR.PMT.43-00)</h3>
-                  {canOperate && (
+                  {canOperate && inputPerm.view && inputPerm.create && (
                     <TactileButton
                       variant="gold"
                       onClick={() => setSecView('input')}
@@ -457,11 +469,11 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
             </div>
           )}
 
-          {secView === 'input' && (
+          {secView === 'input' && inputPerm.view && inputPerm.create && (
             <InputLogbookForm
               onDirtyChange={setFormDirty}
               onSaved={(created) => {
-                setSecView('history');
+                setSecView(historyPerm.view ? 'history' : 'dashboard');
                 setSignTargetId(created.id);
               }}
             />

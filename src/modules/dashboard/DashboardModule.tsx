@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import {
   useSpareparts,
   useAssets,
@@ -92,6 +93,7 @@ export const DashboardModule: React.FC = () => {
 
   const [secView, setSecView] = useState<DashboardSecView>('home');
   const [secCollapsed, setSecCollapsed] = useState(false);
+  const dashPerm = useModulePermission('dashboard', secView);
   const [referenceNowMs] = useState(() => getSyncedServerNowMs());
 
   // State interaktif grafik pada Ringkasan KPI MTC (`home`)
@@ -219,8 +221,8 @@ export const DashboardModule: React.FC = () => {
 
   const isInitialLoading = loadingWos || loadingParts || loadingAssets;
 
-  // 7 Sec-bar Utama (tanpa footer "Status Pabrik / Perlu Tindakan")
-  const secItems: SecBarItem[] = [
+  // 8 Sec-bar Utama (tersaring otomatis oleh RBAC granular sub-menu)
+  const secItems: SecBarItem[] = dashPerm.filterSecItems([
     {
       id: 'home',
       label: 'Ringkasan KPI MTC',
@@ -283,7 +285,13 @@ export const DashboardModule: React.FC = () => {
       badge: kpi.lbiBroken > 0 ? kpi.lbiBroken : undefined,
       badgeTone: kpi.lbiBroken > 0 ? 'kritis' : kpi.lbiWarning > 0 ? 'waspada' : 'normal',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as DashboardSecView);
+    }
+  }, [secItems, secView]);
 
   const totalActiveAlarms = kpi.suhuBahaya + kpi.lbiBroken + kpi.lowStockCount + kpi.openWoCount;
 

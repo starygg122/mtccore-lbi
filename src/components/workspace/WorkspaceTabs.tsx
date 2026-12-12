@@ -2,7 +2,7 @@ import React, { useState, useLayoutEffect, useRef, Suspense, lazy } from 'react'
 import { createPortal } from 'react-dom';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, WorkspaceTab } from '../../stores/useTabStore';
-import { canAccessModule } from '../../lib/rbac';
+import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ModuleSkeleton } from '../ui/SkeletonShimmer';
@@ -79,9 +79,6 @@ const MonitoringSuhuModule = lazy(() =>
   import('../../modules/suhu/MonitoringSuhuModule').then((m) => ({
     default: m.MonitoringSuhuModule,
   }))
-);
-const RiwayatSuhuModule = lazy(() =>
-  import('../../modules/suhu/RiwayatSuhuModule').then((m) => ({ default: m.RiwayatSuhuModule }))
 );
 const MonitoringLampuModule = lazy(() =>
   import('../../modules/lbi/MonitoringLampuModule').then((m) => ({
@@ -267,6 +264,7 @@ export const WorkspaceTabs: React.FC = () => {
     clearToast,
   } = useTabStore();
 
+  const { canViewModule } = useGranularRbac();
   const [pendingCloseTab, setPendingCloseTab] = useState<WorkspaceTab | null>(null);
   const [hoveredTabTooltip, setHoveredTabTooltip] = useState<{
     tabId: string;
@@ -296,12 +294,12 @@ export const WorkspaceTabs: React.FC = () => {
   };
 
   const renderTabContent = (tab: WorkspaceTab) => {
-    if (!canAccessModule(currentUser?.role, tab.moduleKey)) {
+    if (!canViewModule(tab.moduleKey)) {
       return (
         <PlaceholderModule
           title="Akses Ditolak"
           phaseBadge="RBAC Guard"
-          subtitle={`Role "${currentUser?.role || 'unknown'}" tidak memiliki otorisasi untuk mengakses modul "${tab.title}".`}
+          subtitle={`Akun Anda (${currentUser?.role || 'unknown'}) tidak memiliki izin "Lihat" untuk mengakses modul "${tab.title}".`}
         />
       );
     }
@@ -345,7 +343,7 @@ export const WorkspaceTabs: React.FC = () => {
       case 'suhu_input':
         return <MonitoringSuhuModule parentTab={tab} />;
       case 'suhu_history':
-        return <RiwayatSuhuModule />;
+        return <MonitoringSuhuModule parentTab={tab} initialSection="history" />;
       case 'suhu_shift':
         return <MasterTeknisiHubModule parentTab={tab} initialSection="shift" />;
       case 'master_asset':

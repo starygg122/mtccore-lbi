@@ -13,6 +13,12 @@ import {
   useUpdateAppRole,
   type AppRoleRecord,
 } from '../../../hooks/useSystemAndNotifQueries';
+import {
+  buildEditableAccessSnapshot,
+  type CrudPerm,
+  type GranularAccessMap,
+} from '../../../lib/rbacCatalog';
+import { GranularRbacTreeEditor } from '../../../components/rbac/GranularRbacTreeEditor';
 import { formatWibDateTimeLabel } from '../../../utils/deviceAndLocationGuard';
 import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
@@ -31,6 +37,7 @@ interface ManagedUserRow {
   jabatan: string;
   is_active: boolean;
   locked_until: string | null;
+  menu_access: GranularAccessMap;
 }
 
 const ALL_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
@@ -49,31 +56,6 @@ const ALL_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: 'admin_qc', label: 'Admin QC' },
   { value: 'viewer', label: 'Viewer (Read-Only)' },
 ];
-
-const MATRIX_MODULES: Array<{ key: string; label: string }> = [
-  { key: 'dashboard', label: 'Dashboard Utama' },
-  { key: 'wo_list', label: 'Work Order (WO)' },
-  { key: 'act_logbook', label: 'Activity FR.PMT.43' },
-  { key: 'pm_schedule', label: 'Preventive PM' },
-  { key: 'suhu_input', label: 'Monitoring Suhu' },
-  { key: 'lbi_layout', label: 'Layout LBI' },
-  { key: 'lbi_cad', label: 'Edit Web-CAD' },
-  { key: 'gdk_purchasing', label: 'Gudangku PR/PO/RO' },
-  { key: 'gdk_new_item_pr', label: 'Permintaan Barang Baru' },
-  { key: 'gdk_stock', label: 'Inventory & Opname' },
-  { key: 'master_asset', label: 'Master Database' },
-  { key: 'notif_center', label: 'Pusat Notifikasi' },
-  { key: 'sys_users', label: 'Sistem & Backup' },
-];
-
-const PERM_FLAGS = ['L', 'T', 'E', 'H'] as const;
-
-function togglePermChar(current: string, flag: (typeof PERM_FLAGS)[number]): string {
-  const set = new Set((current || '').toUpperCase().split('').filter(Boolean));
-  if (set.has(flag)) set.delete(flag);
-  else set.add(flag);
-  return PERM_FLAGS.filter((f) => set.has(f)).join('');
-}
 
 export const AccountAndDeviceAssignPanel: React.FC = () => {
   const qc = useQueryClient();
@@ -105,6 +87,10 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
   const [editActive, setEditActive] = useState(true);
   const [assignedDeviceIds, setAssignedDeviceIds] = useState<string[]>([]);
   const [draggedDeviceId, setDraggedDeviceId] = useState<string | null>(null);
+  const [editUserAccessDraft, setEditUserAccessDraft] = useState<Record<string, CrudPerm> | null>(
+    null
+  );
+  const [editUserAccessReset, setEditUserAccessReset] = useState(false);
   const [savingAccount, setSavingAccount] = useState(false);
 
   // Reset Password Modal
@@ -112,11 +98,11 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
   const [resetPwVal, setResetPwVal] = useState('');
   const [resettingPw, setResettingPw] = useState(false);
 
-  // Role Matrix
+  // Role Matrix (Granular Tree/Accordion)
   const { data: appRoles = [] } = useAppRoles();
   const updateRoleMut = useUpdateAppRole();
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
-  const [roleMatrixDraft, setRoleMatrixDraft] = useState<Record<string, string> | null>(null);
+  const [roleMatrixDraft, setRoleMatrixDraft] = useState<Record<string, CrudPerm> | null>(null);
   const [matrixMsg, setMatrixMsg] = useState<string | null>(null);
 
   // Devices & Assignments
@@ -143,7 +129,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
     const { data, error } = await supabase
       .from('users')
       .select(
-        'id, auth_user_id, username, full_name, role, department, approval_department, jabatan, is_active, locked_until'
+        'id, auth_user_id, username, full_name, role, department, approval_department, jabatan, is_active, locked_until, menu_access'
       )
       .order('created_at', { ascending: true });
 
@@ -165,6 +151,10 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
           jabatan: String(r.jabatan || ''),
           is_active: r.is_active !== false,
           locked_until: (r.locked_until as string | null) ?? null,
+          menu_access:
+            r.menu_access && typeof r.menu_access === 'object'
+              ? (r.menu_access as GranularAccessMap)
+              : {},
         }))
       );
     }
@@ -182,6 +172,8 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
     setEditDept(u.department);
     setEditAppDept(u.approval_department);
     setEditActive(u.is_active);
+    setEditUserAccessDraft(null);
+    setEditUserAccessReset(false);
     const currentAssigned = u.auth_user_id
       ? allAssignments.filter((a) => a.user_id === u.auth_user_id).map((a) => a.device_id)
       : [];
@@ -273,8 +265,27 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         });
       }
 
+      if (editRole !== 'super_admin' && (editUserAccessDraft !== null || editUserAccessReset)) {
+        const nextMenuAccess: GranularAccessMap = editUserAccessReset
+          ? {}
+          : editUserAccessDraft || {};
+        const { error: rpcErr } = await supabase.rpc('admin_update_user_menu_access', {
+          p_user_id: activeUser.id,
+          p_menu_access: nextMenuAccess,
+        });
+        if (rpcErr) {
+          // Fallback bila RPC migrasi baru belum diterapkan
+          const { error: updErr } = await supabase
+            .from('users')
+            .update({ menu_access: nextMenuAccess })
+            .eq('id', activeUser.id);
+          if (updErr) throw updErr;
+        }
+      }
+
       await fetchUsers();
       qc.invalidateQueries({ queryKey: ['technicians'] });
+      qc.invalidateQueries({ queryKey: ['my_effective_permissions'] });
       setActiveUser(null);
     } catch (err) {
       alert(getErrorMessage(err, 'Gagal menyimpan detail akun & assignment perangkat.'));
@@ -329,7 +340,24 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
 
   const selectedRole: AppRoleRecord | null =
     appRoles.find((r) => r.id === selectedRoleId) ?? appRoles[0] ?? null;
-  const activeRoleMatrix = roleMatrixDraft ?? selectedRole?.default_menu_access ?? {};
+
+  const activeRoleSnapshot = useMemo<Record<string, CrudPerm>>(() => {
+    if (!selectedRole) return {};
+    if (roleMatrixDraft) return roleMatrixDraft;
+    return buildEditableAccessSnapshot(selectedRole.role_key, selectedRole.default_menu_access);
+  }, [selectedRole, roleMatrixDraft]);
+
+  const activeUserRoleDefaults = useMemo(() => {
+    const roleRec = appRoles.find((r) => r.role_key === editRole);
+    return roleRec?.default_menu_access || {};
+  }, [appRoles, editRole]);
+
+  const activeUserAccessSnapshot = useMemo<Record<string, CrudPerm>>(() => {
+    if (!activeUser) return {};
+    if (editUserAccessDraft) return editUserAccessDraft;
+    const baseUserOverride = editUserAccessReset ? {} : activeUser.menu_access;
+    return buildEditableAccessSnapshot(editRole, activeUserRoleDefaults, baseUserOverride);
+  }, [activeUser, editRole, activeUserRoleDefaults, editUserAccessDraft, editUserAccessReset]);
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -380,19 +408,17 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             >
               Daftar Akun ({users.length})
             </button>
-            {isSA && (
-              <button
-                type="button"
-                onClick={() => setSubView('matrix')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                  subView === 'matrix'
-                    ? 'bg-[#f59e0b] text-[#0f172a]'
-                    : 'text-[#94a3b8] hover:text-white'
-                }`}
-              >
-                Matriks Role
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setSubView('matrix')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                subView === 'matrix'
+                  ? 'bg-[#f59e0b] text-[#0f172a]'
+                  : 'text-[#94a3b8] hover:text-white'
+              }`}
+            >
+              Hak Akses Role (RBAC)
+            </button>
           </div>
 
           <TactileButton
@@ -530,108 +556,87 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         </div>
       )}
 
-      {/* MATRIKS HAK AKSES ROLE (SUPER ADMIN) */}
-      {subView === 'matrix' && isSA && (
+      {/* MATRIKS HAK AKSES ROLE GRANULAR (ADMIN & SUPER ADMIN) */}
+      {subView === 'matrix' && canView && (
         <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {appRoles.map((r) => {
-                const active = selectedRole?.id === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedRoleId(r.id);
-                      setRoleMatrixDraft(null);
-                      setMatrixMsg(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
-                      active
-                        ? 'bg-[#f59e0b]/20 border-[#f59e0b]/50 text-[#f59e0b]'
-                        : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8]'
-                    }`}
-                  >
-                    {r.nama_role}
-                  </button>
-                );
-              })}
+            <div>
+              <h3 className="text-sm font-bold text-[#F8FAFC]">
+                Hak Akses Granular per Menu &amp; Sub-Menu (CRUD)
+              </h3>
+              <p className="text-[11px] text-[#94a3b8] mt-0.5">
+                Expand setiap menu utama untuk mengatur hak akses Lihat, Tambah, Edit, dan Hapus hingga level sub-menu.
+              </p>
             </div>
-            {selectedRole && (
+            {selectedRole && selectedRole.role_key !== 'super_admin' && (
               <TactileButton
                 variant="gold"
                 disabled={updateRoleMut.isPending}
                 onClick={async () => {
                   setMatrixMsg(null);
-                  await updateRoleMut.mutateAsync({
-                    id: selectedRole.id,
-                    nama_role: selectedRole.nama_role,
-                    deskripsi: selectedRole.deskripsi,
-                    default_menu_access: activeRoleMatrix,
-                  });
-                  setRoleMatrixDraft(null);
-                  setMatrixMsg(`Matriks L-T-E-H untuk "${selectedRole.nama_role}" tersimpan.`);
+                  try {
+                    await updateRoleMut.mutateAsync({
+                      id: selectedRole.id,
+                      nama_role: selectedRole.nama_role,
+                      deskripsi: selectedRole.deskripsi,
+                      default_menu_access: activeRoleSnapshot,
+                    });
+                    setRoleMatrixDraft(null);
+                    setMatrixMsg(
+                      `Hak akses granular (Menu & Sub-Menu) untuk "${selectedRole.nama_role}" berhasil disimpan & aktif real-time.`
+                    );
+                  } catch (err) {
+                    alert(getErrorMessage(err, 'Gagal menyimpan matriks hak akses role.'));
+                  }
                 }}
                 icon="disk"
                 iconVariant="sr"
-                className="px-4 py-2 text-xs"
+                className="px-4 py-2 text-xs font-bold"
               >
-                Simpan Matriks
+                {updateRoleMut.isPending ? 'Menyimpan...' : 'Simpan Hak Akses Role'}
               </TactileButton>
             )}
           </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {appRoles.map((r) => {
+              const active = selectedRole?.id === r.id;
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedRoleId(r.id);
+                    setRoleMatrixDraft(null);
+                    setMatrixMsg(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
+                    active
+                      ? 'bg-[#D4AF37]/20 border-[#D4AF37]/55 text-[#F3DC99]'
+                      : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8] hover:text-white'
+                  }`}
+                >
+                  {r.nama_role}
+                </button>
+              );
+            })}
+          </div>
+
           {matrixMsg && (
             <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs text-emerald-200">
               {matrixMsg}
             </div>
           )}
+
           {selectedRole && (
-            <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase">
-                    <th className="py-2.5 px-4">Modul</th>
-                    <th className="py-2.5 px-3 text-center">L (Lihat)</th>
-                    <th className="py-2.5 px-3 text-center">T (Tambah)</th>
-                    <th className="py-2.5 px-3 text-center">E (Edit)</th>
-                    <th className="py-2.5 px-3 text-center">H (Hapus)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/[0.06]">
-                  {MATRIX_MODULES.map((m) => {
-                    const perm = activeRoleMatrix[m.key] || '';
-                    return (
-                      <tr key={m.key}>
-                        <td className="py-2.5 px-4 font-medium text-[#F8FAFC]">{m.label}</td>
-                        {PERM_FLAGS.map((f) => {
-                          const has = perm.includes(f);
-                          return (
-                            <td key={f} className="py-2.5 px-3 text-center">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setRoleMatrixDraft({
-                                    ...activeRoleMatrix,
-                                    [m.key]: togglePermChar(perm, f),
-                                  })
-                                }
-                                className={`w-7 h-7 rounded-lg border text-xs font-bold cursor-pointer ${
-                                  has
-                                    ? 'bg-[#f59e0b]/20 border-[#f59e0b]/60 text-[#f59e0b]'
-                                    : 'bg-[#0f172a] border-white/[0.08] text-[#64748b]'
-                                }`}
-                              >
-                                {has ? f : '-'}
-                              </button>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <GranularRbacTreeEditor
+              value={activeRoleSnapshot}
+              onChange={(next) => {
+                setRoleMatrixDraft(next);
+                setMatrixMsg(null);
+              }}
+              lockedFullAccess={selectedRole.role_key === 'super_admin'}
+            />
           )}
         </div>
       )}
@@ -1074,6 +1079,45 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                 )}
               </div>
             </div>
+                  ),
+                },
+                {
+                  id: 'rbac',
+                  label: `Hak Akses Menu${
+                    !editUserAccessReset &&
+                    (editUserAccessDraft !== null ||
+                      Object.keys(activeUser.menu_access || {}).length > 0)
+                      ? ' • Custom'
+                      : ''
+                  }`,
+                  icon: 'shield-check',
+                  content: (
+                    <div className="space-y-3">
+                      <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] px-3.5 py-2.5 text-[11px] text-[#94a3b8]">
+                        Atur pengecualian hak akses khusus untuk akun{' '}
+                        <strong className="text-[#F8FAFC]">@{activeUser.username}</strong> (role:{' '}
+                        <strong className="text-[#F3DC99]">{editRole}</strong>). Bila tidak diubah,
+                        akun otomatis mengikuti default role-nya.
+                      </div>
+                      <GranularRbacTreeEditor
+                        compact
+                        value={activeUserAccessSnapshot}
+                        onChange={(next) => {
+                          setEditUserAccessDraft(next);
+                          setEditUserAccessReset(false);
+                        }}
+                        lockedFullAccess={editRole === 'super_admin'}
+                        hasCustomOverride={
+                          !editUserAccessReset &&
+                          (editUserAccessDraft !== null ||
+                            Object.keys(activeUser.menu_access || {}).length > 0)
+                        }
+                        onResetToDefault={() => {
+                          setEditUserAccessDraft(null);
+                          setEditUserAccessReset(true);
+                        }}
+                      />
+                    </div>
                   ),
                 },
               ]

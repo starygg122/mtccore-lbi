@@ -10,6 +10,7 @@ import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianS
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
 import { MachineIssueReport, useMachineIssueReports } from '../../hooks/useMasterDatabaseQueries';
 import {
@@ -134,6 +135,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     initialSection ||
     (parentTab.moduleKey === 'wo_new' ? 'input' : 'dashboard')
   );
+  const woPerm = useModulePermission('wo_list', secView);
+  const woInputPerm = woPerm.getSubPerm('input');
+  const woExecPerm = woPerm.getSubPerm('execution');
+  const woApprovalPerm = woPerm.getSubPerm('approval');
+  const woClosingPerm = woPerm.getSubPerm('closing');
   const [lastWoSectionNonce, setLastWoSectionNonce] = useState<number>(
     () => pendingWoSection?.nonce || 0
   );
@@ -235,7 +241,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     return { approval, execution, closing, verified, outstanding };
   }, [workOrders, activeShiftNo, canApprove]);
 
-  const secItems: SecBarItem[] = [
+  const secItems: SecBarItem[] = woPerm.filterSecItems([
     {
       id: 'dashboard',
       label: 'Dashboard WO',
@@ -247,7 +253,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       id: 'input',
       label: 'Input WO Baru',
       icon: 'plus',
-      disabled: !canOperate,
+      disabled: !canOperate || !woInputPerm.create,
     },
     {
       id: 'outstanding',
@@ -262,6 +268,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       icon: 'wrench-simple',
       badge: counts.execution,
       badgeTone: counts.execution > 0 ? 'gold' : 'neutral',
+      disabled: !woExecPerm.edit && !woExecPerm.create && !canOperate,
     },
     {
       id: 'approval',
@@ -269,7 +276,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       icon: 'shield-check',
       badge: counts.approval,
       badgeTone: counts.approval > 0 ? 'waspada' : 'neutral',
-      disabled: !canApprove,
+      disabled: !canApprove || !woApprovalPerm.edit,
     },
     {
       id: 'closing',
@@ -277,7 +284,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       icon: 'check-circle',
       badge: counts.closing,
       badgeTone: counts.closing > 0 ? 'normal' : 'neutral',
-      disabled: !canApprove,
+      disabled: !canApprove || !woClosingPerm.edit,
     },
     {
       id: 'history',
@@ -286,7 +293,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       badge: workOrders.length,
       badgeTone: 'neutral',
     },
-  ];
+  ]);
+
+  useEffect(() => {
+    if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
+      setSecView(secItems[0].id as WoSecView);
+    }
+  }, [secItems, secView]);
 
   const filteredHistory = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -790,7 +803,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 }}
               />
 
-              {canApprove && (
+              {canApprove && woApprovalPerm.edit && (
                             <TactileButton
                               variant="gold"
                               onClick={() => {
@@ -820,7 +833,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           )}
 
           {/* 2. INPUT WO BARU */}
-          {secView === 'input' && (
+          {secView === 'input' && woInputPerm.view && woInputPerm.create && (
             <form
               onSubmit={handleCreateWo}
               className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4 shadow-[var(--shadow-luxury-card)]"
