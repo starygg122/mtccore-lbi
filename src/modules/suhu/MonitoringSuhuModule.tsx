@@ -1,11 +1,13 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   DEFAULT_SHIFT_SCHEDULES,
   evaluateMonitoringStatus,
   fetchMonitoringLogDetails,
   MonitoringItem,
   MonitoringLogEnhanced,
+  MonitoringZoneScope,
   ShiftSchedule,
+  useClaimMonitoringZone,
   useLatestMonitoringSnapshot,
   useMonitoringItems,
   useMonitoringLogsByDate,
@@ -41,11 +43,13 @@ import { RiwayatSuhuPanel } from './RiwayatSuhuModule';
 import { WaImportDrawer } from './WaImportDrawer';
 import { MonitoringShareModal } from './MonitoringShareModal';
 import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
+import { MonitoringAreaPickerModal } from './MonitoringAreaPickerModal';
 import { PHOTO_CLARITY_WARNING_TEXT } from '../../config/monitoringReportConfig';
 import {
   hasItemThreshold,
   resolveMonitoringAbnormalStatus,
   type MonitoringManualStatus,
+  type MonitoringReportItem,
   type MonitoringReportPayload,
 } from '../../utils/monitoringReportGenerator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -135,6 +139,9 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const [submitBanner, setSubmitBanner] = useState<string | null>(null);
   // Anti-batal: mulai dicatat HANYA saat user benar-benar mengisi input pertama atau mengambil foto pertama
   const [monitoringStartedAt, setMonitoringStartedAt] = useState<string | null>(null);
+  const [areaPickerOpen, setAreaPickerOpen] = useState(false);
+  const [selectedZoneScope, setSelectedZoneScope] = useState<MonitoringZoneScope>('Semua Area');
+  const hasClaimedZoneRef = useRef(false);
   const [shareModalPayload, setShareModalPayload] = useState<MonitoringReportPayload | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
 
@@ -181,7 +188,39 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
   const { data: logsOnDate = [] } = useMonitoringLogsByDate(effectiveDate);
   const submitBatch = useSubmitMonitoringBatch();
+  const claimZone = useClaimMonitoringZone();
   const saveExtend = useSaveExtendOverride();
+
+  // Sinkronisasi Real-Time Multi-HP (1 akun bersama) untuk status zona & item master
+  useEffect(() => {
+    const channel = supabase
+      .channel(`monitoring-zone-realtime-${effectiveDate}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'monitoring_logs',
+          filter: `log_date=eq.${effectiveDate}`,
+        },
+        () => {
+          qc.invalidateQueries({ queryKey: ['monitoring_logs_by_date', effectiveDate] });
+          qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'monitoring_items' },
+        () => {
+          qc.invalidateQueries({ queryKey: ['monitoring_items'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [effectiveDate, qc]);
 
   const todayLogs = useMemo(() => {
     const map: Record<number, MonitoringLogEnhanced> = {};
@@ -226,7 +265,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     [currentSchedule, effectiveDate, serverNowMs, activeDbOverrideMin]
   );
 
-  // Shift 1 & 2 = 22 titik (18 suhu + 4 energi rutin 'sebagian'); Shift 3 = 48 titik (+26 energi 'penuh')
+  // Shift 1 & 2 = suhu + energi rutin 'sebagian'; Shift 3 = suhu + semua energi ('penuh')
   const activeItems = useMemo(() => {
     return items.filter((item) => {
       if (!item.is_active) return false;
@@ -235,7 +274,26 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     });
   }, [items, effectiveShift]);
 
-  const checkAccessForSlot = (existingLog?: MonitoringLogEnhanced) => {
+  const areaLuarItems = useMemo(
+    () => activeItems.filter((it) => it.area_zone === 'Area Luar'),
+    [activeItems]
+  );
+
+  const areaDalamItems = useMemo(
+    () => activeItems.filter((it) => it.area_zone === 'Area Dalam'),
+    [activeItems]
+  );
+
+  const displayedItems = useMemo(() => {
+    if (selectedZoneScope === 'Area Luar') return areaLuarItems;
+    if (selectedZoneScope === 'Area Dalam') return areaDalamItems;
+    return activeItems;
+  }, [activeItems, areaLuarItems, areaDalamItems, selectedZoneScope]);
+
+  const checkAccessForSlot = (
+    existingLog?: MonitoringLogEnhanced,
+    targetScope: MonitoringZoneScope = 'Semua Area'
+  ) => {
     if (isAdminLevel) {
       return { allowed: true, expiredEditWindow: false, reason: null as string | null };
     }
@@ -248,8 +306,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       };
     }
 
-    if (!existingLog) {
-      if (!resolvedWindow.isFillOpen) {
+    if (!existingLog || existingLog.status === 'DRAFT') {
+      if (!resolvedWindow.isFillOpen && !existingLog) {
         return {
           allowed: false,
           expiredEditWindow: true,
@@ -259,7 +317,24 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       return { allowed: true, expiredEditWindow: false, reason: null };
     }
 
-    if (existingLog.status === 'DRAFT') {
+    // Untuk Multi-HP: jika zona yang dipilih belum selesai, tetap boleh mengisi selama jam pengisian masih buka
+    const luarDone = existingLog.area_luar_status === 'selesai';
+    const dalamDone = existingLog.area_dalam_status === 'selesai';
+    const targetAlreadyDone =
+      targetScope === 'Area Luar'
+        ? luarDone
+        : targetScope === 'Area Dalam'
+        ? dalamDone
+        : luarDone && dalamDone;
+
+    if (!targetAlreadyDone) {
+      if (!resolvedWindow.isFillOpen) {
+        return {
+          allowed: false,
+          expiredEditWindow: true,
+          reason: resolvedWindow.lockReason || 'Di luar jam pengisian modul.',
+        };
+      }
       return { allowed: true, expiredEditWindow: false, reason: null };
     }
 
@@ -277,20 +352,30 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     };
   };
 
-  const openFormForSlot = async (existingLog?: MonitoringLogEnhanced) => {
+  const openFormForSlot = async (
+    existingLog: MonitoringLogEnhanced | undefined,
+    chosenScope: MonitoringZoneScope
+  ) => {
     if (!canInputField) {
       alert('Role Anda tidak memiliki akses input monitoring lapangan.');
       return;
     }
 
-    const perm = checkAccessForSlot(existingLog);
+    const perm = checkAccessForSlot(existingLog, chosenScope);
     if (!perm.allowed && !practiceMode) {
       alert(perm.reason || 'Akses input terkunci.');
       return;
     }
 
+    const scopedItems =
+      chosenScope === 'Area Luar'
+        ? areaLuarItems
+        : chosenScope === 'Area Dalam'
+        ? areaDalamItems
+        : activeItems;
+
     const initial: Record<string, FormEntry> = {};
-    activeItems.forEach((it) => {
+    scopedItems.forEach((it) => {
       initial[it.id] = {
         value: '',
         value_text: '',
@@ -302,8 +387,9 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       };
     });
 
-    // Jangan catat monitoring_started_at hanya karena form dibuka
+    // Jangan catat monitoring_started_at & jangan klaim status 'sedang_diisi' hanya karena form dibuka
     let restoredStartedAt: string | null = null;
+    let nextIsRevisi = false;
 
     if (existingLog && !practiceMode) {
       if (existingLog.pic_suhu_id) setPicSuhuId(existingLog.pic_suhu_id);
@@ -326,20 +412,23 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           restoredStartedAt = dp.monitoringStartedAt;
         }
         setBatchCatatan(dp.batchCatatan || existingLog.catatan || '');
-        setIsRevisiMode(false);
+        nextIsRevisi = false;
         setAlasanKoreksi('');
       } else {
         try {
           const details = await fetchMonitoringLogDetails(existingLog.id);
-          const itemById = new Map(activeItems.map((it) => [it.id, it]));
+          const itemById = new Map(scopedItems.map((it) => [it.id, it]));
+          let hasExistingDataInScope = false;
           details.forEach((d) => {
             const matchedItem = itemById.get(d.item_id);
+            if (!matchedItem) return;
+            hasExistingDataInScope = true;
             const inferredManual: MonitoringManualStatus =
               d.manual_status === 'ABNORMAL'
                 ? 'ABNORMAL'
                 : d.manual_status === 'NORMAL'
                 ? 'NORMAL'
-                : matchedItem && !hasItemThreshold(matchedItem) && (d.status_isian === 'Bahaya' || d.is_out_of_range)
+                : !hasItemThreshold(matchedItem) && (d.status_isian === 'Bahaya' || d.is_out_of_range)
                 ? 'ABNORMAL'
                 : 'NORMAL';
             initial[d.item_id] = {
@@ -352,8 +441,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               catatan: d.catatan || '',
             };
           });
-          setIsRevisiMode(true);
-          setAlasanKoreksi(existingLog.alasan_koreksi || '');
+          nextIsRevisi = hasExistingDataInScope;
+          setAlasanKoreksi(hasExistingDataInScope ? existingLog.alasan_koreksi || '' : '');
           setBatchCatatan(existingLog.catatan || '');
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : 'Gagal memuat isian sebelumnya.';
@@ -362,24 +451,40 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         }
       }
     } else {
-      setIsRevisiMode(false);
+      nextIsRevisi = false;
       setAlasanKoreksi('');
       setBatchCatatan('');
     }
 
+    hasClaimedZoneRef.current = false;
+    setSelectedZoneScope(chosenScope);
+    setIsRevisiMode(nextIsRevisi);
     setMonitoringStartedAt(restoredStartedAt);
     setFormValues(initial);
     setValidationErrors({});
     setIncompleteSummary([]);
     setSubmitBanner(null);
+    setAreaPickerOpen(false);
     setSecView('input');
     setIsFilling(true);
   };
 
   const updateEntry = (itemId: string, patch: Partial<FormEntry>) => {
     setTabDirty(parentTab.id, true);
-    // Catat waktu mulai monitoring hanya saat user mulai mengisi field input pertama atau mengambil foto pertama
+    // Catat waktu mulai monitoring & sinkronkan status "Sedang Diisi" HANYA saat user benar-benar mulai mengisi
     setMonitoringStartedAt((prev) => prev ?? new Date(getSyncedServerNowMs()).toISOString());
+    if (!practiceMode && !hasClaimedZoneRef.current) {
+      hasClaimedZoneRef.current = true;
+      void claimZone
+        .mutateAsync({
+          logDate: effectiveDate,
+          shift: effectiveShift,
+          zoneScope: selectedZoneScope,
+        })
+        .catch(() => {
+          hasClaimedZoneRef.current = false;
+        });
+    }
     setFormValues((prev) => {
       const base = prev[itemId] ?? {
         value: '',
@@ -407,7 +512,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     if (!currentUser || !canInputField) return;
 
     const existingLog = todayLogs[effectiveShift];
-    const perm = checkAccessForSlot(existingLog);
+    const perm = checkAccessForSlot(existingLog, selectedZoneScope);
     if (!practiceMode && !perm.allowed) {
       alert(perm.reason || 'Jendela waktu pengisian telah ditutup.');
       return;
@@ -423,11 +528,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       }
     }
 
-    // Validasi ketat logika AND: Nilai terisi valid DAN Foto kamera wajib ada pada tiap titik non-OFF
+    // Validasi ketat logika AND pada item zona terpilih
     const nextErrors: Record<string, string> = {};
     const summaryList: string[] = [];
 
-    for (const it of activeItems) {
+    for (const it of displayedItems) {
       const entry = formValues[it.id] || {
         value: '',
         value_text: '',
@@ -493,11 +598,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     setIncompleteSummary([]);
 
     if (!practiceMode && activeTechnicians.length > 0) {
-      if (!picSuhuId) {
+      const hasSuhuInScope = displayedItems.some((it) => it.category === 'suhu');
+      const hasEnergiInScope = displayedItems.some((it) => it.category === 'energi');
+      if (hasSuhuInScope && !picSuhuId) {
         alert('Pilih 1 PIC Monitoring Suhu terlebih dahulu dari tim shift aktif.');
         return;
       }
-      if (!picEnergiId) {
+      if (hasEnergiInScope && !picEnergiId) {
         alert('Pilih 1 PIC Monitoring Energi (terpisah) terlebih dahulu dari tim shift aktif.');
         return;
       }
@@ -517,7 +624,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         catatan: batchCatatan.trim(),
         autoCreateWo: !practiceMode && autoCreateWo,
         monitoringStartedAt,
-        items: activeItems.map((it) => {
+        zoneScope: selectedZoneScope,
+        items: displayedItems.map((it) => {
           const entry = formValues[it.id] || {
             value: '',
             value_text: '',
@@ -568,6 +676,91 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         picList.push(currentUser.full_name);
       }
 
+      // Ambil gabungan detail terbaru dari DB untuk batch shift ini (Area Luar + Area Dalam)
+      let reportItems: MonitoringReportItem[] = displayedItems.map((it) => {
+        const entry = formValues[it.id] || {
+          value: '',
+          value_text: '',
+          is_off: false,
+          manual_status: 'NORMAL' as MonitoringManualStatus,
+          photo_url: '',
+          photo_path: '',
+          catatan: '',
+        };
+        const status = resolveMonitoringAbnormalStatus(
+          it,
+          entry.value,
+          entry.is_off,
+          entry.manual_status
+        );
+        return {
+          itemId: it.id,
+          code: it.code,
+          name: it.name,
+          groupName: it.group_name,
+          subGroup: it.sub_group,
+          category: it.category,
+          areaZone: it.area_zone,
+          unit: it.unit,
+          minVal: it.min_val,
+          maxVal: it.max_val,
+          value: entry.is_off ? null : entry.value.trim() || null,
+          valueText: entry.is_off ? null : entry.value_text.trim() || null,
+          isOff: entry.is_off,
+          status,
+          manualStatus: hasItemThreshold(it) ? null : entry.manual_status,
+          catatan: entry.catatan.trim(),
+          photoUrl: entry.photo_url || null,
+          photoPath: entry.photo_path || null,
+          sortOrder: it.sort_order,
+        };
+      });
+
+      if (!practiceMode && result?.log_id) {
+        try {
+          const mergedDetails = await fetchMonitoringLogDetails(result.log_id);
+          if (mergedDetails.length > 0) {
+            const itemMetaMap = new Map(items.map((x) => [x.id, x]));
+            reportItems = mergedDetails.map((d) => {
+              const meta = itemMetaMap.get(d.item_id);
+              const status = d.is_off || d.status_isian === 'OFF'
+                ? ('OFF' as const)
+                : d.status_isian === 'Bahaya' || d.is_out_of_range || d.manual_status === 'ABNORMAL'
+                ? ('ABNORMAL' as const)
+                : ('NORMAL' as const);
+              return {
+                itemId: d.item_id,
+                code: meta?.code || d.monitoring_items?.code || '',
+                name: meta?.name || d.monitoring_items?.name || '-',
+                groupName: meta?.group_name || d.monitoring_items?.group_name || 'Lainnya',
+                subGroup: meta?.sub_group,
+                category: meta?.category || d.monitoring_items?.category || 'suhu',
+                areaZone:
+                  meta?.area_zone ||
+                  d.monitoring_items?.area_zone ||
+                  ((meta?.category || d.monitoring_items?.category) === 'energi'
+                    ? 'Area Luar'
+                    : 'Area Dalam'),
+                unit: meta?.unit || d.monitoring_items?.unit || '',
+                minVal: meta?.min_val ?? d.monitoring_items?.min_val ?? null,
+                maxVal: meta?.max_val ?? d.monitoring_items?.max_val ?? null,
+                value: d.value,
+                valueText: d.value_text,
+                isOff: d.is_off,
+                status,
+                manualStatus: d.manual_status ?? null,
+                catatan: d.catatan || '',
+                photoUrl: d.photo_url,
+                photoPath: d.photo_path,
+                sortOrder: meta?.sort_order ?? d.monitoring_items?.sort_order ?? 0,
+              };
+            });
+          }
+        } catch {
+          // Gunakan reportItems dari state lokal jika fetch gabungan gagal sesaat
+        }
+      }
+
       const reportPayload: MonitoringReportPayload = {
         logDate: effectiveDate,
         shift: effectiveShift,
@@ -576,47 +769,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         picNames: picList,
         monitoringStartedAt: resolvedStartedAt,
         monitoringSubmittedAt: resolvedSubmittedAt,
-        items: activeItems.map((it) => {
-          const entry = formValues[it.id] || {
-            value: '',
-            value_text: '',
-            is_off: false,
-            manual_status: 'NORMAL' as MonitoringManualStatus,
-            photo_url: '',
-            photo_path: '',
-            catatan: '',
-          };
-          const status = resolveMonitoringAbnormalStatus(
-            it,
-            entry.value,
-            entry.is_off,
-            entry.manual_status
-          );
-          return {
-            itemId: it.id,
-            code: it.code,
-            name: it.name,
-            groupName: it.group_name,
-            subGroup: it.sub_group,
-            category: it.category,
-            unit: it.unit,
-            minVal: it.min_val,
-            maxVal: it.max_val,
-            value: entry.is_off ? null : entry.value.trim() || null,
-            valueText: entry.is_off ? null : entry.value_text.trim() || null,
-            isOff: entry.is_off,
-            status,
-            manualStatus: hasItemThreshold(it) ? null : entry.manual_status,
-            catatan: entry.catatan.trim(),
-            photoUrl: entry.photo_url || null,
-            photoPath: entry.photo_path || null,
-            sortOrder: it.sort_order,
-          };
-        }),
+        items: reportItems,
       };
 
       const abnormalTotal = reportPayload.items.filter((i) => i.status === 'ABNORMAL').length;
 
+      hasClaimedZoneRef.current = false;
       setTabDirty(parentTab.id, false);
       setIsFilling(false);
       setMonitoringStartedAt(null);
@@ -625,7 +783,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       setSubmitBanner(
         result.mode === 'Test'
           ? `Simulasi Mode Latihan (${result.batch_code}) tersimpan ke log Test tanpa memengaruhi data produksi.`
-          : `Monitoring Shift ${effectiveShift} tersimpan (${result.batch_code}). Abnormal: ${abnormalTotal}${
+          : `Monitoring Shift ${effectiveShift} (${selectedZoneScope}) tersimpan (${result.batch_code}). Abnormal: ${abnormalTotal}${
               result.auto_wo_created > 0 ? `, Auto-WO dibuat: ${result.auto_wo_created}` : ''
             }.`
       );
@@ -753,7 +911,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     }
   };
 
-  const filledCompleteCount = activeItems.filter((it) => {
+  const filledCompleteCount = displayedItems.filter((it) => {
     const entry = formValues[it.id];
     if (!entry) return false;
     if (entry.is_off) return true;
@@ -764,16 +922,23 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   }).length;
 
   const groupedItems = useMemo(() => {
-    return activeItems.reduce((acc, item) => {
-      const key = `${item.group_name}__${item.sub_group}`;
-      if (!acc[key]) acc[key] = { group: item.group_name, sub: item.sub_group, list: [] };
+    return displayedItems.reduce((acc, item) => {
+      const key = `${item.area_zone}__${item.group_name}__${item.sub_group}`;
+      if (!acc[key]) {
+        acc[key] = {
+          zone: item.area_zone,
+          group: item.group_name,
+          sub: item.sub_group,
+          list: [],
+        };
+      }
       acc[key].list.push(item);
       return acc;
-    }, {} as Record<string, { group: string; sub: string; list: MonitoringItem[] }>);
-  }, [activeItems]);
+    }, {} as Record<string, { zone: string; group: string; sub: string; list: MonitoringItem[] }>);
+  }, [displayedItems]);
 
   const existingCurrent = todayLogs[effectiveShift];
-  const slotPerm = checkAccessForSlot(existingCurrent);
+  const slotPerm = checkAccessForSlot(existingCurrent, 'Semua Area');
 
   const secItems: SecBarItem[] = suhuPerm.filterSecItems([
     {
@@ -786,8 +951,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     },
     {
       id: 'limits',
-      label: 'Setting Master Titik',
-      description: 'Nama, Grup, Batas & Urutan',
+      label: 'Setting Suhu & Energi',
+      description: 'Zona Luar/Dalam, Batas & Urutan',
       icon: 'settings-sliders' as const,
     },
     {
@@ -1007,13 +1172,51 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30">
-                      {activeItems.length} Titik Pengukuran
+                      {activeItems.length} Titik (Luar {areaLuarItems.length} · Dalam{' '}
+                      {areaDalamItems.length})
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium tabular-nums bg-white/[0.06] text-[#E4E4E7] border border-white/[0.08]">
                       Jam Kerja {shiftRangeText}
                     </span>
                     {practiceMode && <StatusBadge tone="waspada" label="Mode Latihan Aktif" />}
                   </div>
+
+                  {!practiceMode && (
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {(
+                        [
+                          {
+                            label: 'Area Luar',
+                            status: existingCurrent?.area_luar_status || 'belum',
+                          },
+                          {
+                            label: 'Area Dalam',
+                            status: existingCurrent?.area_dalam_status || 'belum',
+                          },
+                        ] as const
+                      ).map((z) => (
+                        <span
+                          key={z.label}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            z.status === 'selesai'
+                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                              : z.status === 'sedang_diisi'
+                              ? 'bg-amber-500/15 border-amber-500/45 text-amber-300'
+                              : 'bg-white/[0.04] border-white/[0.10] text-[#A1A1AA]'
+                          }`}
+                        >
+                          <span>{z.label}:</span>
+                          <strong>
+                            {z.status === 'selesai'
+                              ? 'Sudah Selesai'
+                              : z.status === 'sedang_diisi'
+                              ? 'Sedang Diisi'
+                              : 'Belum Diisi'}
+                          </strong>
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   <h3 className="text-lg font-semibold text-[#F8FAFC]">
                     Monitoring Shift {effectiveShift}
@@ -1063,7 +1266,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                     <TactileButton
                       variant="gold"
                       disabled={loadingItems || (!slotPerm.allowed && !practiceMode)}
-                      onClick={() => void openFormForSlot(existingCurrent)}
+                      onClick={() => setAreaPickerOpen(true)}
                       icon={!slotPerm.allowed && !practiceMode ? 'lock' : 'edit'}
                       iconVariant="sr"
                       iconSize="md"
@@ -1075,7 +1278,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                           : practiceMode
                           ? 'Mulai Latihan'
                           : existingCurrent
-                          ? 'Edit / Revisi Data'
+                          ? 'Pilih Area / Edit Data'
                           : 'Mulai Isi'
                         : technicianActionLabel}
                     </TactileButton>
@@ -1167,6 +1370,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       ) {
                         return;
                       }
+                      hasClaimedZoneRef.current = false;
                       setTabDirty(parentTab.id, false);
                       setMonitoringStartedAt(null);
                       setIsFilling(false);
@@ -1176,17 +1380,27 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                     <FlaticonIcon name="angle-small-left" size="lg" className="text-[#F8FAFC]" />
                   </button>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="font-bold text-[#F8FAFC] text-base">
                         Monitoring Shift {effectiveShift}
                       </h2>
+                      <StatusBadge
+                        tone={
+                          selectedZoneScope === 'Area Luar'
+                            ? 'info'
+                            : selectedZoneScope === 'Area Dalam'
+                            ? 'normal'
+                            : 'gold'
+                        }
+                        label={selectedZoneScope}
+                      />
                       <span className="text-xs font-mono text-[#A1A1AA]">{shiftRangeText}</span>
                       {practiceMode && <StatusBadge tone="waspada" label="Latihan" />}
                     </div>
                     <p className="text-xs text-[#A1A1AA]">
                       {effectiveDate} •{' '}
                       <strong className="text-[#E8C670]">
-                        {filledCompleteCount} / {activeItems.length} lengkap (Nilai + Foto)
+                        {filledCompleteCount} / {displayedItems.length} lengkap (Nilai + Foto)
                       </strong>
                     </p>
                   </div>
@@ -1328,10 +1542,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 </div>
               ) : (
                 Object.values(groupedItems).map((grp) => (
-                  <div key={`${grp.group}-${grp.sub}`} className="space-y-3">
+                  <div key={`${grp.zone}-${grp.group}-${grp.sub}`} className="space-y-3">
                     <div className="flex items-center justify-between px-1 pt-2">
                       <span className="text-xs font-semibold text-[#E8C670]">
-                        {grp.group} · {grp.sub}
+                        {grp.zone} · {grp.group}
+                        {grp.sub && grp.sub !== grp.group && grp.sub !== grp.zone
+                          ? ` (${grp.sub})`
+                          : ''}
                       </span>
                       <span className="text-xs font-medium tabular-nums text-[#71717A]">
                         {grp.list.length} titik
@@ -1637,6 +1854,25 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
             photo_url: res.publicUrl,
             photo_path: res.storagePath,
           });
+        }}
+      />
+
+      {/* Modal Pilih Zona Pengisian (Area Luar / Area Dalam / Semua Area) + Sync Multi-HP */}
+      <MonitoringAreaPickerModal
+        open={areaPickerOpen}
+        onClose={() => setAreaPickerOpen(false)}
+        shift={effectiveShift}
+        logDate={effectiveDate}
+        areaLuarCount={areaLuarItems.length}
+        areaDalamCount={areaDalamItems.length}
+        areaLuarStatus={existingCurrent?.area_luar_status || 'belum'}
+        areaDalamStatus={existingCurrent?.area_dalam_status || 'belum'}
+        areaLuarStartedAt={existingCurrent?.area_luar_started_at}
+        areaLuarCompletedAt={existingCurrent?.area_luar_completed_at}
+        areaDalamStartedAt={existingCurrent?.area_dalam_started_at}
+        areaDalamCompletedAt={existingCurrent?.area_dalam_completed_at}
+        onSelectScope={(scope) => {
+          void openFormForSlot(existingCurrent, scope);
         }}
       />
 

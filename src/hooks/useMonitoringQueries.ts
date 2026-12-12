@@ -28,6 +28,9 @@ export type MonitoringTipeInput = 'angka' | 'dropdown' | 'pilihan';
 export type MonitoringJenisShift = 'sebagian' | 'penuh';
 export type MonitoringMode = 'Normal' | 'Test';
 export type MonitoringSourceType = 'Data Grup WA' | 'Input Monitoring Web';
+export type MonitoringAreaZone = 'Area Luar' | 'Area Dalam';
+export type MonitoringZoneProgressStatus = 'belum' | 'sedang_diisi' | 'selesai';
+export type MonitoringZoneScope = 'Area Luar' | 'Area Dalam' | 'Semua Area';
 
 export function inferMonitoringSourceType(row: {
   source_type?: string | null;
@@ -54,6 +57,7 @@ export interface MonitoringItem {
   group_name: string;
   sub_group: string;
   category: 'suhu' | 'energi';
+  area_zone: MonitoringAreaZone;
   unit: string;
   min_val: number | null;
   max_val: number | null;
@@ -252,6 +256,12 @@ export interface MonitoringLogEnhanced {
   submitted_at: string;
   monitoring_started_at?: string | null;
   monitoring_submitted_at?: string | null;
+  area_luar_status?: MonitoringZoneProgressStatus;
+  area_dalam_status?: MonitoringZoneProgressStatus;
+  area_luar_started_at?: string | null;
+  area_luar_completed_at?: string | null;
+  area_dalam_started_at?: string | null;
+  area_dalam_completed_at?: string | null;
   mode: MonitoringMode;
   batch_code: string | null;
   versi_jadwal: number;
@@ -273,6 +283,7 @@ export interface MonitoringItemSummary {
   name: string;
   group_name: string;
   category: 'suhu' | 'energi';
+  area_zone?: MonitoringAreaZone;
   tipe_input: MonitoringTipeInput;
   unit: string;
   min_val: number | null;
@@ -372,12 +383,18 @@ export function useMonitoringItems() {
       const { data, error } = await supabase
         .from('monitoring_items')
         .select(
-          'id, code, name, group_name, sub_group, category, unit, min_val, max_val, margin, sort_order, is_active, tipe_input, opsi, desimal, kumulatif, jenis_shift'
+          'id, code, name, group_name, sub_group, category, area_zone, unit, min_val, max_val, margin, sort_order, is_active, tipe_input, opsi, desimal, kumulatif, jenis_shift'
         )
         .order('sort_order', { ascending: true });
       if (error) throw error;
       return (data || []).map((row) => ({
         ...row,
+        area_zone:
+          row.area_zone === 'Area Luar' || row.area_zone === 'Area Dalam'
+            ? row.area_zone
+            : row.category === 'energi'
+            ? 'Area Luar'
+            : 'Area Dalam',
         tipe_input: (row.tipe_input || 'angka') as MonitoringTipeInput,
         opsi: row.opsi || '',
         desimal: Number.isFinite(Number(row.desimal)) ? Number(row.desimal) : 1,
@@ -467,7 +484,7 @@ export function useMonitoringLogsByDate(logDate: string) {
       const { data, error } = await supabase
         .from('monitoring_logs')
         .select(
-          'id, log_date, shift, operational_date, shift_code, status, pic_suhu_id, pic_suhu_name, pic_energi_id, pic_energi_name, draft_payload, submitted_by, submitted_at, monitoring_started_at, monitoring_submitted_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
+          'id, log_date, shift, operational_date, shift_code, status, pic_suhu_id, pic_suhu_name, pic_energi_id, pic_energi_name, draft_payload, submitted_by, submitted_at, monitoring_started_at, monitoring_submitted_at, area_luar_status, area_dalam_status, area_luar_started_at, area_luar_completed_at, area_dalam_started_at, area_dalam_completed_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
         )
         .eq('log_date', logDate)
         .eq('mode', 'Normal');
@@ -509,6 +526,12 @@ export function useMonitoringLogsEnhanced(filters: {
           submitted_at,
           monitoring_started_at,
           monitoring_submitted_at,
+          area_luar_status,
+          area_dalam_status,
+          area_luar_started_at,
+          area_luar_completed_at,
+          area_dalam_started_at,
+          area_dalam_completed_at,
           mode,
           batch_code,
           versi_jadwal,
@@ -571,6 +594,7 @@ export async function fetchMonitoringLogDetails(logId: string): Promise<Monitori
         name,
         group_name,
         category,
+        area_zone,
         tipe_input,
         unit,
         min_val,
@@ -617,6 +641,7 @@ export interface SubmitMonitoringBatchPayload {
   catatan: string;
   autoCreateWo: boolean;
   monitoringStartedAt?: string | null;
+  zoneScope?: MonitoringZoneScope;
   items: Array<{
     item_id: string;
     value: string | null;
@@ -633,6 +658,9 @@ export interface SubmitMonitoringBatchResult {
   log_id: string;
   batch_code: string;
   mode: MonitoringMode;
+  zone_scope?: MonitoringZoneScope;
+  area_luar_status?: MonitoringZoneProgressStatus;
+  area_dalam_status?: MonitoringZoneProgressStatus;
   bahaya_count: number;
   waspada_count: number;
   auto_wo_created: number;
@@ -654,6 +682,7 @@ export function useSubmitMonitoringBatch() {
         p_auto_create_wo: payload.autoCreateWo,
         p_items: payload.items,
         p_monitoring_started_at: payload.monitoringStartedAt ?? null,
+        p_zone_scope: payload.zoneScope ?? 'Semua Area',
       });
       if (error) throw error;
       return data as SubmitMonitoringBatchResult;
@@ -666,6 +695,35 @@ export function useSubmitMonitoringBatch() {
       queryClient.invalidateQueries({ queryKey: ['energy_baseline_before_date'] });
       queryClient.invalidateQueries({ queryKey: ['work_orders'] });
       queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useClaimMonitoringZone() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      logDate: string;
+      shift: number;
+      zoneScope: MonitoringZoneScope;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_claim_monitoring_zone', {
+        p_log_date: payload.logDate,
+        p_shift: payload.shift,
+        p_zone_scope: payload.zoneScope,
+      });
+      if (error) throw error;
+      return data as {
+        log_id: string;
+        area_luar_status: MonitoringZoneProgressStatus;
+        area_dalam_status: MonitoringZoneProgressStatus;
+        area_luar_started_at: string | null;
+        area_dalam_started_at: string | null;
+      };
+    },
+    onSuccess: (_data, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_logs_by_date', vars.logDate] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });
     },
   });
 }
@@ -1044,6 +1102,8 @@ export function useSaveMonitoringItem() {
         p_margin: Number(item.margin) || 0,
         p_is_active: item.is_active,
         p_code: targetCode !== item.code ? targetCode : null,
+        p_area_zone: item.area_zone,
+        p_jenis_shift: item.jenis_shift,
       });
 
       if (!error) return data;
@@ -1062,6 +1122,8 @@ export function useSaveMonitoringItem() {
         name: trimmedName,
         group_name: trimmedGroup,
         category: item.category,
+        area_zone: item.area_zone,
+        jenis_shift: item.jenis_shift,
         unit: item.unit.trim(),
         min_val: item.min_val,
         max_val: item.max_val,
@@ -1137,6 +1199,7 @@ export function useCreateMonitoringItem() {
       kumulatif?: boolean;
       jenis_shift?: MonitoringJenisShift;
       is_active?: boolean;
+      area_zone?: MonitoringAreaZone;
       callerRole?: UserRole | null;
     }) => {
       if (!isAdminOrSuper(payload.callerRole)) {
@@ -1158,6 +1221,9 @@ export function useCreateMonitoringItem() {
         p_kumulatif: Boolean(payload.kumulatif),
         p_jenis_shift: payload.jenis_shift || 'sebagian',
         p_is_active: payload.is_active !== false,
+        p_area_zone:
+          payload.area_zone ||
+          (payload.category === 'energi' ? 'Area Luar' : 'Area Dalam'),
       });
       if (error) throw error;
       return data as MonitoringItem;

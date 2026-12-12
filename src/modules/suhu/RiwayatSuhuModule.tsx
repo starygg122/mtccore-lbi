@@ -510,6 +510,11 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         name: d.monitoring_items?.name || '-',
                         groupName: d.monitoring_items?.group_name || 'Lainnya',
                         category: d.monitoring_items?.category || 'suhu',
+                        areaZone:
+                          d.monitoring_items?.area_zone ||
+                          (d.monitoring_items?.category === 'energi'
+                            ? 'Area Luar'
+                            : 'Area Dalam'),
                         unit: d.monitoring_items?.unit || '',
                         minVal: d.monitoring_items?.min_val ?? null,
                         maxVal: d.monitoring_items?.max_val ?? null,

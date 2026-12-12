@@ -18,6 +18,7 @@ export interface MonitoringReportItem {
   groupName: string;
   subGroup?: string;
   category: 'suhu' | 'energi';
+  areaZone?: 'Area Luar' | 'Area Dalam';
   unit: string;
   minVal: number | null;
   maxVal: number | null;
@@ -220,9 +221,19 @@ export function sortMonitoringReportItems(
   });
 }
 
+export function resolveItemAreaZone(
+  item: Pick<MonitoringReportItem, 'areaZone' | 'category'>
+): 'Area Luar' | 'Area Dalam' {
+  if (item.areaZone === 'Area Luar' || item.areaZone === 'Area Dalam') {
+    return item.areaZone;
+  }
+  return item.category === 'energi' ? 'Area Luar' : 'Area Dalam';
+}
+
 /**
  * Menghasilkan teks laporan WhatsApp otomatis secara dinamis berdasarkan urutan `sort_order`
- * master data database, lengkap dengan pengelompokan kategori area, penanda [ABNORMAL],
+ * master data database, dikelompokkan jelas per zona (`Area Dalam` & `Area Luar`),
+ * dengan keterangan bila salah satu zona belum diisi, penanda [ABNORMAL],
  * blok TEMUAN ABNORMAL & auto-tag WA eskalasi aktif dari `monitoring_wa_settings`.
  */
 export function buildWhatsAppMonitoringText(
@@ -242,27 +253,48 @@ export function buildWhatsAppMonitoringText(
     '',
   ];
 
-  // Kelompokkan per kategori area (groupName) dengan mempertahankan urutan sort_order master data
-  const groups: Array<{ groupName: string; items: MonitoringReportItem[] }> = [];
-  const groupIndex = new Map<string, number>();
+  const zoneSections: Array<{ label: 'Area Dalam' | 'Area Luar'; items: MonitoringReportItem[] }> = [
+    {
+      label: 'Area Dalam',
+      items: orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Dalam'),
+    },
+    {
+      label: 'Area Luar',
+      items: orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Luar'),
+    },
+  ];
 
-  for (const item of orderedItems) {
-    const gName = (item.groupName || 'Lainnya').trim();
-    const existingIdx = groupIndex.get(gName);
-    if (existingIdx !== undefined) {
-      groups[existingIdx].items.push(item);
-    } else {
-      groupIndex.set(gName, groups.length);
-      groups.push({ groupName: gName, items: [item] });
+  let groupCounter = 0;
+  zoneSections.forEach((zoneSec) => {
+    lines.push(`📍 ${zoneSec.label.toUpperCase()} :`);
+    if (zoneSec.items.length === 0) {
+      lines.push(`- ${zoneSec.label}: Belum diisi`);
+      lines.push('');
+      return;
     }
-  }
 
-  groups.forEach((grp, idx) => {
-    lines.push(`${idx + 1}. ${grp.groupName} :`);
-    grp.items.forEach((it) => {
-      const valStr = formatActualValueWithUnit(it, 'off');
-      const abnormalTag = it.status === 'ABNORMAL' ? ' [ABNORMAL]' : '';
-      lines.push(`- ${it.name} = ${valStr}${abnormalTag}`);
+    const groups: Array<{ groupName: string; items: MonitoringReportItem[] }> = [];
+    const groupIndex = new Map<string, number>();
+
+    for (const item of zoneSec.items) {
+      const gName = (item.groupName || zoneSec.label).trim();
+      const existingIdx = groupIndex.get(gName);
+      if (existingIdx !== undefined) {
+        groups[existingIdx].items.push(item);
+      } else {
+        groupIndex.set(gName, groups.length);
+        groups.push({ groupName: gName, items: [item] });
+      }
+    }
+
+    groups.forEach((grp) => {
+      groupCounter += 1;
+      lines.push(`${groupCounter}. ${grp.groupName} :`);
+      grp.items.forEach((it) => {
+        const valStr = formatActualValueWithUnit(it, 'off');
+        const abnormalTag = it.status === 'ABNORMAL' ? ' [ABNORMAL]' : '';
+        lines.push(`- ${it.name} = ${valStr}${abnormalTag}`);
+      });
     });
     lines.push('');
   });
@@ -275,7 +307,10 @@ export function buildWhatsAppMonitoringText(
       const valStr = formatActualValueWithUnit(it, 'off');
       const stdStr = formatStandardThreshold(it.minVal, it.maxVal, it.unit);
       const noteSuffix = it.catatan.trim() ? ` | Catatan: ${it.catatan.trim()}` : '';
-      lines.push(`- ${it.groupName} - ${it.name} : ${valStr} (Standar: ${stdStr})${noteSuffix}`);
+      const zoneLabel = resolveItemAreaZone(it);
+      lines.push(
+        `- [${zoneLabel}] ${it.groupName} - ${it.name} : ${valStr} (Standar: ${stdStr})${noteSuffix}`
+      );
     });
     const escMsg =
       (waSettings?.escalation_message || DEFAULT_ESCALATION_MESSAGE).trim() ||
@@ -482,14 +517,88 @@ export async function generateMonitoringRekapPdf(
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(30, 41, 59);
 
-  // Siapkan baris 5 kolom: No | Area | Nilai Actual | Status | Foto
+  // Siapkan baris 5 kolom dengan pemisahan jelas bagian Area Dalam & Area Luar
   // Total lebar kolom: 10 + 58 + 30 + 34 + 58 = 190 mm
-  const tableBody = orderedItems.map((item, idx) => {
+  type PdfRowEntry =
+    | { kind: 'zone-header'; zone: 'Area Dalam' | 'Area Luar'; count: number }
+    | { kind: 'zone-empty'; zone: 'Area Dalam' | 'Area Luar' }
+    | { kind: 'item'; item: MonitoringReportItem; itemIdx: number; rowNo: number };
+
+  const itemIndexMap = new Map<MonitoringReportItem, number>();
+  orderedItems.forEach((it, i) => itemIndexMap.set(it, i));
+
+  const dalamItems = orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Dalam');
+  const luarItems = orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Luar');
+
+  const rowEntries: PdfRowEntry[] = [];
+  let rowNumber = 0;
+
+  const appendZoneSection = (zone: 'Area Dalam' | 'Area Luar', list: MonitoringReportItem[]) => {
+    rowEntries.push({ kind: 'zone-header', zone, count: list.length });
+    if (list.length === 0) {
+      rowEntries.push({ kind: 'zone-empty', zone });
+      return;
+    }
+    list.forEach((it) => {
+      rowNumber += 1;
+      rowEntries.push({
+        kind: 'item',
+        item: it,
+        itemIdx: itemIndexMap.get(it) ?? 0,
+        rowNo: rowNumber,
+      });
+    });
+  };
+
+  appendZoneSection('Area Dalam', dalamItems);
+  appendZoneSection('Area Luar', luarItems);
+
+  const tableBody = rowEntries.map((entry) => {
+    if (entry.kind === 'zone-header') {
+      return [
+        {
+          content: `${entry.zone.toUpperCase()} (${entry.count} Titik)`,
+          colSpan: 5,
+          styles: {
+            halign: 'left' as const,
+            fontStyle: 'bold' as const,
+            fontSize: 8.5,
+            minCellHeight: 8.5,
+            fillColor:
+              entry.zone === 'Area Luar'
+                ? ([224, 242, 254] as [number, number, number])
+                : ([209, 250, 229] as [number, number, number]),
+            textColor:
+              entry.zone === 'Area Luar'
+                ? ([3, 105, 161] as [number, number, number])
+                : ([4, 120, 87] as [number, number, number]),
+          },
+        },
+      ];
+    }
+    if (entry.kind === 'zone-empty') {
+      return [
+        {
+          content: `${entry.zone}: Belum diisi`,
+          colSpan: 5,
+          styles: {
+            halign: 'center' as const,
+            fontStyle: 'italic' as const,
+            fontSize: 8.5,
+            minCellHeight: 11,
+            fillColor: [248, 250, 252] as [number, number, number],
+            textColor: [100, 116, 139] as [number, number, number],
+          },
+        },
+      ];
+    }
+
+    const { item, rowNo } = entry;
     const areaText = `${item.groupName} - ${item.name}`;
     const actualVal = formatActualValueWithUnit(item, 'OFF');
     const noteText = item.catatan.trim();
     const statusCellText = noteText ? `${item.status}\n${noteText}` : item.status;
-    return [String(idx + 1), areaText, actualVal, statusCellText, ''];
+    return [String(rowNo), areaText, actualVal, statusCellText, ''];
   });
 
   autoTable(doc, {
@@ -519,7 +628,7 @@ export async function generateMonitoringRekapPdf(
       minCellHeight: 9,
     },
     bodyStyles: {
-      minCellHeight: 40, // Wajib 40 mm (4 cm) agar foto terbaca jelas
+      minCellHeight: 40, // Wajib 40 mm (4 cm) untuk baris data agar foto terbaca jelas
     },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
@@ -530,8 +639,9 @@ export async function generateMonitoringRekapPdf(
     },
     didParseCell: (hookData) => {
       if (hookData.section !== 'body') return;
-      const item = orderedItems[hookData.row.index];
-      if (!item) return;
+      const entry = rowEntries[hookData.row.index];
+      if (!entry || entry.kind !== 'item') return;
+      const { item } = entry;
 
       if (item.status === 'ABNORMAL') {
         hookData.cell.styles.fillColor =
@@ -550,11 +660,12 @@ export async function generateMonitoringRekapPdf(
     },
     didDrawCell: (hookData) => {
       if (hookData.section !== 'body' || hookData.column.index !== 4) return;
-      const item = orderedItems[hookData.row.index];
-      if (!item) return;
+      const entry = rowEntries[hookData.row.index];
+      if (!entry || entry.kind !== 'item') return;
+      const { item, itemIdx } = entry;
 
       const { x, y, width, height } = hookData.cell;
-      const photo = photoMap.get(hookData.row.index);
+      const photo = photoMap.get(itemIdx);
 
       if (photo) {
         const pad = 2; // 2 mm padding

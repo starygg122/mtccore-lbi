@@ -140,7 +140,7 @@ export const RBAC_MENU_TREE: RbacGroupDef[] = [
         groupLabel: 'Maintenance Menu',
         subMenus: [
           { id: 'input', label: 'Input Monitoring', operationalOnlyDefault: true },
-          { id: 'limits', label: 'Setting Master Titik', adminOnlyDefault: true },
+          { id: 'limits', label: 'Setting Suhu & Energi', adminOnlyDefault: true },
           { id: 'history', label: 'Riwayat Suhu & Foto' },
         ],
       },
