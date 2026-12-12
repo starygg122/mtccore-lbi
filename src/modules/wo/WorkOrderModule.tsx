@@ -36,6 +36,14 @@ import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { FrPmt13PrintModal } from './FrPmt13PrintModal';
+import { OutstandingWoView } from '../maintenance/OutstandingWoView';
+import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
+import { useServerTime } from '../../hooks/useServerTime';
+import {
+  WORK_ORDER_OUTSTANDING_STATUSES,
+  isItemVisibleInShift,
+  resolveCurrentOperationalShift,
+} from '../../utils/outstandingShiftHelpers';
 import {
   convertQtyToBase,
   formatNumberId,
@@ -47,9 +55,17 @@ import { isSparepartCompatibleWithContext } from '../../lib/masterAutoNumber';
 
 interface Props {
   parentTab: WorkspaceTab;
+  initialSection?: WoSecView;
 }
 
-type WoSecView = 'dashboard' | 'input' | 'approval' | 'execution' | 'closing' | 'history';
+type WoSecView =
+  | 'dashboard'
+  | 'input'
+  | 'outstanding'
+  | 'execution'
+  | 'approval'
+  | 'closing'
+  | 'history';
 
 function woStatusTone(status: WoStatus): MierukaStatusTone {
   switch (status) {
@@ -77,9 +93,9 @@ function priorityTone(priority: WoPriority): MierukaStatusTone {
   return 'normal';
 }
 
-export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
+export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty } = useTabStore();
+  const { currentUser, setTabDirty, pendingWoSection, setPendingWoSection } = useTabStore();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
@@ -90,6 +106,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
 
   const canOperate = isOperationalRole(currentUser?.role);
   const canApprove = isAdminOrSuper(currentUser?.role);
+
+  const { data: shiftRules = [] } = useShiftRulesConfig();
+  const { wibTimeShort } = useServerTime(60_000);
+  const activeShiftNo = resolveCurrentOperationalShift(
+    shiftRules,
+    wibTimeShort,
+    sessionShiftCode,
+    canApprove
+  );
 
   const { data: workOrders = [], isLoading } = useWorkOrdersV4();
   const { data: issueReports = [] } = useMachineIssueReports();
@@ -105,9 +130,20 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
   const closingWo = useClosingWo();
 
   const [secView, setSecView] = useState<WoSecView>(() =>
-    parentTab.moduleKey === 'wo_new' ? 'input' : 'dashboard'
+    pendingWoSection?.view ||
+    initialSection ||
+    (parentTab.moduleKey === 'wo_new' ? 'input' : 'dashboard')
+  );
+  const [lastWoSectionNonce, setLastWoSectionNonce] = useState<number>(
+    () => pendingWoSection?.nonce || 0
   );
   const [secCollapsed, setSecCollapsed] = useState(false);
+
+  if (pendingWoSection && pendingWoSection.nonce !== lastWoSectionNonce) {
+    setLastWoSectionNonce(pendingWoSection.nonce);
+    setSecView(pendingWoSection.view);
+    setPendingWoSection(null);
+  }
 
   // Filters
   const [search, setSearch] = useState('');
@@ -191,8 +227,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
     ).length;
     const closing = workOrders.filter((w) => w.status === 'Done').length;
     const verified = workOrders.filter((w) => w.status === 'Verified').length;
-    return { approval, execution, closing, verified };
-  }, [workOrders]);
+    const outstanding = workOrders.filter(
+      (w) =>
+        WORK_ORDER_OUTSTANDING_STATUSES.has(w.status) &&
+        isItemVisibleInShift(w.target_shift, activeShiftNo, canApprove)
+    ).length;
+    return { approval, execution, closing, verified, outstanding };
+  }, [workOrders, activeShiftNo, canApprove]);
 
   const secItems: SecBarItem[] = [
     {
@@ -207,6 +248,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
       label: 'Input WO Baru',
       icon: 'plus',
       disabled: !canOperate,
+    },
+    {
+      id: 'outstanding',
+      label: 'Outstanding WO',
+      icon: 'triangle-warning',
+      badge: counts.outstanding,
+      badgeTone: counts.outstanding > 0 ? 'waspada' : 'normal',
     },
     {
       id: 'execution',
@@ -648,6 +696,14 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab }) => {
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
+          {/* OUTSTANDING WO */}
+          {secView === 'outstanding' && (
+            <OutstandingWoView
+              embedded
+              onProcessWoInTab={() => setSecView('execution')}
+            />
+          )}
+
           {/* 1. DASHBOARD WO + LAPORAN QR MASUK */}
           {secView === 'dashboard' && (
             <div className="space-y-4">

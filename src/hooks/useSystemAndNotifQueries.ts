@@ -179,23 +179,36 @@ export function resolveNotificationTargetTab(tautanModul: string): {
   id: string;
   moduleKey: ModuleKey;
   title: string;
+  activitySection?: 'outstanding';
+  woSection?: 'outstanding';
 } {
   const clean = (tautanModul || '').trim().toLowerCase();
-  const mapping: Record<string, { id: string; moduleKey: ModuleKey; title: string }> = {
+  const mapping: Record<
+    string,
+    {
+      id: string;
+      moduleKey: ModuleKey;
+      title: string;
+      activitySection?: 'outstanding';
+      woSection?: 'outstanding';
+    }
+  > = {
     wo_list: { id: 'tab-wo-main', moduleKey: 'wo_list', title: 'Work Order (WO)' },
     wo_new: { id: 'tab-wo-main', moduleKey: 'wo_list', title: 'Work Order (WO)' },
     pm_schedule: { id: 'tab-pm-schedule', moduleKey: 'pm_schedule', title: 'Preventive (PM)' },
     pm_checklist: { id: 'tab-pm-schedule', moduleKey: 'pm_schedule', title: 'Preventive (PM)' },
     act_logbook: { id: 'tab-act-logbook', moduleKey: 'act_logbook', title: 'Activity (Logbook Shift)' },
     outstanding_activity: {
-      id: 'tab-outstanding-activity',
-      moduleKey: 'outstanding_activity',
-      title: 'Outstanding: Activity',
+      id: 'tab-act-logbook',
+      moduleKey: 'act_logbook',
+      title: 'Activity (Logbook Shift)',
+      activitySection: 'outstanding',
     },
     outstanding_wo: {
-      id: 'tab-outstanding-wo',
-      moduleKey: 'outstanding_wo',
-      title: 'Outstanding: WO',
+      id: 'tab-wo-main',
+      moduleKey: 'wo_list',
+      title: 'Work Order (WO)',
+      woSection: 'outstanding',
     },
     suhu_input: { id: 'tab-suhu-input', moduleKey: 'suhu_input', title: 'Monitoring Suhu & Energi' },
     suhu_history: { id: 'tab-suhu-history', moduleKey: 'suhu_history', title: 'Riwayat Suhu & Foto' },

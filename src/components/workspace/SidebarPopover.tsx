@@ -90,22 +90,6 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'calendar-check',
         defaultSubTabTitle: 'Jadwal & Monitoring PM',
       },
-      {
-        tabId: 'tab-outstanding-activity',
-        moduleKey: 'outstanding_activity',
-        title: 'Outstanding: Activity',
-        description: 'Antrean handover & tugas Temporary lintas shift (Linked Chain)',
-        icon: 'triangle-warning',
-        defaultSubTabTitle: 'Outstanding Activity',
-      },
-      {
-        tabId: 'tab-outstanding-wo',
-        moduleKey: 'outstanding_wo',
-        title: 'Outstanding: WO',
-        description: 'Antrean Work Order tertunda lintas shift & eskalasi kendala',
-        icon: 'clock',
-        defaultSubTabTitle: 'Outstanding WO',
-      },
     ],
   },
   {
@@ -413,6 +397,8 @@ interface FloatingGroupPopoverProps {
   pendingNewItemPrCount: number;
   popoverRef: React.RefObject<HTMLDivElement | null>;
   onSelectSub: (sub: SubMenuOption) => void;
+  onSelectActivityOutstanding: () => void;
+  onSelectWoOutstanding: () => void;
   onSelectPmOutstanding: () => void;
   onClose: () => void;
 }
@@ -434,6 +420,8 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   pendingNewItemPrCount,
   popoverRef,
   onSelectSub,
+  onSelectActivityOutstanding,
+  onSelectWoOutstanding,
   onSelectPmOutstanding,
   onClose,
 }) => {
@@ -535,18 +523,44 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                     {pmAlertCount}
                   </span>
                 )}
-                {sub.moduleKey === 'outstanding_activity' && outstandingCount > 0 && (
+                {sub.moduleKey === 'act_logbook' && outstandingCount > 0 && (
                   <span
-                    title={`${outstandingCount} Outstanding Activity aktif`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
+                    role="button"
+                    tabIndex={0}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onSelectActivityOutstanding();
+                    }}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        onSelectActivityOutstanding();
+                      }
+                    }}
+                    title={`${outstandingCount} Outstanding Activity aktif — klik untuk buka Outstanding Activity`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis hover:brightness-110"
                   >
                     {outstandingCount}
                   </span>
                 )}
-                {sub.moduleKey === 'outstanding_wo' && outstandingWoCount > 0 && (
+                {sub.moduleKey === 'wo_list' && outstandingWoCount > 0 && (
                   <span
-                    title={`${outstandingWoCount} Outstanding Work Order aktif`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
+                    role="button"
+                    tabIndex={0}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      onSelectWoOutstanding();
+                    }}
+                    onKeyDown={(ev) => {
+                      if (ev.key === 'Enter' || ev.key === ' ') {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        onSelectWoOutstanding();
+                      }
+                    }}
+                    title={`${outstandingWoCount} Outstanding Work Order aktif — klik untuk buka Outstanding WO`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada hover:brightness-110"
                   >
                     {outstandingWoCount}
                   </span>
@@ -654,7 +668,15 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
  * 3. Hover tile di dalam grid -> pop-up Spotlight Modul (murni info non-clickable). Klik tile untuk buka tab.
  */
 export const SidebarPopover: React.FC = () => {
-  const { currentUser, tabs, activeTabId, openTab, setPendingPmNavigation } = useTabStore();
+  const {
+    currentUser,
+    tabs,
+    activeTabId,
+    openTab,
+    setPendingPmNavigation,
+    setPendingActivitySection,
+    setPendingWoSection,
+  } = useTabStore();
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const { data: shiftRules = [] } = useShiftRulesConfig();
@@ -963,7 +985,7 @@ export const SidebarPopover: React.FC = () => {
                                 className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
                               />
                             )}
-                            {sub.moduleKey === 'outstanding_activity' && outstandingCount > 0 && (
+                            {sub.moduleKey === 'act_logbook' && outstandingCount > 0 && (
                               <span
                                 title={`${outstandingCount} Outstanding Activity aktif`}
                                 className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
@@ -971,7 +993,7 @@ export const SidebarPopover: React.FC = () => {
                                 {outstandingCount}
                               </span>
                             )}
-                            {sub.moduleKey === 'outstanding_wo' && outstandingWoCount > 0 && (
+                            {sub.moduleKey === 'wo_list' && outstandingWoCount > 0 && (
                               <span
                                 title={`${outstandingWoCount} Outstanding WO aktif`}
                                 className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
@@ -1068,6 +1090,26 @@ export const SidebarPopover: React.FC = () => {
             pendingNewItemPrCount={pendingNewItemPrCount}
             popoverRef={popoverRef}
             onClose={() => setOpenGroupId(null)}
+            onSelectActivityOutstanding={() => {
+              setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
+              openTab({
+                id: 'tab-act-logbook',
+                moduleKey: 'act_logbook',
+                title: 'Activity (Logbook Shift)',
+                defaultSubTabTitle: 'Outstanding Activity',
+              });
+              setOpenGroupId(null);
+            }}
+            onSelectWoOutstanding={() => {
+              setPendingWoSection({ view: 'outstanding', nonce: Date.now() });
+              openTab({
+                id: 'tab-wo-main',
+                moduleKey: 'wo_list',
+                title: 'Work Order (WO)',
+                defaultSubTabTitle: 'Outstanding WO',
+              });
+              setOpenGroupId(null);
+            }}
             onSelectPmOutstanding={() => {
               setPendingPmNavigation({
                 view: 'outstanding',

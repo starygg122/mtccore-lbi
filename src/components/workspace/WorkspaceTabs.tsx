@@ -65,16 +65,6 @@ const ToolLoanModule = lazy(() =>
     default: m.ToolLoanModule,
   }))
 );
-const OutstandingActivityView = lazy(() =>
-  import('../../modules/maintenance/OutstandingActivityView').then((m) => ({
-    default: m.OutstandingActivityView,
-  }))
-);
-const OutstandingWoView = lazy(() =>
-  import('../../modules/maintenance/OutstandingWoView').then((m) => ({
-    default: m.OutstandingWoView,
-  }))
-);
 const MasterAreaModule = lazy(() =>
   import('../../modules/database/MasterAreaModule').then((m) => ({
     default: m.MasterAreaModule,
@@ -343,9 +333,9 @@ export const WorkspaceTabs: React.FC = () => {
       case 'pm_checklist':
         return <PmChecklistTabView parentTab={tab} />;
       case 'outstanding_activity':
-        return <OutstandingActivityView />;
+        return <ActivityLogbookModule parentTab={tab} initialSection="outstanding" />;
       case 'outstanding_wo':
-        return <OutstandingWoView />;
+        return <WorkOrderModule parentTab={tab} initialSection="outstanding" />;
       case 'tool_loans':
         return <ToolLoanModule parentTab={tab} />;
       case 'master_areas':

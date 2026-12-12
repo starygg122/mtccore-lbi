@@ -39,7 +39,15 @@ function woStatusTone(status: string): MierukaStatusTone {
   }
 }
 
-export const OutstandingWoView: React.FC = () => {
+interface OutstandingWoViewProps {
+  embedded?: boolean;
+  onProcessWoInTab?: () => void;
+}
+
+export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
+  embedded = false,
+  onProcessWoInTab,
+}) => {
   const { currentUser, openTab } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canAdmin = isAdminOrSuper(currentUser?.role);
@@ -136,7 +144,7 @@ export const OutstandingWoView: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+    <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
@@ -312,14 +320,18 @@ export const OutstandingWoView: React.FC = () => {
                     <TactileButton
                       variant="gold"
                       icon="wrench"
-                      onClick={() =>
+                      onClick={() => {
+                        if (onProcessWoInTab) {
+                          onProcessWoInTab();
+                          return;
+                        }
                         openTab({
                           id: 'tab-wo-main',
                           moduleKey: 'wo_list',
                           title: 'Work Order (WO)',
                           defaultSubTabTitle: 'Dashboard WO',
-                        })
-                      }
+                        });
+                      }}
                       className="px-3.5 py-1.5 text-xs"
                     >
                       Proses di Work Order

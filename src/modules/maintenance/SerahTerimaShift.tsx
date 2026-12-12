@@ -20,8 +20,12 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 
-export const SerahTerimaShift: React.FC = () => {
-  const { currentUser, openTab } = useTabStore();
+interface SerahTerimaShiftProps {
+  onOpenOutstanding?: () => void;
+}
+
+export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutstanding }) => {
+  const { currentUser, openTab, setPendingActivitySection } = useTabStore();
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
 
@@ -94,13 +98,19 @@ export const SerahTerimaShift: React.FC = () => {
           </div>
           <TactileButton
             variant="obsidian"
-            onClick={() =>
+            onClick={() => {
+              if (onOpenOutstanding) {
+                onOpenOutstanding();
+                return;
+              }
+              setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
               openTab({
-                id: 'tab-outstanding-activity',
-                moduleKey: 'outstanding_activity',
-                title: 'Outstanding: Activity',
-              })
-            }
+                id: 'tab-act-logbook',
+                moduleKey: 'act_logbook',
+                title: 'Activity (Logbook Shift)',
+                defaultSubTabTitle: 'Outstanding Activity',
+              });
+            }}
             icon="arrow-right"
             className="px-3 py-1.5 text-xs"
           >

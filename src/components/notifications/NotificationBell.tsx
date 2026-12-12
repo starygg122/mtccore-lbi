@@ -75,6 +75,18 @@ export const NotificationBell: React.FC = () => {
       markReadMut.mutate({ ids: [item.id] });
     }
     const target = resolveNotificationTargetTab(item.tautan_modul);
+    if (target.activitySection) {
+      useTabStore.getState().setPendingActivitySection({
+        view: target.activitySection,
+        nonce: Date.now(),
+      });
+    }
+    if (target.woSection) {
+      useTabStore.getState().setPendingWoSection({
+        view: target.woSection,
+        nonce: Date.now(),
+      });
+    }
     openTab(target);
     setOpen(false);
   };

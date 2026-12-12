@@ -177,6 +177,10 @@ interface TabStoreState {
   setPendingAssetCardId: (assetId: string | null) => void;
   pendingPmNavigation: PendingPmNavigation | null;
   setPendingPmNavigation: (nav: PendingPmNavigation | null) => void;
+  pendingActivitySection: { view: 'dashboard' | 'input' | 'outstanding' | 'handover' | 'history'; nonce: number } | null;
+  setPendingActivitySection: (nav: { view: 'dashboard' | 'input' | 'outstanding' | 'handover' | 'history'; nonce: number } | null) => void;
+  pendingWoSection: { view: 'dashboard' | 'input' | 'outstanding' | 'execution' | 'approval' | 'closing' | 'history'; nonce: number } | null;
+  setPendingWoSection: (nav: { view: 'dashboard' | 'input' | 'outstanding' | 'execution' | 'approval' | 'closing' | 'history'; nonce: number } | null) => void;
 
   loginSuccess: (user: CurrentUser, rememberDevice?: boolean) => void;
   syncAuthenticatedUser: (user: CurrentUser) => void;
@@ -222,6 +226,10 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   setPendingAssetCardId: (assetId) => set({ pendingAssetCardId: assetId }),
   pendingPmNavigation: null,
   setPendingPmNavigation: (nav) => set({ pendingPmNavigation: nav }),
+  pendingActivitySection: null,
+  setPendingActivitySection: (nav) => set({ pendingActivitySection: nav }),
+  pendingWoSection: null,
+  setPendingWoSection: (nav) => set({ pendingWoSection: nav }),
 
   loginSuccess: (user, rememberDevice = true) => {
     const { savedAccounts } = get();

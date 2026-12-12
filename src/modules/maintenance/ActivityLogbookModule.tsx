@@ -31,13 +31,15 @@ import { InputLogbookForm } from './InputLogbookForm';
 import { SignaturePadModal } from './SignaturePadModal';
 import { FrPmt43PdfTemplate } from './FrPmt43PdfTemplate';
 import { OutstandingChainModal } from './OutstandingChainModal';
+import { OutstandingActivityView } from './OutstandingActivityView';
 import { SerahTerimaShift } from './SerahTerimaShift';
 
 interface Props {
   parentTab: WorkspaceTab;
+  initialSection?: ActivitySecView;
 }
 
-type ActivitySecView = 'dashboard' | 'input' | 'history' | 'handover';
+type ActivitySecView = 'dashboard' | 'input' | 'outstanding' | 'handover' | 'history';
 
 function approvalTone(status: ApprovalStatus): MierukaStatusTone {
   if (status === 'Selesai') return 'normal';
@@ -46,8 +48,14 @@ function approvalTone(status: ApprovalStatus): MierukaStatusTone {
   return 'neutral';
 }
 
-export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty, openTab, pendingOutstandingContinue } = useTabStore();
+export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSection }) => {
+  const {
+    currentUser,
+    setTabDirty,
+    pendingOutstandingContinue,
+    pendingActivitySection,
+    setPendingActivitySection,
+  } = useTabStore();
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
   const canOperate = isOperationalRole(currentUser?.role);
@@ -68,21 +76,31 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const silentEdit = useSuperAdminEditActivity();
 
   const [secView, setSecView] = useState<ActivitySecView>(() =>
-    pendingOutstandingContinue ? 'input' : 'dashboard'
+    pendingOutstandingContinue
+      ? 'input'
+      : pendingActivitySection?.view || initialSection || 'dashboard'
   );
   const [lastPendingOutId, setLastPendingOutId] = useState<string | null>(
     () => pendingOutstandingContinue?.outstanding_id || null
   );
+  const [lastSectionNonce, setLastSectionNonce] = useState<number>(
+    () => pendingActivitySection?.nonce || 0
+  );
   const [secCollapsed, setSecCollapsed] = useState(false);
   const [formDirty, setFormDirty] = useState(false);
 
-  // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding > Activity or Draft Banner
+  // Switch automatically to Input Logbook when user clicks "Lanjutkan" from Outstanding Activity or Draft Banner
   if (
     pendingOutstandingContinue &&
     pendingOutstandingContinue.outstanding_id !== lastPendingOutId
   ) {
     setLastPendingOutId(pendingOutstandingContinue.outstanding_id);
     setSecView('input');
+  }
+  if (pendingActivitySection && pendingActivitySection.nonce !== lastSectionNonce) {
+    setLastSectionNonce(pendingActivitySection.nonce);
+    setSecView(pendingActivitySection.view);
+    setPendingActivitySection(null);
   }
   useEffect(() => {
     if (pendingDraftToResume?.module === 'activity') {
@@ -160,6 +178,13 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
   const secItems: SecBarItem[] = [
     { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
     { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate },
+    {
+      id: 'outstanding',
+      label: 'Outstanding Activity',
+      icon: 'triangle-warning',
+      badge: openOutstandingCount,
+      badgeTone: openOutstandingCount > 0 ? 'kritis' : 'normal',
+    },
     {
       id: 'handover',
       label: 'Serah Terima Shift',
@@ -339,13 +364,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
           </div>
           <TactileButton
             variant="obsidian"
-            onClick={() =>
-              openTab({
-                id: 'tab-outstanding-activity',
-                moduleKey: 'outstanding_activity',
-                title: 'Outstanding: Activity',
-              })
-            }
+            onClick={() => setSecView('outstanding')}
             icon="arrow-right"
             className="px-3 py-1 text-[11px] shrink-0"
           >
@@ -374,13 +393,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
                   <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums mt-1">{kpi.total}</p>
                 </div>
                 <div
-                  onClick={() =>
-                    openTab({
-                      id: 'tab-outstanding-activity',
-                      moduleKey: 'outstanding_activity',
-                      title: 'Outstanding: Activity',
-                    })
-                  }
+                  onClick={() => setSecView('outstanding')}
                   className="bg-[#0E1117] rounded-2xl border border-amber-500/35 p-4 cursor-pointer hover:border-[#D4AF37]/60"
                 >
                   <p className="text-[11px] text-[#FCD34D]">Outstanding MTC Aktif</p>
@@ -522,7 +535,16 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab }) => {
             </div>
           )}
 
-          {secView === 'handover' && <SerahTerimaShift />}
+          {secView === 'outstanding' && (
+            <OutstandingActivityView
+              embedded
+              onContinueInTab={() => setSecView('input')}
+            />
+          )}
+
+          {secView === 'handover' && (
+            <SerahTerimaShift onOpenOutstanding={() => setSecView('outstanding')} />
+          )}
         </div>
       </div>
 

@@ -37,7 +37,15 @@ export const OutstandingWoPlaceholder: React.FC = () => (
   </div>
 );
 
-export const OutstandingActivityView: React.FC = () => {
+interface OutstandingActivityViewProps {
+  embedded?: boolean;
+  onContinueInTab?: () => void;
+}
+
+export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = ({
+  embedded = false,
+  onContinueInTab,
+}) => {
   const { currentUser, openTab, setPendingOutstandingContinue } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
@@ -158,6 +166,11 @@ export const OutstandingActivityView: React.FC = () => {
       is_non_machine: latestAct ? latestAct.is_non_machine : o.bagian === 'Facility',
     });
 
+    if (onContinueInTab) {
+      onContinueInTab();
+      return;
+    }
+
     openTab({
       id: 'tab-act-logbook',
       moduleKey: 'act_logbook',
@@ -188,7 +201,7 @@ export const OutstandingActivityView: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+    <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
