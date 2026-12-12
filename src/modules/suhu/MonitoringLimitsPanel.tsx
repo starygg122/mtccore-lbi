@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  checkMonitoringItemHistory,
   MonitoringAreaZone,
   MonitoringItem,
+  MonitoringItemHistoryCheck,
   MonitoringJenisShift,
   MonitoringTipeInput,
   useCreateMonitoringItem,
@@ -15,6 +17,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
+import { MonitoringDeleteMergeModal } from './MonitoringDeleteMergeModal';
 
 interface MonitoringLimitsPanelProps {
   items: MonitoringItem[];
@@ -66,6 +69,12 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
   // Modal Pengaturan Notifikasi WA (Super Admin & Admin)
   const [waSettingsOpen, setWaSettingsOpen] = useState(false);
+
+  // Modal Hapus / Merge Riwayat / Arsip Titik (Super Admin & Admin)
+  const [checkingDeleteId, setCheckingDeleteId] = useState<string | null>(null);
+  const [deleteSourceItem, setDeleteSourceItem] = useState<MonitoringItem | null>(null);
+  const [deleteHistoryInfo, setDeleteHistoryInfo] =
+    useState<MonitoringItemHistoryCheck | null>(null);
 
   // Modal + Tambah Item Baru
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -375,6 +384,22 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     }
   };
 
+  const handleRequestDelete = async (item: MonitoringItem) => {
+    if (!isAdminLevel || checkingDeleteId) return;
+    setCheckingDeleteId(item.id);
+    setFeedback(null);
+    try {
+      const info = await checkMonitoringItemHistory(item.id);
+      setDeleteSourceItem(item);
+      setDeleteHistoryInfo(info);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal memeriksa riwayat titik.';
+      alert(msg);
+    } finally {
+      setCheckingDeleteId(null);
+    }
+  };
+
   if (!isAdminLevel) {
     return (
       <div className="p-6 rounded-2xl bg-[#0E1117] border border-red-500/35 text-xs text-[#FCA5A5]">
@@ -401,7 +426,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           <p className="text-xs text-[#A1A1AA]">
             Kelola titik ukur, zona (<strong className="text-[#E4E4E7]">Area Luar</strong> /{' '}
             <strong className="text-[#E4E4E7]">Area Dalam</strong>), kategori, batas Min/Max/Margin,
-            serta status Aktif/Nonaktif tanpa menghapus riwayat historis.
+            serta status Aktif, Hapus aman, atau Merge riwayat.
           </p>
         </div>
 
@@ -849,14 +874,30 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   </td>
 
                   <td className="py-2.5 px-3 text-right align-top">
-                    <TactileButton
-                      variant={hasEdit ? 'gold' : 'secondary'}
-                      disabled={savingId === it.id}
-                      onClick={() => handleSaveSingle(it)}
-                      className="px-3 py-1.5 text-xs font-bold"
-                    >
-                      {savingId === it.id ? '...' : 'Simpan'}
-                    </TactileButton>
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <TactileButton
+                        variant={hasEdit ? 'gold' : 'secondary'}
+                        disabled={savingId === it.id || checkingDeleteId === it.id}
+                        onClick={() => handleSaveSingle(it)}
+                        className="px-3 py-1.5 text-xs font-bold"
+                      >
+                        {savingId === it.id ? '...' : 'Simpan'}
+                      </TactileButton>
+
+                      {isAdminLevel && (
+                        <TactileButton
+                          variant="danger"
+                          icon="trash"
+                          iconSize="xs"
+                          disabled={checkingDeleteId === it.id || savingId === it.id}
+                          onClick={() => void handleRequestDelete(it)}
+                          title="Hapus / Gabungkan Riwayat Titik"
+                          className="px-2.5 py-1.5 text-xs font-bold"
+                        >
+                          {checkingDeleteId === it.id ? '...' : 'Hapus'}
+                        </TactileButton>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );
@@ -1127,6 +1168,22 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       <MonitoringWaSettingsModal
         open={waSettingsOpen}
         onClose={() => setWaSettingsOpen(false)}
+      />
+
+      {/* Modal Hapus / Merge Riwayat / Arsip Titik (Khusus Super Admin & Admin) */}
+      <MonitoringDeleteMergeModal
+        open={Boolean(deleteSourceItem && deleteHistoryInfo)}
+        onClose={() => {
+          setDeleteSourceItem(null);
+          setDeleteHistoryInfo(null);
+        }}
+        sourceItem={deleteSourceItem}
+        historyInfo={deleteHistoryInfo}
+        allItems={items}
+        onCompleted={(msg) => {
+          setCustomOrderIds(null);
+          setFeedback(msg);
+        }}
       />
     </div>
   );

@@ -385,6 +385,7 @@ export function useMonitoringItems() {
         .select(
           'id, code, name, group_name, sub_group, category, area_zone, unit, min_val, max_val, margin, sort_order, is_active, tipe_input, opsi, desimal, kumulatif, jenis_shift'
         )
+        .eq('is_deleted', false)
         .order('sort_order', { ascending: true });
       if (error) throw error;
       return (data || []).map((row) => ({
@@ -1231,6 +1232,97 @@ export function useCreateMonitoringItem() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_telemetry_history'] });
+      queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export interface MonitoringItemHistoryCheck {
+  item_id: string;
+  code: string;
+  name: string;
+  group_name: string;
+  area_zone: MonitoringAreaZone;
+  history_count: number;
+}
+
+export async function checkMonitoringItemHistory(
+  itemId: string
+): Promise<MonitoringItemHistoryCheck> {
+  const { data, error } = await supabase.rpc('rpc_check_monitoring_item_history', {
+    p_item_id: itemId,
+  });
+  if (error) throw error;
+  return data as MonitoringItemHistoryCheck;
+}
+
+export function useDeleteMonitoringItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      itemId: string;
+      mode: 'hard_delete' | 'archive';
+      callerRole?: UserRole | null;
+    }) => {
+      if (!isAdminOrSuper(payload.callerRole)) {
+        throw new Error('Akses ditolak: hanya Super Admin dan Admin yang dapat menghapus titik.');
+      }
+      const { data, error } = await supabase.rpc('rpc_delete_monitoring_item', {
+        p_item_id: payload.itemId,
+        p_mode: payload.mode,
+      });
+      if (error) throw error;
+      return data as {
+        action: 'hard_delete' | 'archive';
+        item_id: string;
+        item_name: string;
+        item_code: string;
+        history_count: number;
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_telemetry_history'] });
+      queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useMergeAndDeleteMonitoringItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      sourceItemId: string;
+      targetItemId: string;
+      callerRole?: UserRole | null;
+    }) => {
+      if (!isAdminOrSuper(payload.callerRole)) {
+        throw new Error('Akses ditolak: hanya Super Admin dan Admin yang dapat menggabungkan riwayat titik.');
+      }
+      const { data, error } = await supabase.rpc('rpc_merge_and_delete_monitoring_item', {
+        p_source_item_id: payload.sourceItemId,
+        p_target_item_id: payload.targetItemId,
+      });
+      if (error) throw error;
+      return data as {
+        action: 'merge_and_delete';
+        source_id: string;
+        source_name: string;
+        target_id: string;
+        target_name: string;
+        total_source_history: number;
+        moved_count: number;
+        skipped_duplicate_count: number;
+      };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_logs_by_date'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring_telemetry_history'] });
       queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
     },
