@@ -40,6 +40,7 @@ import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
 import { RiwayatSuhuPanel } from './RiwayatSuhuModule';
 import { WaImportDrawer } from './WaImportDrawer';
 import { MonitoringShareModal } from './MonitoringShareModal';
+import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
 import { PHOTO_CLARITY_WARNING_TEXT } from '../../config/monitoringReportConfig';
 import {
   hasItemThreshold,
@@ -152,6 +153,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const [extendMinInput, setExtendMinInput] = useState('30');
   const [extendReasonInput, setExtendReasonInput] = useState('');
   const [waDrawerOpen, setWaDrawerOpen] = useState(false);
+  const [waSettingsModalOpen, setWaSettingsModalOpen] = useState(false);
 
   const getExtendForDateShift = useCallback(
     (isoDate: string, shiftNo: number) => {
@@ -608,6 +610,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
             catatan: entry.catatan.trim(),
             photoUrl: entry.photo_url || null,
             photoPath: entry.photo_path || null,
+            sortOrder: it.sort_order,
           };
         }),
       };
@@ -862,6 +865,18 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                  {isAdminLevel && (
+                    <TactileButton
+                      variant="obsidian"
+                      icon="bell"
+                      iconSize="sm"
+                      onClick={() => setWaSettingsModalOpen(true)}
+                      className="px-3.5 py-2 text-xs font-semibold"
+                    >
+                      Pengaturan Notifikasi WA
+                    </TactileButton>
+                  )}
+
                   {isAdminLevel && (suhuInputPerm.create || suhuInputPerm.edit) && (
                     <TactileButton
                       variant="gold"
@@ -1631,6 +1646,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         onClose={() => setShareModalOpen(false)}
         payload={shareModalPayload}
       />
+
+      {/* Modal Pengaturan Notifikasi WA (Khusus Super Admin & Admin) */}
+      {isAdminLevel && (
+        <MonitoringWaSettingsModal
+          open={waSettingsModalOpen}
+          onClose={() => setWaSettingsModalOpen(false)}
+        />
+      )}
 
       {/* Modal Paste Laporan WA (Khusus Super Admin & Admin) */}
       {isAdminLevel && (

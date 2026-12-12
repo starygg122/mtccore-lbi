@@ -3,6 +3,13 @@ import { supabase } from '../lib/supabase';
 import { isAdminOrSuper } from '../lib/rbac';
 import type { UserRole } from '../stores/useTabStore';
 import {
+  DEFAULT_ESCALATION_MESSAGE,
+  DEFAULT_WA_ESCALATION_CONTACTS,
+  normalizeWaPhoneNumber,
+  type MonitoringWaContact,
+  type MonitoringWaSettings,
+} from '../config/monitoringReportConfig';
+import {
   DEFAULT_ENERGY_FORMULAS,
   DEFAULT_ENERGY_TARIFFS,
   ENERGY_SUPPORT_NON_CUMULATIVE_CODES,
@@ -1108,6 +1115,135 @@ export function useReorderMonitoringItems() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+    },
+  });
+}
+
+export function useCreateMonitoringItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      code: string;
+      name: string;
+      group_name: string;
+      category: 'suhu' | 'energi';
+      unit: string;
+      min_val: number | null;
+      max_val: number | null;
+      margin: number;
+      tipe_input?: MonitoringTipeInput;
+      opsi?: string;
+      desimal?: number;
+      kumulatif?: boolean;
+      jenis_shift?: MonitoringJenisShift;
+      is_active?: boolean;
+      callerRole?: UserRole | null;
+    }) => {
+      if (!isAdminOrSuper(payload.callerRole)) {
+        throw new Error('Akses ditolak: hanya Super Admin dan Admin yang dapat menambah Master Titik.');
+      }
+
+      const { data, error } = await supabase.rpc('rpc_admin_create_monitoring_item', {
+        p_code: payload.code.trim().toUpperCase(),
+        p_name: payload.name.trim(),
+        p_group_name: payload.group_name.trim(),
+        p_category: payload.category,
+        p_unit: payload.unit.trim(),
+        p_min_val: payload.min_val,
+        p_max_val: payload.max_val,
+        p_margin: Number(payload.margin) || 0,
+        p_tipe_input: payload.tipe_input || 'angka',
+        p_opsi: (payload.opsi || '').trim(),
+        p_desimal: Number.isFinite(Number(payload.desimal)) ? Number(payload.desimal) : 1,
+        p_kumulatif: Boolean(payload.kumulatif),
+        p_jenis_shift: payload.jenis_shift || 'sebagian',
+        p_is_active: payload.is_active !== false,
+      });
+      if (error) throw error;
+      return data as MonitoringItem;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_telemetry_history'] });
+      queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+function normalizeWaContactsList(raw: unknown): MonitoringWaContact[] {
+  if (!Array.isArray(raw)) return DEFAULT_WA_ESCALATION_CONTACTS;
+  const seen = new Set<string>();
+  const out: MonitoringWaContact[] = [];
+  raw.forEach((entry, idx) => {
+    if (!entry || typeof entry !== 'object') return;
+    const obj = entry as Record<string, unknown>;
+    const normPhone = normalizeWaPhoneNumber(String(obj.no_wa || ''));
+    if (!normPhone || seen.has(normPhone)) return;
+    seen.add(normPhone);
+    out.push({
+      id: String(obj.id || `wa-pic-${idx + 1}`),
+      nama: String(obj.nama || `PIC ${normPhone}`).trim(),
+      no_wa: normPhone,
+      is_active: obj.is_active !== false,
+    });
+  });
+  return out;
+}
+
+export function useMonitoringWaSettings() {
+  return useQuery({
+    queryKey: ['monitoring_wa_settings'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async (): Promise<MonitoringWaSettings> => {
+      const { data, error } = await supabase
+        .from('monitoring_wa_settings')
+        .select('setting_key, escalation_message, escalation_contacts, updated_by_name, updated_at')
+        .eq('setting_key', 'default')
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        return {
+          setting_key: 'default',
+          escalation_message: DEFAULT_ESCALATION_MESSAGE,
+          escalation_contacts: DEFAULT_WA_ESCALATION_CONTACTS,
+        };
+      }
+
+      return {
+        setting_key: String(data.setting_key || 'default'),
+        escalation_message: String(data.escalation_message || DEFAULT_ESCALATION_MESSAGE).trim() || DEFAULT_ESCALATION_MESSAGE,
+        escalation_contacts: normalizeWaContactsList(data.escalation_contacts),
+        updated_by_name: data.updated_by_name || '',
+        updated_at: data.updated_at || undefined,
+      };
+    },
+  });
+}
+
+export function useSaveMonitoringWaSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      escalation_message: string;
+      escalation_contacts: MonitoringWaContact[];
+      callerRole?: UserRole | null;
+    }) => {
+      if (!isAdminOrSuper(payload.callerRole)) {
+        throw new Error('Akses ditolak: hanya Super Admin dan Admin yang dapat mengubah Pengaturan Notifikasi WA.');
+      }
+
+      const { data, error } = await supabase.rpc('rpc_save_monitoring_wa_settings', {
+        p_escalation_message: payload.escalation_message.trim() || DEFAULT_ESCALATION_MESSAGE,
+        p_escalation_contacts: payload.escalation_contacts,
+      });
+      if (error) throw error;
+      return data as MonitoringWaSettings;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_wa_settings'] });
+      queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

@@ -521,6 +521,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         catatan: d.catatan || '',
                         photoUrl: d.photo_url,
                         photoPath: d.photo_path,
+                        sortOrder: d.monitoring_items?.sort_order ?? 0,
                       };
                     }),
                   });

@@ -2,8 +2,10 @@ import { supabase } from '../lib/supabase';
 import { formatWibTime } from '../hooks/useServerTime';
 import type { MonitoringItem } from '../hooks/useMonitoringQueries';
 import {
+  DEFAULT_ESCALATION_MESSAGE,
+  DEFAULT_WA_ESCALATION_CONTACTS,
   formatAbnormalWaTags,
-  MONITORING_ABNORMAL_WA_TAGS,
+  type MonitoringWaSettings,
 } from '../config/monitoringReportConfig';
 
 export type MonitoringAbnormalStatus = 'NORMAL' | 'ABNORMAL' | 'OFF';
@@ -27,6 +29,7 @@ export interface MonitoringReportItem {
   catatan: string;
   photoUrl: string | null;
   photoPath: string | null;
+  sortOrder?: number;
 }
 
 export interface MonitoringReportPayload {
@@ -206,15 +209,27 @@ export function buildMonitoringPdfFileName(
   return `Rekap_Monitoring_Shift_${payload.shift}_${yyyymmdd}_${hhmm}.pdf`;
 }
 
+export function sortMonitoringReportItems(
+  items: readonly MonitoringReportItem[]
+): MonitoringReportItem[] {
+  return [...items].sort((a, b) => {
+    const sa = Number.isFinite(a.sortOrder) ? Number(a.sortOrder) : Number.MAX_SAFE_INTEGER;
+    const sb = Number.isFinite(b.sortOrder) ? Number(b.sortOrder) : Number.MAX_SAFE_INTEGER;
+    if (sa !== sb) return sa - sb;
+    return 0;
+  });
+}
+
 /**
- * Menghasilkan teks laporan WhatsApp otomatis sesuai format standar,
- * lengkap dengan pengelompokan kategori area, penanda [ABNORMAL],
- * blok TEMUAN ABNORMAL & auto-tag WA eskalasi bila ada temuan abnormal.
+ * Menghasilkan teks laporan WhatsApp otomatis secara dinamis berdasarkan urutan `sort_order`
+ * master data database, lengkap dengan pengelompokan kategori area, penanda [ABNORMAL],
+ * blok TEMUAN ABNORMAL & auto-tag WA eskalasi aktif dari `monitoring_wa_settings`.
  */
 export function buildWhatsAppMonitoringText(
   payload: MonitoringReportPayload,
-  escalationTags: readonly string[] = MONITORING_ABNORMAL_WA_TAGS
+  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null
 ): string {
+  const orderedItems = sortMonitoringReportItems(payload.items);
   const ddmmyyyy = formatDateDDMMYYYY(payload.logDate);
   const jamHHMM = formatIsoToWibHHMM(payload.monitoringSubmittedAt);
   const picStr = formatPicList(payload.picNames);
@@ -227,11 +242,11 @@ export function buildWhatsAppMonitoringText(
     '',
   ];
 
-  // Kelompokkan per kategori area (groupName) dengan mempertahankan urutan kemunculan
+  // Kelompokkan per kategori area (groupName) dengan mempertahankan urutan sort_order master data
   const groups: Array<{ groupName: string; items: MonitoringReportItem[] }> = [];
   const groupIndex = new Map<string, number>();
 
-  for (const item of payload.items) {
+  for (const item of orderedItems) {
     const gName = (item.groupName || 'Lainnya').trim();
     const existingIdx = groupIndex.get(gName);
     if (existingIdx !== undefined) {
@@ -252,7 +267,7 @@ export function buildWhatsAppMonitoringText(
     lines.push('');
   });
 
-  const abnormalItems = payload.items.filter((it) => it.status === 'ABNORMAL');
+  const abnormalItems = orderedItems.filter((it) => it.status === 'ABNORMAL');
 
   if (abnormalItems.length > 0) {
     lines.push(`⚠️ TEMUAN ABNORMAL (${abnormalItems.length} Item):`);
@@ -262,10 +277,12 @@ export function buildWhatsAppMonitoringText(
       const noteSuffix = it.catatan.trim() ? ` | Catatan: ${it.catatan.trim()}` : '';
       lines.push(`- ${it.groupName} - ${it.name} : ${valStr} (Standar: ${stdStr})${noteSuffix}`);
     });
-    const tagLine = formatAbnormalWaTags(escalationTags);
-    if (tagLine) {
-      lines.push(`Mohon tindak lanjut: ${tagLine}`);
-    }
+    const escMsg =
+      (waSettings?.escalation_message || DEFAULT_ESCALATION_MESSAGE).trim() ||
+      DEFAULT_ESCALATION_MESSAGE;
+    const contacts = waSettings?.escalation_contacts ?? DEFAULT_WA_ESCALATION_CONTACTS;
+    const tagLine = formatAbnormalWaTags(contacts);
+    lines.push(tagLine ? `${escMsg} ${tagLine}` : escMsg);
     lines.push('');
   } else {
     lines.push('Status Keseluruhan : Semua Normal');
@@ -388,12 +405,14 @@ async function preloadCompressedPhotos(
  */
 export async function generateMonitoringRekapPdf(
   payload: MonitoringReportPayload,
-  onPhotoProgress?: (done: number, total: number) => void
+  onPhotoProgress?: (done: number, total: number) => void,
+  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null
 ): Promise<GeneratedMonitoringPdfResult> {
+  const orderedItems = sortMonitoringReportItems(payload.items);
   const [{ jsPDF }, { default: autoTable }, photoMap] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
-    preloadCompressedPhotos(payload.items, onPhotoProgress),
+    preloadCompressedPhotos(orderedItems, onPhotoProgress),
   ]);
 
   const doc = new jsPDF({
@@ -418,7 +437,7 @@ export async function generateMonitoringRekapPdf(
   let normalCount = 0;
   let abnormalCount = 0;
   let offCount = 0;
-  payload.items.forEach((it) => {
+  orderedItems.forEach((it) => {
     if (it.status === 'ABNORMAL') abnormalCount += 1;
     else if (it.status === 'OFF') offCount += 1;
     else normalCount += 1;
@@ -465,7 +484,7 @@ export async function generateMonitoringRekapPdf(
 
   // Siapkan baris 5 kolom: No | Area | Nilai Actual | Status | Foto
   // Total lebar kolom: 10 + 58 + 30 + 34 + 58 = 190 mm
-  const tableBody = payload.items.map((item, idx) => {
+  const tableBody = orderedItems.map((item, idx) => {
     const areaText = `${item.groupName} - ${item.name}`;
     const actualVal = formatActualValueWithUnit(item, 'OFF');
     const noteText = item.catatan.trim();
@@ -511,7 +530,7 @@ export async function generateMonitoringRekapPdf(
     },
     didParseCell: (hookData) => {
       if (hookData.section !== 'body') return;
-      const item = payload.items[hookData.row.index];
+      const item = orderedItems[hookData.row.index];
       if (!item) return;
 
       if (item.status === 'ABNORMAL') {
@@ -531,7 +550,7 @@ export async function generateMonitoringRekapPdf(
     },
     didDrawCell: (hookData) => {
       if (hookData.section !== 'body' || hookData.column.index !== 4) return;
-      const item = payload.items[hookData.row.index];
+      const item = orderedItems[hookData.row.index];
       if (!item) return;
 
       const { x, y, width, height } = hookData.cell;
@@ -575,7 +594,10 @@ export async function generateMonitoringRekapPdf(
 
   const blob = doc.output('blob');
   const fileName = buildMonitoringPdfFileName(payload);
-  const waText = buildWhatsAppMonitoringText(payload);
+  const waText = buildWhatsAppMonitoringText(
+    { ...payload, items: orderedItems },
+    waSettings
+  );
 
   return {
     blob,

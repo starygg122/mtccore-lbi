@@ -1,14 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import {
   MonitoringItem,
+  MonitoringJenisShift,
+  MonitoringTipeInput,
+  useCreateMonitoringItem,
   useReorderMonitoringItems,
   useSaveMonitoringItem,
 } from '../../hooks/useMonitoringQueries';
-import { canManageSpecialConfig } from '../../lib/rbac';
+import { canManageSpecialConfig, isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { DraggableModal } from '../../components/ui/DraggableModal';
+import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
 
 interface MonitoringLimitsPanelProps {
   items: MonitoringItem[];
@@ -29,9 +34,27 @@ const BASE_GROUP_PRESETS = [
 export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ items }) => {
   const { currentUser } = useTabStore();
   const isSuperAdmin = canManageSpecialConfig(currentUser?.role);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
 
   const saveItem = useSaveMonitoringItem();
+  const createItem = useCreateMonitoringItem();
   const reorderItems = useReorderMonitoringItems();
+
+  const [waSettingsOpen, setWaSettingsOpen] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newCode, setNewCode] = useState('');
+  const [newGroup, setNewGroup] = useState('');
+  const [newCategory, setNewCategory] = useState<'suhu' | 'energi'>('suhu');
+  const [newUnit, setNewUnit] = useState('°C');
+  const [newMin, setNewMin] = useState('');
+  const [newMax, setNewMax] = useState('');
+  const [newMargin, setNewMargin] = useState('0');
+  const [newTipeInput, setNewTipeInput] = useState<MonitoringTipeInput>('angka');
+  const [newOpsi, setNewOpsi] = useState('');
+  const [newJenisShift, setNewJenisShift] = useState<MonitoringJenisShift>('sebagian');
+  const [newKumulatif, setNewKumulatif] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const [editedById, setEditedById] = useState<Record<string, Partial<MonitoringItem>>>({});
   const [codeDraftById, setCodeDraftById] = useState<Record<string, string>>({});
@@ -195,6 +218,89 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     }
   };
 
+  const handleCreateNewItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddError(null);
+    const trimmedName = newName.trim();
+    const trimmedGroup = newGroup.trim();
+    const derivedCode = (
+      newCode.trim() ||
+      trimmedName
+        .toUpperCase()
+        .replace(/[^A-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+    ).slice(0, 32);
+
+    if (trimmedName.length < 2) {
+      setAddError('Nama Titik / Mesin wajib diisi minimal 2 karakter.');
+      return;
+    }
+    if (trimmedGroup.length < 2) {
+      setAddError('Kategori / Grup Area wajib diisi minimal 2 karakter.');
+      return;
+    }
+    if (derivedCode.length < 2) {
+      setAddError('Kode Sistem / ID Titik wajib minimal 2 karakter.');
+      return;
+    }
+
+    const parsedMin = newMin.trim() === '' ? null : Number(newMin);
+    const parsedMax = newMax.trim() === '' ? null : Number(newMax);
+    if (parsedMin !== null && !Number.isFinite(parsedMin)) {
+      setAddError('Nilai Batas Min tidak valid.');
+      return;
+    }
+    if (parsedMax !== null && !Number.isFinite(parsedMax)) {
+      setAddError('Nilai Batas Max tidak valid.');
+      return;
+    }
+    if (parsedMin !== null && parsedMax !== null && parsedMin >= parsedMax) {
+      setAddError('Batas Min harus lebih kecil dari Batas Max.');
+      return;
+    }
+
+    try {
+      const created = await createItem.mutateAsync({
+        code: derivedCode,
+        name: trimmedName,
+        group_name: trimmedGroup,
+        category: newCategory,
+        unit: newUnit.trim(),
+        min_val: newTipeInput === 'angka' ? parsedMin : null,
+        max_val: newTipeInput === 'angka' ? parsedMax : null,
+        margin: Number(newMargin) || 0,
+        tipe_input: newTipeInput,
+        opsi: newTipeInput === 'angka' ? '' : newOpsi.trim(),
+        desimal: newTipeInput === 'angka' ? 1 : 0,
+        kumulatif: newCategory === 'energi' && newKumulatif,
+        jenis_shift: newCategory === 'suhu' ? 'sebagian' : newJenisShift,
+        is_active: true,
+        callerRole: currentUser?.role,
+      });
+      setAddModalOpen(false);
+      setNewName('');
+      setNewCode('');
+      setNewGroup('');
+      setNewMin('');
+      setNewMax('');
+      setNewMargin('0');
+      setNewOpsi('');
+      setFeedback(
+        `Titik baru "${created.name}" (${created.group_name}) berhasil ditambahkan & langsung aktif di Form Input, WA, serta PDF.`
+      );
+    } catch (err: unknown) {
+      setAddError(err instanceof Error ? err.message : 'Gagal menambahkan titik baru.');
+    }
+  };
+
+  if (!isAdminLevel) {
+    return (
+      <div className="p-6 rounded-2xl bg-[#0E1117] border border-red-500/35 text-xs text-[#FCA5A5]">
+        Akses ditolak: hanya Super Admin dan Admin yang dapat mengakses Setting Master Titik &amp; Pengaturan WA.
+      </div>
+    );
+  }
+
   return (
     <div className="w-full space-y-4 pb-12">
       <datalist id="monitoring-group-presets">
@@ -216,21 +322,46 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           </p>
         </div>
 
-        <TactileButton
-          variant={orderDirty ? 'gold' : 'secondary'}
-          icon="apps-sort"
-          iconVariant="sr"
-          iconSize="sm"
-          disabled={!orderDirty || reorderItems.isPending}
-          onClick={handleSaveOrder}
-          className="px-4 py-2 text-xs font-bold"
-        >
-          {reorderItems.isPending
-            ? 'Menyimpan Urutan...'
-            : orderDirty
-            ? 'Simpan Urutan Baru'
-            : 'Urutan Tersimpan'}
-        </TactileButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <TactileButton
+            variant="obsidian"
+            icon="bell"
+            iconSize="sm"
+            onClick={() => setWaSettingsOpen(true)}
+            className="px-3.5 py-2 text-xs font-semibold"
+          >
+            Pengaturan Notifikasi WA
+          </TactileButton>
+
+          <TactileButton
+            variant="gold"
+            icon="plus"
+            iconSize="sm"
+            onClick={() => {
+              setAddError(null);
+              setAddModalOpen(true);
+            }}
+            className="px-3.5 py-2 text-xs font-bold"
+          >
+            + Tambah Titik / Kategori
+          </TactileButton>
+
+          <TactileButton
+            variant={orderDirty ? 'gold' : 'secondary'}
+            icon="apps-sort"
+            iconVariant="sr"
+            iconSize="sm"
+            disabled={!orderDirty || reorderItems.isPending}
+            onClick={handleSaveOrder}
+            className="px-4 py-2 text-xs font-bold"
+          >
+            {reorderItems.isPending
+              ? 'Menyimpan Urutan...'
+              : orderDirty
+              ? 'Simpan Urutan Baru'
+              : 'Urutan Tersimpan'}
+          </TactileButton>
+        </div>
       </div>
 
       {/* Penjelasan Kode Sistem / ID Titik untuk Kejelasan Operator & Admin */}
@@ -576,6 +707,230 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           </tbody>
         </table>
       </div>
+
+      {/* Modal Tambah Titik / Kategori Baru (Dinamis ke Form, WA & PDF) */}
+      <DraggableModal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        title="Tambah Titik Monitoring Baru"
+        icon="plus"
+        size="md"
+      >
+        <form onSubmit={handleCreateNewItem} className="space-y-3.5">
+          {addError && (
+            <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/45 text-xs text-[#FCA5A5] font-semibold">
+              {addError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Nama Titik / Mesin *
+              </label>
+              <input
+                type="text"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="mis. Chiller Baru 2"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Kode Sistem / ID Titik
+              </label>
+              <input
+                type="text"
+                value={newCode}
+                onChange={(e) =>
+                  setNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))
+                }
+                placeholder="Otomatis dari nama jika kosong"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Kategori / Grup Area *
+              </label>
+              <input
+                type="text"
+                required
+                list="monitoring-group-presets"
+                value={newGroup}
+                onChange={(e) => setNewGroup(e.target.value)}
+                placeholder="Pilih / ketik baru"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Jenis Modul
+              </label>
+              <select
+                value={newCategory}
+                onChange={(e) => {
+                  const next = e.target.value as 'suhu' | 'energi';
+                  setNewCategory(next);
+                  if (next === 'suhu' && !newUnit) setNewUnit('°C');
+                }}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+              >
+                <option value="suhu">Suhu</option>
+                <option value="energi">Energi</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Satuan
+              </label>
+              <input
+                type="text"
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value)}
+                placeholder="°C / kWh / m³ / %"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Tipe Input
+              </label>
+              <select
+                value={newTipeInput}
+                onChange={(e) => setNewTipeInput(e.target.value as MonitoringTipeInput)}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+              >
+                <option value="angka">Angka</option>
+                <option value="pilihan">Pilihan Tombol</option>
+                <option value="dropdown">Dropdown</option>
+              </select>
+            </div>
+
+            {newCategory === 'energi' && (
+              <div>
+                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                  Jadwal Shift
+                </label>
+                <select
+                  value={newJenisShift}
+                  onChange={(e) => setNewJenisShift(e.target.value as MonitoringJenisShift)}
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <option value="sebagian">Rutin (Shift 1–3)</option>
+                  <option value="penuh">Khusus Shift 3</option>
+                </select>
+              </div>
+            )}
+
+            {newCategory === 'energi' && newTipeInput === 'angka' && (
+              <label className="flex items-center gap-2 text-xs text-[#E4E4E7] pt-6 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newKumulatif}
+                  onChange={(e) => setNewKumulatif(e.target.checked)}
+                  className="accent-[#D4AF37]"
+                />
+                Meter Kumulatif
+              </label>
+            )}
+          </div>
+
+          {newTipeInput === 'angka' ? (
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                  Batas Min (Opsional)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={newMin}
+                  onChange={(e) => setNewMin(e.target.value)}
+                  placeholder="Kosong = manual"
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                  Batas Max (Opsional)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={newMax}
+                  onChange={(e) => setNewMax(e.target.value)}
+                  placeholder="Kosong = manual"
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                  Margin (±)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  value={newMargin}
+                  onChange={(e) => setNewMargin(e.target.value)}
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                />
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                Opsi Pilihan (pisahkan dengan koma)
+              </label>
+              <input
+                type="text"
+                value={newOpsi}
+                onChange={(e) => setNewOpsi(e.target.value)}
+                placeholder="mis. Hijau,Kuning,Merah atau 25,50,75,100"
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <TactileButton
+              variant="secondary"
+              onClick={() => setAddModalOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              type="submit"
+              variant="gold"
+              icon="disk"
+              iconVariant="sr"
+              disabled={createItem.isPending}
+              className="px-5 py-2 text-xs font-bold"
+            >
+              {createItem.isPending ? 'Menyimpan...' : 'Simpan Titik Baru'}
+            </TactileButton>
+          </div>
+        </form>
+      </DraggableModal>
+
+      {/* Modal Pengaturan Notifikasi WA (Khusus Super Admin & Admin) */}
+      <MonitoringWaSettingsModal
+        open={waSettingsOpen}
+        onClose={() => setWaSettingsOpen(false)}
+      />
     </div>
   );
 };

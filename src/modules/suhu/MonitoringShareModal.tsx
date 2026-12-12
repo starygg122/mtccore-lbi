@@ -4,6 +4,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { useMonitoringWaSettings } from '../../hooks/useMonitoringQueries';
 import {
   buildWhatsAppMonitoringText,
   copyTextToClipboard,
@@ -33,6 +34,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
   headingText = 'Data Monitoring Berhasil Disimpan. Bagikan laporan & PDF ke WhatsApp sekarang?',
 }) => {
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const { data: waSettings } = useMonitoringWaSettings();
 
   const [pdfResult, setPdfResult] = useState<GeneratedMonitoringPdfResult | null>(null);
   const [pdfGenerating, setPdfGenerating] = useState(false);
@@ -47,8 +49,8 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
 
   const waText = useMemo(() => {
     if (!payload) return '';
-    return buildWhatsAppMonitoringText(payload);
-  }, [payload]);
+    return buildWhatsAppMonitoringText(payload, waSettings);
+  }, [payload, waSettings]);
 
   const summary = useMemo(() => {
     if (!payload) {
@@ -108,9 +110,13 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
       setPdfProgress({ done: 0, total: 0 });
       setShowTextPreview(false);
       try {
-        const res = await generateMonitoringRekapPdf(payload, (done, total) => {
-          if (!cancelled) setPdfProgress({ done, total });
-        });
+        const res = await generateMonitoringRekapPdf(
+          payload,
+          (done, total) => {
+            if (!cancelled) setPdfProgress({ done, total });
+          },
+          waSettings
+        );
         if (!cancelled) {
           setPdfResult(res);
           setPdfGenerating(false);
@@ -129,7 +135,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open, payload]);
+  }, [open, payload, waSettings]);
 
   const ensurePdfReady = async (): Promise<GeneratedMonitoringPdfResult | null> => {
     if (pdfResult) return pdfResult;
@@ -137,9 +143,13 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
     setPdfGenerating(true);
     setPdfError(null);
     try {
-      const res = await generateMonitoringRekapPdf(payload, (done, total) => {
-        setPdfProgress({ done, total });
-      });
+      const res = await generateMonitoringRekapPdf(
+        payload,
+        (done, total) => {
+          setPdfProgress({ done, total });
+        },
+        waSettings
+      );
       setPdfResult(res);
       return res;
     } catch (err: unknown) {
@@ -161,7 +171,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
       const res = await shareMonitoringToWhatsApp({
         pdfBlob: ready.blob,
         fileName: ready.fileName,
-        waText: ready.waText,
+        waText,
       });
 
       if (res.aborted) {
