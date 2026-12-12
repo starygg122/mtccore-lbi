@@ -223,6 +223,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           qc.invalidateQueries({ queryKey: ['monitoring_items'] });
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'monitoring_report_groups' },
+        () => {
+          qc.invalidateQueries({ queryKey: ['monitoring_report_groups'] });
+        }
+      )
       .subscribe();
 
     return () => {
@@ -273,13 +280,29 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     [currentSchedule, effectiveDate, serverNowMs, activeDbOverrideMin]
   );
 
-  // Shift 1 & 2 = suhu + energi rutin 'sebagian'; Shift 3 = suhu + semua energi ('penuh')
+  // Sinkronisasi Form Input Monitoring Teknisi:
+  // - Shift 1 & 2: Suhu (urut input_order) + Energi Rutin (urut input_order)
+  // - Shift 3: Suhu (input_order) + Energi Rutin (input_order) + Energi Shift 3 (input_order)
   const activeItems = useMemo(() => {
-    return items.filter((item) => {
-      if (!item.is_active) return false;
-      if (effectiveShift === 3) return true;
-      return item.category === 'suhu' || item.jenis_shift === 'sebagian';
-    });
+    const bucketOf = (it: MonitoringItem) => {
+      if (it.category === 'suhu') return 0;
+      return it.jenis_shift === 'penuh' ? 2 : 1;
+    };
+    return items
+      .filter((item) => {
+        if (!item.is_active) return false;
+        if (effectiveShift === 3) return true;
+        return item.category === 'suhu' || item.jenis_shift === 'sebagian';
+      })
+      .sort((a, b) => {
+        const ba = bucketOf(a);
+        const bb = bucketOf(b);
+        if (ba !== bb) return ba - bb;
+        const ia = a.input_order ?? 0;
+        const ib = b.input_order ?? 0;
+        if (ia !== ib) return ia - ib;
+        return a.name.localeCompare(b.name, 'id');
+      });
   }, [items, effectiveShift]);
 
   const areaLuarItems = useMemo(
@@ -776,7 +799,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           catatan: entry.catatan.trim(),
           photoUrl: entry.photo_url || null,
           photoPath: entry.photo_path || null,
-          sortOrder: it.sort_order,
+          sortOrder: it.report_order ?? it.sort_order,
         };
       });
 
@@ -816,7 +839,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 catatan: d.catatan || '',
                 photoUrl: d.photo_url,
                 photoPath: d.photo_path,
-                sortOrder: meta?.sort_order ?? d.monitoring_items?.sort_order ?? 0,
+                sortOrder:
+                  meta?.report_order ??
+                  d.monitoring_items?.report_order ??
+                  meta?.sort_order ??
+                  d.monitoring_items?.sort_order ??
+                  0,
               };
             });
           }
@@ -986,19 +1014,26 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   }).length;
 
   const groupedItems = useMemo(() => {
-    return displayedItems.reduce((acc, item) => {
-      const key = `${item.area_zone}__${item.group_name}__${item.sub_group}`;
-      if (!acc[key]) {
-        acc[key] = {
+    const groups: Array<{ zone: string; group: string; sub: string; list: MonitoringItem[] }> = [];
+    for (const item of displayedItems) {
+      const last = groups[groups.length - 1];
+      if (
+        last &&
+        last.zone === item.area_zone &&
+        last.group === item.group_name &&
+        last.sub === item.sub_group
+      ) {
+        last.list.push(item);
+      } else {
+        groups.push({
           zone: item.area_zone,
           group: item.group_name,
           sub: item.sub_group,
-          list: [],
-        };
+          list: [item],
+        });
       }
-      acc[key].list.push(item);
-      return acc;
-    }, {} as Record<string, { zone: string; group: string; sub: string; list: MonitoringItem[] }>);
+    }
+    return groups;
   }, [displayedItems]);
 
   const existingCurrent = todayLogs[effectiveShift];
@@ -1056,7 +1091,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           catatan: d.catatan || '',
           photoUrl: d.photo_url,
           photoPath: d.photo_path,
-          sortOrder: meta?.sort_order ?? d.monitoring_items?.sort_order ?? 0,
+          sortOrder:
+            meta?.report_order ??
+            d.monitoring_items?.report_order ??
+            meta?.sort_order ??
+            d.monitoring_items?.sort_order ??
+            0,
         };
       });
 
@@ -1723,8 +1763,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                   <SkeletonCard />
                 </div>
               ) : (
-                Object.values(groupedItems).map((grp) => (
-                  <div key={`${grp.zone}-${grp.group}-${grp.sub}`} className="space-y-3">
+                groupedItems.map((grp, grpIdx) => (
+                  <div key={`${grp.zone}-${grp.group}-${grp.sub}-${grpIdx}`} className="space-y-3">
                     <div className="flex items-center justify-between px-1 pt-2">
                       <span className="text-xs font-semibold text-[#E8C670]">
                         {grp.zone} · {grp.group}

@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { formatWibTime } from '../hooks/useServerTime';
-import type { MonitoringItem } from '../hooks/useMonitoringQueries';
+import type { MonitoringItem, MonitoringReportGroup } from '../hooks/useMonitoringQueries';
 import {
   DEFAULT_ESCALATION_MESSAGE,
   DEFAULT_WA_ESCALATION_CONTACTS,
@@ -268,18 +268,98 @@ export function resolveItemAreaZone(
   return item.category === 'energi' ? 'Area Luar' : 'Area Dalam';
 }
 
+export interface OrderedReportGroupSection {
+  groupName: string;
+  groupOrder: number;
+  items: MonitoringReportItem[];
+}
+
 /**
- * Menghasilkan teks laporan WhatsApp otomatis secara dinamis dengan pengurutan MUTLAK
- * ascending berdasarkan `sort_order` master data (nomor 1, 2, 3, dst.),
- * menggunakan consecutive grouping agar tetap rapi tanpa pernah mematahkan urutan master,
- * rentang waktu monitoring gabungan (MIN start - MAX submit WIB), penanda [ABNORMAL],
- * serta blok TEMUAN ABNORMAL & auto-tag WA eskalasi aktif dari `monitoring_wa_settings`.
+ * Mengelompokkan item laporan berdasarkan Master Grup (`groupName`),
+ * mengurutkan grup sesuai `Urutan Shift [X]` pada `monitoring_report_groups`
+ * (grup tanpa item pada shift tersebut dilewati agar auto-numbering 1, 2, 3 rapat),
+ * dan mengurutkan item di dalam tiap grup sesuai `report_order`.
+ */
+export function groupAndOrderReportItems(
+  items: readonly MonitoringReportItem[],
+  shift: number,
+  reportGroups?: readonly MonitoringReportGroup[] | null
+): {
+  sections: OrderedReportGroupSection[];
+  orderedFlatItems: MonitoringReportItem[];
+} {
+  const orderedByReport = sortMonitoringReportItems(items);
+  const groupOrderMap = new Map<string, number>();
+
+  if (reportGroups && reportGroups.length > 0) {
+    reportGroups.forEach((g) => {
+      const key = g.name.trim().toLowerCase();
+      if (!key) return;
+      const ord =
+        shift === 1
+          ? g.order_shift_1
+          : shift === 2
+          ? g.order_shift_2
+          : g.order_shift_3;
+      groupOrderMap.set(key, Number.isFinite(Number(ord)) ? Number(ord) : 999);
+    });
+  }
+
+  const buckets = new Map<
+    string,
+    { groupName: string; minReportOrder: number; items: MonitoringReportItem[] }
+  >();
+
+  for (const item of orderedByReport) {
+    const gName = (item.groupName || resolveItemAreaZone(item)).trim();
+    const key = gName.toLowerCase();
+    const itemOrd = Number.isFinite(item.sortOrder) ? Number(item.sortOrder) : 999999;
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.items.push(item);
+      if (itemOrd < existing.minReportOrder) existing.minReportOrder = itemOrd;
+    } else {
+      buckets.set(key, {
+        groupName: gName,
+        minReportOrder: itemOrd,
+        items: [item],
+      });
+    }
+  }
+
+  const sections: OrderedReportGroupSection[] = Array.from(buckets.entries())
+    .map(([key, b]) => ({
+      groupName: b.groupName,
+      groupOrder: groupOrderMap.get(key) ?? 10000 + b.minReportOrder,
+      items: sortMonitoringReportItems(b.items),
+    }))
+    .sort((a, b) => {
+      if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+      return a.groupName.localeCompare(b.groupName, 'id');
+    });
+
+  const orderedFlatItems = sections.flatMap((s) => s.items);
+  return { sections, orderedFlatItems };
+}
+
+/**
+ * Menghasilkan teks laporan WhatsApp otomatis secara dinamis:
+ * - Mengelompokkan seluruh item berdasarkan Master Grup,
+ * - Mengurutkan grup sesuai `Urutan Shift [X]` di Master Grup,
+ * - Mengurutkan item di dalam tiap grup sesuai `report_order` (tab Semua),
+ * - Menerapkan Auto-Numbering (1, 2, 3, ...) rapat hanya untuk grup yang terisi,
+ * - Menyertakan rentang waktu gabungan, penanda [ABNORMAL], dan auto-tag WA eskalasi aktif.
  */
 export function buildWhatsAppMonitoringText(
   payload: MonitoringReportPayload,
-  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null
+  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null,
+  reportGroups?: readonly MonitoringReportGroup[] | null
 ): string {
-  const orderedItems = sortMonitoringReportItems(payload.items);
+  const { sections, orderedFlatItems } = groupAndOrderReportItems(
+    payload.items,
+    payload.shift,
+    reportGroups
+  );
   const ddmmyyyy = formatDateDDMMYYYY(payload.logDate);
   const timeRangeWib = formatMonitoringTimeRangeWib(
     payload.monitoringStartedAt,
@@ -295,43 +375,18 @@ export function buildWhatsAppMonitoringText(
     '',
   ];
 
-  // Consecutive grouping berdasarkan (areaZone, groupName) agar tetap 100% berurutan mutlak sesuai sort_order master
-  const sections: Array<{
-    zone: 'Area Luar' | 'Area Dalam';
-    groupName: string;
-    items: Array<{ item: MonitoringReportItem; masterNo: number }>;
-  }> = [];
-
-  orderedItems.forEach((item, idx) => {
-    const zone = resolveItemAreaZone(item);
-    const gName = (item.groupName || zone).trim();
-    const lastSec = sections[sections.length - 1];
-    if (lastSec && lastSec.zone === zone && lastSec.groupName === gName) {
-      lastSec.items.push({ item, masterNo: idx + 1 });
-    } else {
-      sections.push({
-        zone,
-        groupName: gName,
-        items: [{ item, masterNo: idx + 1 }],
-      });
-    }
-  });
-
-  sections.forEach((sec) => {
-    const headerLabel =
-      sec.groupName.toLowerCase() === sec.zone.toLowerCase()
-        ? sec.zone
-        : `${sec.zone} - ${sec.groupName}`;
-    lines.push(`📍 ${headerLabel} :`);
-    sec.items.forEach(({ item: it, masterNo }) => {
+  // Auto-Numbering 1, 2, 3... rapat hanya untuk grup yang memiliki item terisi di Shift ini
+  sections.forEach((sec, idx) => {
+    lines.push(`${idx + 1}. ${sec.groupName} :`);
+    sec.items.forEach((it) => {
       const valStr = formatActualValueWithUnit(it, 'off');
       const abnormalTag = it.status === 'ABNORMAL' ? ' [ABNORMAL]' : '';
-      lines.push(`${masterNo}. ${it.name} = ${valStr}${abnormalTag}`);
+      lines.push(`- ${it.name} = ${valStr}${abnormalTag}`);
     });
     lines.push('');
   });
 
-  const abnormalItems = orderedItems.filter((it) => it.status === 'ABNORMAL');
+  const abnormalItems = orderedFlatItems.filter((it) => it.status === 'ABNORMAL');
 
   if (abnormalItems.length > 0) {
     lines.push(`⚠️ TEMUAN ABNORMAL (${abnormalItems.length} Item):`);
@@ -473,9 +528,14 @@ async function preloadCompressedPhotos(
 export async function generateMonitoringRekapPdf(
   payload: MonitoringReportPayload,
   onPhotoProgress?: (done: number, total: number) => void,
-  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null
+  waSettings?: Pick<MonitoringWaSettings, 'escalation_message' | 'escalation_contacts'> | null,
+  reportGroups?: readonly MonitoringReportGroup[] | null
 ): Promise<GeneratedMonitoringPdfResult> {
-  const orderedItems = sortMonitoringReportItems(payload.items);
+  const { orderedFlatItems: orderedItems } = groupAndOrderReportItems(
+    payload.items,
+    payload.shift,
+    reportGroups
+  );
   const [{ jsPDF }, { default: autoTable }, photoMap] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
@@ -668,7 +728,8 @@ export async function generateMonitoringRekapPdf(
   const fileName = buildMonitoringPdfFileName(payload);
   const waText = buildWhatsAppMonitoringText(
     { ...payload, items: orderedItems },
-    waSettings
+    waSettings,
+    reportGroups
   );
 
   return {

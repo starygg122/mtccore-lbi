@@ -7,7 +7,8 @@ import {
   MonitoringJenisShift,
   MonitoringTipeInput,
   useCreateMonitoringItem,
-  useReorderMonitoringItems,
+  useMonitoringReportGroups,
+  useReorderMonitoringItemsScoped,
   useSaveMonitoringItem,
 } from '../../hooks/useMonitoringQueries';
 import { canManageSpecialConfig, isAdminOrSuper } from '../../lib/rbac';
@@ -18,6 +19,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
 import { MonitoringDeleteMergeModal } from './MonitoringDeleteMergeModal';
+import { MonitoringReportGroupsModal } from './MonitoringReportGroupsModal';
 
 interface MonitoringLimitsPanelProps {
   items: MonitoringItem[];
@@ -28,21 +30,16 @@ type ZoneFilter = 'all' | MonitoringAreaZone;
 type NameSortMode = 'order' | 'az' | 'za';
 type ItemCategoryPreset = 'suhu' | 'energi_sebagian' | 'energi_penuh';
 
-const BASE_GROUP_PRESETS = [
-  'Area Luar',
-  'Area Dalam',
-  'Pendingin',
-  'Produksi',
-  'Utility',
-  'Listrik LBI 1',
-  'Listrik LBI 2',
-  'Air',
-  'Gas',
-];
-
 function itemToCategoryPreset(it: Pick<MonitoringItem, 'category' | 'jenis_shift'>): ItemCategoryPreset {
   if (it.category === 'suhu') return 'suhu';
   return it.jenis_shift === 'penuh' ? 'energi_penuh' : 'energi_sebagian';
+}
+
+function itemMatchesScope(it: MonitoringItem, scope: CategoryFilter): boolean {
+  if (scope === 'all') return true;
+  if (scope === 'suhu') return it.category === 'suhu';
+  if (scope === 'sebagian') return it.category === 'energi' && it.jenis_shift === 'sebagian';
+  return it.category === 'energi' && it.jenis_shift === 'penuh';
 }
 
 export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ items }) => {
@@ -52,12 +49,19 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
   const saveItem = useSaveMonitoringItem();
   const createItem = useCreateMonitoringItem();
-  const reorderItems = useReorderMonitoringItems();
+  const reorderScoped = useReorderMonitoringItemsScoped();
+  const { data: reportGroups = [] } = useMonitoringReportGroups();
 
   const [editedById, setEditedById] = useState<Record<string, Partial<MonitoringItem>>>({});
   const [codeDraftById, setCodeDraftById] = useState<Record<string, string>>({});
   const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
-  const [customOrderIds, setCustomOrderIds] = useState<string[] | null>(null);
+  const [customGroupInputById, setCustomGroupInputById] = useState<Record<string, boolean>>({});
+
+  // Urutan independen per tab (`all` = report_order, `suhu`/`sebagian`/`penuh` = input_order)
+  const [customOrderByScope, setCustomOrderByScope] = useState<
+    Partial<Record<CategoryFilter, string[]>>
+  >({});
+
   const [filterCat, setFilterCat] = useState<CategoryFilter>('all');
   const [filterZone, setFilterZone] = useState<ZoneFilter>('all');
   const [nameSort, setNameSort] = useState<NameSortMode>('order');
@@ -67,8 +71,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // Modal Pengaturan Notifikasi WA (Super Admin & Admin)
+  // Modal Pengaturan Notifikasi WA & Master Grup Laporan (Super Admin & Admin)
   const [waSettingsOpen, setWaSettingsOpen] = useState(false);
+  const [reportGroupsOpen, setReportGroupsOpen] = useState(false);
 
   // Modal Hapus / Merge Riwayat / Arsip Titik (Super Admin & Admin)
   const [checkingDeleteId, setCheckingDeleteId] = useState<string | null>(null);
@@ -81,7 +86,8 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
   const [newName, setNewName] = useState('');
   const [newCode, setNewCode] = useState('');
   const [newZone, setNewZone] = useState<MonitoringAreaZone>('Area Dalam');
-  const [newGroup, setNewGroup] = useState('Area Dalam');
+  const [newGroup, setNewGroup] = useState('');
+  const [newGroupIsCustom, setNewGroupIsCustom] = useState(false);
   const [newCatPreset, setNewCatPreset] = useState<ItemCategoryPreset>('suhu');
   const [newUnit, setNewUnit] = useState('°C');
   const [newMin, setNewMin] = useState('');
@@ -93,61 +99,93 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
   const [newIsActive, setNewIsActive] = useState(true);
   const [addError, setAddError] = useState<string | null>(null);
 
-  const groupPresets = useMemo(() => {
-    const set = new Set<string>(BASE_GROUP_PRESETS);
-    for (const it of items) {
+  const masterGroupNames = useMemo(() => {
+    const set = new Set<string>();
+    reportGroups.forEach((g) => {
+      if (g.name?.trim()) set.add(g.name.trim());
+    });
+    items.forEach((it) => {
       if (it.group_name?.trim()) set.add(it.group_name.trim());
+    });
+    if (set.size === 0) {
+      set.add('Area Dalam');
+      set.add('Area Luar');
     }
     return Array.from(set);
-  }, [items]);
+  }, [reportGroups, items]);
 
-  const drafts = useMemo(() => {
-    const byId = new Map(items.map((it) => [it.id, it]));
-    const orderedIds = customOrderIds
-      ? customOrderIds
+  const activeCustomOrder = customOrderByScope[filterCat] || null;
+  const orderDirty = Boolean(activeCustomOrder);
+
+  // Daftar item untuk scope tab aktif, terurut sesuai `report_order` (tab Semua) atau `input_order` (tab kategori)
+  const scopedItems = useMemo(() => {
+    const baseList = items
+      .filter((it) => itemMatchesScope(it, filterCat))
+      .map((it) => ({
+        ...it,
+        ...(editedById[it.id] || {}),
+      }));
+
+    const sortedBase = [...baseList].sort((a, b) => {
+      if (filterCat === 'all') {
+        const ra = a.report_order ?? a.sort_order ?? 0;
+        const rb = b.report_order ?? b.sort_order ?? 0;
+        if (ra !== rb) return ra - rb;
+        return a.name.localeCompare(b.name, 'id');
+      }
+      const ia = a.input_order ?? 0;
+      const ib = b.input_order ?? 0;
+      if (ia !== ib) return ia - ib;
+      return a.name.localeCompare(b.name, 'id');
+    });
+
+    const byId = new Map(sortedBase.map((it) => [it.id, it]));
+    const orderedIds = activeCustomOrder
+      ? activeCustomOrder
           .filter((id) => byId.has(id))
-          .concat(items.map((i) => i.id).filter((id) => !customOrderIds.includes(id)))
-      : items.map((i) => i.id);
+          .concat(sortedBase.map((i) => i.id).filter((id) => !activeCustomOrder.includes(id)))
+      : sortedBase.map((i) => i.id);
 
     return orderedIds.map((id, idx) => {
       const base = byId.get(id)!;
+      if (filterCat === 'all') {
+        return {
+          ...base,
+          report_order: activeCustomOrder ? idx + 1 : base.report_order,
+          displayOrder: activeCustomOrder ? idx + 1 : base.report_order,
+        };
+      }
+      // Di tab kategori (`Suhu`, `Energi Rutin`, `Energi Shift 3`), nomor urut selalu lokal 1..N
       return {
         ...base,
-        ...(editedById[id] || {}),
-        sort_order: customOrderIds ? idx + 1 : base.sort_order,
+        input_order: activeCustomOrder ? idx + 1 : idx + 1,
+        displayOrder: idx + 1,
       };
     });
-  }, [items, editedById, customOrderIds]);
-
-  const orderDirty = customOrderIds !== null;
+  }, [items, editedById, filterCat, activeCustomOrder]);
 
   const categoryCounts = useMemo(() => {
+    const allMerged = items.map((it) => ({ ...it, ...(editedById[it.id] || {}) }));
     const makeStat = (list: MonitoringItem[]) => ({
       total: list.length,
       luar: list.filter((x) => x.area_zone === 'Area Luar').length,
       dalam: list.filter((x) => x.area_zone === 'Area Dalam').length,
     });
-    const suhuList = drafts.filter((x) => x.category === 'suhu');
-    const sebList = drafts.filter((x) => x.category === 'energi' && x.jenis_shift === 'sebagian');
-    const penList = drafts.filter((x) => x.category === 'energi' && x.jenis_shift === 'penuh');
     return {
-      all: makeStat(drafts),
-      suhu: makeStat(suhuList),
-      sebagian: makeStat(sebList),
-      penuh: makeStat(penList),
+      all: makeStat(allMerged),
+      suhu: makeStat(allMerged.filter((x) => x.category === 'suhu')),
+      sebagian: makeStat(
+        allMerged.filter((x) => x.category === 'energi' && x.jenis_shift === 'sebagian')
+      ),
+      penuh: makeStat(
+        allMerged.filter((x) => x.category === 'energi' && x.jenis_shift === 'penuh')
+      ),
     };
-  }, [drafts]);
+  }, [items, editedById]);
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = drafts.filter((it) => {
-      if (filterCat === 'suhu' && it.category !== 'suhu') return false;
-      if (filterCat === 'sebagian' && !(it.category === 'energi' && it.jenis_shift === 'sebagian')) {
-        return false;
-      }
-      if (filterCat === 'penuh' && !(it.category === 'energi' && it.jenis_shift === 'penuh')) {
-        return false;
-      }
+    const list = scopedItems.filter((it) => {
       if (filterZone !== 'all' && it.area_zone !== filterZone) {
         return false;
       }
@@ -169,7 +207,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       return [...list].sort((a, b) => b.name.localeCompare(a.name, 'id'));
     }
     return list;
-  }, [drafts, filterCat, filterZone, search, nameSort]);
+  }, [scopedItems, filterZone, search, nameSort]);
 
   const updateDraft = (id: string, patch: Partial<MonitoringItem>) => {
     setEditedById((prev) => ({
@@ -182,7 +220,6 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     if (preset === 'suhu') {
       updateDraft(item.id, { category: 'suhu', jenis_shift: 'sebagian' });
     } else if (preset === 'energi_sebagian') {
-      // Default zona untuk kategori Energi otomatis diarahkan ke Area Luar bila sebelumnya masih Suhu
       updateDraft(item.id, {
         category: 'energi',
         jenis_shift: 'sebagian',
@@ -204,12 +241,12 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     if (visibleIdx < 0 || targetVisibleIdx < 0 || targetVisibleIdx >= filteredItems.length) return;
 
     const targetId = filteredItems[targetVisibleIdx].id;
-    const nextIds = drafts.map((x) => x.id);
+    const nextIds = scopedItems.map((x) => x.id);
     const a = nextIds.indexOf(itemId);
     const b = nextIds.indexOf(targetId);
     if (a < 0 || b < 0) return;
     [nextIds[a], nextIds[b]] = [nextIds[b], nextIds[a]];
-    setCustomOrderIds(nextIds);
+    setCustomOrderByScope((prev) => ({ ...prev, [filterCat]: nextIds }));
   };
 
   const handleDropOn = (targetId: string) => {
@@ -220,25 +257,36 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     }
 
     if (nameSort !== 'order') setNameSort('order');
-    const nextIds = drafts.map((x) => x.id);
+    const nextIds = scopedItems.map((x) => x.id);
     const fromIdx = nextIds.indexOf(draggingId);
     const toIdx = nextIds.indexOf(targetId);
     if (fromIdx >= 0 && toIdx >= 0) {
       const [moved] = nextIds.splice(fromIdx, 1);
       nextIds.splice(toIdx, 0, moved);
-      setCustomOrderIds(nextIds);
+      setCustomOrderByScope((prev) => ({ ...prev, [filterCat]: nextIds }));
     }
     setDraggingId(null);
     setDragOverId(null);
   };
 
   const handleSaveOrder = async () => {
-    if (!customOrderIds) return;
+    if (!activeCustomOrder) return;
     setFeedback(null);
     try {
-      await reorderItems.mutateAsync(drafts.map((x) => x.id));
-      setCustomOrderIds(null);
-      setFeedback('Urutan seluruh titik monitoring berhasil disimpan permanen.');
+      await reorderScoped.mutateAsync({
+        scope: filterCat,
+        orderedIds: scopedItems.map((x) => x.id),
+      });
+      setCustomOrderByScope((prev) => {
+        const next = { ...prev };
+        delete next[filterCat];
+        return next;
+      });
+      setFeedback(
+        filterCat === 'all'
+          ? 'Urutan Laporan WA & PDF (report_order) berhasil disimpan permanen.'
+          : `Urutan pengisian teknisi (input_order) untuk tab ini berhasil disimpan tanpa mengubah tab lain maupun urutan Laporan WA/PDF.`
+      );
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gagal menyimpan urutan.';
       alert('Gagal menyimpan urutan: ' + msg);
@@ -251,7 +299,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       return;
     }
     if (item.group_name.trim().length < 2) {
-      alert('Nama Grup / Kategori Area wajib diisi minimal 2 karakter.');
+      alert('Master Grup wajib diisi minimal 2 karakter.');
       return;
     }
     if (
@@ -284,6 +332,11 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         delete next[item.id];
         return next;
       });
+      setCustomGroupInputById((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
       if (editingCodeId === item.id) setEditingCodeId(null);
       setFeedback(
         `Item "${item.name.trim()}" (${item.area_zone} · ${item.group_name.trim()}) berhasil disimpan & tersinkron real-time.`
@@ -296,20 +349,36 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
     }
   };
 
+  // Saat klik + Tambah Item, otomatis isi Kategori sesuai sub top bar yang sedang aktif
   const handleOpenAddModal = () => {
     setAddError(null);
     setNewName('');
     setNewCode('');
-    setNewCatPreset('suhu');
-    setNewZone('Area Dalam');
-    setNewGroup('Area Dalam');
-    setNewUnit('°C');
+
+    const defaultPreset: ItemCategoryPreset =
+      filterCat === 'sebagian'
+        ? 'energi_sebagian'
+        : filterCat === 'penuh'
+        ? 'energi_penuh'
+        : 'suhu';
+    const defaultZone: MonitoringAreaZone =
+      defaultPreset === 'suhu' ? 'Area Dalam' : 'Area Luar';
+
+    setNewCatPreset(defaultPreset);
+    setNewZone(defaultZone);
+    setNewGroup(
+      masterGroupNames.find((g) => g.toLowerCase() === defaultZone.toLowerCase()) ||
+        masterGroupNames[0] ||
+        defaultZone
+    );
+    setNewGroupIsCustom(false);
+    setNewUnit(defaultPreset === 'suhu' ? '°C' : 'kWh');
     setNewMin('');
     setNewMax('');
     setNewMargin('0');
     setNewTipeInput('angka');
     setNewOpsi('');
-    setNewKumulatif(false);
+    setNewKumulatif(defaultPreset === 'energi_penuh');
     setNewIsActive(true);
     setAddModalOpen(true);
   };
@@ -375,9 +444,17 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         is_active: newIsActive,
         callerRole: currentUser?.role,
       });
+
+      // Jika admin punya draft urutan lokal di tab aktif, append ID baru ke paling bawah agar langsung tampil
+      setCustomOrderByScope((prev) => {
+        const next = { ...prev };
+        delete next[filterCat];
+        delete next['all'];
+        return next;
+      });
       setAddModalOpen(false);
       setFeedback(
-        `Titik baru "${created.name}" (${created.area_zone}) berhasil ditambahkan & langsung aktif di Form Input, WA, serta PDF.`
+        `Titik baru "${created.name}" (${created.area_zone}) berhasil ditambahkan di baris paling bawah & langsung aktif di Form Input, WA, serta PDF.`
       );
     } catch (err: unknown) {
       setAddError(err instanceof Error ? err.message : 'Gagal menambahkan item baru.');
@@ -410,12 +487,6 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
   return (
     <div className="w-full space-y-4 pb-12">
-      <datalist id="monitoring-group-presets">
-        {groupPresets.map((g) => (
-          <option key={g} value={g} />
-        ))}
-      </datalist>
-
       {/* Header + Tombol Aksi Kanan Atas */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -424,13 +495,24 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           </div>
           <h2 className="text-xl font-bold text-[#F8FAFC]">Setting Suhu &amp; Energi</h2>
           <p className="text-xs text-[#A1A1AA]">
-            Kelola titik ukur, zona (<strong className="text-[#E4E4E7]">Area Luar</strong> /{' '}
-            <strong className="text-[#E4E4E7]">Area Dalam</strong>), kategori, batas Min/Max/Margin,
-            serta status Aktif, Hapus aman, atau Merge riwayat.
+            Pisahkan <strong className="text-[#E4E4E7]">Urutan Pengisian Teknisi</strong> (di tab
+            Suhu / Energi Rutin / Energi Shift 3) dari{' '}
+            <strong className="text-[#F3DC99]">Urutan Laporan WA &amp; PDF</strong> (di tab Semua
+            &amp; Master Grup).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <TactileButton
+            variant="obsidian"
+            icon="layers"
+            iconSize="sm"
+            onClick={() => setReportGroupsOpen(true)}
+            className="px-3.5 py-2 text-xs font-semibold"
+          >
+            Atur Urutan Grup Laporan (WA &amp; PDF)
+          </TactileButton>
+
           <TactileButton
             variant="obsidian"
             icon="bell"
@@ -446,14 +528,16 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             icon="apps-sort"
             iconVariant="sr"
             iconSize="sm"
-            disabled={!orderDirty || reorderItems.isPending}
+            disabled={!orderDirty || reorderScoped.isPending}
             onClick={handleSaveOrder}
             className="px-4 py-2 text-xs font-bold"
           >
-            {reorderItems.isPending
+            {reorderScoped.isPending
               ? 'Menyimpan Urutan...'
               : orderDirty
-              ? 'Simpan Urutan Baru'
+              ? filterCat === 'all'
+                ? 'Simpan Urutan WA/PDF'
+                : 'Simpan Urutan Input'
               : 'Urutan Tersimpan'}
           </TactileButton>
 
@@ -469,16 +553,33 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         </div>
       </div>
 
-      {/* Info Kode Sistem & Toggle Aktif */}
+      {/* Info Mode Urutan Aktif */}
       <div className="px-4 py-3 rounded-2xl bg-[#0E1117] border border-sky-500/25 text-xs text-[#CBD5E1] flex items-start gap-2.5">
         <FlaticonIcon name="info" variant="sr" size="sm" className="text-sky-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="text-[#F8FAFC]">Kontrol Zona &amp; Status Aktif:</strong> Titik yang
-          dinonaktifkan lewat checkbox <strong>AKTIF</strong> otomatis disembunyikan dari form Input
-          Monitoring teknisi namun riwayat lamanya tetap aman di database.
-          {isSuperAdmin
-            ? ' Super Admin dapat menyesuaikan Kode Sistem melalui "Ubah ID".'
-            : ' Kode Sistem terkunci read-only bagi Admin.'}
+          {filterCat === 'all' ? (
+            <>
+              <strong className="text-[#F3DC99]">Tab Semua (Urutan Master Laporan WA &amp; PDF):</strong>{' '}
+              Menampilkan urutan global <code className="font-mono">report_order</code> untuk output
+              WhatsApp &amp; PDF. Mengubah urutan di sini tidak memengaruhi urutan pengisian
+              teknisi.
+            </>
+          ) : (
+            <>
+              <strong className="text-emerald-300">
+                Tab{' '}
+                {filterCat === 'suhu'
+                  ? 'Suhu'
+                  : filterCat === 'sebagian'
+                  ? 'Energi Rutin'
+                  : 'Energi Shift 3'}{' '}
+                (Urutan Pengisian Teknisi):
+              </strong>{' '}
+              Nomor urut lokal <code className="font-mono">1..N</code> (<code className="font-mono">input_order</code>)
+              khusus untuk form pengisian teknisi pada kategori ini, independen dari tab lain dan
+              dari urutan Laporan WA/PDF.
+            </>
+          )}
         </p>
       </div>
 
@@ -487,8 +588,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           <div className="flex items-center gap-2 font-semibold">
             <FlaticonIcon name="triangle-warning" variant="sr" size="md" />
             <span>
-              Urutan titik telah diubah. Klik &quot;Simpan Urutan Baru&quot; agar tersinkron ke Form
-              Input, WhatsApp, &amp; PDF.
+              {filterCat === 'all'
+                ? 'Urutan Laporan WA/PDF telah diubah. Klik "Simpan Urutan WA/PDF" untuk menyimpan.'
+                : 'Urutan pengisian teknisi pada tab ini telah diubah. Klik "Simpan Urutan Input" untuk menyimpan.'}
             </span>
           </div>
         </div>
@@ -551,20 +653,22 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama titik, area, atau ID..."
+              placeholder="Cari nama titik, grup, atau ID..."
               className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
             />
           </div>
         </div>
       </div>
 
-      {/* Tabel Setting Suhu & Energi (Tanpa tombol Hapus — hanya toggle AKTIF) */}
+      {/* Tabel Setting Suhu & Energi */}
       <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)]">
         <table className="w-full text-left text-xs">
           <thead className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA] uppercase">
             <tr>
-              <th className="py-3 px-3 w-24">Urutan</th>
-              <th className="py-3 px-3 min-w-[240px]">
+              <th className="py-3 px-3 w-24">
+                {filterCat === 'all' ? 'No. Laporan' : 'No. Input'}
+              </th>
+              <th className="py-3 px-3 min-w-[230px]">
                 <div className="flex items-center justify-between gap-2">
                   <span>NAMA TITIK / MESIN</span>
                   <button
@@ -581,7 +685,11 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-[#D4AF37]/35'
                     }`}
                   >
-                    {nameSort === 'az' ? 'Sort: A–Z' : nameSort === 'za' ? 'Sort: Z–A' : 'Sort: Master'}
+                    {nameSort === 'az'
+                      ? 'Sort: A–Z'
+                      : nameSort === 'za'
+                      ? 'Sort: Z–A'
+                      : 'Sort: Urutan'}
                   </button>
                 </div>
               </th>
@@ -600,6 +708,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   </select>
                 </div>
               </th>
+              {filterCat === 'all' && <th className="py-3 px-3 text-center w-24">Urutan WA/PDF</th>}
               <th className="py-3 px-3">Min</th>
               <th className="py-3 px-3">Max</th>
               <th className="py-3 px-3">Margin (±)</th>
@@ -615,6 +724,8 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               const isEditingCode = isSuperAdmin && editingCodeId === it.id;
               const effectiveCode = codeDraftById[it.id] ?? it.code;
               const catPreset = itemToCategoryPreset(it);
+              const isCustomGroup = Boolean(customGroupInputById[it.id]);
+              const groupInMaster = masterGroupNames.includes(it.group_name);
 
               return (
                 <tr
@@ -656,8 +767,8 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                       >
                         <FlaticonIcon name="menu-dots-vertical" size="sm" />
                       </span>
-                      <span className="font-mono text-[11px] text-[#A1A1AA] w-6 text-center">
-                        {it.sort_order}
+                      <span className="font-mono font-bold text-[11px] text-[#F3DC99] w-6 text-center">
+                        {it.displayOrder}
                       </span>
                       <div className="flex flex-col">
                         <button
@@ -747,10 +858,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     </div>
                   </td>
 
-                  {/* Pemilih Eksplisit Zona (Area Luar / Area Dalam) + Kategori + Satuan + Grup */}
+                  {/* Pemilih Zona + Kategori + Satuan + Dropdown Master Grup */}
                   <td className="py-2.5 px-3 space-y-2 align-top">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {/* Segmented Toggle Eksplisit Area Luar vs Area Dalam */}
                       <div
                         className="inline-flex items-center rounded-lg border border-white/[0.10] bg-[#0B0D12] p-0.5"
                         role="group"
@@ -800,16 +910,69 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                       />
                     </div>
 
-                    <input
-                      type="text"
-                      list="monitoring-group-presets"
-                      value={it.group_name}
-                      onChange={(e) => updateDraft(it.id, { group_name: e.target.value })}
-                      placeholder="Sub-Kategori / Grup Rekap..."
-                      aria-label={`Grup sub kategori ${it.name}`}
-                      className="luxury-input w-full px-2.5 py-1 rounded-lg text-[11px] text-[#CBD5E1]"
-                    />
+                    {isCustomGroup ? (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={it.group_name}
+                          onChange={(e) => updateDraft(it.id, { group_name: e.target.value })}
+                          placeholder="Nama grup baru..."
+                          className="luxury-input flex-1 px-2.5 py-1 rounded-lg text-[11px] text-[#F3DC99]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCustomGroupInputById((prev) => ({ ...prev, [it.id]: false }))
+                          }
+                          className="text-[10px] text-[#A1A1AA] hover:text-white px-1.5 cursor-pointer"
+                        >
+                          List
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        value={groupInMaster ? it.group_name : '__custom__'}
+                        onChange={(e) => {
+                          if (e.target.value === '__add_new__') {
+                            setCustomGroupInputById((prev) => ({ ...prev, [it.id]: true }));
+                            updateDraft(it.id, { group_name: '' });
+                          } else if (e.target.value !== '__custom__') {
+                            updateDraft(it.id, { group_name: e.target.value });
+                          }
+                        }}
+                        aria-label={`Master Grup ${it.name}`}
+                        className="luxury-input w-full px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#E4E4E7]"
+                      >
+                        {!groupInMaster && (
+                          <option value="__custom__">{it.group_name || '(Pilih Grup)'}</option>
+                        )}
+                        {masterGroupNames.map((gName) => (
+                          <option key={gName} value={gName}>
+                            Grup: {gName}
+                          </option>
+                        ))}
+                        <option value="__add_new__">+ Grup Baru...</option>
+                      </select>
+                    )}
                   </td>
+
+                  {/* Kolom input angka Urutan WA/PDF khusus di tab Semua */}
+                  {filterCat === 'all' && (
+                    <td className="py-2.5 px-3 text-center align-top">
+                      <input
+                        type="number"
+                        min={1}
+                        value={it.report_order ?? it.sort_order}
+                        onChange={(e) =>
+                          updateDraft(it.id, {
+                            report_order: Math.max(1, Number(e.target.value) || 1),
+                          })
+                        }
+                        aria-label={`Urutan WA/PDF ${it.name}`}
+                        className="luxury-input w-16 p-1.5 rounded-lg text-center font-mono font-bold text-xs text-[#F3DC99]"
+                      />
+                    </td>
+                  )}
 
                   <td className="py-2.5 px-3 align-top">
                     {it.tipe_input === 'angka' ? (
@@ -905,7 +1068,10 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
             {filteredItems.length === 0 && (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-xs text-[#71717A]">
+                <td
+                  colSpan={filterCat === 'all' ? 9 : 8}
+                  className="py-10 text-center text-xs text-[#71717A]"
+                >
                   Tidak ada titik ukur yang sesuai dengan filter saat ini.
                 </td>
               </tr>
@@ -914,7 +1080,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         </table>
       </div>
 
-      {/* Modal + Tambah Item Baru */}
+      {/* Modal + Tambah Item Baru (Otomatis isi Kategori sesuai Sub Top Bar Aktif) */}
       <DraggableModal
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
@@ -970,10 +1136,8 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                 onChange={(e) => {
                   const next = e.target.value as ItemCategoryPreset;
                   setNewCatPreset(next);
-                  // Default Zona Area otomatis: Energi -> Area Luar, Suhu -> tetap pilihan user / Area Dalam
                   if (next !== 'suhu') {
                     setNewZone('Area Luar');
-                    if (!newGroup || newGroup === 'Area Dalam') setNewGroup('Area Luar');
                     if (newUnit === '°C') setNewUnit('kWh');
                   } else {
                     if (newUnit === 'kWh') setNewUnit('°C');
@@ -996,12 +1160,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   <button
                     key={z}
                     type="button"
-                    onClick={() => {
-                      setNewZone(z);
-                      if (!newGroup || newGroup === 'Area Luar' || newGroup === 'Area Dalam') {
-                        setNewGroup(z);
-                      }
-                    }}
+                    onClick={() => setNewZone(z)}
                     className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                       newZone === z
                         ? z === 'Area Luar'
@@ -1018,16 +1177,50 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
             <div>
               <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
-                Sub-Grup Rekap
+                Master Grup Laporan *
               </label>
-              <input
-                type="text"
-                list="monitoring-group-presets"
-                value={newGroup}
-                onChange={(e) => setNewGroup(e.target.value)}
-                placeholder="mis. Pendingin / Energy - Air"
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
+              {newGroupIsCustom ? (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    required
+                    value={newGroup}
+                    onChange={(e) => setNewGroup(e.target.value)}
+                    placeholder="Ketik nama grup baru..."
+                    className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewGroupIsCustom(false);
+                      setNewGroup(masterGroupNames[0] || newZone);
+                    }}
+                    className="text-xs text-[#A1A1AA] hover:text-white px-2 cursor-pointer"
+                  >
+                    List
+                  </button>
+                </div>
+              ) : (
+                <select
+                  value={newGroup}
+                  onChange={(e) => {
+                    if (e.target.value === '__add_new__') {
+                      setNewGroupIsCustom(true);
+                      setNewGroup('');
+                    } else {
+                      setNewGroup(e.target.value);
+                    }
+                  }}
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+                >
+                  {masterGroupNames.map((gName) => (
+                    <option key={gName} value={gName}>
+                      {gName}
+                    </option>
+                  ))}
+                  <option value="__add_new__">+ Grup Baru...</option>
+                </select>
+              )}
             </div>
           </div>
 
@@ -1164,6 +1357,12 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         </form>
       </DraggableModal>
 
+      {/* Modal Atur Urutan Grup Laporan (WA & PDF) */}
+      <MonitoringReportGroupsModal
+        open={reportGroupsOpen}
+        onClose={() => setReportGroupsOpen(false)}
+      />
+
       {/* Modal Pengaturan Notifikasi WA (Khusus Super Admin & Admin) */}
       <MonitoringWaSettingsModal
         open={waSettingsOpen}
@@ -1181,7 +1380,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
         historyInfo={deleteHistoryInfo}
         allItems={items}
         onCompleted={(msg) => {
-          setCustomOrderIds(null);
+          setCustomOrderByScope({});
           setFeedback(msg);
         }}
       />

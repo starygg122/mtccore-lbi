@@ -63,6 +63,8 @@ export interface MonitoringItem {
   max_val: number | null;
   margin: number;
   sort_order: number;
+  input_order: number;
+  report_order: number;
   is_active: boolean;
   tipe_input: MonitoringTipeInput;
   opsi: string;
@@ -279,6 +281,8 @@ export interface MonitoringLogEnhanced {
 export interface MonitoringItemSummary {
   id: string;
   sort_order: number;
+  input_order?: number;
+  report_order?: number;
   code: string;
   name: string;
   group_name: string;
@@ -383,13 +387,16 @@ export function useMonitoringItems() {
       const { data, error } = await supabase
         .from('monitoring_items')
         .select(
-          'id, code, name, group_name, sub_group, category, area_zone, unit, min_val, max_val, margin, sort_order, is_active, tipe_input, opsi, desimal, kumulatif, jenis_shift'
+          'id, code, name, group_name, sub_group, category, area_zone, unit, min_val, max_val, margin, sort_order, input_order, report_order, is_active, tipe_input, opsi, desimal, kumulatif, jenis_shift'
         )
         .eq('is_deleted', false)
+        .order('report_order', { ascending: true })
         .order('sort_order', { ascending: true });
       if (error) throw error;
       return (data || []).map((row) => ({
         ...row,
+        input_order: Number.isFinite(Number(row.input_order)) ? Number(row.input_order) : Number(row.sort_order) || 1,
+        report_order: Number.isFinite(Number(row.report_order)) ? Number(row.report_order) : Number(row.sort_order) || 1,
         area_zone:
           row.area_zone === 'Area Luar' || row.area_zone === 'Area Dalam'
             ? row.area_zone
@@ -591,6 +598,8 @@ export async function fetchMonitoringLogDetails(logId: string): Promise<Monitori
       monitoring_items (
         id,
         sort_order,
+        input_order,
+        report_order,
         code,
         name,
         group_name,
@@ -1105,6 +1114,8 @@ export function useSaveMonitoringItem() {
         p_code: targetCode !== item.code ? targetCode : null,
         p_area_zone: item.area_zone,
         p_jenis_shift: item.jenis_shift,
+        p_report_order: item.report_order,
+        p_input_order: item.input_order,
       });
 
       if (!error) return data;
@@ -1125,6 +1136,9 @@ export function useSaveMonitoringItem() {
         category: item.category,
         area_zone: item.area_zone,
         jenis_shift: item.jenis_shift,
+        report_order: item.report_order,
+        sort_order: item.report_order,
+        input_order: item.input_order,
         unit: item.unit.trim(),
         min_val: item.min_val,
         max_val: item.max_val,
@@ -1178,6 +1192,74 @@ export function useReorderMonitoringItems() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+    },
+  });
+}
+
+export function useReorderMonitoringItemsScoped() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      scope: 'all' | 'suhu' | 'sebagian' | 'penuh';
+      orderedIds: string[];
+    }) => {
+      const { error } = await supabase.rpc('rpc_reorder_monitoring_items_scoped', {
+        p_scope: payload.scope,
+        p_ordered_ids: payload.orderedIds,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_items'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring_snapshot'] });
+    },
+  });
+}
+
+export interface MonitoringReportGroup {
+  id?: string;
+  name: string;
+  order_shift_1: number;
+  order_shift_2: number;
+  order_shift_3: number;
+  is_active: boolean;
+}
+
+export function useMonitoringReportGroups() {
+  return useQuery({
+    queryKey: ['monitoring_report_groups'],
+    staleTime: DEFAULT_STALE_TIME,
+    queryFn: async (): Promise<MonitoringReportGroup[]> => {
+      const { data, error } = await supabase
+        .from('monitoring_report_groups')
+        .select('id, name, order_shift_1, order_shift_2, order_shift_3, is_active')
+        .order('order_shift_1', { ascending: true })
+        .order('name', { ascending: true });
+      if (error) throw error;
+      return (data || []) as MonitoringReportGroup[];
+    },
+  });
+}
+
+export function useSaveMonitoringReportGroups() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: {
+      groups: MonitoringReportGroup[];
+      callerRole?: UserRole | null;
+    }) => {
+      if (!isAdminOrSuper(payload.callerRole)) {
+        throw new Error('Akses ditolak: hanya Super Admin dan Admin yang dapat mengatur Master Grup Laporan.');
+      }
+      const { data, error } = await supabase.rpc('rpc_save_monitoring_report_groups', {
+        p_groups: payload.groups,
+      });
+      if (error) throw error;
+      return data as { saved_count: number };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['monitoring_report_groups'] });
+      queryClient.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

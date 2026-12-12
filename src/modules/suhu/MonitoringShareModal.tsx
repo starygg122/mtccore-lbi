@@ -4,7 +4,10 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
-import { useMonitoringWaSettings } from '../../hooks/useMonitoringQueries';
+import {
+  useMonitoringReportGroups,
+  useMonitoringWaSettings,
+} from '../../hooks/useMonitoringQueries';
 import {
   buildWhatsAppMonitoringText,
   copyTextToClipboard,
@@ -35,6 +38,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
 }) => {
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const { data: waSettings } = useMonitoringWaSettings();
+  const { data: reportGroups } = useMonitoringReportGroups();
 
   const [pdfResult, setPdfResult] = useState<GeneratedMonitoringPdfResult | null>(null);
   const [pdfGenerating, setPdfGenerating] = useState(false);
@@ -49,8 +53,8 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
 
   const waText = useMemo(() => {
     if (!payload) return '';
-    return buildWhatsAppMonitoringText(payload, waSettings);
-  }, [payload, waSettings]);
+    return buildWhatsAppMonitoringText(payload, waSettings, reportGroups);
+  }, [payload, waSettings, reportGroups]);
 
   const summary = useMemo(() => {
     if (!payload) {
@@ -115,7 +119,8 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
           (done, total) => {
             if (!cancelled) setPdfProgress({ done, total });
           },
-          waSettings
+          waSettings,
+          reportGroups
         );
         if (!cancelled) {
           setPdfResult(res);
@@ -135,7 +140,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open, payload, waSettings]);
+  }, [open, payload, waSettings, reportGroups]);
 
   const ensurePdfReady = async (): Promise<GeneratedMonitoringPdfResult | null> => {
     if (pdfResult) return pdfResult;
@@ -148,7 +153,8 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
         (done, total) => {
           setPdfProgress({ done, total });
         },
-        waSettings
+        waSettings,
+        reportGroups
       );
       setPdfResult(res);
       return res;
