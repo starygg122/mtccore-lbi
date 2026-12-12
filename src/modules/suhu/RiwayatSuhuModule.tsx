@@ -24,6 +24,12 @@ import {
   MonitoringEditDetailModal,
   type MonitoringEditTarget,
 } from '../dashboard/MonitoringEditDetailModal';
+import { MonitoringShareModal } from './MonitoringShareModal';
+import {
+  formatMonitoringTimeRangeWib,
+  type MonitoringAbnormalStatus,
+  type MonitoringReportPayload,
+} from '../../utils/monitoringReportGenerator';
 
 interface RiwayatSuhuPanelProps {
   onRequestRevision?: (log: MonitoringLogEnhanced) => void;
@@ -63,6 +69,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
   const [woFeedback, setWoFeedback] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<MonitoringEditTarget | null>(null);
   const [addCategory, setAddCategory] = useState<'suhu' | 'energi' | null>(null);
+  const [sharePayload, setSharePayload] = useState<MonitoringReportPayload | null>(null);
 
   const enrichedLogs = useMemo(() => {
     return logs
@@ -470,20 +477,92 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         }
         footer={
           selectedBatch ? (
-            <TactileButton
-              variant="secondary"
-              icon="arrow-left"
-              iconSize="sm"
-              onClick={() => setSelectedBatch(null)}
-              className="px-5 py-2 text-xs"
-            >
-              Tutup
-            </TactileButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <TactileButton
+                variant="emerald"
+                icon="arrow-up-right"
+                iconSize="sm"
+                onClick={() => {
+                  const { log, items: detItems } = selectedBatch;
+                  const pics = [log.pic_suhu_name, log.pic_energi_name].filter((s): s is string =>
+                    Boolean(s && s.trim())
+                  );
+                  if (pics.length === 0 && log.submitted_by) {
+                    pics.push(log.submitted_by);
+                  }
+                  setSharePayload({
+                    logDate: log.log_date,
+                    shift: log.shift,
+                    batchCode: log.batch_code,
+                    mode: log.mode,
+                    picNames: pics,
+                    monitoringStartedAt: log.monitoring_started_at ?? null,
+                    monitoringSubmittedAt: log.monitoring_submitted_at || log.submitted_at,
+                    items: detItems.map((d) => {
+                      const status: MonitoringAbnormalStatus = d.is_off || d.status_isian === 'OFF'
+                        ? 'OFF'
+                        : d.status_isian === 'Bahaya' || d.is_out_of_range || d.manual_status === 'ABNORMAL'
+                        ? 'ABNORMAL'
+                        : 'NORMAL';
+                      return {
+                        itemId: d.item_id,
+                        code: d.monitoring_items?.code || '',
+                        name: d.monitoring_items?.name || '-',
+                        groupName: d.monitoring_items?.group_name || 'Lainnya',
+                        category: d.monitoring_items?.category || 'suhu',
+                        unit: d.monitoring_items?.unit || '',
+                        minVal: d.monitoring_items?.min_val ?? null,
+                        maxVal: d.monitoring_items?.max_val ?? null,
+                        value: d.value,
+                        valueText: d.value_text,
+                        isOff: d.is_off,
+                        status,
+                        manualStatus: d.manual_status ?? null,
+                        catatan: d.catatan || '',
+                        photoUrl: d.photo_url,
+                        photoPath: d.photo_path,
+                      };
+                    }),
+                  });
+                }}
+                className="px-4 py-2 text-xs font-bold"
+              >
+                PDF &amp; Share WA
+              </TactileButton>
+              <TactileButton
+                variant="secondary"
+                icon="arrow-left"
+                iconSize="sm"
+                onClick={() => setSelectedBatch(null)}
+                className="px-5 py-2 text-xs"
+              >
+                Tutup
+              </TactileButton>
+            </div>
           ) : undefined
         }
       >
         {selectedBatch && (
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.08] text-xs text-[#A1A1AA]">
+              <span>
+                Waktu Monitoring:{' '}
+                <strong className="font-mono text-[#F3DC99]">
+                  {formatMonitoringTimeRangeWib(
+                    selectedBatch.log.monitoring_started_at,
+                    selectedBatch.log.monitoring_submitted_at || selectedBatch.log.submitted_at
+                  )}
+                </strong>
+              </span>
+              <span>
+                PIC:{' '}
+                <strong className="text-[#E4E4E7]">
+                  {[selectedBatch.log.pic_suhu_name, selectedBatch.log.pic_energi_name]
+                    .filter((v, i, arr) => Boolean(v && v.trim()) && arr.indexOf(v) === i)
+                    .join(', ') || selectedBatch.log.submitted_by}
+                </strong>
+              </span>
+            </div>
             {selectedBatch.log.is_revisi && selectedBatch.log.alasan_koreksi && (
               <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200">
                 <span className="font-bold block mb-0.5">Alasan Koreksi / Revisi:</span>
@@ -693,6 +772,13 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             });
           }
         }}
+      />
+
+      <MonitoringShareModal
+        open={Boolean(sharePayload)}
+        onClose={() => setSharePayload(null)}
+        payload={sharePayload}
+        headingText="Rekap Monitoring siap diunduh (PDF) atau dibagikan ke WhatsApp."
       />
     </div>
   );

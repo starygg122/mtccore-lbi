@@ -23,6 +23,7 @@ interface LiveCameraCaptureProps {
   operatorName: string;
   bucket?: 'monitoring-photos' | 'cmms-attachments';
   filePrefix?: string;
+  warningText?: string;
   onCaptured: (result: LiveCameraResult) => void;
 }
 
@@ -39,6 +40,7 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
   operatorName,
   bucket = 'cmms-attachments',
   filePrefix = 'field',
+  warningText,
   onCaptured,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -224,7 +226,18 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
         </div>
       )}
 
-      <div className="pb-4 flex flex-col items-center gap-2">
+      <div className="w-full max-w-md pb-4 flex flex-col items-center gap-2.5">
+        {warningText && (
+          <div className="w-full px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-[11px] text-[#FECACA] flex items-start gap-2 leading-snug">
+            <FlaticonIcon
+              name="triangle-warning"
+              variant="sr"
+              size="sm"
+              className="text-red-400 shrink-0 mt-0.5"
+            />
+            <span className="font-semibold">{warningText}</span>
+          </div>
+        )}
         <button
           type="button"
           disabled={Boolean(errorMsg) || uploading}

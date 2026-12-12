@@ -243,6 +243,8 @@ export interface MonitoringLogEnhanced {
   draft_payload?: Record<string, unknown> | null;
   submitted_by: string;
   submitted_at: string;
+  monitoring_started_at?: string | null;
+  monitoring_submitted_at?: string | null;
   mode: MonitoringMode;
   batch_code: string | null;
   versi_jadwal: number;
@@ -280,6 +282,7 @@ export interface MonitoringLogDetailEnhanced {
   is_off: boolean;
   is_out_of_range: boolean;
   status_isian: MonitoringStatusIsian;
+  manual_status?: 'NORMAL' | 'ABNORMAL' | null;
   catatan: string;
   photo_url: string | null;
   photo_path: string | null;
@@ -457,7 +460,7 @@ export function useMonitoringLogsByDate(logDate: string) {
       const { data, error } = await supabase
         .from('monitoring_logs')
         .select(
-          'id, log_date, shift, operational_date, shift_code, status, pic_suhu_id, pic_suhu_name, pic_energi_id, pic_energi_name, draft_payload, submitted_by, submitted_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
+          'id, log_date, shift, operational_date, shift_code, status, pic_suhu_id, pic_suhu_name, pic_energi_id, pic_energi_name, draft_payload, submitted_by, submitted_at, monitoring_started_at, monitoring_submitted_at, mode, batch_code, versi_jadwal, is_revisi, alasan_koreksi, catatan'
         )
         .eq('log_date', logDate)
         .eq('mode', 'Normal');
@@ -497,6 +500,8 @@ export function useMonitoringLogsEnhanced(filters: {
           pic_energi_name,
           submitted_by,
           submitted_at,
+          monitoring_started_at,
+          monitoring_submitted_at,
           mode,
           batch_code,
           versi_jadwal,
@@ -548,6 +553,7 @@ export async function fetchMonitoringLogDetails(logId: string): Promise<Monitori
       is_off,
       is_out_of_range,
       status_isian,
+      manual_status,
       catatan,
       photo_url,
       photo_path,
@@ -578,6 +584,10 @@ export async function fetchMonitoringLogDetails(logId: string): Promise<Monitori
     is_off: Boolean(row.is_off),
     is_out_of_range: Boolean(row.is_out_of_range),
     status_isian: (row.status_isian || (row.is_off ? 'OFF' : row.is_out_of_range ? 'Bahaya' : 'Normal')) as MonitoringStatusIsian,
+    manual_status:
+      row.manual_status === 'NORMAL' || row.manual_status === 'ABNORMAL'
+        ? row.manual_status
+        : null,
     catatan: String(row.catatan || ''),
     photo_url: (row.photo_url as string | null) ?? null,
     photo_path: (row.photo_path as string | null) ?? null,
@@ -599,11 +609,13 @@ export interface SubmitMonitoringBatchPayload {
   alasanKoreksi: string;
   catatan: string;
   autoCreateWo: boolean;
+  monitoringStartedAt?: string | null;
   items: Array<{
     item_id: string;
     value: string | null;
     value_text: string | null;
     is_off: boolean;
+    manual_status?: 'NORMAL' | 'ABNORMAL' | null;
     photo_url: string | null;
     photo_path: string | null;
     catatan: string;
@@ -617,6 +629,8 @@ export interface SubmitMonitoringBatchResult {
   bahaya_count: number;
   waspada_count: number;
   auto_wo_created: number;
+  monitoring_started_at?: string | null;
+  monitoring_submitted_at?: string | null;
 }
 
 export function useSubmitMonitoringBatch() {
@@ -632,6 +646,7 @@ export function useSubmitMonitoringBatch() {
         p_catatan: payload.catatan,
         p_auto_create_wo: payload.autoCreateWo,
         p_items: payload.items,
+        p_monitoring_started_at: payload.monitoringStartedAt ?? null,
       });
       if (error) throw error;
       return data as SubmitMonitoringBatchResult;
@@ -1192,6 +1207,7 @@ export interface TelemetryHistoryPoint {
   is_off: boolean;
   is_out_of_range: boolean;
   status_isian: MonitoringStatusIsian;
+  manual_status?: 'NORMAL' | 'ABNORMAL' | null;
   catatan: string;
   photo_url: string | null;
   item_code: string;
@@ -1589,6 +1605,7 @@ export interface EditMonitoringDetailResult {
   value_text: string | null;
   is_off: boolean;
   status_isian: MonitoringStatusIsian;
+  manual_status?: 'NORMAL' | 'ABNORMAL' | null;
   catatan: string;
 }
 

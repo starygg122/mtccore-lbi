@@ -16,6 +16,7 @@ import {
 } from '../../hooks/useMonitoringQueries';
 import {
   evaluateShiftModuleWindow,
+  getSyncedServerNowMs,
   resolveActiveShiftState,
   useServerTime,
 } from '../../hooks/useServerTime';
@@ -38,6 +39,14 @@ import { ShiftCountdown } from './ShiftTimer';
 import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
 import { RiwayatSuhuPanel } from './RiwayatSuhuModule';
 import { WaImportDrawer } from './WaImportDrawer';
+import { MonitoringShareModal } from './MonitoringShareModal';
+import { PHOTO_CLARITY_WARNING_TEXT } from '../../config/monitoringReportConfig';
+import {
+  hasItemThreshold,
+  resolveMonitoringAbnormalStatus,
+  type MonitoringManualStatus,
+  type MonitoringReportPayload,
+} from '../../utils/monitoringReportGenerator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
@@ -57,6 +66,7 @@ interface FormEntry {
   value: string;
   value_text: string;
   is_off: boolean;
+  manual_status: MonitoringManualStatus;
   photo_url: string;
   photo_path: string;
   catatan: string;
@@ -102,13 +112,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const suhuLimitsPerm = suhuPerm.getSubPerm('limits');
   const suhuHistoryPerm = suhuPerm.getSubPerm('history');
 
-  useEffect(() => {
-    if (!pendingSuhuSection) return;
-    setSecView(pendingSuhuSection.view);
-    if (pendingSuhuSection.view !== 'input') setIsFilling(false);
-    setPendingSuhuSection(null);
-  }, [pendingSuhuSection, setPendingSuhuSection]);
-
   // Admin dapat memilih tanggal & shift manual; null = ikuti shift aktif jam server WIB
   const [adminSelectedDate, setAdminSelectedDate] = useState<string | null>(null);
   const [adminSelectedShift, setAdminSelectedShift] = useState<number | null>(null);
@@ -129,6 +132,20 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const [incompleteSummary, setIncompleteSummary] = useState<string[]>([]);
   const [cameraItem, setCameraItem] = useState<MonitoringItem | null>(null);
   const [submitBanner, setSubmitBanner] = useState<string | null>(null);
+  // Anti-batal: mulai dicatat HANYA saat user benar-benar mengisi input pertama atau mengambil foto pertama
+  const [monitoringStartedAt, setMonitoringStartedAt] = useState<string | null>(null);
+  const [shareModalPayload, setShareModalPayload] = useState<MonitoringReportPayload | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!pendingSuhuSection) return;
+    setSecView(pendingSuhuSection.view);
+    if (pendingSuhuSection.view !== 'input') {
+      setIsFilling(false);
+      setMonitoringStartedAt(null);
+    }
+    setPendingSuhuSection(null);
+  }, [pendingSuhuSection, setPendingSuhuSection]);
 
   // Quick Extend Drawer & Paste Laporan WA Drawer (Khusus Admin / Super Admin)
   const [extendDrawerOpen, setExtendDrawerOpen] = useState(false);
@@ -276,11 +293,15 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         value: '',
         value_text: '',
         is_off: false,
+        manual_status: 'NORMAL',
         photo_url: '',
         photo_path: '',
         catatan: '',
       };
     });
+
+    // Jangan catat monitoring_started_at hanya karena form dibuka
+    let restoredStartedAt: string | null = null;
 
     if (existingLog && !practiceMode) {
       if (existingLog.pic_suhu_id) setPicSuhuId(existingLog.pic_suhu_id);
@@ -290,13 +311,17 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
       if (existingLog.status === 'DRAFT' && existingLog.draft_payload) {
         const dp = existingLog.draft_payload as {
-          formValues?: Record<string, FormEntry>;
+          formValues?: Record<string, Partial<FormEntry>>;
           batchCatatan?: string;
+          monitoringStartedAt?: string | null;
         };
         if (dp.formValues && typeof dp.formValues === 'object') {
           Object.entries(dp.formValues).forEach(([k, v]) => {
             if (initial[k] && v) initial[k] = { ...initial[k], ...v };
           });
+        }
+        if (dp.monitoringStartedAt) {
+          restoredStartedAt = dp.monitoringStartedAt;
         }
         setBatchCatatan(dp.batchCatatan || existingLog.catatan || '');
         setIsRevisiMode(false);
@@ -304,11 +329,22 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       } else {
         try {
           const details = await fetchMonitoringLogDetails(existingLog.id);
+          const itemById = new Map(activeItems.map((it) => [it.id, it]));
           details.forEach((d) => {
+            const matchedItem = itemById.get(d.item_id);
+            const inferredManual: MonitoringManualStatus =
+              d.manual_status === 'ABNORMAL'
+                ? 'ABNORMAL'
+                : d.manual_status === 'NORMAL'
+                ? 'NORMAL'
+                : matchedItem && !hasItemThreshold(matchedItem) && (d.status_isian === 'Bahaya' || d.is_out_of_range)
+                ? 'ABNORMAL'
+                : 'NORMAL';
             initial[d.item_id] = {
               value: d.value !== null ? String(d.value) : '',
               value_text: d.value_text || '',
               is_off: d.is_off,
+              manual_status: inferredManual,
               photo_url: d.photo_url || '',
               photo_path: d.photo_path || '',
               catatan: d.catatan || '',
@@ -329,6 +365,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       setBatchCatatan('');
     }
 
+    setMonitoringStartedAt(restoredStartedAt);
     setFormValues(initial);
     setValidationErrors({});
     setIncompleteSummary([]);
@@ -339,11 +376,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
   const updateEntry = (itemId: string, patch: Partial<FormEntry>) => {
     setTabDirty(parentTab.id, true);
+    // Catat waktu mulai monitoring hanya saat user mulai mengisi field input pertama atau mengambil foto pertama
+    setMonitoringStartedAt((prev) => prev ?? new Date(getSyncedServerNowMs()).toISOString());
     setFormValues((prev) => {
       const base = prev[itemId] ?? {
         value: '',
         value_text: '',
         is_off: false,
+        manual_status: 'NORMAL' as MonitoringManualStatus,
         photo_url: '',
         photo_path: '',
         catatan: '',
@@ -390,6 +430,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         value: '',
         value_text: '',
         is_off: false,
+        manual_status: 'NORMAL' as MonitoringManualStatus,
         photo_url: '',
         photo_path: '',
         catatan: '',
@@ -408,11 +449,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
             continue;
           }
           hasValidValue = true;
-          const st = evaluateMonitoringStatus(it, clean, false);
-          if (st === 'Bahaya' && !entry.catatan.trim()) {
-            nextErrors[it.id] = 'Status BAHAYA wajib isi catatan kondisi';
-            summaryList.push(`${it.name} (status BAHAYA wajib isi catatan)`);
-          }
           if (!practiceMode && it.kumulatif) {
             const snap = snapshotMap[it.id];
             const sameCurrentSlot =
@@ -478,20 +514,24 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         alasanKoreksi: alasanKoreksi.trim(),
         catatan: batchCatatan.trim(),
         autoCreateWo: !practiceMode && autoCreateWo,
+        monitoringStartedAt,
         items: activeItems.map((it) => {
           const entry = formValues[it.id] || {
             value: '',
             value_text: '',
             is_off: false,
+            manual_status: 'NORMAL' as MonitoringManualStatus,
             photo_url: '',
             photo_path: '',
             catatan: '',
           };
+          const itemHasStd = hasItemThreshold(it);
           return {
             item_id: it.id,
             value: entry.is_off ? null : entry.value.trim() || null,
             value_text: entry.is_off ? null : entry.value_text.trim() || null,
             is_off: entry.is_off,
+            manual_status: entry.is_off || itemHasStd ? null : entry.manual_status || 'NORMAL',
             photo_url: entry.photo_url || null,
             photo_path: entry.photo_path || null,
             catatan: entry.catatan.trim(),
@@ -513,12 +553,76 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
       }
 
+      const resolvedSubmittedAt =
+        result.monitoring_submitted_at || new Date(getSyncedServerNowMs()).toISOString();
+      const resolvedStartedAt = result.monitoring_started_at ?? monitoringStartedAt;
+      const picList = [picSuhuName, picEnergiName].filter((s) => Boolean(s && s.trim()));
+      if (picList.length === 0 && activeTechnicians.length > 0) {
+        activeTechnicians.forEach((t) => {
+          if (t.nama?.trim()) picList.push(t.nama.trim());
+        });
+      }
+      if (picList.length === 0 && currentUser?.full_name) {
+        picList.push(currentUser.full_name);
+      }
+
+      const reportPayload: MonitoringReportPayload = {
+        logDate: effectiveDate,
+        shift: effectiveShift,
+        batchCode: result.batch_code,
+        mode: result.mode,
+        picNames: picList,
+        monitoringStartedAt: resolvedStartedAt,
+        monitoringSubmittedAt: resolvedSubmittedAt,
+        items: activeItems.map((it) => {
+          const entry = formValues[it.id] || {
+            value: '',
+            value_text: '',
+            is_off: false,
+            manual_status: 'NORMAL' as MonitoringManualStatus,
+            photo_url: '',
+            photo_path: '',
+            catatan: '',
+          };
+          const status = resolveMonitoringAbnormalStatus(
+            it,
+            entry.value,
+            entry.is_off,
+            entry.manual_status
+          );
+          return {
+            itemId: it.id,
+            code: it.code,
+            name: it.name,
+            groupName: it.group_name,
+            subGroup: it.sub_group,
+            category: it.category,
+            unit: it.unit,
+            minVal: it.min_val,
+            maxVal: it.max_val,
+            value: entry.is_off ? null : entry.value.trim() || null,
+            valueText: entry.is_off ? null : entry.value_text.trim() || null,
+            isOff: entry.is_off,
+            status,
+            manualStatus: hasItemThreshold(it) ? null : entry.manual_status,
+            catatan: entry.catatan.trim(),
+            photoUrl: entry.photo_url || null,
+            photoPath: entry.photo_path || null,
+          };
+        }),
+      };
+
+      const abnormalTotal = reportPayload.items.filter((i) => i.status === 'ABNORMAL').length;
+
       setTabDirty(parentTab.id, false);
       setIsFilling(false);
+      setMonitoringStartedAt(null);
+      setShareModalPayload(reportPayload);
+      setShareModalOpen(true);
       setSubmitBanner(
         result.mode === 'Test'
           ? `Simulasi Mode Latihan (${result.batch_code}) tersimpan ke log Test tanpa memengaruhi data produksi.`
-          : `Monitoring Shift ${effectiveShift} tersimpan (${result.batch_code}). Bahaya: ${result.bahaya_count}, Waspada: ${result.waspada_count}${
+          : `Monitoring Shift ${effectiveShift} tersimpan (${result.batch_code}). Abnormal: ${abnormalTotal}${
               result.auto_wo_created > 0 ? `, Auto-WO dibuat: ${result.auto_wo_created}` : ''
             }.`
       );
@@ -541,7 +645,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           p_pic_suhu_name: picSuhuName || '',
           p_pic_energi_id: picEnergiId || null,
           p_pic_energi_name: picEnergiName || '',
-          p_draft_payload: { formValues, batchCatatan },
+          p_draft_payload: { formValues, batchCatatan, monitoringStartedAt },
           p_catatan: batchCatatan.trim(),
         });
         qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
@@ -566,6 +670,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       effectiveDate,
       effectiveShift,
       formValues,
+      monitoringStartedAt,
       parentTab.id,
       picEnergiId,
       picEnergiName,
@@ -594,8 +699,9 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       activeItems.length > 0
     ) {
       const dp = pendingDraftToResume.draft_payload as {
-        formValues?: Record<string, FormEntry>;
+        formValues?: Record<string, Partial<FormEntry>>;
         batchCatatan?: string;
+        monitoringStartedAt?: string | null;
       };
       const initial: Record<string, FormEntry> = {};
       activeItems.forEach((it) => {
@@ -603,6 +709,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           value: '',
           value_text: '',
           is_off: false,
+          manual_status: 'NORMAL',
           photo_url: '',
           photo_path: '',
           catatan: '',
@@ -611,6 +718,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       });
       setFormValues(initial);
       setBatchCatatan(dp?.batchCatatan || '');
+      setMonitoringStartedAt(dp?.monitoringStartedAt ?? null);
       setIsRevisiMode(false);
       setIsFilling(true);
       setSecView('input');
@@ -715,7 +823,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           activeItemId={secView}
           onSelect={(id) => {
             setSecView(id as SuhuSecView);
-            if (id !== 'input') setIsFilling(false);
+            if (id !== 'input') {
+              setIsFilling(false);
+              setMonitoringStartedAt(null);
+            }
           }}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((prev) => !prev)}
@@ -777,9 +888,22 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               </div>
 
               {submitBanner && (
-                <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex items-center gap-2">
-                  <FlaticonIcon name="check-circle" variant="sr" size="md" />
-                  <span>{submitBanner}</span>
+                <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FlaticonIcon name="check-circle" variant="sr" size="md" />
+                    <span>{submitBanner}</span>
+                  </div>
+                  {shareModalPayload && (
+                    <TactileButton
+                      variant="emerald"
+                      icon="arrow-up-right"
+                      iconSize="sm"
+                      onClick={() => setShareModalOpen(true)}
+                      className="px-3 py-1.5 text-[11px] font-bold shrink-0"
+                    >
+                      Bagikan WA / PDF
+                    </TactileButton>
+                  )}
                 </div>
               )}
 
@@ -1029,6 +1153,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                         return;
                       }
                       setTabDirty(parentTab.id, false);
+                      setMonitoringStartedAt(null);
                       setIsFilling(false);
                     }}
                     className="luxury-tactile w-9 h-9 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer"
@@ -1121,15 +1246,27 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 </div>
               )}
 
-              {/* Banner Caution Permanen di Area Input */}
-              <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
-                <FlaticonIcon
-                  name="triangle-warning"
-                  variant="sr"
-                  size="md"
-                  className="text-amber-400 shrink-0 mt-0.5"
-                />
-                <p className="font-semibold leading-relaxed">{CAUTION_TEXT}</p>
+              {/* Banner Peringatan Wajib Pengambilan Foto Jelas & Kesesuaian Titik */}
+              <div className="space-y-2.5">
+                <div className="p-3.5 rounded-2xl bg-red-500/12 border border-red-500/45 text-xs text-[#FECACA] flex items-start gap-2.5">
+                  <FlaticonIcon
+                    name="camera"
+                    variant="sr"
+                    size="md"
+                    className="text-red-400 shrink-0 mt-0.5"
+                  />
+                  <p className="font-bold leading-relaxed">{PHOTO_CLARITY_WARNING_TEXT}</p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
+                  <FlaticonIcon
+                    name="triangle-warning"
+                    variant="sr"
+                    size="md"
+                    className="text-amber-400 shrink-0 mt-0.5"
+                  />
+                  <p className="font-semibold leading-relaxed">{CAUTION_TEXT}</p>
+                </div>
               </div>
 
               {/* Peringatan Validasi Logika AND (Jika Ada Titik Belum Lengkap) */}
@@ -1191,13 +1328,21 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                         value: '',
                         value_text: '',
                         is_off: false,
+                        manual_status: 'NORMAL' as MonitoringManualStatus,
                         photo_url: '',
                         photo_path: '',
                         catatan: '',
                       };
+                      const itemHasStd = hasItemThreshold(item);
+                      const abnormalStatus = resolveMonitoringAbnormalStatus(
+                        item,
+                        valObj.value,
+                        valObj.is_off,
+                        valObj.manual_status
+                      );
                       const liveStatus = evaluateMonitoringStatus(item, valObj.value, valObj.is_off);
-                      const isDanger = liveStatus === 'Bahaya';
-                      const isWarn = liveStatus === 'Waspada';
+                      const isAbnormal = abnormalStatus === 'ABNORMAL';
+                      const isWarn = !isAbnormal && itemHasStd && liveStatus === 'Waspada';
                       const hasValidationErr = Boolean(validationErrors[item.id]);
                       const hasVal =
                         item.tipe_input === 'angka'
@@ -1216,8 +1361,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                         <div
                           key={item.id}
                           className={`p-4 rounded-2xl border transition-colors duration-[180ms] ${
-                            hasValidationErr || isDanger
-                              ? 'border-red-500/60 bg-red-500/[0.08]'
+                            hasValidationErr || isAbnormal
+                              ? 'border-red-500/65 bg-red-500/[0.09]'
                               : isWarn
                               ? 'border-amber-500/45 bg-amber-500/[0.06]'
                               : 'bg-[#0E1117] border-white/[0.08]'
@@ -1227,18 +1372,16 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <h4 className="font-bold text-[#F8FAFC] text-sm">{item.name}</h4>
-                                {(valObj.is_off || hasVal) && (
+                                {(valObj.is_off || hasVal || !itemHasStd) && (
                                   <StatusBadge
                                     tone={
-                                      liveStatus === 'Bahaya'
+                                      abnormalStatus === 'ABNORMAL'
                                         ? 'kritis'
-                                        : liveStatus === 'Waspada'
-                                        ? 'waspada'
-                                        : liveStatus === 'OFF'
+                                        : abnormalStatus === 'OFF'
                                         ? 'neutral'
                                         : 'normal'
                                     }
-                                    label={liveStatus}
+                                    label={abnormalStatus}
                                   />
                                 )}
                                 {!valObj.is_off && (
@@ -1259,16 +1402,18 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 ) : null}{' '}
                                 •{' '}
                                 {item.tipe_input !== 'angka'
-                                  ? `Pilih kondisi / level (${item.unit || 'opsi'})`
-                                  : item.min_val !== null && item.max_val !== null
-                                  ? `Standar ${item.min_val} s/d ${item.max_val} ${item.unit} (Margin ±${item.margin})`
+                                  ? `Pilih kondisi / level (${item.unit || 'opsi'}) • Status manual (default NORMAL)`
+                                  : itemHasStd
+                                  ? `Standar ${item.min_val ?? '-'} s/d ${item.max_val ?? '-'} ${item.unit}${
+                                      item.margin > 0 ? ` (Margin ±${item.margin})` : ''
+                                    }`
                                   : `Catat angka meter (${item.unit || 'angka'})${
                                       item.kumulatif &&
                                       prevSnap?.value !== null &&
                                       prevSnap?.value !== undefined
                                         ? ` • Terakhir: ${prevSnap.value} ${item.unit}`
                                         : ''
-                                    }`}
+                                    } • Tanpa batas standar (pilih NORMAL/ABNORMAL)`}
                               </p>
 
                               {hasValidationErr && (
@@ -1278,10 +1423,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 </p>
                               )}
 
-                              {!hasValidationErr && isDanger && (
+                              {!hasValidationErr && isAbnormal && (
                                 <p className="text-xs font-semibold text-[#FCA5A5] flex items-center gap-1 mt-1">
                                   <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
-                                  Melewati batas aman! Wajib isi catatan &amp; foto kamera.
+                                  {itemHasStd
+                                    ? 'Nilai di luar batas standar (ABNORMAL)! Disarankan isi catatan kondisi / tindakan awal.'
+                                    : 'Ditandai ABNORMAL secara manual. Disarankan isi catatan kondisi / tindakan awal.'}
                                 </p>
                               )}
                               {!hasValidationErr && isWarn && (
@@ -1347,7 +1494,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                           </div>
 
                           <div className="mt-3 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+                            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[220px]">
                               <label className="flex items-center gap-2 text-xs text-[#A1A1AA] cursor-pointer shrink-0">
                                 <input
                                   type="checkbox"
@@ -1357,6 +1504,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                       is_off: e.target.checked,
                                       value: '',
                                       value_text: '',
+                                      manual_status: 'NORMAL',
                                     })
                                   }
                                   className="rounded accent-[#D4AF37]"
@@ -1364,45 +1512,88 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 OFF / Mati
                               </label>
 
+                              {/* Toggle Manual Normal / Abnormal khusus item tanpa batas min/max di master */}
+                              {!itemHasStd && !valObj.is_off && (
+                                <div
+                                  className="inline-flex items-center rounded-lg border border-white/[0.10] bg-[#0B0D12] p-0.5 shrink-0"
+                                  role="group"
+                                  aria-label={`Status manual ${item.name}`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateEntry(item.id, { manual_status: 'NORMAL' })
+                                    }
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                                      valObj.manual_status !== 'ABNORMAL'
+                                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                                        : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                    }`}
+                                  >
+                                    Normal
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateEntry(item.id, { manual_status: 'ABNORMAL' })
+                                    }
+                                    className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                                      valObj.manual_status === 'ABNORMAL'
+                                        ? 'bg-red-500/25 text-red-300 border border-red-500/50'
+                                        : 'text-[#71717A] hover:text-[#FCA5A5]'
+                                    }`}
+                                  >
+                                    Abnormal
+                                  </button>
+                                </div>
+                              )}
+
                               <input
                                 type="text"
                                 value={valObj.catatan}
                                 onChange={(e) => updateEntry(item.id, { catatan: e.target.value })}
                                 placeholder={
-                                  isDanger
-                                    ? 'Wajib isi catatan kondisi bahaya...'
+                                  isAbnormal
+                                    ? 'Catatan singkat kondisi / tindakan awal (opsional)...'
                                     : 'Catatan opsional...'
                                 }
-                                className={`luxury-input flex-1 px-2.5 py-1.5 rounded-lg text-xs ${
-                                  isDanger && !valObj.catatan.trim() ? 'border-red-500/60' : ''
+                                className={`luxury-input flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg text-xs ${
+                                  isAbnormal ? 'border-red-500/50 placeholder:text-red-300/60' : ''
                                 }`}
                               />
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              {valObj.photo_url && (
-                                <a
-                                  href={valObj.photo_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-xs text-[#E8C670] underline font-medium"
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                              <div className="flex items-center gap-2">
+                                {valObj.photo_url && (
+                                  <a
+                                    href={valObj.photo_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-xs text-[#E8C670] underline font-medium"
+                                  >
+                                    Lihat Foto
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={valObj.is_off}
+                                  onClick={() => setCameraItem(item)}
+                                  className={`luxury-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
+                                    !valObj.is_off && !valObj.photo_url
+                                      ? 'bg-red-500/20 border-red-500/50 text-[#FCA5A5]'
+                                      : 'bg-[#D4AF37]/12 border-[#D4AF37]/30 hover:bg-[#D4AF37]/20 text-[#F3DC99]'
+                                  }`}
                                 >
-                                  Lihat Foto
-                                </a>
+                                  <FlaticonIcon name="camera" variant="sr" size="sm" />
+                                  {valObj.photo_url ? 'Ulang Foto' : 'Ambil Foto Wajib'}
+                                </button>
+                              </div>
+                              {!valObj.is_off && !valObj.photo_url && (
+                                <span className="text-[10px] text-[#FCA5A5]/90">
+                                  Pastikan foto fokus &amp; angka display/gauge terbaca jelas
+                                </span>
                               )}
-                              <button
-                                type="button"
-                                disabled={valObj.is_off}
-                                onClick={() => setCameraItem(item)}
-                                className={`luxury-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
-                                  !valObj.is_off && !valObj.photo_url
-                                    ? 'bg-red-500/20 border-red-500/50 text-[#FCA5A5]'
-                                    : 'bg-[#D4AF37]/12 border-[#D4AF37]/30 hover:bg-[#D4AF37]/20 text-[#F3DC99]'
-                                }`}
-                              >
-                                <FlaticonIcon name="camera" variant="sr" size="sm" />
-                                {valObj.photo_url ? 'Ulang Foto' : 'Ambil Foto Wajib'}
-                              </button>
                             </div>
                           </div>
                         </div>
@@ -1424,6 +1615,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         operatorName={currentUser?.full_name || 'Petugas'}
         bucket="monitoring-photos"
         filePrefix={`${effectiveDate}_S${effectiveShift}_${cameraItem?.code || 'ITEM'}`}
+        warningText={PHOTO_CLARITY_WARNING_TEXT}
         onCaptured={(res) => {
           if (!cameraItem) return;
           updateEntry(cameraItem.id, {
@@ -1431,6 +1623,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
             photo_path: res.storagePath,
           });
         }}
+      />
+
+      {/* Modal Konfirmasi Share WhatsApp + Auto-Generate PDF Rekap */}
+      <MonitoringShareModal
+        open={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        payload={shareModalPayload}
       />
 
       {/* Modal Paste Laporan WA (Khusus Super Admin & Admin) */}
