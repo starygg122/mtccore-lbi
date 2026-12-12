@@ -26,6 +26,7 @@ import {
 } from '../dashboard/MonitoringEditDetailModal';
 import { MonitoringShareModal } from './MonitoringShareModal';
 import {
+  computeCombinedMonitoringTimestamps,
   formatMonitoringTimeRangeWib,
   type MonitoringAbnormalStatus,
   type MonitoringReportPayload,
@@ -490,14 +491,28 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                   if (pics.length === 0 && log.submitted_by) {
                     pics.push(log.submitted_by);
                   }
+                  const combinedTimes = computeCombinedMonitoringTimestamps({
+                    startedCandidates: [
+                      log.monitoring_started_at,
+                      log.area_luar_started_at,
+                      log.area_dalam_started_at,
+                    ],
+                    submittedCandidates: [
+                      log.monitoring_submitted_at,
+                      log.area_luar_completed_at,
+                      log.area_dalam_completed_at,
+                      log.submitted_at,
+                    ],
+                    fallbackSubmittedAt: log.submitted_at,
+                  });
                   setSharePayload({
                     logDate: log.log_date,
                     shift: log.shift,
                     batchCode: log.batch_code,
                     mode: log.mode,
                     picNames: pics,
-                    monitoringStartedAt: log.monitoring_started_at ?? null,
-                    monitoringSubmittedAt: log.monitoring_submitted_at || log.submitted_at,
+                    monitoringStartedAt: combinedTimes.monitoringStartedAt,
+                    monitoringSubmittedAt: combinedTimes.monitoringSubmittedAt,
                     items: detItems.map((d) => {
                       const status: MonitoringAbnormalStatus = d.is_off || d.status_isian === 'OFF'
                         ? 'OFF'

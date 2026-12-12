@@ -122,7 +122,45 @@ export function formatIsoToWibHHMM(isoTimestamp: string): string {
 }
 
 /**
- * Format rentang waktu monitoring (WIB) untuk PDF:
+ * Menghitung rentang waktu monitoring gabungan lintas perangkat:
+ * - `monitoringStartedAt` = timestamp paling awal (`MIN(started_at)`)
+ * - `monitoringSubmittedAt` = timestamp paling akhir (`MAX(submitted_at)`)
+ */
+export function computeCombinedMonitoringTimestamps(params: {
+  startedCandidates: Array<string | null | undefined>;
+  submittedCandidates: Array<string | null | undefined>;
+  fallbackSubmittedAt: string;
+}): { monitoringStartedAt: string | null; monitoringSubmittedAt: string } {
+  let minStartMs = Number.POSITIVE_INFINITY;
+  let minStartIso: string | null = null;
+  for (const raw of params.startedCandidates) {
+    if (!raw) continue;
+    const ms = Date.parse(raw);
+    if (Number.isFinite(ms) && ms < minStartMs) {
+      minStartMs = ms;
+      minStartIso = raw;
+    }
+  }
+
+  let maxEndMs = Number.NEGATIVE_INFINITY;
+  let maxEndIso: string | null = null;
+  for (const raw of params.submittedCandidates) {
+    if (!raw) continue;
+    const ms = Date.parse(raw);
+    if (Number.isFinite(ms) && ms > maxEndMs) {
+      maxEndMs = ms;
+      maxEndIso = raw;
+    }
+  }
+
+  return {
+    monitoringStartedAt: minStartIso,
+    monitoringSubmittedAt: maxEndIso || params.fallbackSubmittedAt,
+  };
+}
+
+/**
+ * Format rentang waktu monitoring (WIB) untuk PDF & WhatsApp:
  * - Jika durasi >= 1 menit dan jam/menit berbeda: "07:05 - 07:18 WIB"
  * - Jika durasi < 1 menit atau start kosong: "07:18 WIB"
  */
@@ -231,10 +269,11 @@ export function resolveItemAreaZone(
 }
 
 /**
- * Menghasilkan teks laporan WhatsApp otomatis secara dinamis berdasarkan urutan `sort_order`
- * master data database, dikelompokkan jelas per zona (`Area Dalam` & `Area Luar`),
- * dengan keterangan bila salah satu zona belum diisi, penanda [ABNORMAL],
- * blok TEMUAN ABNORMAL & auto-tag WA eskalasi aktif dari `monitoring_wa_settings`.
+ * Menghasilkan teks laporan WhatsApp otomatis secara dinamis dengan pengurutan MUTLAK
+ * ascending berdasarkan `sort_order` master data (nomor 1, 2, 3, dst.),
+ * menggunakan consecutive grouping agar tetap rapi tanpa pernah mematahkan urutan master,
+ * rentang waktu monitoring gabungan (MIN start - MAX submit WIB), penanda [ABNORMAL],
+ * serta blok TEMUAN ABNORMAL & auto-tag WA eskalasi aktif dari `monitoring_wa_settings`.
  */
 export function buildWhatsAppMonitoringText(
   payload: MonitoringReportPayload,
@@ -242,59 +281,52 @@ export function buildWhatsAppMonitoringText(
 ): string {
   const orderedItems = sortMonitoringReportItems(payload.items);
   const ddmmyyyy = formatDateDDMMYYYY(payload.logDate);
-  const jamHHMM = formatIsoToWibHHMM(payload.monitoringSubmittedAt);
+  const timeRangeWib = formatMonitoringTimeRangeWib(
+    payload.monitoringStartedAt,
+    payload.monitoringSubmittedAt
+  );
   const picStr = formatPicList(payload.picNames);
 
   const lines: string[] = [
     `Monitoring Rutin Shift ${payload.shift}`,
     `Tanggal : ${ddmmyyyy}`,
-    `Jam : ${jamHHMM}`,
+    `Jam : ${timeRangeWib}`,
     `PIC : ${picStr}`,
     '',
   ];
 
-  const zoneSections: Array<{ label: 'Area Dalam' | 'Area Luar'; items: MonitoringReportItem[] }> = [
-    {
-      label: 'Area Dalam',
-      items: orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Dalam'),
-    },
-    {
-      label: 'Area Luar',
-      items: orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Luar'),
-    },
-  ];
+  // Consecutive grouping berdasarkan (areaZone, groupName) agar tetap 100% berurutan mutlak sesuai sort_order master
+  const sections: Array<{
+    zone: 'Area Luar' | 'Area Dalam';
+    groupName: string;
+    items: Array<{ item: MonitoringReportItem; masterNo: number }>;
+  }> = [];
 
-  let groupCounter = 0;
-  zoneSections.forEach((zoneSec) => {
-    lines.push(`📍 ${zoneSec.label.toUpperCase()} :`);
-    if (zoneSec.items.length === 0) {
-      lines.push(`- ${zoneSec.label}: Belum diisi`);
-      lines.push('');
-      return;
-    }
-
-    const groups: Array<{ groupName: string; items: MonitoringReportItem[] }> = [];
-    const groupIndex = new Map<string, number>();
-
-    for (const item of zoneSec.items) {
-      const gName = (item.groupName || zoneSec.label).trim();
-      const existingIdx = groupIndex.get(gName);
-      if (existingIdx !== undefined) {
-        groups[existingIdx].items.push(item);
-      } else {
-        groupIndex.set(gName, groups.length);
-        groups.push({ groupName: gName, items: [item] });
-      }
-    }
-
-    groups.forEach((grp) => {
-      groupCounter += 1;
-      lines.push(`${groupCounter}. ${grp.groupName} :`);
-      grp.items.forEach((it) => {
-        const valStr = formatActualValueWithUnit(it, 'off');
-        const abnormalTag = it.status === 'ABNORMAL' ? ' [ABNORMAL]' : '';
-        lines.push(`- ${it.name} = ${valStr}${abnormalTag}`);
+  orderedItems.forEach((item, idx) => {
+    const zone = resolveItemAreaZone(item);
+    const gName = (item.groupName || zone).trim();
+    const lastSec = sections[sections.length - 1];
+    if (lastSec && lastSec.zone === zone && lastSec.groupName === gName) {
+      lastSec.items.push({ item, masterNo: idx + 1 });
+    } else {
+      sections.push({
+        zone,
+        groupName: gName,
+        items: [{ item, masterNo: idx + 1 }],
       });
+    }
+  });
+
+  sections.forEach((sec) => {
+    const headerLabel =
+      sec.groupName.toLowerCase() === sec.zone.toLowerCase()
+        ? sec.zone
+        : `${sec.zone} - ${sec.groupName}`;
+    lines.push(`📍 ${headerLabel} :`);
+    sec.items.forEach(({ item: it, masterNo }) => {
+      const valStr = formatActualValueWithUnit(it, 'off');
+      const abnormalTag = it.status === 'ABNORMAL' ? ' [ABNORMAL]' : '';
+      lines.push(`${masterNo}. ${it.name} = ${valStr}${abnormalTag}`);
     });
     lines.push('');
   });
@@ -517,88 +549,19 @@ export async function generateMonitoringRekapPdf(
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(30, 41, 59);
 
-  // Siapkan baris 5 kolom dengan pemisahan jelas bagian Area Dalam & Area Luar
+  // Siapkan baris 5 kolom berurutan MUTLAK 1..N sesuai sort_order master data
   // Total lebar kolom: 10 + 58 + 30 + 34 + 58 = 190 mm
-  type PdfRowEntry =
-    | { kind: 'zone-header'; zone: 'Area Dalam' | 'Area Luar'; count: number }
-    | { kind: 'zone-empty'; zone: 'Area Dalam' | 'Area Luar' }
-    | { kind: 'item'; item: MonitoringReportItem; itemIdx: number; rowNo: number };
-
-  const itemIndexMap = new Map<MonitoringReportItem, number>();
-  orderedItems.forEach((it, i) => itemIndexMap.set(it, i));
-
-  const dalamItems = orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Dalam');
-  const luarItems = orderedItems.filter((it) => resolveItemAreaZone(it) === 'Area Luar');
-
-  const rowEntries: PdfRowEntry[] = [];
-  let rowNumber = 0;
-
-  const appendZoneSection = (zone: 'Area Dalam' | 'Area Luar', list: MonitoringReportItem[]) => {
-    rowEntries.push({ kind: 'zone-header', zone, count: list.length });
-    if (list.length === 0) {
-      rowEntries.push({ kind: 'zone-empty', zone });
-      return;
-    }
-    list.forEach((it) => {
-      rowNumber += 1;
-      rowEntries.push({
-        kind: 'item',
-        item: it,
-        itemIdx: itemIndexMap.get(it) ?? 0,
-        rowNo: rowNumber,
-      });
-    });
-  };
-
-  appendZoneSection('Area Dalam', dalamItems);
-  appendZoneSection('Area Luar', luarItems);
-
-  const tableBody = rowEntries.map((entry) => {
-    if (entry.kind === 'zone-header') {
-      return [
-        {
-          content: `${entry.zone.toUpperCase()} (${entry.count} Titik)`,
-          colSpan: 5,
-          styles: {
-            halign: 'left' as const,
-            fontStyle: 'bold' as const,
-            fontSize: 8.5,
-            minCellHeight: 8.5,
-            fillColor:
-              entry.zone === 'Area Luar'
-                ? ([224, 242, 254] as [number, number, number])
-                : ([209, 250, 229] as [number, number, number]),
-            textColor:
-              entry.zone === 'Area Luar'
-                ? ([3, 105, 161] as [number, number, number])
-                : ([4, 120, 87] as [number, number, number]),
-          },
-        },
-      ];
-    }
-    if (entry.kind === 'zone-empty') {
-      return [
-        {
-          content: `${entry.zone}: Belum diisi`,
-          colSpan: 5,
-          styles: {
-            halign: 'center' as const,
-            fontStyle: 'italic' as const,
-            fontSize: 8.5,
-            minCellHeight: 11,
-            fillColor: [248, 250, 252] as [number, number, number],
-            textColor: [100, 116, 139] as [number, number, number],
-          },
-        },
-      ];
-    }
-
-    const { item, rowNo } = entry;
-    const areaText = `${item.groupName} - ${item.name}`;
+  const tableBody = orderedItems.map((item, idx) => {
+    const zoneLabel = resolveItemAreaZone(item);
+    const groupPrefix =
+      item.groupName && item.groupName.trim().toLowerCase() !== zoneLabel.toLowerCase()
+        ? `[${zoneLabel}] ${item.groupName}`
+        : `[${zoneLabel}]`;
+    const areaText = `${groupPrefix} - ${item.name}`;
     const actualVal = formatActualValueWithUnit(item, 'OFF');
     const noteText = item.catatan.trim();
     const statusCellText = noteText ? `${item.status}\n${noteText}` : item.status;
-    return [String(rowNo), areaText, actualVal, statusCellText, ''];
+    return [String(idx + 1), areaText, actualVal, statusCellText, ''];
   });
 
   autoTable(doc, {
@@ -639,9 +602,8 @@ export async function generateMonitoringRekapPdf(
     },
     didParseCell: (hookData) => {
       if (hookData.section !== 'body') return;
-      const entry = rowEntries[hookData.row.index];
-      if (!entry || entry.kind !== 'item') return;
-      const { item } = entry;
+      const item = orderedItems[hookData.row.index];
+      if (!item) return;
 
       if (item.status === 'ABNORMAL') {
         hookData.cell.styles.fillColor =
@@ -660,12 +622,11 @@ export async function generateMonitoringRekapPdf(
     },
     didDrawCell: (hookData) => {
       if (hookData.section !== 'body' || hookData.column.index !== 4) return;
-      const entry = rowEntries[hookData.row.index];
-      if (!entry || entry.kind !== 'item') return;
-      const { item, itemIdx } = entry;
+      const item = orderedItems[hookData.row.index];
+      if (!item) return;
 
       const { x, y, width, height } = hookData.cell;
-      const photo = photoMap.get(itemIdx);
+      const photo = photoMap.get(hookData.row.index);
 
       if (photo) {
         const pad = 2; // 2 mm padding

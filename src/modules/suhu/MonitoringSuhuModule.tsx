@@ -46,6 +46,7 @@ import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
 import { MonitoringAreaPickerModal } from './MonitoringAreaPickerModal';
 import { PHOTO_CLARITY_WARNING_TEXT } from '../../config/monitoringReportConfig';
 import {
+  computeCombinedMonitoringTimestamps,
   hasItemThreshold,
   resolveMonitoringAbnormalStatus,
   type MonitoringManualStatus,
@@ -144,6 +145,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const hasClaimedZoneRef = useRef(false);
   const [shareModalPayload, setShareModalPayload] = useState<MonitoringReportPayload | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareModalHeading, setShareModalHeading] = useState<string | undefined>(undefined);
+  const [partialSaveNotice, setPartialSaveNotice] = useState<{
+    savedZone: string;
+    waitingZone: string;
+    message: string;
+  } | null>(null);
+  const [loadingShareReport, setLoadingShareReport] = useState(false);
 
   useEffect(() => {
     if (!pendingSuhuSection) return;
@@ -663,10 +671,66 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
       }
 
-      const resolvedSubmittedAt =
+      const fallbackNowIso =
         result.monitoring_submitted_at || new Date(getSyncedServerNowMs()).toISOString();
-      const resolvedStartedAt = result.monitoring_started_at ?? monitoringStartedAt;
-      const picList = [picSuhuName, picEnergiName].filter((s) => Boolean(s && s.trim()));
+      const combinedTimes = computeCombinedMonitoringTimestamps({
+        startedCandidates: [
+          existingLog?.monitoring_started_at,
+          existingLog?.area_luar_started_at,
+          existingLog?.area_dalam_started_at,
+          result.monitoring_started_at,
+          monitoringStartedAt,
+        ],
+        submittedCandidates: [
+          existingLog?.monitoring_submitted_at,
+          existingLog?.area_luar_completed_at,
+          existingLog?.area_dalam_completed_at,
+          result.monitoring_submitted_at,
+        ],
+        fallbackSubmittedAt: fallbackNowIso,
+      });
+
+      const hasActiveLuar = areaLuarItems.length > 0;
+      const hasActiveDalam = areaDalamItems.length > 0;
+      const nextLuarDone =
+        !hasActiveLuar ||
+        result.area_luar_status === 'selesai' ||
+        selectedZoneScope === 'Semua Area' ||
+        selectedZoneScope === 'Area Luar';
+      const nextDalamDone =
+        !hasActiveDalam ||
+        result.area_dalam_status === 'selesai' ||
+        selectedZoneScope === 'Semua Area' ||
+        selectedZoneScope === 'Area Dalam';
+      const allZonesCompletedNow = nextLuarDone && nextDalamDone;
+
+      hasClaimedZoneRef.current = false;
+      setTabDirty(parentTab.id, false);
+      setIsFilling(false);
+      setMonitoringStartedAt(null);
+
+      if (!allZonesCompletedNow) {
+        const savedZoneLabel =
+          selectedZoneScope === 'Area Luar' ? 'Area Luar' : 'Area Dalam';
+        const waitingZoneLabel =
+          savedZoneLabel === 'Area Luar' ? 'Area Dalam' : 'Area Luar';
+        const waitMsg = `Data ${savedZoneLabel} berhasil disimpan. Menunggu pengisian ${waitingZoneLabel} selesai untuk membuat rekap PDF & Share ke WhatsApp.`;
+        setShareModalPayload(null);
+        setShareModalOpen(false);
+        setPartialSaveNotice({
+          savedZone: savedZoneLabel,
+          waitingZone: waitingZoneLabel,
+          message: waitMsg,
+        });
+        setSubmitBanner(waitMsg);
+        showRealtimeToast(waitMsg, 'info', 5000);
+        return;
+      }
+
+      const picList = [
+        picSuhuName || existingLog?.pic_suhu_name,
+        picEnergiName || existingLog?.pic_energi_name,
+      ].filter((s): s is string => Boolean(s && s.trim()));
       if (picList.length === 0 && activeTechnicians.length > 0) {
         activeTechnicians.forEach((t) => {
           if (t.nama?.trim()) picList.push(t.nama.trim());
@@ -767,23 +831,23 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         batchCode: result.batch_code,
         mode: result.mode,
         picNames: picList,
-        monitoringStartedAt: resolvedStartedAt,
-        monitoringSubmittedAt: resolvedSubmittedAt,
+        monitoringStartedAt: combinedTimes.monitoringStartedAt,
+        monitoringSubmittedAt: combinedTimes.monitoringSubmittedAt,
         items: reportItems,
       };
 
       const abnormalTotal = reportPayload.items.filter((i) => i.status === 'ABNORMAL').length;
 
-      hasClaimedZoneRef.current = false;
-      setTabDirty(parentTab.id, false);
-      setIsFilling(false);
-      setMonitoringStartedAt(null);
+      setPartialSaveNotice(null);
       setShareModalPayload(reportPayload);
+      setShareModalHeading(
+        `Seluruh Area Monitoring Shift ${effectiveShift} Telah Selesai! Bagikan Rekap Lengkap & PDF ke WhatsApp sekarang?`
+      );
       setShareModalOpen(true);
       setSubmitBanner(
         result.mode === 'Test'
           ? `Simulasi Mode Latihan (${result.batch_code}) tersimpan ke log Test tanpa memengaruhi data produksi.`
-          : `Monitoring Shift ${effectiveShift} (${selectedZoneScope}) tersimpan (${result.batch_code}). Abnormal: ${abnormalTotal}${
+          : `Seluruh Area Monitoring Shift ${effectiveShift} telah selesai (${result.batch_code}). Abnormal: ${abnormalTotal}${
               result.auto_wo_created > 0 ? `, Auto-WO dibuat: ${result.auto_wo_created}` : ''
             }.`
       );
@@ -939,6 +1003,105 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
   const existingCurrent = todayLogs[effectiveShift];
   const slotPerm = checkAccessForSlot(existingCurrent, 'Semua Area');
+
+  // Gatekeeping cerdas: dianggap lengkap 100% jika seluruh zona yang memiliki item aktif sudah berstatus 'selesai'
+  const isCurrentShiftAllZonesComplete = useMemo(() => {
+    if (activeItems.length === 0 || !existingCurrent) return false;
+    const luarDone =
+      areaLuarItems.length === 0 || existingCurrent.area_luar_status === 'selesai';
+    const dalamDone =
+      areaDalamItems.length === 0 || existingCurrent.area_dalam_status === 'selesai';
+    return luarDone && dalamDone;
+  }, [activeItems.length, areaLuarItems.length, areaDalamItems.length, existingCurrent]);
+
+  const handleOpenCompleteShareFromCard = async () => {
+    if (!existingCurrent || !isCurrentShiftAllZonesComplete || loadingShareReport) return;
+    setLoadingShareReport(true);
+    try {
+      const mergedDetails = await fetchMonitoringLogDetails(existingCurrent.id);
+      if (mergedDetails.length === 0) {
+        alert('Detail monitoring untuk shift ini belum tersedia.');
+        return;
+      }
+
+      const itemMetaMap = new Map(items.map((x) => [x.id, x]));
+      const reportItems: MonitoringReportItem[] = mergedDetails.map((d) => {
+        const meta = itemMetaMap.get(d.item_id);
+        const status = d.is_off || d.status_isian === 'OFF'
+          ? ('OFF' as const)
+          : d.status_isian === 'Bahaya' || d.is_out_of_range || d.manual_status === 'ABNORMAL'
+          ? ('ABNORMAL' as const)
+          : ('NORMAL' as const);
+        return {
+          itemId: d.item_id,
+          code: meta?.code || d.monitoring_items?.code || '',
+          name: meta?.name || d.monitoring_items?.name || '-',
+          groupName: meta?.group_name || d.monitoring_items?.group_name || 'Lainnya',
+          subGroup: meta?.sub_group,
+          category: meta?.category || d.monitoring_items?.category || 'suhu',
+          areaZone:
+            meta?.area_zone ||
+            d.monitoring_items?.area_zone ||
+            ((meta?.category || d.monitoring_items?.category) === 'energi'
+              ? 'Area Luar'
+              : 'Area Dalam'),
+          unit: meta?.unit || d.monitoring_items?.unit || '',
+          minVal: meta?.min_val ?? d.monitoring_items?.min_val ?? null,
+          maxVal: meta?.max_val ?? d.monitoring_items?.max_val ?? null,
+          value: d.value,
+          valueText: d.value_text,
+          isOff: d.is_off,
+          status,
+          manualStatus: d.manual_status ?? null,
+          catatan: d.catatan || '',
+          photoUrl: d.photo_url,
+          photoPath: d.photo_path,
+          sortOrder: meta?.sort_order ?? d.monitoring_items?.sort_order ?? 0,
+        };
+      });
+
+      const pics = [existingCurrent.pic_suhu_name, existingCurrent.pic_energi_name].filter(
+        (s): s is string => Boolean(s && s.trim())
+      );
+      if (pics.length === 0 && existingCurrent.submitted_by) {
+        pics.push(existingCurrent.submitted_by);
+      }
+
+      const combinedTimes = computeCombinedMonitoringTimestamps({
+        startedCandidates: [
+          existingCurrent.monitoring_started_at,
+          existingCurrent.area_luar_started_at,
+          existingCurrent.area_dalam_started_at,
+        ],
+        submittedCandidates: [
+          existingCurrent.monitoring_submitted_at,
+          existingCurrent.area_luar_completed_at,
+          existingCurrent.area_dalam_completed_at,
+          existingCurrent.submitted_at,
+        ],
+        fallbackSubmittedAt: existingCurrent.submitted_at,
+      });
+
+      setShareModalPayload({
+        logDate: existingCurrent.log_date,
+        shift: existingCurrent.shift,
+        batchCode: existingCurrent.batch_code,
+        mode: existingCurrent.mode,
+        picNames: pics,
+        monitoringStartedAt: combinedTimes.monitoringStartedAt,
+        monitoringSubmittedAt: combinedTimes.monitoringSubmittedAt,
+        items: reportItems,
+      });
+      setShareModalHeading(
+        `Seluruh Area Monitoring Shift ${existingCurrent.shift} Telah Selesai! Bagikan Rekap Lengkap & PDF ke WhatsApp sekarang?`
+      );
+      setShareModalOpen(true);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Gagal memuat rekap lengkap shift.');
+    } finally {
+      setLoadingShareReport(false);
+    }
+  };
 
   const secItems: SecBarItem[] = suhuPerm.filterSecItems([
     {
@@ -1281,6 +1444,25 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                           ? 'Pilih Area / Edit Data'
                           : 'Mulai Isi'
                         : technicianActionLabel}
+                    </TactileButton>
+                  )}
+
+                  {!practiceMode && (
+                    <TactileButton
+                      variant={isCurrentShiftAllZonesComplete ? 'emerald' : 'secondary'}
+                      icon="arrow-up-right"
+                      iconVariant="sr"
+                      iconSize="sm"
+                      disabled={!isCurrentShiftAllZonesComplete || loadingShareReport}
+                      onClick={() => void handleOpenCompleteShareFromCard()}
+                      title={
+                        isCurrentShiftAllZonesComplete
+                          ? 'Buka ulang modal Share WhatsApp & Download PDF Rekap Lengkap'
+                          : 'Aktif otomatis setelah seluruh area aktif selesai diisi'
+                      }
+                      className="px-4 py-2.5 text-xs font-bold"
+                    >
+                      {loadingShareReport ? 'Memuat Rekap...' : 'Share Rekap WA & PDF'}
                     </TactileButton>
                   )}
 
@@ -1876,11 +2058,47 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         }}
       />
 
+      {/* Modal Informasi Pengisian Parsial (Menunggu Zona Pasangan Selesai) */}
+      <DraggableModal
+        open={Boolean(partialSaveNotice)}
+        onClose={() => setPartialSaveNotice(null)}
+        title={`Data ${partialSaveNotice?.savedZone || ''} Berhasil Disimpan`}
+        icon="check-circle"
+        size="sm"
+        footer={
+          <TactileButton
+            variant="gold"
+            onClick={() => setPartialSaveNotice(null)}
+            className="px-5 py-2 text-xs font-bold"
+          >
+            Mengerti
+          </TactileButton>
+        }
+      >
+        <div className="space-y-3">
+          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-[#D1FAE5]">
+            <FlaticonIcon
+              name="check-circle"
+              variant="sr"
+              size="md"
+              className="text-emerald-400 shrink-0 mt-0.5"
+            />
+            <p className="font-semibold leading-relaxed">{partialSaveNotice?.message}</p>
+          </div>
+          <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            Setelah <strong className="text-[#F8FAFC]">{partialSaveNotice?.waitingZone}</strong>{' '}
+            selesai disimpan, sistem otomatis menggabungkan seluruh data sesuai nomor urut master
+            dan memunculkan konfirmasi <strong className="text-emerald-300">Share ke WhatsApp (Teks + PDF)</strong>.
+          </p>
+        </div>
+      </DraggableModal>
+
       {/* Modal Konfirmasi Share WhatsApp + Auto-Generate PDF Rekap */}
       <MonitoringShareModal
         open={shareModalOpen}
         onClose={() => setShareModalOpen(false)}
         payload={shareModalPayload}
+        headingText={shareModalHeading}
       />
 
       {/* Modal Pengaturan Notifikasi WA (Khusus Super Admin & Admin) */}
