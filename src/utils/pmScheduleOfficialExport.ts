@@ -13,6 +13,14 @@ import { MONTH_NAMES_ID } from './pmScheduleEngine';
 // ============================================================================
 
 export type PrintPaperSize = 'A4' | 'A3';
+export type PrintOrientation = 'landscape' | 'portrait';
+export type ExcelSheetMode = 'combined' | 'separate';
+
+export interface PmExportCategorySection {
+  categoryId: string;
+  categoryLabel: string;
+  matrix: PmMonthlyMatrixResult;
+}
 
 export const ENG_MONTH_SHORT = [
   'Jan',
@@ -74,18 +82,36 @@ export function deriveOfficialScheduleKop(
   const raw = (categoryLabel || '').trim();
   const low = raw.toLowerCase();
 
+  if (low.includes('semua area') || low.includes('semua lokasi')) {
+    return {
+      buildingTitle: 'LBI 1 & LBI 2',
+      areaTitle: 'SEMUA AREA',
+      docNo: `001/PMP/MTN/${year}`,
+      revNo: '',
+      revDate: '',
+    };
+  }
+
+  const hasLbi1 = low.includes('lbi 1') || low.includes('kompresor');
+  const hasLbi2 = low.includes('lbi 2') || low.includes('mandu') || low.includes('seaweed');
+  const isMultiLabel = raw.includes(',') || raw.includes('+');
+
   let buildingTitle = 'LBI 1';
   let areaTitle = 'PRODUCTION';
 
-  if (low.includes('lbi 2') || low.includes('mandu') || low.includes('seaweed')) {
+  if (hasLbi1 && hasLbi2) {
+    buildingTitle = 'LBI 1 & LBI 2';
+  } else if (hasLbi2) {
     buildingTitle = 'LBI 2';
-  } else if (low.includes('lbi 1')) {
+  } else if (hasLbi1) {
     buildingTitle = 'LBI 1';
   } else if (raw) {
     buildingTitle = raw.toUpperCase();
   }
 
-  if (low.includes('kompresor')) {
+  if (isMultiLabel) {
+    areaTitle = raw.toUpperCase();
+  } else if (low.includes('kompresor')) {
     buildingTitle = 'LBI 1';
     areaTitle = 'RUANG KOMPRESOR';
   } else if (low.includes('fac') || low.includes('util') || low.includes('utl')) {
@@ -207,25 +233,155 @@ export interface OfficialExcelExportParams {
   categoryLabel: string;
   displayMode: PmDisplayMode;
   paperSize?: PrintPaperSize;
+  orientation?: PrintOrientation;
   kopOverride?: Partial<OfficialScheduleKopInfo>;
 }
 
+export interface MultiAreaExcelExportParams {
+  sections: PmExportCategorySection[];
+  combinedMatrix: PmMonthlyMatrixResult;
+  combinedLabel: string;
+  displayMode: PmDisplayMode;
+  sheetMode: ExcelSheetMode;
+  paperSize?: PrintPaperSize;
+  orientation?: PrintOrientation;
+}
+
+export interface PmCsvExportParams {
+  matrix: PmMonthlyMatrixResult;
+  categoryLabel: string;
+  displayMode: PmDisplayMode;
+  includeCategoryColumn?: boolean;
+}
+
+function sanitizeExcelSheetName(rawName: string, usedNames: Set<string>): string {
+  const cleaned = (rawName || 'Sheet')
+    .replace(/[\\/*?:[\]]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 31) || 'Sheet';
+  let candidate = cleaned;
+  let suffix = 2;
+  while (usedNames.has(candidate.toLowerCase())) {
+    const tag = ` (${suffix})`;
+    candidate = `${cleaned.slice(0, Math.max(1, 31 - tag.length))}${tag}`;
+    suffix += 1;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+function sanitizeCsvCell(raw: string | number): string {
+  const str = String(raw ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  if (/[",\n\r]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 /**
- * Ekspor file Excel `.xlsx` berformat resmi (Kop Resmi LBI + Logo + 5 Kotak TTD +
- * Tanpa kolom Shift + Area merged vertical + Tanggal `01-Sep-26` rotasi 90° +
- * Weekend merah gelap teks putih + Warna status PD/D hijau, P/! merah + fitToWidth=1).
+ * Ekspor file CSV Jadwal Bulanan PM (UTF-8 BOM + proteksi formula injection, tanpa kolom Shift).
  */
-export async function exportOfficialPmScheduleExcel(
-  params: OfficialExcelExportParams
-): Promise<void> {
+export function exportPmScheduleCsv(params: PmCsvExportParams): void {
+  const { matrix, categoryLabel, displayMode, includeCategoryColumn = false } = params;
+  const isPlanOnly = displayMode === 'rencana';
+
+  const dayHeaders = matrix.days.map(
+    (d) =>
+      `${formatOfficialDateLabel(matrix.year, matrix.month, d.day)} (${formatOfficialWeekday(
+        d.weekday
+      )})`
+  );
+
+  const headers = includeCategoryColumn
+    ? ['Kategori', 'Area', 'No', 'Nama Mesin', ...dayHeaders]
+    : ['Area', 'No', 'Nama Mesin', ...dayHeaders];
+
+  const bodyRows: Array<Array<string | number>> = matrix.rows.map((row, idx) => {
+    const base = [
+      resolveRowAreaLabel(row),
+      idx + 1,
+      row.asset.asset_name,
+      ...matrix.days.map((d) => row.cells[d.day]?.code || ''),
+    ];
+    return includeCategoryColumn ? [row.asset.lokasi || 'Umum', ...base] : base;
+  });
+
+  const leadBlank = includeCategoryColumn ? ['', '', ''] : ['', ''];
+  const footerPlanRow: Array<string | number> = [
+    ...leadBlank,
+    isPlanOnly ? 'Total Rencana (P)' : 'Total Rencana (P + PD + !)',
+    ...matrix.dailyTotalPlan.map((v) => v || 0),
+  ];
+
+  const rowsOut = [...bodyRows, footerPlanRow];
+  if (!isPlanOnly) {
+    rowsOut.push([
+      ...leadBlank,
+      'Total Dikerjakan (D + PD)',
+      ...matrix.dailyTotalDone.map((v) => v || 0),
+    ]);
+  }
+
+  const csvLines = [
+    headers.map(sanitizeCsvCell).join(','),
+    ...rowsOut.map((r) => r.map(sanitizeCsvCell).join(',')),
+  ];
+
+  const safeCat = (categoryLabel || 'PM')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48) || 'PM';
+  const modeTag = isPlanOnly ? 'Rencana' : 'Lengkap';
+  const monthName = MONTH_NAMES_ID[matrix.month - 1] || String(matrix.month);
+  const filename = `Master_Preventive_Schedule_${safeCat}_${monthName}_${matrix.year}_${modeTag}.csv`;
+
+  const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  triggerBlobDownload(blob, filename);
+}
+
+interface AppendWorksheetParams {
+  wb: import('exceljs').Workbook;
+  sheetName: string;
+  matrix: PmMonthlyMatrixResult;
+  rows: PmMatrixMachineRow[];
+  dailyPlanTotals: number[];
+  dailyDoneTotals: number[];
+  categoryLabel: string;
+  displayMode: PmDisplayMode;
+  paperSize: PrintPaperSize;
+  orientation: PrintOrientation;
+  logoImageId: number | null;
+  kopOverride?: Partial<OfficialScheduleKopInfo>;
+}
+
+function appendOfficialPmScheduleWorksheet(params: AppendWorksheetParams): void {
   const {
+    wb,
+    sheetName,
     matrix,
     rows,
     dailyPlanTotals,
     dailyDoneTotals,
     categoryLabel,
     displayMode,
-    paperSize = 'A4',
+    paperSize,
+    orientation,
+    logoImageId,
     kopOverride,
   } = params;
 
@@ -239,16 +395,11 @@ export async function exportOfficialPmScheduleExcel(
     revDate: kopOverride?.revDate ?? baseKop.revDate,
   };
 
-  const ExcelJS = (await import('exceljs')).default;
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'MTCCore LBI';
-  wb.created = new Date();
-
   const totalCols = 3 + matrix.daysInMonth; // Col 1=Area, 2=No, 3=MESIN, 4..end=Dates
-  const ws = wb.addWorksheet('Master_PM_Schedule', {
+  const ws = wb.addWorksheet(sheetName, {
     views: [{ state: 'frozen', xSplit: 3, ySplit: 7 }],
     pageSetup: {
-      orientation: 'landscape',
+      orientation,
       paperSize: (paperSize === 'A3' ? 8 : 9) as import('exceljs').PaperSize, // OOXML: 8 = A3, 9 = A4
       fitToPage: true,
       fitToWidth: 1,
@@ -281,24 +432,18 @@ export async function exportOfficialPmScheduleExcel(
   };
 
   // ==========================================================================
-  // BAGIAN 1: KOP RESMI (BARIS 1 – 4) SAMA PERSIS DENGAN GAMBAR KE-3
+  // BAGIAN 1: KOP RESMI (BARIS 1 – 4)
   // ==========================================================================
-  // Pembagian kolom horizontal kop:
-  // - Kiri (Logo): Col 1..2
-  // - Tengah (Judul + Area): Col 3..titleEndCol
-  // - Kanan (Doc Info + 5 Kotak TTD): sigStartCol..totalCols (dibagi 5 kotak rata)
   const rightBlockCols = Math.min(15, Math.max(10, Math.floor(matrix.daysInMonth * 0.5)));
   const sigStartCol = totalCols - rightBlockCols + 1;
   const titleEndCol = sigStartCol - 1;
 
-  // Tinggi baris kop
-  ws.getRow(1).height = 17; // Doc info strip
-  ws.getRow(2).height = 17; // Signer header
-  ws.getRow(3).height = 42; // Signer space
-  ws.getRow(4).height = 17; // Bottom AREA strip + signer line
-  ws.getRow(5).height = 6; // Spacer tipis
+  ws.getRow(1).height = 17;
+  ws.getRow(2).height = 17;
+  ws.getRow(3).height = 42;
+  ws.getRow(4).height = 17;
+  ws.getRow(5).height = 6;
 
-  // Apply border pada seluruh sel kop (Baris 1..4)
   for (let r = 1; r <= 4; r++) {
     for (let c = 1; c <= totalCols; c++) {
       const cell = ws.getCell(r, c);
@@ -307,15 +452,12 @@ export async function exportOfficialPmScheduleExcel(
     }
   }
 
-  // Kiri: Logo Box (A1:B4)
   ws.mergeCells(1, 1, 4, 2);
   const logoCell = ws.getCell(1, 1);
   logoCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
-  const logoPngBase64 = await loadLbiLogoPngBase64();
-  if (logoPngBase64) {
-    const imgId = wb.addImage({ base64: logoPngBase64, extension: 'png' });
-    ws.addImage(imgId, {
+  if (logoImageId !== null) {
+    ws.addImage(logoImageId, {
       tl: { col: 0.12, row: 0.18 },
       ext: { width: 126, height: 84 },
       editAs: 'oneCell',
@@ -325,21 +467,18 @@ export async function exportOfficialPmScheduleExcel(
     logoCell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: 'FFD41944' } };
   }
 
-  // Tengah Atas: MASTER PREVENTIVE SCHEDULE + Nama Gedung (Baris 1..3)
   ws.mergeCells(1, 3, 3, titleEndCol);
   const titleCell = ws.getCell(1, 3);
   titleCell.value = `MASTER PREVENTIVE SCHEDULE\n${kop.buildingTitle}`;
   titleCell.font = { name: 'Times New Roman', size: 16, bold: true, color: { argb: 'FF000000' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
 
-  // Tengah Bawah: AREA : [...] (Baris 4)
   ws.mergeCells(4, 3, 4, titleEndCol);
   const areaHdrCell = ws.getCell(4, 3);
   areaHdrCell.value = `AREA  :  ${kop.areaTitle}`;
   areaHdrCell.font = { name: 'Times New Roman', size: 10, bold: true, color: { argb: 'FF000000' } };
   areaHdrCell.alignment = { vertical: 'middle', horizontal: 'center' };
 
-  // Kanan: Hitung rentang 5 kotak otorisasi tanda tangan
   const boxRanges: Array<{ start: number; end: number }> = [];
   const baseWidth = Math.floor(rightBlockCols / 5);
   let rem = rightBlockCols % 5;
@@ -351,7 +490,6 @@ export async function exportOfficialPmScheduleExcel(
     curCol += w;
   }
 
-  // Baris 1 Kanan: No Dokumen (Kotak 1..2), Rev. No (Kotak 3..4), Rev. Date (Kotak 5)
   ws.mergeCells(1, boxRanges[0].start, 1, boxRanges[1].end);
   const docNoCell = ws.getCell(1, boxRanges[0].start);
   docNoCell.value = `No Dokumen : ${kop.docNo}`;
@@ -370,7 +508,6 @@ export async function exportOfficialPmScheduleExcel(
   revDateCell.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF000000' } };
   revDateCell.alignment = { vertical: 'middle', horizontal: 'left' };
 
-  // Baris 2..4 Kanan: 5 Kotak Otorisasi TTD
   OFFICIAL_SIGNERS.forEach((roleLabel, idx) => {
     const range = boxRanges[idx];
     ws.mergeCells(2, range.start, 2, range.end);
@@ -388,8 +525,8 @@ export async function exportOfficialPmScheduleExcel(
   // ==========================================================================
   const hdrTopRow = 6;
   const hdrBotRow = 7;
-  ws.getRow(hdrTopRow).height = 56; // Untuk tanggal vertikal 01-Sep-26
-  ws.getRow(hdrBotRow).height = 17; // Untuk nama hari Mon..Sun
+  ws.getRow(hdrTopRow).height = 56;
+  ws.getRow(hdrBotRow).height = 17;
 
   ws.mergeCells(hdrTopRow, 1, hdrBotRow, 1);
   ws.mergeCells(hdrTopRow, 2, hdrBotRow, 2);
@@ -446,7 +583,6 @@ export async function exportOfficialPmScheduleExcel(
     const isEven = idx % 2 === 1;
     const baseFillArgb = isEven ? 'FFE8F1FA' : 'FFFFFFFF';
 
-    // Area cell (merged vertical per grup)
     const areaCell = ws.getCell(r, 1);
     areaCell.border = thinBorder;
     areaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
@@ -459,7 +595,6 @@ export async function exportOfficialPmScheduleExcel(
       }
     }
 
-    // No
     const noCell = ws.getCell(r, 2);
     noCell.value = item.rowNumber;
     noCell.font = { name: 'Times New Roman', size: 8.5, color: { argb: 'FF000000' } };
@@ -467,7 +602,6 @@ export async function exportOfficialPmScheduleExcel(
     noCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseFillArgb } };
     noCell.border = thinBorder;
 
-    // Nama Mesin
     const nameCell = ws.getCell(r, 3);
     nameCell.value = item.row.asset.asset_name;
     nameCell.font = {
@@ -484,7 +618,6 @@ export async function exportOfficialPmScheduleExcel(
     };
     nameCell.border = thinBorder;
 
-    // Date cells
     matrix.days.forEach((d, dIdx) => {
       const col = 4 + dIdx;
       const cell = ws.getCell(r, col);
@@ -561,23 +694,147 @@ export async function exportOfficialPmScheduleExcel(
       cell.border = thinBorder;
     });
   }
+}
 
-  // Trigger file download in browser
+/**
+ * Ekspor file Excel `.xlsx` berformat resmi (1 sheet tunggal).
+ */
+export async function exportOfficialPmScheduleExcel(
+  params: OfficialExcelExportParams
+): Promise<void> {
+  const {
+    matrix,
+    rows,
+    dailyPlanTotals,
+    dailyDoneTotals,
+    categoryLabel,
+    displayMode,
+    paperSize = 'A4',
+    orientation = 'landscape',
+    kopOverride,
+  } = params;
+
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'MTCCore LBI';
+  wb.created = new Date();
+
+  const logoPngBase64 = await loadLbiLogoPngBase64();
+  const logoImageId = logoPngBase64
+    ? wb.addImage({ base64: logoPngBase64, extension: 'png' })
+    : null;
+
+  appendOfficialPmScheduleWorksheet({
+    wb,
+    sheetName: 'Master_PM_Schedule',
+    matrix,
+    rows,
+    dailyPlanTotals,
+    dailyDoneTotals,
+    categoryLabel,
+    displayMode,
+    paperSize,
+    orientation,
+    logoImageId,
+    kopOverride,
+  });
+
   const buffer = await wb.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
-  const safeCat = (categoryLabel || 'PM').replace(/[^a-zA-Z0-9_-]+/g, '_');
-  const modeTag = isPlanOnly ? 'Rencana' : 'Lengkap';
+  const safeCat = (categoryLabel || 'PM')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48) || 'PM';
+  const modeTag = displayMode === 'rencana' ? 'Rencana' : 'Lengkap';
   const monthName = MONTH_NAMES_ID[matrix.month - 1] || String(matrix.month);
   const filename = `Master_Preventive_Schedule_${safeCat}_${monthName}_${matrix.year}_${modeTag}.xlsx`;
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  triggerBlobDownload(blob, filename);
+}
+
+/**
+ * Ekspor Excel `.xlsx` multi-area:
+ * - `sheetMode = 'combined'`: gabung seluruh area terpilih dalam 1 sheet
+ * - `sheetMode = 'separate'`: 1 tab/sheet terpisah per kategori area
+ */
+export async function exportMultiAreaPmScheduleExcel(
+  params: MultiAreaExcelExportParams
+): Promise<void> {
+  const {
+    sections,
+    combinedMatrix,
+    combinedLabel,
+    displayMode,
+    sheetMode,
+    paperSize = 'A4',
+    orientation = 'landscape',
+  } = params;
+
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'MTCCore LBI';
+  wb.created = new Date();
+
+  const logoPngBase64 = await loadLbiLogoPngBase64();
+  const logoImageId = logoPngBase64
+    ? wb.addImage({ base64: logoPngBase64, extension: 'png' })
+    : null;
+
+  const usedSheetNames = new Set<string>();
+
+  if (sheetMode === 'separate' && sections.length > 1) {
+    for (const sec of sections) {
+      const safeTab = sanitizeExcelSheetName(sec.categoryLabel, usedSheetNames);
+      appendOfficialPmScheduleWorksheet({
+        wb,
+        sheetName: safeTab,
+        matrix: sec.matrix,
+        rows: sec.matrix.rows,
+        dailyPlanTotals: sec.matrix.dailyTotalPlan,
+        dailyDoneTotals: sec.matrix.dailyTotalDone,
+        categoryLabel: sec.categoryLabel,
+        displayMode,
+        paperSize,
+        orientation,
+        logoImageId,
+      });
+    }
+  } else {
+    const singleTarget = sections.length === 1 ? sections[0] : null;
+    const activeMatrix = singleTarget ? singleTarget.matrix : combinedMatrix;
+    const activeLabel = singleTarget ? singleTarget.categoryLabel : combinedLabel;
+    const safeTab = sanitizeExcelSheetName(
+      singleTarget ? singleTarget.categoryLabel : 'Master_PM_Schedule',
+      usedSheetNames
+    );
+    appendOfficialPmScheduleWorksheet({
+      wb,
+      sheetName: safeTab,
+      matrix: activeMatrix,
+      rows: activeMatrix.rows,
+      dailyPlanTotals: activeMatrix.dailyTotalPlan,
+      dailyDoneTotals: activeMatrix.dailyTotalDone,
+      categoryLabel: activeLabel,
+      displayMode,
+      paperSize,
+      orientation,
+      logoImageId,
+    });
+  }
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const safeCat = (combinedLabel || 'PM')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48) || 'PM';
+  const modeTag = displayMode === 'rencana' ? 'Rencana' : 'Lengkap';
+  const monthName = MONTH_NAMES_ID[combinedMatrix.month - 1] || String(combinedMatrix.month);
+  const filename = `Master_Preventive_Schedule_${safeCat}_${monthName}_${combinedMatrix.year}_${modeTag}.xlsx`;
+
+  triggerBlobDownload(blob, filename);
 }

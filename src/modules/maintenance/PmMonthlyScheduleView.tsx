@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Download } from 'lucide-react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import type {
   PmFrequency,
@@ -38,12 +39,12 @@ import { useTabStore } from '../../stores/useTabStore';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
+import { PmAssetQrA4PrintModal } from './PmAssetQrA4PrintModal';
 import {
-  exportOfficialPmScheduleExcel,
-  formatOfficialDateLabel,
-  formatOfficialWeekday,
-  resolveRowAreaLabel,
-} from '../../utils/pmScheduleOfficialExport';
+  ScheduleExportModal,
+  type SchedulePrintRequestPayload,
+  type ScheduleQrPreviewRequestPayload,
+} from './ScheduleExportModal';
 
 interface CellHoverTooltipState {
   centerX: number;
@@ -116,15 +117,6 @@ const HARI_OPTIONS = [
   'Minggu',
 ];
 
-function sanitizeCsvCell(raw: string | number): string {
-  const str = String(raw ?? '');
-  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-  if (/[",\n\r]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
 export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   assets,
   loadingAssets,
@@ -179,9 +171,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     row: PmMatrixMachineRow;
     cell: PmGridCell;
   } | null>(null);
-  const [printModalOpen, setPrintModalOpen] = useState<boolean>(false);
+  const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
+  const [printRequest, setPrintRequest] = useState<SchedulePrintRequestPayload | null>(null);
+  const [qrA4Request, setQrA4Request] = useState<ScheduleQrPreviewRequestPayload | null>(null);
   const [qrMonitorModalOpen, setQrMonitorModalOpen] = useState<boolean>(false);
-  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
   const [cellTooltip, setCellTooltip] = useState<CellHoverTooltipState | null>(null);
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
@@ -589,92 +582,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   };
 
   // ============================================================================
-  // Export CSV & Excel (.xlsx)
-  // ============================================================================
-
-  const buildExportMatrixData = () => {
-    const isPlanOnly = displayMode === 'rencana';
-    const dayHeaders = fullMatrix.days.map(
-      (d) =>
-        `${formatOfficialDateLabel(selectedYear, selectedMonth, d.day)} (${formatOfficialWeekday(
-          d.weekday
-        )})`
-    );
-    // Tanpa kolom Shift: Area, No, Nama Mesin, lalu Tanggal
-    const headers = ['Area', 'No', 'Nama Mesin', ...dayHeaders];
-
-    const bodyRows: Array<Array<string | number>> = filteredRows.map((row, idx) => [
-      resolveRowAreaLabel(row),
-      idx + 1,
-      row.asset.asset_name,
-      ...fullMatrix.days.map((d) => row.cells[d.day]?.code || ''),
-    ]);
-
-    const footerPlanRow: Array<string | number> = [
-      '',
-      '',
-      isPlanOnly ? 'Total Rencana (P)' : 'Total Rencana (P + PD + !)',
-      ...footerTotals.dailyPlan.map((v) => v || 0),
-    ];
-
-    const rowsOut = [...bodyRows, footerPlanRow];
-    if (!isPlanOnly) {
-      rowsOut.push([
-        '',
-        '',
-        'Total Dikerjakan (D + PD)',
-        ...footerTotals.dailyDone.map((v) => v || 0),
-      ]);
-    }
-
-    const safeCat = (activeCategoryTab?.label || activeTabId).replace(/[^a-zA-Z0-9_-]+/g, '_');
-    const modeTag = isPlanOnly ? 'Rencana' : 'Lengkap';
-    const baseFilename = `Master_Preventive_Schedule_${safeCat}_${MONTH_NAMES_ID[selectedMonth - 1]}_${selectedYear}_${modeTag}`;
-    return { headers, rowsOut, baseFilename };
-  };
-
-  const handleDownloadCsv = () => {
-    const { headers, rowsOut, baseFilename } = buildExportMatrixData();
-    const csvLines = [
-      headers.map(sanitizeCsvCell).join(','),
-      ...rowsOut.map((r) => r.map(sanitizeCsvCell).join(',')),
-    ];
-    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${baseFilename}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const handleDownloadExcel = async () => {
-    if (exportingExcel) return;
-    setExportingExcel(true);
-    try {
-      await exportOfficialPmScheduleExcel({
-        matrix: fullMatrix,
-        rows: filteredRows,
-        dailyPlanTotals: footerTotals.dailyPlan,
-        dailyDoneTotals: footerTotals.dailyDone,
-        grandPlanTotal: footerTotals.grandPlan,
-        grandDoneTotal: footerTotals.grandDone,
-        categoryLabel: activeCategoryTab?.label || activeTabId,
-        displayMode,
-        paperSize: 'A4',
-      });
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal mengekspor Excel Jadwal PM.');
-    } finally {
-      setExportingExcel(false);
-    }
-  };
-
-  // ============================================================================
   // Kartu PM & Plan Editor Helpers
   // ============================================================================
 
@@ -884,19 +791,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             )}
           </div>
 
-          {/* Tombol Aksi Kanan (Ramping — tombol QR compact) */}
+          {/* Tombol Aksi Kanan (Unified Unduh / Cetak + Atur Urutan) */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {canManage && (
-              <TactileButton
-                variant="obsidian"
-                onClick={() => setQrMonitorModalOpen(true)}
-                icon="qrcode"
-                title="Buat QR Monitoring"
-                className="px-2.5 py-1 text-[11px]"
-              >
-                QR
-              </TactileButton>
-            )}
             {canManage && !reorderMode && fullMatrix.rows.length > 1 && (
               <TactileButton
                 variant="obsidian"
@@ -907,32 +803,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 Atur Urutan
               </TactileButton>
             )}
-            <TactileButton
-              variant="obsidian"
-              onClick={() => setPrintModalOpen(true)}
-              icon="print"
-              className="px-2.5 py-1 text-[11px]"
+            <button
+              type="button"
+              onClick={() => setExportModalOpen(true)}
+              className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-br from-[#F3DC99] via-[#D4AF37] to-[#A67C2E] text-[#0B0D12] border border-[#F3DC99]/40 shadow-[0_2px_10px_rgba(212,175,55,0.22)] hover:brightness-105 active:scale-[0.97] transition-all cursor-pointer"
             >
-              Cetak
-            </TactileButton>
-            <TactileButton
-              variant="obsidian"
-              onClick={handleDownloadCsv}
-              icon="document"
-              className="px-2.5 py-1 text-[11px]"
-            >
-              CSV
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              onClick={handleDownloadExcel}
-              disabled={exportingExcel}
-              icon="file-excel"
-              iconVariant="sr"
-              className="px-2.5 py-1 text-[11px]"
-            >
-              {exportingExcel ? 'Ekspor...' : 'Excel'}
-            </TactileButton>
+              <Download className="w-3.5 h-3.5 stroke-[2.3]" />
+              <span>Unduh / Cetak</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1945,20 +1823,43 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         )}
       </DraggableModal>
 
-      {/* Modal Cetak Resmi Landscape A4 / A3 */}
-      <PmMonthlyPrintModal
-        open={printModalOpen}
-        onClose={() => setPrintModalOpen(false)}
-        categoryLabel={activeCategoryTab?.label || activeTabId}
+      {/* Modal Terpusat 2 Langkah: Unduh / Cetak (Cetak, QR, CSV, Excel) */}
+      <ScheduleExportModal
+        open={exportModalOpen}
+        onClose={() => setExportModalOpen(false)}
+        assets={assets}
+        categoryTabs={categoryTabs}
+        activeTabId={activeTabId}
+        dataset={dataset}
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        refDateIso={refDateIso}
         displayMode={displayMode}
-        matrix={{
-          ...fullMatrix,
-          rows: filteredRows,
-          dailyTotalPlan: footerTotals.dailyPlan,
-          dailyTotalDone: footerTotals.dailyDone,
-          grandTotalPlan: footerTotals.grandPlan,
-          grandTotalDone: footerTotals.grandDone,
-        }}
+        canManage={canManage}
+        onLaunchPrint={(payload) => setPrintRequest(payload)}
+        onLaunchQrPreview={(payload) => setQrA4Request(payload)}
+        onOpenQrMonitoringForm={() => setQrMonitorModalOpen(true)}
+      />
+
+      {/* Modal Cetak Resmi A4 / A3 (Landscape / Portrait + Multi-Kategori) */}
+      <PmMonthlyPrintModal
+        open={Boolean(printRequest)}
+        onClose={() => setPrintRequest(null)}
+        displayMode={displayMode}
+        sections={printRequest?.sections || []}
+        combinedLabel={printRequest?.combinedLabel || activeCategoryTab?.label || activeTabId}
+        initialPaperSize={printRequest?.paperSize || 'A4'}
+        initialOrientation={printRequest?.orientation || 'landscape'}
+        separatePagesByCategory={Boolean(printRequest?.separatePagesByCategory)}
+        autoPrint={Boolean(printRequest)}
+      />
+
+      {/* Modal Stiker QR A4 Mesin / Aset (Bersih tanpa Hex ID & Footer URL Browser) */}
+      <PmAssetQrA4PrintModal
+        open={Boolean(qrA4Request)}
+        onClose={() => setQrA4Request(null)}
+        assets={qrA4Request?.assets || []}
+        areaSummaryLabel={qrA4Request?.areaSummaryLabel || activeCategoryTab?.label || activeTabId}
       />
 
       {/* Custom Floating Hover Tooltip untuk Sel D & PD (Shift + Nama Teknisi) */}
