@@ -93,6 +93,7 @@ const ADMIN_AND_SUPER_MODULES: ReadonlySet<ModuleKey> = new Set([
   'sys_logs_utils',
   'suhu_shift',
   'lbi_cad',
+  'master_signatures',
   'gdk_setting',
   'gdk_merge',
   'notif_setting',

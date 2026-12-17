@@ -238,6 +238,14 @@ const NAV_GROUPS: NavGroup[] = [
         icon: 'tags',
       },
       {
+        section: 'MASTER DATA',
+        tabId: 'tab-master-signatures',
+        moduleKey: 'master_signatures',
+        title: 'Master Tanda Tangan',
+        description: 'Database terpusat TTD PNG transparan (Pemohon, Head Dept, Teknisi, QC, User, Koor MTC)',
+        icon: 'pencil',
+      },
+      {
         section: 'PENGATURAN & UTILITAS',
         tabId: 'tab-gdk-setting',
         moduleKey: 'gdk_setting',

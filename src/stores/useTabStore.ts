@@ -95,6 +95,7 @@ export type ModuleKey =
   // Database (1 Master Data Terpadu)
   | 'master_asset'
   | 'master_initials'
+  | 'master_signatures'
   | 'master_tech'
   | 'gdk_sparepart'
   | 'master_uom'

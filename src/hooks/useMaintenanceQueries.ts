@@ -1,5 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import type {
+  WoFormTemplateSnapshot,
+  WoHandoverSignaturesMap,
+  WoHygieneAnswer,
+  WoPhotoItem,
+  WoRequestSignaturesMap,
+} from './useWoFr13Queries';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
@@ -94,6 +101,8 @@ export interface WorkOrderV4 {
   qc_name: string;
   user_status: 'Pending' | 'Signed' | 'N/A';
   user_name: string;
+  koor_mtc_status?: 'Pending' | 'Signed' | 'N/A';
+  koor_mtc_name?: string;
   rejected_reason: string;
   sparepart_id: string | null;
   sparepart_qty: number;
@@ -101,6 +110,18 @@ export interface WorkOrderV4 {
   approved_at: string | null;
   completed_at: string | null;
   verified_at: string | null;
+  request_date?: string | null;
+  request_time?: string;
+  request_shift?: number | null;
+  request_photos?: WoPhotoItem[];
+  execution_date?: string | null;
+  execution_team?: string;
+  execution_photos?: WoPhotoItem[];
+  hygiene_checklist?: WoHygieneAnswer[];
+  request_signatures?: WoRequestSignaturesMap;
+  handover_signatures?: WoHandoverSignaturesMap;
+  outstanding_shift?: number | null;
+  template_snapshot?: WoFormTemplateSnapshot | null;
   operational_date?: string | null;
   shift_code?: string | null;
   pic_technician_ids?: string[];
@@ -386,8 +407,11 @@ export function useWorkOrdersV4() {
           detail_penyebab, rca, target_selesai, assigned_technician_id, multi_pic,
           menit_kerja, t_segmen, menit_tunggu, t_tunggu, downtime_minutes,
           foto_before_path, foto_before_url, foto_after_path, foto_after_url,
-          qc_status, qc_name, user_status, user_name, rejected_reason,
-          sparepart_id, sparepart_qty, created_at, approved_at, completed_at, verified_at,
+          qc_status, qc_name, user_status, user_name, koor_mtc_status, koor_mtc_name,
+          rejected_reason, sparepart_id, sparepart_qty, created_at, approved_at, completed_at, verified_at,
+          request_date, request_time, request_shift, request_photos,
+          execution_date, execution_team, execution_photos, hygiene_checklist,
+          request_signatures, handover_signatures, outstanding_shift, template_snapshot,
           operational_date, shift_code, pic_technician_ids,
           target_shift, target_operational_date, escalation_status, escalation_reason,
           escalation_action, escalated_by, escalated_by_name, escalated_at,

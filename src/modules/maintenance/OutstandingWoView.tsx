@@ -19,6 +19,8 @@ import {
   resolveCurrentOperationalShift,
 } from '../../utils/outstandingShiftHelpers';
 import { OutstandingEscalationModal } from './OutstandingEscalationModal';
+import { WoPendingSignatureModal } from '../wo/WoPendingSignatureModal';
+import { getWoPendingSignatureLabels } from '../../hooks/useWoFr13Queries';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -69,9 +71,12 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   }, [wibDate, activeShiftNo, syncMissedAsync]);
 
   const [search, setSearch] = useState('');
-  const [filterShift, setFilterShift] = useState<'all' | '0' | '1' | '2' | '3' | 'reschedule' | 'missed'>('all');
+  const [filterShift, setFilterShift] = useState<
+    'all' | 'pending_ttd' | '0' | '1' | '2' | '3' | 'reschedule' | 'missed'
+  >('all');
   const [editingTargetMap, setEditingTargetMap] = useState<Record<string, number>>({});
   const [escalationTarget, setEscalationTarget] = useState<WorkOrderV4 | null>(null);
+  const [pendingSigTarget, setPendingSigTarget] = useState<WorkOrderV4 | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const allOutstandingWos = useMemo(
@@ -89,12 +94,21 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
 
   const hiddenByShiftCount = Math.max(0, allOutstandingWos.length - visibleShiftWos.length);
 
+  const pendingTtdCount = useMemo(
+    () => visibleShiftWos.filter((w) => w.status === 'Kurang TTD').length,
+    [visibleShiftWos]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return visibleShiftWos.filter((w) => {
+      if (filterShift === 'pending_ttd' && w.status !== 'Kurang TTD') return false;
       if (canAdmin) {
         if (filterShift === '0' && Number(w.target_shift ?? 0) !== 0) return false;
-        if ((filterShift === '1' || filterShift === '2' || filterShift === '3') && Number(w.target_shift ?? 0) !== Number(filterShift)) {
+        if (
+          (filterShift === '1' || filterShift === '2' || filterShift === '3') &&
+          Number(w.outstanding_shift ?? w.target_shift ?? 0) !== Number(filterShift)
+        ) {
           return false;
         }
         if (filterShift === 'reschedule' && w.escalation_status !== 'WAITING_ADMIN_RESCHEDULE') {
@@ -179,6 +193,19 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               className="luxury-input pl-8 pr-3 py-1.5 rounded-xl text-xs w-56"
             />
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              setFilterShift((cur) => (cur === 'pending_ttd' ? 'all' : 'pending_ttd'))
+            }
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+              filterShift === 'pending_ttd'
+                ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                : 'bg-[#141821] border-white/[0.08] text-[#E4E4E7] hover:border-rose-400/40'
+            }`}
+          >
+            Pending TTD ({pendingTtdCount})
+          </button>
           {canAdmin && (
             <select
               value={filterShift}
@@ -186,10 +213,11 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               className="luxury-input px-3 py-1.5 rounded-xl text-xs"
             >
               <option value="all">Semua WO ({allOutstandingWos.length})</option>
+              <option value="pending_ttd">Outstanding Pending TTD ({pendingTtdCount})</option>
               <option value="0">Target: Semua Shift</option>
-              <option value="1">Target: Shift 1</option>
-              <option value="2">Target: Shift 2</option>
-              <option value="3">Target: Shift 3</option>
+              <option value="1">Outstanding / Target: Shift 1</option>
+              <option value="2">Outstanding / Target: Shift 2</option>
+              <option value="3">Outstanding / Target: Shift 3</option>
               <option value="reschedule">Butuh Reschedule Admin ({waitingRescheduleCount})</option>
               <option value="missed">Missed / Penalti KPI ({missedCount})</option>
             </select>
@@ -241,12 +269,29 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                       <span className="font-mono text-xs font-bold text-[#F3DC99]">
                         {w.wo_number}
                       </span>
-                      <StatusBadge tone={woStatusTone(w.status)} label={w.status} />
-                      <StatusBadge
-                        tone={Number(w.target_shift ?? 0) === 0 ? 'neutral' : 'gold'}
-                        icon={false}
-                        label={formatTargetShiftLabel(w.target_shift)}
-                      />
+                      <StatusBadge tone={woStatusTone(w.status)} label={w.status === 'Kurang TTD' ? 'Outstanding (Pending TTD)' : w.status} />
+                      {w.outstanding_shift ? (
+                        <StatusBadge
+                          tone="waspada"
+                          icon={false}
+                          label={`Outstanding Shift ${w.outstanding_shift}`}
+                        />
+                      ) : (
+                        <StatusBadge
+                          tone={Number(w.target_shift ?? 0) === 0 ? 'neutral' : 'gold'}
+                          icon={false}
+                          label={formatTargetShiftLabel(w.target_shift)}
+                        />
+                      )}
+                      {w.status === 'Kurang TTD' &&
+                        getWoPendingSignatureLabels(w).map((lbl) => (
+                          <span
+                            key={lbl}
+                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35"
+                          >
+                            {lbl}
+                          </span>
+                        ))}
                       {escBadge && <StatusBadge tone={escBadge.tone} label={escBadge.label} />}
                     </div>
                     <h4 className="text-sm font-semibold text-[#F8FAFC] mt-1.5">
@@ -307,6 +352,16 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                   </span>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {canOperate && w.status === 'Kurang TTD' && (
+                      <TactileButton
+                        variant="gold"
+                        icon="pencil"
+                        onClick={() => setPendingSigTarget(w)}
+                        className="px-3 py-1.5 text-xs"
+                      >
+                        Lengkapi TTD
+                      </TactileButton>
+                    )}
                     {canOperate && w.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (
                       <TactileButton
                         variant="obsidian"
@@ -342,6 +397,24 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             );
           })}
         </div>
+      )}
+
+      {pendingSigTarget && (
+        <WoPendingSignatureModal
+          key={pendingSigTarget.id}
+          open={Boolean(pendingSigTarget)}
+          onClose={() => setPendingSigTarget(null)}
+          wo={pendingSigTarget}
+          onCompleted={(res) =>
+            setNotice({
+              type: 'ok',
+              text:
+                res.status === 'Verified'
+                  ? `TTD ${res.wo_number} lengkap! Status otomatis berubah menjadi Completed / Closed dan siap cetak PDF.`
+                  : `TTD ${res.wo_number} diperbarui (masih ada slot Pending TTD).`,
+            })
+          }
+        />
       )}
 
       {escalationTarget && (

@@ -21,8 +21,6 @@ import {
   useApproveOrRejectWo,
   useAssignIssueToWo,
   useClosingWo,
-  useCompleteWo,
-  useCreateWorkOrderV4,
   useToggleWoTimer,
   useWoSignatures,
   useWorkOrdersV4,
@@ -37,7 +35,25 @@ import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { FrPmt13PrintModal } from './FrPmt13PrintModal';
+import { WoFormTemplateSettings } from './WoFormTemplateSettings';
 import { OutstandingWoView } from '../maintenance/OutstandingWoView';
+import {
+  HybridSignaturePicker,
+  HybridSignatureValue,
+  MultiSignerItem,
+  MultiTechnicianSignaturePicker,
+  toWoSingleSignatureData,
+} from '../../components/ui/HybridSignaturePicker';
+import {
+  DEFAULT_FR_PMT_13_TEMPLATE,
+  WoHygieneAnswer,
+  WoPhotoItem,
+  WoRequestSignaturesMap,
+  detectShiftFromTime,
+  useCompleteWoFr13,
+  useCreateWorkOrderFr13,
+  useWoFormTemplate,
+} from '../../hooks/useWoFr13Queries';
 import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import {
@@ -66,6 +82,7 @@ type WoSecView =
   | 'execution'
   | 'approval'
   | 'closing'
+  | 'form_settings'
   | 'history';
 
 function woStatusTone(status: WoStatus): MierukaStatusTone {
@@ -109,13 +126,16 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const canApprove = isAdminOrSuper(currentUser?.role);
 
   const { data: shiftRules = [] } = useShiftRulesConfig();
-  const { wibTimeShort } = useServerTime(60_000);
+  const { wibDate, wibTimeShort } = useServerTime(60_000);
   const activeShiftNo = resolveCurrentOperationalShift(
     shiftRules,
     wibTimeShort,
     sessionShiftCode,
     canApprove
   );
+  const { data: activeTemplate } = useWoFormTemplate('FR.PMT.13');
+  const createWoFr13 = useCreateWorkOrderFr13();
+  const completeWoFr13 = useCompleteWoFr13();
 
   const { data: workOrders = [], isLoading } = useWorkOrdersV4();
   const { data: issueReports = [] } = useMachineIssueReports();
@@ -123,11 +143,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const { data: technicians = [] } = useTechnicians();
   const { data: spareparts = [] } = useSpareparts();
 
-  const createWo = useCreateWorkOrderV4();
   const assignIssue = useAssignIssueToWo();
   const approveOrReject = useApproveOrRejectWo();
   const toggleTimer = useToggleWoTimer();
-  const completeWo = useCompleteWo();
   const closingWo = useClosingWo();
 
   const [secView, setSecView] = useState<WoSecView>(() =>
@@ -155,7 +173,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | WoStatus>('all');
 
-  // Input WO Baru state
+  // Input WO Baru state (Blok 1 FR.PMT.13)
   const [newAssetId, setNewAssetId] = useState('');
   const [newObjekNonMesin, setNewObjekNonMesin] = useState('');
   const [newDepartemen, setNewDepartemen] = useState('Produksi');
@@ -163,12 +181,46 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const [newPriority, setNewPriority] = useState<WoPriority>('Medium');
   const [newProblem, setNewProblem] = useState('');
   const [newTargetSelesai, setNewTargetSelesai] = useState('');
+  const [newReqDate, setNewReqDate] = useState(() => wibDate || new Date().toISOString().slice(0, 10));
+  const [newReqTime, setNewReqTime] = useState(() => wibTimeShort || '08:00');
   const [newFotoPath, setNewFotoPath] = useState('');
   const [newFotoUrl, setNewFotoUrl] = useState('');
-  const [newTtdPath, setNewTtdPath] = useState('');
+  const [newFoto1Caption, setNewFoto1Caption] = useState('');
+  const [newFoto2Path, setNewFoto2Path] = useState('');
+  const [newFoto2Url, setNewFoto2Url] = useState('');
+  const [newFoto2Caption, setNewFoto2Caption] = useState('');
+  const [newSigPemohon, setNewSigPemohon] = useState<HybridSignatureValue>({
+    name: '',
+    department: 'Produksi',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
+  });
+  const [newSigHeadDept, setNewSigHeadDept] = useState<HybridSignatureValue>({
+    name: '',
+    department: '',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
+  });
+  const [newSigKoorMtc, setNewSigKoorMtc] = useState<HybridSignatureValue>({
+    name: '',
+    department: 'Maintenance',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
+  });
   const [newAssignTechId, setNewAssignTechId] = useState('');
   const [newPicTechIds, setNewPicTechIds] = useState<string[]>([]);
   const [inputDirty, setInputDirty] = useState(false);
+
+  const detectedReqShift = useMemo(
+    () => detectShiftFromTime(newReqTime, shiftRules),
+    [newReqTime, shiftRules]
+  );
 
   // Drawer states
   const [qrAssignTarget, setQrAssignTarget] = useState<MachineIssueReport | null>(null);
@@ -187,10 +239,17 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const [execDetailPenyebab, setExecDetailPenyebab] = useState('');
   const [execRca, setExecRca] = useState('');
   const [execDowntime, setExecDowntime] = useState('');
-  const [execBeforePath, setExecBeforePath] = useState('');
-  const [execBeforeUrl, setExecBeforeUrl] = useState('');
-  const [execAfterPath, setExecAfterPath] = useState('');
-  const [execAfterUrl, setExecAfterUrl] = useState('');
+  const [execDate, setExecDate] = useState('');
+  const [execTeam, setExecTeam] = useState('');
+  const [execPhotos, setExecPhotos] = useState<Record<string, { url: string; path: string; caption: string }>>({
+    before_1: { url: '', path: '', caption: 'Before FOTO 1' },
+    before_2: { url: '', path: '', caption: 'Before Foto 2' },
+    action_1: { url: '', path: '', caption: 'Action Foto 1' },
+    action_2: { url: '', path: '', caption: 'Action Foto 2' },
+    after_1: { url: '', path: '', caption: 'After Foto 1' },
+    after_2: { url: '', path: '', caption: 'After Foto 2' },
+  });
+  const [execHygiene, setExecHygiene] = useState<WoHygieneAnswer[]>([]);
   const [execParts, setExecParts] = useState<
     Array<{ sparepart_id: string; qty: number; satuan: string; uom_id: string | null }>
   >([]);
@@ -198,17 +257,30 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const [pickPartQty, setPickPartQty] = useState('1');
   const [pickPartSatuan, setPickPartSatuan] = useState('');
   const [pickPartUomId, setPickPartUomId] = useState<string | null>(null);
-  const [sigTek1, setSigTek1] = useState<{ name: string; path: string } | null>(null);
-  const [sigTek2, setSigTek2] = useState<{ name: string; path: string } | null>(null);
-  const [sigQc, setSigQc] = useState<{ mode: 'Signed' | 'N/A' | 'Pending'; name: string; path: string }>({
-    mode: 'Pending',
+  const [execTekSigners, setExecTekSigners] = useState<MultiSignerItem[]>([]);
+  const [execSigQc, setExecSigQc] = useState<HybridSignatureValue>({
     name: '',
-    path: '',
+    department: 'Quality Control',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
   });
-  const [sigUser, setSigUser] = useState<{ mode: 'Signed' | 'N/A' | 'Pending'; name: string; path: string }>({
-    mode: 'Pending',
+  const [execSigUser, setExecSigUser] = useState<HybridSignatureValue>({
     name: '',
-    path: '',
+    department: '',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
+  });
+  const [execSigKoor, setExecSigKoor] = useState<HybridSignatureValue>({
+    name: '',
+    department: 'Maintenance',
+    signature_url: '',
+    storage_path: '',
+    master_signature_id: null,
+    status: 'Pending',
   });
 
   const [closingTarget, setClosingTarget] = useState<WorkOrderV4 | null>(null);
@@ -286,6 +358,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       badgeTone: counts.closing > 0 ? 'normal' : 'neutral',
       disabled: !canApprove || !woClosingPerm.edit,
     },
+    ...(canApprove
+      ? [
+          {
+            id: 'form_settings',
+            label: 'Pengaturan Form WO',
+            icon: 'settings-sliders' as const,
+          },
+        ]
+      : []),
     {
       id: 'history',
       label: 'History & FR.PMT.13',
@@ -323,15 +404,81 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     setExecDetailPenyebab(wo.detail_penyebab || '');
     setExecRca(wo.rca || '');
     setExecDowntime(wo.menit_kerja > 0 ? String(wo.menit_kerja) : '');
-    setExecBeforePath(wo.foto_before_path || '');
-    setExecBeforeUrl(wo.foto_before_url || '');
-    setExecAfterPath(wo.foto_after_path || '');
-    setExecAfterUrl(wo.foto_after_url || '');
+    setExecDate(wo.execution_date || wibDate || new Date().toISOString().slice(0, 10));
+    setExecTeam(wo.execution_team || `Tim Maintenance Shift ${activeShiftNo}`);
+
+    // Muat 6 slot foto pelaksanaan (fallback ke foto_before_url / foto_after_url jika legacy)
+    const photoMap: Record<string, { url: string; path: string; caption: string }> = {
+      before_1: { url: wo.foto_before_url || '', path: wo.foto_before_path || '', caption: 'Before FOTO 1' },
+      before_2: { url: '', path: '', caption: 'Before Foto 2' },
+      action_1: { url: '', path: '', caption: 'Action Foto 1' },
+      action_2: { url: '', path: '', caption: 'Action Foto 2' },
+      after_1: { url: wo.foto_after_url || '', path: wo.foto_after_path || '', caption: 'After Foto 1' },
+      after_2: { url: '', path: '', caption: 'After Foto 2' },
+    };
+    if (Array.isArray(wo.execution_photos)) {
+      for (const p of wo.execution_photos) {
+        if (p && p.slot && photoMap[p.slot]) {
+          photoMap[p.slot] = {
+            url: p.url || '',
+            path: p.path || '',
+            caption: p.caption || photoMap[p.slot].caption,
+          };
+        }
+      }
+    }
+    setExecPhotos(photoMap);
+
+    // Muat Hygiene Clearance Checklist dari snapshot WO atau template aktif
+    const tpl = wo.template_snapshot || activeTemplate || DEFAULT_FR_PMT_13_TEMPLATE;
+    const tplItems = Array.isArray(tpl.hygiene_items) && tpl.hygiene_items.length > 0
+      ? [...tpl.hygiene_items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : DEFAULT_FR_PMT_13_TEMPLATE.hygiene_items;
+    const existingAnswers = new Map<string, WoHygieneAnswer>();
+    if (Array.isArray(wo.hygiene_checklist)) {
+      for (const a of wo.hygiene_checklist) {
+        if (a?.id) existingAnswers.set(a.id, a);
+      }
+    }
+    setExecHygiene(
+      tplItems.map((it) => {
+        const prev = existingAnswers.get(it.id);
+        return {
+          id: it.id,
+          label: it.label,
+          value: prev?.value || it.default_value || 'yes',
+          separated: it.separated,
+        };
+      })
+    );
+
     setExecParts([]);
-    setSigTek1(null);
-    setSigTek2(null);
-    setSigQc({ mode: wo.qc_status, name: wo.qc_name || '', path: '' });
-    setSigUser({ mode: wo.user_status, name: wo.user_name || '', path: '' });
+    const hs = wo.handover_signatures || {};
+    setExecTekSigners(Array.isArray(hs.teknisi?.signers) ? hs.teknisi.signers : []);
+    setExecSigQc({
+      name: hs.qc?.name || wo.qc_name || '',
+      department: hs.qc?.department || 'Quality Control',
+      signature_url: hs.qc?.signature_url || '',
+      storage_path: hs.qc?.storage_path || '',
+      master_signature_id: hs.qc?.master_signature_id ?? null,
+      status: hs.qc?.status || wo.qc_status || 'Pending',
+    });
+    setExecSigUser({
+      name: hs.user?.name || wo.user_name || '',
+      department: hs.user?.department || wo.departemen || '',
+      signature_url: hs.user?.signature_url || '',
+      storage_path: hs.user?.storage_path || '',
+      master_signature_id: hs.user?.master_signature_id ?? null,
+      status: hs.user?.status || wo.user_status || 'Pending',
+    });
+    setExecSigKoor({
+      name: hs.koor_mtc?.name || wo.koor_mtc_name || '',
+      department: hs.koor_mtc?.department || 'Maintenance',
+      signature_url: hs.koor_mtc?.signature_url || '',
+      storage_path: hs.koor_mtc?.storage_path || '',
+      master_signature_id: hs.koor_mtc?.master_signature_id ?? null,
+      status: hs.koor_mtc?.status || wo.koor_mtc_status || 'Pending',
+    });
   };
 
   const handleCreateWo = async (e: React.FormEvent) => {
@@ -339,6 +486,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     if (!canOperate) return;
     if (!newAssetId && !newObjekNonMesin.trim()) {
       alert('Pilih aset mesin atau isi objek non-mesin.');
+      return;
+    }
+    if (!newFotoUrl) {
+      alert('FOTO 1 Permohonan wajib diunggah sesuai standar FR.PMT.13.');
       return;
     }
     if (!(await verifyTechnicianSecurityBeforeSave())) {
@@ -365,8 +516,37 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         ? [{ id: assignedTech.id, nama: assignedTech.full_name }]
         : shiftPicMembers;
 
+    const requestPhotos: WoPhotoItem[] = [];
+    if (newFotoUrl) {
+      requestPhotos.push({
+        slot: 'foto_1',
+        url: newFotoUrl,
+        path: newFotoPath,
+        caption: newFoto1Caption.trim() || 'Foto 1',
+      });
+    }
+    if (newFoto2Url) {
+      requestPhotos.push({
+        slot: 'foto_2',
+        url: newFoto2Url,
+        path: newFoto2Path,
+        caption: newFoto2Caption.trim() || 'Foto 2',
+      });
+    }
+
+    const requestSignatures: WoRequestSignaturesMap = {
+      pemohon: toWoSingleSignatureData({
+        ...newSigPemohon,
+        department: newSigPemohon.department || newDepartemen,
+      }),
+      head_dept: toWoSingleSignatureData(newSigHeadDept),
+      koor_mtc: toWoSingleSignatureData(newSigKoorMtc),
+    };
+
+    const tpl = activeTemplate || DEFAULT_FR_PMT_13_TEMPLATE;
+
     try {
-      const res = await createWo.mutateAsync({
+      const res = await createWoFr13.mutateAsync({
         asset_id: newAssetId || null,
         objek_non_mesin: newObjekNonMesin,
         departemen: newDepartemen,
@@ -375,11 +555,22 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         problem_description: newProblem,
         target_selesai: newTargetSelesai || null,
         sumber: 'Manual',
-        foto_before_path: newFotoPath,
-        foto_before_url: newFotoUrl,
-        ttd_pemohon_path: newTtdPath,
+        request_date: newReqDate || wibDate,
+        request_time: newReqTime || wibTimeShort,
+        request_shift: detectedReqShift,
+        request_photos: requestPhotos,
+        request_signatures: requestSignatures,
         assigned_technician_id: effAssignedId,
         multi_pic: effMultiPic,
+        template_snapshot: {
+          doc_number: tpl.doc_number,
+          revision: tpl.revision,
+          title: tpl.title,
+          hygiene_items: tpl.hygiene_items,
+          request_signature_slots: tpl.request_signature_slots,
+          handover_signature_slots: tpl.handover_signature_slots,
+          version: tpl.version,
+        },
       });
 
       if (res?.id) {
@@ -387,7 +578,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           p_table_name: 'work_orders',
           p_record_id: res.id,
           p_operational_date: sessionOpDate || new Date().toISOString().slice(0, 10),
-          p_shift_code: sessionShiftCode || shiftNumberToCode(1),
+          p_shift_code: sessionShiftCode || shiftNumberToCode(detectedReqShift),
           p_pic_technician_ids: newPicTechIds,
         });
         qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
@@ -399,7 +590,34 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       setNewTargetSelesai('');
       setNewFotoPath('');
       setNewFotoUrl('');
-      setNewTtdPath('');
+      setNewFoto1Caption('');
+      setNewFoto2Path('');
+      setNewFoto2Url('');
+      setNewFoto2Caption('');
+      setNewSigPemohon({
+        name: '',
+        department: newDepartemen,
+        signature_url: '',
+        storage_path: '',
+        master_signature_id: null,
+        status: 'Pending',
+      });
+      setNewSigHeadDept({
+        name: '',
+        department: '',
+        signature_url: '',
+        storage_path: '',
+        master_signature_id: null,
+        status: 'Pending',
+      });
+      setNewSigKoorMtc({
+        name: '',
+        department: 'Maintenance',
+        signature_url: '',
+        storage_path: '',
+        master_signature_id: null,
+        status: 'Pending',
+      });
       setNewAssignTechId('');
       setNewPicTechIds([]);
       setInputDirty(false);
@@ -538,49 +756,66 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
   const handleCompleteSubmit = async () => {
     if (!execTarget) return;
-    if (execTarget.status !== 'Kurang TTD' && !sigTek1?.path) {
-      alert('Tanda tangan Teknisi 1 wajib disimpan sebelum menyelesaikan WO.');
+    if (!execActionTaken.trim() || execActionTaken.trim().length < 3) {
+      alert('Uraian penyelesaian wajib diisi minimal 3 karakter.');
       return;
     }
-    const signatures: Array<{ jenis: string; signer_name: string; storage_path: string }> = [];
-    if (sigTek1?.path) {
-      signatures.push({ jenis: 'Teknisi1', signer_name: sigTek1.name, storage_path: sigTek1.path });
+    if (execTekSigners.length < 1) {
+      alert('Tanda tangan Teknisi (minimal 1 orang) WAJIB diisi sebelum menyimpan penyelesaian WO.');
+      return;
     }
-    if (sigTek2?.path) {
-      signatures.push({ jenis: 'Teknisi2', signer_name: sigTek2.name, storage_path: sigTek2.path });
-    }
-    if (sigQc.mode === 'Signed' && sigQc.path) {
-      signatures.push({ jenis: 'QC', signer_name: sigQc.name || 'QC', storage_path: sigQc.path });
-    }
-    if (sigUser.mode === 'Signed' && sigUser.path) {
-      signatures.push({
-        jenis: 'User',
-        signer_name: sigUser.name || 'User',
-        storage_path: sigUser.path,
-      });
+    if (!execPhotos.before_1?.url || !execPhotos.action_1?.url || !execPhotos.after_1?.url) {
+      alert('Foto wajib Pelaksanaan (Before FOTO 1, Action Foto 1, dan After Foto 1) harus diunggah.');
+      return;
     }
 
+    const orderedSlots = [
+      'before_1',
+      'before_2',
+      'action_1',
+      'action_2',
+      'after_1',
+      'after_2',
+    ] as const;
+    const executionPhotos: WoPhotoItem[] = orderedSlots
+      .filter((s) => Boolean(execPhotos[s]?.url))
+      .map((s) => ({
+        slot: s,
+        url: execPhotos[s].url,
+        path: execPhotos[s].path,
+        caption: execPhotos[s].caption || s,
+      }));
+
     try {
-      const res = await completeWo.mutateAsync({
+      const res = await completeWoFr13.mutateAsync({
         wo_id: execTarget.id,
         action_taken: execActionTaken,
         penyebab: execPenyebab,
         detail_penyebab: execDetailPenyebab,
         rca: execRca,
         downtime_override: execDowntime.trim() ? Number(execDowntime) : null,
-        foto_before_path: execBeforePath,
-        foto_before_url: execBeforeUrl,
-        foto_after_path: execAfterPath,
-        foto_after_url: execAfterUrl,
+        execution_date: execDate || wibDate,
+        execution_team: execTeam || `Tim Maintenance Shift ${activeShiftNo}`,
+        execution_photos: executionPhotos,
+        hygiene_checklist: execHygiene,
         parts: execParts,
-        signatures,
-        qc_status: sigQc.mode,
-        qc_name: sigQc.name,
-        user_status: sigUser.mode,
-        user_name: sigUser.name,
+        handover_signatures: {
+          teknisi: {
+            signers: execTekSigners,
+            status: 'Signed',
+          },
+          qc: toWoSingleSignatureData(execSigQc),
+          user: toWoSingleSignatureData(execSigUser),
+          koor_mtc: toWoSingleSignatureData(execSigKoor),
+        },
+        outstanding_shift: activeShiftNo,
       });
       setExecTarget(null);
-      alert(`WO ${res.wo_number} tersimpan dengan status "${res.status}".`);
+      alert(
+        res.status === 'Verified'
+          ? `WO ${res.wo_number} selesai (Completed / Closed) dan siap cetak PDF FR.PMT.13!`
+          : `WO ${res.wo_number} tersimpan sebagai Outstanding (Pending TTD) Shift ${res.outstanding_shift || activeShiftNo}. Lengkapi TTD QC/User/Koor MTC melalui tab Outstanding WO.`
+      );
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Gagal menyelesaikan WO.');
     }
@@ -886,21 +1121,64 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   />
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Departemen</label>
-                  <select
-                    value={newDepartemen}
-                    onChange={(e) => {
-                      setNewDepartemen(e.target.value);
-                      setInputDirty(true);
-                    }}
-                    className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
-                  >
-                    <option value="Produksi">Produksi</option>
-                    <option value="Warehouse">Warehouse</option>
-                    <option value="QC">QC</option>
-                    <option value="Maintenance">Maintenance</option>
-                  </select>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:col-span-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Hari &amp; Tanggal Permohonan *
+                    </label>
+                    <input
+                      type="date"
+                      value={newReqDate}
+                      onChange={(e) => {
+                        setNewReqDate(e.target.value);
+                        setInputDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Jam Permohonan (Auto-Detect Shift) *
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="time"
+                        value={newReqTime}
+                        onChange={(e) => {
+                          setNewReqTime(e.target.value);
+                          setInputDirty(true);
+                        }}
+                        className="luxury-input flex-1 px-3 py-2.5 rounded-xl text-xs"
+                      />
+                      <span className="px-2.5 py-2 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-bold whitespace-nowrap">
+                        Shift {detectedReqShift}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Departement / Divisi *
+                    </label>
+                    <input
+                      type="text"
+                      list="wo-dept-suggestions"
+                      value={newDepartemen}
+                      onChange={(e) => {
+                        setNewDepartemen(e.target.value);
+                        setInputDirty(true);
+                      }}
+                      placeholder="Contoh: Produksi - Packaging"
+                      className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                    />
+                    <datalist id="wo-dept-suggestions">
+                      <option value="Produksi - Packaging" />
+                      <option value="Produksi - Cooking" />
+                      <option value="Produksi" />
+                      <option value="Warehouse" />
+                      <option value="Quality Control (QC)" />
+                      <option value="Maintenance" />
+                    </datalist>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -1004,47 +1282,130 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 </div>
               )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="bg-[#141821] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-                  <p className="text-xs font-semibold text-[#F8FAFC]">Foto Kondisi Sebelum (Before)</p>
-                  <ImageFileUploader
-                    label="Unggah Foto Before"
-                    filePrefix="wo_before"
-                    currentUrl={newFotoUrl}
-                    onUploaded={(r) => {
-                      setNewFotoPath(r.storagePath);
-                      setNewFotoUrl(r.publicUrl);
+              {/* Area Foto Permohonan (Foto 1 Wajib, Foto 2 Opsional -> Auto-Center jika kosong) */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#E8C670]">
+                  Area Foto Permohonan (FR.PMT.13 — Foto 1 Wajib, Foto 2 Opsional)
+                </p>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="bg-[#141821] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-2.5">
+                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                      FOTO 1 <span className="text-rose-400">* (Wajib)</span>
+                    </p>
+                    <ImageFileUploader
+                      label="Unggah Foto 1 Permohonan"
+                      filePrefix="wo_req_foto1"
+                      currentUrl={newFotoUrl}
+                      onUploaded={(r) => {
+                        setNewFotoPath(r.storagePath);
+                        setNewFotoUrl(r.publicUrl);
+                        setInputDirty(true);
+                      }}
+                      onClear={() => {
+                        setNewFotoPath('');
+                        setNewFotoUrl('');
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={newFoto1Caption}
+                      onChange={(e) => {
+                        setNewFoto1Caption(e.target.value);
+                        setInputDirty(true);
+                      }}
+                      placeholder="Keterangan Foto 1 (contoh: Motor conveyor overheat & belt kendur)"
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div className="bg-[#141821] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                      FOTO 2 <span className="text-[#A1A1AA] font-normal">(Opsional — otomatis center jika kosong)</span>
+                    </p>
+                    <ImageFileUploader
+                      label="Unggah Foto 2 Permohonan (Opsional)"
+                      filePrefix="wo_req_foto2"
+                      currentUrl={newFoto2Url}
+                      onUploaded={(r) => {
+                        setNewFoto2Path(r.storagePath);
+                        setNewFoto2Url(r.publicUrl);
+                        setInputDirty(true);
+                      }}
+                      onClear={() => {
+                        setNewFoto2Path('');
+                        setNewFoto2Url('');
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={newFoto2Caption}
+                      onChange={(e) => {
+                        setNewFoto2Caption(e.target.value);
+                        setInputDirty(true);
+                      }}
+                      placeholder="Keterangan Foto 2 (opsional)"
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Area TTD Permohonan (3 Kolom Hybrid Signature Picker) */}
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#E8C670]">
+                  Tanda Tangan Permohonan Divisi (Hybrid Picker: Master / Simpan Baru / Sekali Pakai)
+                </p>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                  <HybridSignaturePicker
+                    label="Pemohon"
+                    roleCategory="Pemohon"
+                    value={newSigPemohon}
+                    onChange={(val) => {
+                      setNewSigPemohon(val);
+                      if (val.department && val.department.trim()) {
+                        setNewDepartemen(val.department.trim());
+                      }
                       setInputDirty(true);
                     }}
-                    onClear={() => {
-                      setNewFotoPath('');
-                      setNewFotoUrl('');
+                    defaultDepartment={newDepartemen}
+                    compact
+                  />
+                  <HybridSignaturePicker
+                    label="Head Dept"
+                    roleCategory="Head Dept"
+                    value={newSigHeadDept}
+                    onChange={(val) => {
+                      setNewSigHeadDept(val);
+                      setInputDirty(true);
                     }}
+                    allowSkip
+                    compact
+                  />
+                  <HybridSignaturePicker
+                    label="Maintenance (Koor MTC)"
+                    roleCategory="Koor Maintenance"
+                    value={newSigKoorMtc}
+                    onChange={(val) => {
+                      setNewSigKoorMtc(val);
+                      setInputDirty(true);
+                    }}
+                    allowSkip
+                    defaultDepartment="Maintenance"
+                    compact
                   />
                 </div>
-
-                <SignatureCanvas
-                  label="Tanda Tangan Pemohon (Opsional)"
-                  signerName={currentUser?.full_name}
-                  filePrefix="wo_pemohon"
-                  onSave={(r) => {
-                    setNewTtdPath(r.storagePath);
-                    setInputDirty(true);
-                  }}
-                  onClear={() => setNewTtdPath('')}
-                />
               </div>
 
               <div className="flex justify-end pt-2">
                 <TactileButton
                   type="submit"
                   variant="gold"
-                  disabled={createWo.isPending}
+                  disabled={createWoFr13.isPending}
                   icon="disk"
                   iconVariant="sr"
                   className="px-5 py-2.5 text-xs"
                 >
-                  {createWo.isPending ? 'Menyimpan WO...' : 'Kirim Work Order'}
+                  {createWoFr13.isPending ? 'Menyimpan WO...' : 'Kirim Work Order (FR.PMT.13)'}
                 </TactileButton>
               </div>
             </form>
@@ -1240,6 +1601,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
               )}
             </div>
           )}
+
+          {/* 5B. PENGATURAN FORM WO DINAMIS */}
+          {secView === 'form_settings' && canApprove && <WoFormTemplateSettings />}
 
           {/* 6. HISTORY & CETAK FR.PMT.13 */}
           {secView === 'history' && (
@@ -1520,13 +1884,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
             </TactileButton>
             <TactileButton
               variant="gold"
-              disabled={completeWo.isPending}
+              disabled={completeWoFr13.isPending}
               onClick={handleCompleteSubmit}
               icon="disk"
               iconVariant="sr"
               className="px-5 py-2 text-xs"
             >
-              {completeWo.isPending ? 'Menyimpan...' : 'Simpan Penyelesaian & Potong Stok'}
+              {completeWoFr13.isPending ? 'Menyimpan...' : 'Simpan Penyelesaian & Potong Stok'}
             </TactileButton>
           </>
         }
@@ -1607,31 +1971,106 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         </div>
                       </div>
 
-                      {/* Foto Before & After */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-                          <p className="text-xs font-semibold text-[#F8FAFC]">Foto Before</p>
-                          <ImageFileUploader
-                            label="Unggah Foto Before"
-                            filePrefix={`wo_before_${execTarget.wo_number}`}
-                            currentUrl={execBeforeUrl}
-                            onUploaded={(r) => {
-                              setExecBeforePath(r.storagePath);
-                              setExecBeforeUrl(r.publicUrl);
-                            }}
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                            Tanggal Pelaksanaan *
+                          </label>
+                          <input
+                            type="date"
+                            value={execDate}
+                            onChange={(e) => setExecDate(e.target.value)}
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                           />
                         </div>
-                        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-                          <p className="text-xs font-semibold text-[#F8FAFC]">Foto After</p>
-                          <ImageFileUploader
-                            label="Unggah Foto After"
-                            filePrefix={`wo_after_${execTarget.wo_number}`}
-                            currentUrl={execAfterUrl}
-                            onUploaded={(r) => {
-                              setExecAfterPath(r.storagePath);
-                              setExecAfterUrl(r.publicUrl);
-                            }}
+                        <div>
+                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                            Pelaksanaan (Tim / Shift) *
+                          </label>
+                          <input
+                            type="text"
+                            value={execTeam}
+                            onChange={(e) => setExecTeam(e.target.value)}
+                            placeholder="Contoh: Tim Maintenance Shift 1"
+                            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                           />
+                        </div>
+                      </div>
+
+                      {/* 6 Slot Foto Pelaksanaan (Before 1-2, Action 1-2, After 1-2) */}
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold text-[#E8C670]">
+                          Area Foto Pelaksanaan (Auto-Collapse di PDF jika Foto 2 opsional kosong)
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {(
+                            [
+                              { slot: 'before_1', label: 'Before FOTO 1', required: true },
+                              { slot: 'before_2', label: 'Before Foto 2', required: false },
+                              { slot: 'action_1', label: 'Action Foto 1', required: true },
+                              { slot: 'action_2', label: 'Action Foto 2', required: false },
+                              { slot: 'after_1', label: 'After Foto 1', required: true },
+                              { slot: 'after_2', label: 'After Foto 2', required: false },
+                            ] as const
+                          ).map((cfg) => {
+                            const cur = execPhotos[cfg.slot] || {
+                              url: '',
+                              path: '',
+                              caption: cfg.label,
+                            };
+                            return (
+                              <div
+                                key={cfg.slot}
+                                className={`bg-[#0E1117] rounded-2xl border ${
+                                  cfg.required ? 'border-[#D4AF37]/25' : 'border-white/[0.08]'
+                                } p-3 space-y-2`}
+                              >
+                                <p className="text-xs font-semibold text-[#F8FAFC]">
+                                  {cfg.label}{' '}
+                                  {cfg.required ? (
+                                    <span className="text-rose-400">*</span>
+                                  ) : (
+                                    <span className="text-[10px] text-[#A1A1AA] font-normal">
+                                      (Opsional)
+                                    </span>
+                                  )}
+                                </p>
+                                <ImageFileUploader
+                                  label={`Unggah ${cfg.label}`}
+                                  filePrefix={`wo_${cfg.slot}_${execTarget.wo_number}`}
+                                  currentUrl={cur.url}
+                                  onUploaded={(r) =>
+                                    setExecPhotos((prev) => ({
+                                      ...prev,
+                                      [cfg.slot]: {
+                                        ...cur,
+                                        url: r.publicUrl,
+                                        path: r.storagePath,
+                                      },
+                                    }))
+                                  }
+                                  onClear={() =>
+                                    setExecPhotos((prev) => ({
+                                      ...prev,
+                                      [cfg.slot]: { ...cur, url: '', path: '' },
+                                    }))
+                                  }
+                                />
+                                <input
+                                  type="text"
+                                  value={cur.caption}
+                                  onChange={(e) =>
+                                    setExecPhotos((prev) => ({
+                                      ...prev,
+                                      [cfg.slot]: { ...cur, caption: e.target.value },
+                                    }))
+                                  }
+                                  placeholder={`Keterangan ${cfg.label}`}
+                                  className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-[11px]"
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -1848,97 +2287,113 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         )}
                       </div>
 
-                      {/* Multi-TTD Teknisi, QC & User */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <SignatureCanvas
-                          label="Tanda Tangan Teknisi 1 *"
-                          signerName={currentUser?.full_name}
-                          filePrefix={`wo_tek1_${execTarget.wo_number}`}
-                          onSave={(r) =>
-                            setSigTek1({ name: currentUser?.full_name || 'Teknisi 1', path: r.storagePath })
-                          }
-                          onClear={() => setSigTek1(null)}
-                          height={120}
-                        />
-
-                        <SignatureCanvas
-                          label="Tanda Tangan Teknisi 2 (Opsional)"
-                          filePrefix={`wo_tek2_${execTarget.wo_number}`}
-                          onSave={(r) => setSigTek2({ name: 'Teknisi 2', path: r.storagePath })}
-                          onClear={() => setSigTek2(null)}
-                          height={120}
-                        />
+                      {/* Hygiene Clearance Checklist (FR.PMT.13) */}
+                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-[#E8C670]">
+                            Serah Terima — Hygiene Clearance Checklist
+                          </p>
+                          <span className="text-[10px] text-[#A1A1AA]">
+                            Yes/Good = V · No = X
+                          </span>
+                        </div>
+                        <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] overflow-hidden">
+                          {execHygiene.map((item, idx) => (
+                            <div
+                              key={item.id}
+                              className="px-3 py-2 bg-[#141821]/60 flex items-center justify-between gap-3 text-xs"
+                            >
+                              <span className="text-[#F8FAFC]">
+                                <span className="text-[#71717A] font-mono mr-2">{idx + 1}.</span>
+                                {item.label}
+                              </span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExecHygiene((prev) =>
+                                      prev.map((x, i) =>
+                                        i === idx ? { ...x, value: 'yes' } : x
+                                      )
+                                    )
+                                  }
+                                  className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                                    item.value === 'yes'
+                                      ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                                      : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                                  }`}
+                                >
+                                  Yes/Good (V)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExecHygiene((prev) =>
+                                      prev.map((x, i) =>
+                                        i === idx ? { ...x, value: 'no' } : x
+                                      )
+                                    )
+                                  }
+                                  className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                                    item.value === 'no'
+                                      ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
+                                      : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                                  }`}
+                                >
+                                  No (X)
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima QC</span>
-                            <select
-                              value={sigQc.mode}
-                              onChange={(e) =>
-                                setSigQc((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
-                              }
-                              className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
-                            >
-                              <option value="Pending">Tunggu TTD QC (Kurang TTD)</option>
-                              <option value="Signed">TTD QC Sekarang</option>
-                              <option value="N/A">N/A (Tidak Perlu QC)</option>
-                            </select>
-                          </div>
-                          {sigQc.mode === 'Signed' && (
-                            <>
-                              <input
-                                type="text"
-                                value={sigQc.name}
-                                onChange={(e) => setSigQc((s) => ({ ...s, name: e.target.value }))}
-                                placeholder="Nama Petugas QC"
-                                className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
-                              />
-                              <SignatureCanvas
-                                label="TTD QC"
-                                signerName={sigQc.name}
-                                filePrefix={`wo_qc_${execTarget.wo_number}`}
-                                onSave={(r) => setSigQc((s) => ({ ...s, path: r.storagePath }))}
-                                height={110}
-                              />
-                            </>
-                          )}
-                        </div>
+                      {/* Multi-TTD Teknisi (1-3 Wajib) + QC, User, Koor Maintenance (Boleh di-Skip -> Outstanding Shift) */}
+                      <MultiTechnicianSignaturePicker
+                        signers={execTekSigners}
+                        onChange={setExecTekSigners}
+                        maxSigners={3}
+                      />
 
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#A1A1AA]">Serah Terima User</span>
-                            <select
-                              value={sigUser.mode}
-                              onChange={(e) =>
-                                setSigUser((s) => ({ ...s, mode: e.target.value as 'Pending' | 'Signed' | 'N/A' }))
-                              }
-                              className="luxury-input px-2.5 py-1 rounded-lg text-[11px]"
-                            >
-                              <option value="Pending">Tunggu TTD User (Kurang TTD)</option>
-                              <option value="Signed">TTD User Sekarang</option>
-                              <option value="N/A">N/A (Tidak Perlu User)</option>
-                            </select>
-                          </div>
-                          {sigUser.mode === 'Signed' && (
-                            <>
-                              <input
-                                type="text"
-                                value={sigUser.name}
-                                onChange={(e) => setSigUser((s) => ({ ...s, name: e.target.value }))}
-                                placeholder="Nama User / Produksi"
-                                className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
-                              />
-                              <SignatureCanvas
-                                label="TTD User"
-                                signerName={sigUser.name}
-                                filePrefix={`wo_user_${execTarget.wo_number}`}
-                                onSave={(r) => setSigUser((s) => ({ ...s, path: r.storagePath }))}
-                                height={110}
-                              />
-                            </>
-                          )}
+                      <div className="space-y-2">
+                        <p className="text-[11px] text-[#A1A1AA]">
+                          TTD <strong className="text-[#F8FAFC]">QC</strong>,{' '}
+                          <strong className="text-[#F8FAFC]">User</strong>, dan{' '}
+                          <strong className="text-[#F8FAFC]">Koor Maintenance</strong> boleh di-skip
+                          sementara jika belum di lokasi — status WO akan tercatat sebagai{' '}
+                          <strong className="text-amber-300">Outstanding (Pending TTD) Shift {activeShiftNo}</strong>.
+                        </p>
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                          <HybridSignaturePicker
+                            label="QC"
+                            roleCategory="QC"
+                            value={execSigQc}
+                            onChange={setExecSigQc}
+                            allowSkip
+                            allowNA
+                            defaultDepartment="Quality Control"
+                            compact
+                          />
+                          <HybridSignaturePicker
+                            label="User"
+                            roleCategory="User"
+                            value={execSigUser}
+                            onChange={setExecSigUser}
+                            allowSkip
+                            allowNA
+                            defaultDepartment={execTarget.departemen || ''}
+                            compact
+                          />
+                          <HybridSignaturePicker
+                            label="Koor Maintenance"
+                            roleCategory="Koor Maintenance"
+                            value={execSigKoor}
+                            onChange={setExecSigKoor}
+                            allowSkip
+                            allowNA
+                            defaultDepartment="Maintenance"
+                            compact
+                          />
                         </div>
                       </div>
                     </div>

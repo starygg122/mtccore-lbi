@@ -1,0 +1,504 @@
+import React, { useEffect, useState } from 'react';
+import { getErrorMessage } from '../../lib/supabase';
+import { isAdminOrSuper } from '../../lib/rbac';
+import { useTabStore } from '../../stores/useTabStore';
+import {
+  DEFAULT_FR_PMT_13_TEMPLATE,
+  MASTER_SIGNATURE_ROLE_CATEGORIES,
+  MasterSignatureRoleCategory,
+  WoHygieneItemTemplate,
+  WoSignatureSlotTemplate,
+  useSaveWoFormTemplate,
+  useWoFormTemplate,
+} from '../../hooks/useWoFr13Queries';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { EmptyState } from '../../components/ui/EmptyState';
+
+function moveItem<T>(arr: T[], fromIdx: number, toIdx: number): T[] {
+  if (toIdx < 0 || toIdx >= arr.length) return arr;
+  const copy = [...arr];
+  const [moved] = copy.splice(fromIdx, 1);
+  copy.splice(toIdx, 0, moved);
+  return copy;
+}
+
+export const WoFormTemplateSettings: React.FC = () => {
+  const { currentUser } = useTabStore();
+  const canEdit = isAdminOrSuper(currentUser?.role);
+  const { data: template, isLoading } = useWoFormTemplate('FR.PMT.13');
+  const saveMut = useSaveWoFormTemplate();
+
+  const [docNumber, setDocNumber] = useState(DEFAULT_FR_PMT_13_TEMPLATE.doc_number);
+  const [revision, setRevision] = useState(DEFAULT_FR_PMT_13_TEMPLATE.revision);
+  const [title, setTitle] = useState(DEFAULT_FR_PMT_13_TEMPLATE.title);
+  const [hygieneItems, setHygieneItems] = useState<WoHygieneItemTemplate[]>(
+    DEFAULT_FR_PMT_13_TEMPLATE.hygiene_items
+  );
+  const [reqSlots, setReqSlots] = useState<WoSignatureSlotTemplate[]>(
+    DEFAULT_FR_PMT_13_TEMPLATE.request_signature_slots
+  );
+  const [handoverSlots, setHandoverSlots] = useState<WoSignatureSlotTemplate[]>(
+    DEFAULT_FR_PMT_13_TEMPLATE.handover_signature_slots
+  );
+  const [dragHygieneIdx, setDragHygieneIdx] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!template) return;
+    setDocNumber(template.doc_number || DEFAULT_FR_PMT_13_TEMPLATE.doc_number);
+    setRevision(template.revision || DEFAULT_FR_PMT_13_TEMPLATE.revision);
+    setTitle(template.title || DEFAULT_FR_PMT_13_TEMPLATE.title);
+    setHygieneItems(
+      Array.isArray(template.hygiene_items) && template.hygiene_items.length > 0
+        ? [...template.hygiene_items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : DEFAULT_FR_PMT_13_TEMPLATE.hygiene_items
+    );
+    setReqSlots(
+      Array.isArray(template.request_signature_slots) && template.request_signature_slots.length > 0
+        ? [...template.request_signature_slots].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : DEFAULT_FR_PMT_13_TEMPLATE.request_signature_slots
+    );
+    setHandoverSlots(
+      Array.isArray(template.handover_signature_slots) &&
+        template.handover_signature_slots.length > 0
+        ? [...template.handover_signature_slots].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : DEFAULT_FR_PMT_13_TEMPLATE.handover_signature_slots
+    );
+  }, [template]);
+
+  if (!canEdit) {
+    return (
+      <EmptyState
+        icon="lock"
+        title="Akses Terbatas"
+        description="Pengaturan Form WO Dinamis hanya dapat diakses oleh Super Admin & Admin."
+      />
+    );
+  }
+
+  const handleAddHygiene = () => {
+    const id = `item_${Date.now()}`;
+    setHygieneItems((prev) => [
+      ...prev,
+      {
+        id,
+        label: 'Item Pemeriksaan Baru',
+        default_value: 'no',
+        order: prev.length + 1,
+      },
+    ]);
+  };
+
+  const handleResetDefault = () => {
+    if (!window.confirm('Kembalikan susunan template ke standar FR.PMT.13 default?')) return;
+    setDocNumber(DEFAULT_FR_PMT_13_TEMPLATE.doc_number);
+    setRevision(DEFAULT_FR_PMT_13_TEMPLATE.revision);
+    setTitle(DEFAULT_FR_PMT_13_TEMPLATE.title);
+    setHygieneItems(DEFAULT_FR_PMT_13_TEMPLATE.hygiene_items);
+    setReqSlots(DEFAULT_FR_PMT_13_TEMPLATE.request_signature_slots);
+    setHandoverSlots(DEFAULT_FR_PMT_13_TEMPLATE.handover_signature_slots);
+    setNotice({ type: 'ok', text: 'Draft dikembalikan ke default. Klik Simpan Template untuk menerapkan.' });
+  };
+
+  const handleSave = async () => {
+    setNotice(null);
+    if (!docNumber.trim() || !title.trim()) {
+      setNotice({ type: 'err', text: 'No. Dokumen dan Judul wajib diisi.' });
+      return;
+    }
+    try {
+      const normalizedHygiene = hygieneItems.map((it, idx) => ({ ...it, order: idx + 1 }));
+      const normalizedReq = reqSlots.map((sl, idx) => ({ ...sl, order: idx + 1 }));
+      const normalizedHandover = handoverSlots.map((sl, idx) => ({ ...sl, order: idx + 1 }));
+
+      const nextVersion = (template?.version || 1) + 1;
+      await saveMut.mutateAsync({
+        template_code: 'FR.PMT.13',
+        doc_number: docNumber,
+        revision,
+        title,
+        hygiene_items: normalizedHygiene,
+        request_signature_slots: normalizedReq,
+        handover_signature_slots: normalizedHandover,
+        nextVersion,
+      });
+      setNotice({
+        type: 'ok',
+        text: `Template Form WO berhasil disimpan (Versi v${nextVersion}). Transaksi WO baru akan menggunakan template ini, sementara WO lama tetap menjaga snapshot historisnya.`,
+      });
+    } catch (err) {
+      setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal menyimpan template Form WO.') });
+    }
+  };
+
+  const renderSlotEditor = (
+    titleLabel: string,
+    slots: WoSignatureSlotTemplate[],
+    setSlots: React.Dispatch<React.SetStateAction<WoSignatureSlotTemplate[]>>
+  ) => (
+    <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-[#F8FAFC]">{titleLabel}</h3>
+          <p className="text-[11px] text-[#A1A1AA]">
+            Atur urutan, label cetak, kategori Master TTD, serta aturan Wajib/Skip &amp; Multi-TTD.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setSlots((prev) => [
+              ...prev,
+              {
+                key: `slot_${Date.now()}`,
+                label: 'Slot TTD Baru',
+                role_category: 'User',
+                required: false,
+                allow_skip: true,
+                multi: false,
+                order: prev.length + 1,
+              },
+            ])
+          }
+          className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-semibold hover:bg-[#D4AF37]/25 cursor-pointer"
+        >
+          + Tambah Slot TTD
+        </button>
+      </div>
+
+      <div className="space-y-2">
+        {slots.map((slot, idx) => (
+          <div
+            key={slot.key}
+            className="rounded-xl bg-[#141821] border border-white/[0.08] p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center"
+          >
+            <div className="md:col-span-3">
+              <label className="block text-[10px] text-[#A1A1AA] mb-0.5">Label Cetak PDF</label>
+              <input
+                type="text"
+                value={slot.label}
+                onChange={(e) =>
+                  setSlots((prev) =>
+                    prev.map((s, i) => (i === idx ? { ...s, label: e.target.value } : s))
+                  )
+                }
+                className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+              />
+            </div>
+
+            <div className="md:col-span-3">
+              <label className="block text-[10px] text-[#A1A1AA] mb-0.5">Kategori Master TTD</label>
+              <select
+                value={slot.role_category}
+                onChange={(e) =>
+                  setSlots((prev) =>
+                    prev.map((s, i) =>
+                      i === idx
+                        ? { ...s, role_category: e.target.value as MasterSignatureRoleCategory }
+                        : s
+                    )
+                  )
+                }
+                className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs"
+              >
+                {MASTER_SIGNATURE_ROLE_CATEGORIES.map((rc) => (
+                  <option key={rc} value={rc}>
+                    {rc}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-[11px] text-[#F8FAFC] pt-3">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={slot.required}
+                  onChange={(e) =>
+                    setSlots((prev) =>
+                      prev.map((s, i) =>
+                        i === idx
+                          ? { ...s, required: e.target.checked, allow_skip: !e.target.checked }
+                          : s
+                      )
+                    )
+                  }
+                  className="accent-[#D4AF37]"
+                />
+                Wajib
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={slot.allow_skip}
+                  onChange={(e) =>
+                    setSlots((prev) =>
+                      prev.map((s, i) => (i === idx ? { ...s, allow_skip: e.target.checked } : s))
+                    )
+                  }
+                  className="accent-[#D4AF37]"
+                />
+                Boleh Skip
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={slot.multi}
+                  onChange={(e) =>
+                    setSlots((prev) =>
+                      prev.map((s, i) =>
+                        i === idx
+                          ? { ...s, multi: e.target.checked, max_signers: e.target.checked ? 3 : 1 }
+                          : s
+                      )
+                    )
+                  }
+                  className="accent-[#D4AF37]"
+                />
+                Multi-TTD (2-3)
+              </label>
+            </div>
+
+            <div className="md:col-span-2 flex items-center justify-end gap-1">
+              <button
+                type="button"
+                disabled={idx === 0}
+                onClick={() => setSlots((prev) => moveItem(prev, idx, idx - 1))}
+                className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                title="Geser Naik"
+              >
+                <FlaticonIcon name="angle-up" size="xs" />
+              </button>
+              <button
+                type="button"
+                disabled={idx === slots.length - 1}
+                onClick={() => setSlots((prev) => moveItem(prev, idx, idx + 1))}
+                className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                title="Geser Turun"
+              >
+                <FlaticonIcon name="angle-down" size="xs" />
+              </button>
+              {!['pemohon', 'teknisi'].includes(slot.key) && (
+                <button
+                  type="button"
+                  onClick={() => setSlots((prev) => prev.filter((_, i) => i !== idx))}
+                  className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                  title="Hapus Slot"
+                >
+                  <FlaticonIcon name="trash" size="xs" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="w-full space-y-4">
+      {/* Header */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-[#F8FAFC] flex items-center gap-2">
+            <FlaticonIcon name="settings-sliders" size="md" className="text-[#E8C670]" />
+            Pengaturan Format &amp; Susunan Form WO (FR.PMT.13)
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
+              v{template?.version || 1}
+            </span>
+          </h2>
+          <p className="text-xs text-[#A1A1AA] mt-0.5">
+            Snapshot Versioning aktif: setiap WO menyimpan salinan template saat dibuat sehingga
+            perubahan di masa depan tidak merusak layout PDF WO lama.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <TactileButton
+            type="button"
+            variant="secondary"
+            onClick={handleResetDefault}
+            icon="refresh"
+            className="px-3.5 py-2 text-xs"
+          >
+            Reset Default
+          </TactileButton>
+          <TactileButton
+            type="button"
+            variant="gold"
+            disabled={saveMut.isPending || isLoading}
+            onClick={handleSave}
+            icon="check"
+            className="px-4 py-2 text-xs"
+          >
+            {saveMut.isPending ? 'Menyimpan...' : 'Simpan Template Form'}
+          </TactileButton>
+        </div>
+      </div>
+
+      {notice && (
+        <div
+          className={`rounded-xl px-4 py-2.5 text-xs border ${
+            notice.type === 'ok'
+              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
+              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+          }`}
+        >
+          {notice.text}
+        </div>
+      )}
+
+      {/* 1. Metadata Header Dokumen */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
+        <h3 className="text-sm font-semibold text-[#F8FAFC]">1. Metadata Header Dokumen PDF</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">No. Dokumen</label>
+            <input
+              type="text"
+              value={docNumber}
+              onChange={(e) => setDocNumber(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">Revisi</label>
+            <input
+              type="text"
+              value={revision}
+              onChange={(e) => setRevision(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">Judul Dokumen</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 2. Item Hygiene Clearance Checklist (Drag / Reorder) */}
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+              2. Item Hygiene Clearance Checklist (Seret atau Gunakan Panah untuk Urutkan)
+            </h3>
+            <p className="text-[11px] text-[#A1A1AA]">
+              Tentukan pertanyaan pemeriksaan dan nilai default (Yes/Good = V, No = X).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleAddHygiene}
+            className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-semibold hover:bg-[#D4AF37]/25 cursor-pointer"
+          >
+            + Tambah Item Checklist
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {hygieneItems.map((item, idx) => (
+            <div
+              key={item.id}
+              draggable
+              onDragStart={() => setDragHygieneIdx(idx)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => {
+                if (dragHygieneIdx !== null && dragHygieneIdx !== idx) {
+                  setHygieneItems((prev) => moveItem(prev, dragHygieneIdx, idx));
+                }
+                setDragHygieneIdx(null);
+              }}
+              className="rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/30 p-2.5 flex flex-wrap items-center gap-2.5 cursor-grab active:cursor-grabbing"
+            >
+              <span className="w-6 h-6 rounded-lg bg-[#0E1117] text-[11px] font-mono text-[#E8C670] flex items-center justify-center shrink-0">
+                {idx + 1}
+              </span>
+
+              <input
+                type="text"
+                value={item.label}
+                onChange={(e) =>
+                  setHygieneItems((prev) =>
+                    prev.map((it, i) => (i === idx ? { ...it, label: e.target.value } : it))
+                  )
+                }
+                className="luxury-input flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg text-xs"
+              />
+
+              <select
+                value={item.default_value}
+                onChange={(e) =>
+                  setHygieneItems((prev) =>
+                    prev.map((it, i) =>
+                      i === idx
+                        ? { ...it, default_value: e.target.value as 'yes' | 'no' }
+                        : it
+                    )
+                  )
+                }
+                className="luxury-input px-2.5 py-1.5 rounded-lg text-xs"
+              >
+                <option value="yes">Default: Yes/Good (V)</option>
+                <option value="no">Default: No (X)</option>
+              </select>
+
+              <label className="flex items-center gap-1 text-[11px] text-[#A1A1AA] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(item.separated)}
+                  onChange={(e) =>
+                    setHygieneItems((prev) =>
+                      prev.map((it, i) =>
+                        i === idx ? { ...it, separated: e.target.checked } : it
+                      )
+                    )
+                  }
+                  className="accent-[#D4AF37]"
+                />
+                Baris Terpisah
+              </label>
+
+              <div className="flex items-center gap-1 ml-auto">
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => setHygieneItems((prev) => moveItem(prev, idx, idx - 1))}
+                  className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                >
+                  <FlaticonIcon name="angle-up" size="xs" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === hygieneItems.length - 1}
+                  onClick={() => setHygieneItems((prev) => moveItem(prev, idx, idx + 1))}
+                  className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                >
+                  <FlaticonIcon name="angle-down" size="xs" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHygieneItems((prev) => prev.filter((_, i) => i !== idx))}
+                  className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                >
+                  <FlaticonIcon name="trash" size="xs" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. Slot TTD Permohonan & Serah Terima */}
+      {renderSlotEditor('3. Slot TTD Blok 1 — Permohonan Divisi', reqSlots, setReqSlots)}
+      {renderSlotEditor('4. Slot TTD Blok 3 — Serah Terima', handoverSlots, setHandoverSlots)}
+    </div>
+  );
+};

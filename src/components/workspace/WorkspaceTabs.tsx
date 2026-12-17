@@ -105,6 +105,11 @@ const MasterInitialModule = lazy(() =>
     default: m.MasterInitialModule,
   }))
 );
+const MasterSignatureModule = lazy(() =>
+  import('../../modules/database/MasterSignatureModule').then((m) => ({
+    default: m.MasterSignatureModule,
+  }))
+);
 const MasterTeknisiHubModule = lazy(() =>
   import('../../modules/database/MasterTeknisiHubModule').then((m) => ({
     default: m.MasterTeknisiHubModule,
@@ -350,6 +355,8 @@ export const WorkspaceTabs: React.FC = () => {
         return <MasterAssetToolHubModule parentTab={tab} />;
       case 'master_initials':
         return <MasterInitialModule />;
+      case 'master_signatures':
+        return <MasterSignatureModule />;
       case 'master_tech':
         return <MasterTeknisiHubModule parentTab={tab} />;
       case 'master_uom':
