@@ -211,6 +211,31 @@ export type PmFrequency =
   | '6 Bulanan'
   | 'Tahunan';
 
+export type PmChecklistInputType = 'ok_ng' | 'ok_ng_nilai' | 'angka' | 'teks';
+
+export function normalizePmFrequencyLabel(
+  rawFreq?: string | null,
+  catatan?: string | null
+): PmFrequency {
+  let candidate = String(rawFreq || '').trim();
+  if (catatan) {
+    const m = /\[Frek asli:\s*([^\]]+)\]/i.exec(catatan);
+    if (m?.[1]?.trim()) {
+      candidate = m[1].trim();
+    }
+  }
+  const low = candidate.toLowerCase();
+  if (low === 'harian' || low === 'daily') return 'Harian';
+  if (low === 'mingguan' || low === 'weekly') return 'Mingguan';
+  if (low === '2 mingguan' || low === '2 minggu' || low === 'dua mingguan') return '2 Mingguan';
+  if (low === 'bulanan' || low === 'monthly') return 'Bulanan';
+  if (low === '2 bulanan' || low === '2 bulan' || low === 'dua bulanan') return '2 Bulanan';
+  if (low === '3 bulanan' || low === '3 bulan' || low === 'triwulan') return '3 Bulanan';
+  if (low === '6 bulanan' || low === '6 bulan' || low === 'semester') return '6 Bulanan';
+  if (low === 'tahunan' || low === 'yearly' || low === 'annual') return 'Tahunan';
+  return 'Bulanan';
+}
+
 export interface PmPlanRecord {
   id: string;
   plan_code: string;
@@ -222,18 +247,26 @@ export interface PmPlanRecord {
   mulai_plan: string | null;
   akhir_plan: string | null;
   catatan: string;
+  wajib_foto?: boolean;
   is_active: boolean;
   updated_at: string;
 }
 
 export interface PmChecklistAnswer {
+  urutan?: number;
+  template_id?: string | null;
   kode: string;
   pertanyaan: string;
-  tipe: 'ok_ng' | 'angka' | 'teks';
+  parameter_standar?: string;
+  tipe: PmChecklistInputType;
   satuan: string;
-  status: 'OK' | 'NG';
+  status: 'OK' | 'NG' | '';
   nilai?: string;
+  ada_temuan?: boolean;
   catatan?: string;
+  wajib_foto?: boolean;
+  foto_path?: string;
+  foto_url?: string;
 }
 
 export interface PmHistoryRecord {
@@ -270,10 +303,13 @@ export interface PmChecklistTemplate {
   kode: string;
   mesin_kunci: string;
   asset_id: string | null;
+  frekuensi: PmFrequency;
   urutan: number;
   pertanyaan: string;
-  tipe: 'ok_ng' | 'angka' | 'teks';
+  parameter_standar: string;
+  tipe: PmChecklistInputType;
   satuan: string;
+  wajib_foto: boolean;
   is_active: boolean;
 }
 
@@ -822,7 +858,7 @@ export function usePmPlans() {
       const { data, error } = await supabase
         .from('pm_plans')
         .select(
-          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, is_active, updated_at'
+          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, is_active, updated_at'
         )
         .order('lokasi', { ascending: true })
         .order('mesin', { ascending: true });
@@ -941,11 +977,19 @@ export function usePmChecklistTemplates() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('pm_checklist_templates')
-        .select('id, kode, mesin_kunci, asset_id, urutan, pertanyaan, tipe, satuan, is_active')
+        .select(
+          'id, kode, mesin_kunci, asset_id, frekuensi, urutan, pertanyaan, parameter_standar, tipe, satuan, wajib_foto, is_active'
+        )
         .order('mesin_kunci', { ascending: true })
+        .order('frekuensi', { ascending: true })
         .order('urutan', { ascending: true });
       if (error) throw error;
-      return (data || []) as PmChecklistTemplate[];
+      return (data || []).map((row) => ({
+        ...row,
+        frekuensi: normalizePmFrequencyLabel(row.frekuensi),
+        parameter_standar: row.parameter_standar || 'Kondisi baik & berfungsi normal',
+        wajib_foto: row.wajib_foto !== false,
+      })) as PmChecklistTemplate[];
     },
   });
 }
@@ -954,23 +998,109 @@ export function useSavePmChecklistTemplate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (tpl: Partial<PmChecklistTemplate> & { id?: string }) => {
-      if (tpl.id) {
-        const { id, ...rest } = tpl;
-        const { error } = await supabase
-          .from('pm_checklist_templates')
-          .update({ ...rest, updated_at: new Date().toISOString() })
-          .eq('id', id);
-        if (error) throw error;
-      } else {
-        const kode = tpl.kode?.trim() || `C-${String(Date.now()).slice(-5)}`;
-        const { error } = await supabase
-          .from('pm_checklist_templates')
-          .insert([{ ...tpl, kode }]);
-        if (error) throw error;
-      }
+      const { data, error } = await supabase.rpc('rpc_save_pm_checklist_template', {
+        p_payload: tpl,
+      });
+      if (error) throw error;
+      return data as PmChecklistTemplate;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useDeletePmChecklistTemplate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase.rpc('rpc_delete_pm_checklist_template', {
+        p_id: id,
+      });
+      if (error) throw error;
+      return data as { deleted_id: string; kode: string };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useReorderPmChecklistTemplates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (items: Array<{ id: string; urutan: number }>) => {
+      const { data, error } = await supabase.rpc('rpc_reorder_pm_checklist_templates', {
+        p_items: items,
+      });
+      if (error) throw error;
+      return data as { updated_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useSetPmPhotoPolicy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      scope: 'asset' | 'schedule' | 'all_items';
+      wajib_foto: boolean;
+      asset_id?: string | null;
+      plan_id?: string | null;
+      mesin_kunci?: string | null;
+      frekuensi?: string | null;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_set_pm_photo_policy', {
+        p_scope: params.scope,
+        p_wajib_foto: params.wajib_foto,
+        p_asset_id: params.asset_id || null,
+        p_plan_id: params.plan_id || null,
+        p_mesin_kunci: params.mesin_kunci || null,
+        p_frekuensi: params.frekuensi || null,
+      });
+      if (error) throw error;
+      return data as { scope: string; wajib_foto: boolean; updated_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useCopyPmChecklistTemplates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      source_asset_id?: string | null;
+      source_mesin_kunci?: string;
+      source_frekuensi: string;
+      target_asset_id?: string | null;
+      target_mesin_kunci?: string;
+      target_frekuensi: string;
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_copy_pm_checklist_templates', {
+        p_source_asset_id: params.source_asset_id || null,
+        p_source_mesin_kunci: params.source_mesin_kunci || '',
+        p_source_frekuensi: params.source_frekuensi,
+        p_target_asset_id: params.target_asset_id || null,
+        p_target_mesin_kunci: params.target_mesin_kunci || '',
+        p_target_frekuensi: params.target_frekuensi,
+      });
+      if (error) throw error;
+      return data as { copied_count: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }
@@ -1019,8 +1149,10 @@ export function useSubmitPmExecution() {
         id: string;
         history_code: string;
         hasil: string;
+        temuan_count?: number;
         work_order_id: string | null;
         no_wo: string;
+        created_at?: string;
       };
     },
     onSuccess: () => {

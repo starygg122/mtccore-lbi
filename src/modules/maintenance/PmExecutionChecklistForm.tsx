@@ -1,0 +1,1794 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '../../lib/supabase';
+import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { useTabStore } from '../../stores/useTabStore';
+import {
+  shiftCodeToNumber,
+  shiftNumberToCode,
+  useShiftSessionStore,
+  type ShiftDraftItem,
+} from '../../store/useShiftSessionStore';
+import { useServerTime } from '../../hooks/useServerTime';
+import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
+import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import {
+  normalizePmFrequencyLabel,
+  usePmChecklistTemplates,
+  usePmPlans,
+  useSetPmPhotoPolicy,
+  useSubmitPmExecution,
+  type PmChecklistAnswer,
+  type PmFrequency,
+} from '../../hooks/useMaintenanceQueries';
+import {
+  STANDARD_PM_FREQUENCIES,
+  buildCanonicalMesinKunci,
+  buildDefaultStandardChecklistAnswers,
+  filterChecklistTemplatesForSchedule,
+  resolveEffectiveSchedulePhotoPolicy,
+} from '../../utils/pmChecklistMatching';
+import { processAndUploadPmChecklistPhoto } from '../../utils/pmPhotoProcessor';
+import type { PmExecutionReportPayload } from '../../utils/pmExecutionReportPdf';
+import { formatShortDateId } from '../../utils/pmScheduleEngine';
+import { useTabScroll } from '../../components/layout/tabScrollContext';
+import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { DraggableModal } from '../../components/ui/DraggableModal';
+import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { PmMasterChecklistManager } from './PmMasterChecklistManager';
+import { PmExecutionReportPanel } from './PmExecutionReportModal';
+
+export interface PmExecutionChecklistFormProps {
+  draftScopeKey: string;
+  machineId?: string;
+  machineName?: string;
+  assetCode?: string;
+  lokasi?: string;
+  planId?: string | null;
+  targetDate?: string;
+  frekuensi?: string;
+  serverDraftId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
+  onCloseRequest?: () => void;
+  closeLabel?: string;
+  secondaryBackAction?: React.ReactNode;
+}
+
+interface LocalStoragePmDraftV2 {
+  version: 2;
+  savedAtIso: string;
+  execMesin: string;
+  execLokasi: string;
+  execFreq: PmFrequency;
+  execDate: string;
+  execShift: number;
+  execPicTechIds: string[];
+  execTek1: string;
+  execTek2: string;
+  execTek3: string;
+  execCatatan: string;
+  autoWoOnNg: boolean;
+  answersByKey: Record<
+    string,
+    {
+      status: 'OK' | 'NG' | '';
+      nilai: string;
+      ada_temuan: boolean;
+      catatan: string;
+      foto_path: string;
+      foto_url: string;
+    }
+  >;
+}
+
+const LOCAL_DRAFT_PREFIX = 'mtccore_pm_input_draft_v2:';
+
+function isAnswerActualFilled(ans: PmChecklistAnswer): boolean {
+  const st = String(ans.status || '').trim().toUpperCase();
+  const val = String(ans.nilai ?? '').trim();
+  if (ans.tipe === 'ok_ng') {
+    return st === 'OK' || st === 'NG';
+  }
+  if (ans.tipe === 'ok_ng_nilai') {
+    return (st === 'OK' || st === 'NG') && val !== '';
+  }
+  return val !== '';
+}
+
+function isAnswerTemuanValid(ans: PmChecklistAnswer): boolean {
+  if (!ans.ada_temuan) return true;
+  const note = String(ans.catatan || '').trim();
+  return note !== '' && note !== '-';
+}
+
+export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> = ({
+  draftScopeKey,
+  machineId,
+  machineName,
+  assetCode,
+  lokasi,
+  planId,
+  targetDate,
+  frekuensi,
+  serverDraftId,
+  onDirtyChange,
+  onCloseRequest,
+  closeLabel = 'Tutup Tab Ini',
+  secondaryBackAction,
+}) => {
+  const qc = useQueryClient();
+  const tabScroll = useTabScroll();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const canOperate = isOperationalRole(currentUser?.role);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
+
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const operationalDate = useShiftSessionStore((s) => s.operationalDate);
+  const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
+  const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+
+  const { wibDate } = useServerTime(60_000);
+  const { data: assets = [], isLoading: loadingAssets } = useMasterAssetsWithSpecs();
+  const { data: plans = [], isLoading: loadingPlans } = usePmPlans();
+  const { data: templates = [], isLoading: loadingTemplates } = usePmChecklistTemplates();
+  const submitPm = useSubmitPmExecution();
+  const setPhotoPolicy = useSetPmPhotoPolicy();
+
+  const machineIdKey = String(machineId || '').trim().toLowerCase();
+
+  const resolvedAsset = useMemo(() => {
+    if (!machineIdKey || machineIdKey === 'manual') return null;
+    return (
+      assets.find((a) => a.id.toLowerCase() === machineIdKey) ||
+      assets.find((a) => a.asset_code.toLowerCase() === machineIdKey) ||
+      assets.find((a) => a.asset_name.toLowerCase() === machineIdKey) ||
+      null
+    );
+  }, [assets, machineIdKey]);
+
+  const resolvedPlan = useMemo(() => {
+    if (planId) {
+      const exact = plans.find((p) => p.id === planId);
+      if (exact) return exact;
+    }
+    if (!resolvedAsset) return null;
+    if (frekuensi) {
+      const normF = normalizePmFrequencyLabel(frekuensi);
+      const byFreq = plans.find(
+        (p) =>
+          p.is_active &&
+          (p.asset_id === resolvedAsset.id ||
+            (p.lokasi.toLowerCase() === resolvedAsset.lokasi.toLowerCase() &&
+              p.mesin.toLowerCase() === resolvedAsset.asset_name.toLowerCase())) &&
+          normalizePmFrequencyLabel(p.frekuensi, p.catatan) === normF
+      );
+      if (byFreq) return byFreq;
+    }
+    return (
+      plans.find(
+        (p) =>
+          p.is_active &&
+          (p.asset_id === resolvedAsset.id ||
+            (p.lokasi.toLowerCase() === resolvedAsset.lokasi.toLowerCase() &&
+              p.mesin.toLowerCase() === resolvedAsset.asset_name.toLowerCase()))
+      ) || null
+    );
+  }, [plans, planId, resolvedAsset, frekuensi]);
+
+  const defaultMesin = useMemo(
+    () =>
+      resolvedAsset?.asset_name ||
+      machineName ||
+      resolvedPlan?.mesin ||
+      (machineId && machineId !== 'manual' ? machineId : ''),
+    [resolvedAsset, machineName, resolvedPlan, machineId]
+  );
+
+  const defaultLokasi = useMemo(
+    () => resolvedAsset?.lokasi || lokasi || resolvedPlan?.lokasi || 'Mesin LBI 1',
+    [resolvedAsset, lokasi, resolvedPlan]
+  );
+
+  const defaultFreq = useMemo<PmFrequency>(() => {
+    if (frekuensi) return normalizePmFrequencyLabel(frekuensi);
+    if (resolvedPlan) {
+      return normalizePmFrequencyLabel(resolvedPlan.frekuensi, resolvedPlan.catatan);
+    }
+    return 'Bulanan';
+  }, [frekuensi, resolvedPlan]);
+
+  const defaultDate = targetDate || operationalDate || wibDate;
+
+  // Form Overrides
+  const [mesinOverride, setMesinOverride] = useState<string | null>(null);
+  const [lokasiOverride, setLokasiOverride] = useState<string | null>(null);
+  const [freqOverride, setFreqOverride] = useState<PmFrequency | null>(null);
+  const [dateOverride, setDateOverride] = useState<string | null>(null);
+  const [userEditsByKey, setUserEditsByKey] = useState<
+    Record<string, Partial<PmChecklistAnswer>>
+  >({});
+
+  const execMesin = mesinOverride ?? defaultMesin;
+  const execLokasi = lokasiOverride ?? defaultLokasi;
+  const execFreq = freqOverride ?? defaultFreq;
+  const execDate = dateOverride ?? defaultDate;
+
+  const photoPolicy = useMemo(
+    () =>
+      resolveEffectiveSchedulePhotoPolicy({
+        asset: resolvedAsset,
+        plan: resolvedPlan,
+        allPlans: plans,
+        frekuensi: execFreq,
+      }),
+    [resolvedAsset, resolvedPlan, plans, execFreq]
+  );
+
+  // Filter daftar item checklist HANYA sesuai Mesin/Aset & Frekuensi jadwal yang sedang dibuka
+  const matchedTemplates = useMemo(
+    () =>
+      filterChecklistTemplatesForSchedule(templates, {
+        assetId: resolvedAsset?.id || null,
+        assetCode: resolvedAsset?.asset_code || assetCode || null,
+        machineName: execMesin,
+        lokasi: execLokasi,
+        planCode: resolvedPlan?.plan_code || null,
+        frekuensi: execFreq,
+      }),
+    [templates, resolvedAsset, assetCode, execMesin, execLokasi, resolvedPlan, execFreq]
+  );
+
+  const baseChecklistItems = useMemo<PmChecklistAnswer[]>(() => {
+    if (matchedTemplates.length > 0) {
+      return matchedTemplates.map((tpl, idx) => ({
+        urutan: idx + 1,
+        template_id: tpl.id,
+        kode: tpl.kode,
+        pertanyaan: tpl.pertanyaan,
+        parameter_standar: tpl.parameter_standar || 'Kondisi baik & berfungsi normal',
+        tipe: tpl.tipe,
+        satuan: tpl.satuan || '',
+        status: '',
+        nilai: '',
+        ada_temuan: false,
+        catatan: '-',
+        wajib_foto: photoPolicy.globalWajibFoto && tpl.wajib_foto !== false,
+        foto_path: '',
+        foto_url: '',
+      }));
+    }
+    return buildDefaultStandardChecklistAnswers(execFreq, photoPolicy.globalWajibFoto);
+  }, [matchedTemplates, execFreq, photoPolicy.globalWajibFoto]);
+
+  // Gabungkan master checklist sesuai frekuensi dengan isian user (tetap reaktif saat Admin ubah master)
+  const answers = useMemo<PmChecklistAnswer[]>(() => {
+    return baseChecklistItems.map((base, idx) => {
+      const itemKey = base.template_id || `${execFreq}:${base.kode}:${idx}`;
+      const legacyKodeKey = `${execFreq}:${base.kode}`;
+      const patch = userEditsByKey[itemKey] || userEditsByKey[legacyKodeKey] || userEditsByKey[base.kode];
+      if (!patch) return base;
+      const adaTemuan = patch.ada_temuan ?? base.ada_temuan ?? false;
+      const rawNote = patch.catatan ?? base.catatan ?? '-';
+      return {
+        ...base,
+        status: patch.status ?? base.status,
+        nilai: patch.nilai ?? base.nilai,
+        ada_temuan: adaTemuan,
+        catatan: adaTemuan ? (rawNote === '-' ? '' : rawNote) : '-',
+        foto_path: patch.foto_path ?? base.foto_path,
+        foto_url: patch.foto_url ?? base.foto_url,
+      };
+    });
+  }, [baseChecklistItems, userEditsByKey, execFreq]);
+
+  const patchItemByIndex = useCallback(
+    (idx: number, updater: (current: PmChecklistAnswer) => Partial<PmChecklistAnswer>) => {
+      const target = answers[idx];
+      if (!target) return;
+      const itemKey = target.template_id || `${execFreq}:${target.kode}:${idx}`;
+      const nextPatch = updater(target);
+      setUserEditsByKey((prev) => ({
+        ...prev,
+        [itemKey]: {
+          ...(prev[itemKey] || {}),
+          ...nextPatch,
+        },
+      }));
+    },
+    [answers, execFreq]
+  );
+
+  const [execShift, setExecShift] = useState<number>(1);
+  const [execPicTechIds, setExecPicTechIds] = useState<string[]>([]);
+  const [execTek1, setExecTek1] = useState('');
+  const [execTek2, setExecTek2] = useState('');
+  const [execTek3, setExecTek3] = useState('');
+  const [execCatatan, setExecCatatan] = useState('');
+  const [autoWoOnNg, setAutoWoOnNg] = useState(true);
+
+  const [formDirty, setFormDirty] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftNotice, setDraftNotice] = useState<string | null>(null);
+  const [lastLocalSavedHHMM, setLastLocalSavedHHMM] = useState<string | null>(null);
+
+  const [uploadingByIndex, setUploadingByIndex] = useState<Record<number, boolean>>({});
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [masterModalOpen, setMasterModalOpen] = useState(false);
+
+  // Validation & Auto-Scroll Refs
+  const [techSelectorError, setTechSelectorError] = useState<string | null>(null);
+  const [validationAlert, setValidationAlert] = useState<string | null>(null);
+  const [submittedAttempted, setSubmittedAttempted] = useState(false);
+  const techSectionRef = useRef<HTMLDivElement | null>(null);
+  const itemCardRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const cameraInputsRef = useRef<Record<number, HTMLInputElement | null>>({});
+  const galleryInputsRef = useRef<Record<number, HTMLInputElement | null>>({});
+  const submittingLockRef = useRef(false);
+
+  // Post-Submit Report Payload
+  const [submittedPayload, setSubmittedPayload] = useState<PmExecutionReportPayload | null>(
+    null
+  );
+
+  // Unique localStorage key per schedule ID + frequency
+  const localDraftStorageKey = useMemo(() => {
+    const idPart = resolvedPlan?.id || planId || resolvedAsset?.id || machineId || defaultMesin || 'adhoc';
+    const datePart = targetDate || defaultDate || 'today';
+    return `${LOCAL_DRAFT_PREFIX}${idPart}:${execFreq}:${datePart}`;
+  }, [resolvedPlan?.id, planId, resolvedAsset?.id, machineId, defaultMesin, execFreq, targetDate, defaultDate]);
+
+  const localDraftHydratedKeyRef = useRef<string>('');
+  const serverDraftHydratedRef = useRef(false);
+
+  // Sync dirty flag upward to Keep-Alive Tab
+  useEffect(() => {
+    onDirtyChange?.(formDirty && !submittedPayload);
+  }, [formDirty, submittedPayload, onDirtyChange]);
+
+  // 1. Hydrate from localStorage Auto-Save Draft per Schedule ID
+  useEffect(() => {
+    if (loadingAssets || loadingPlans || loadingTemplates) return;
+    if (serverDraftId) return;
+    if (localDraftHydratedKeyRef.current === localDraftStorageKey) return;
+    localDraftHydratedKeyRef.current = localDraftStorageKey;
+
+    let cancelled = false;
+    void Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const raw = localStorage.getItem(localDraftStorageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as LocalStoragePmDraftV2;
+        if (!parsed || parsed.version !== 2) return;
+
+        if (parsed.execCatatan) setExecCatatan(parsed.execCatatan);
+        if (typeof parsed.autoWoOnNg === 'boolean') setAutoWoOnNg(parsed.autoWoOnNg);
+        if (typeof parsed.execShift === 'number') setExecShift(parsed.execShift);
+        if (Array.isArray(parsed.execPicTechIds) && parsed.execPicTechIds.length > 0) {
+          setExecPicTechIds(parsed.execPicTechIds);
+          setExecTek1(parsed.execTek1 || '');
+          setExecTek2(parsed.execTek2 || '');
+          setExecTek3(parsed.execTek3 || '');
+        }
+        if (parsed.answersByKey && typeof parsed.answersByKey === 'object') {
+          setUserEditsByKey((prev) => ({ ...prev, ...parsed.answersByKey }));
+        }
+        const savedDate = new Date(parsed.savedAtIso);
+        const hhmm = Number.isFinite(savedDate.getTime())
+          ? `${String(savedDate.getHours()).padStart(2, '0')}:${String(savedDate.getMinutes()).padStart(2, '0')}`
+          : '';
+        setDraftNotice(
+          `Progres draft otomatis dipulihkan${hhmm ? ` (tersimpan pukul ${hhmm})` : ''}.`
+        );
+        setFormDirty(true);
+      } catch {
+        // Ignore malformed localStorage entry
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    loadingAssets,
+    loadingPlans,
+    loadingTemplates,
+    localDraftStorageKey,
+    serverDraftId,
+  ]);
+
+  // 2. Hydrate from Server Shift Draft if opened from ShiftDraftBanner
+  useEffect(() => {
+    if (!serverDraftId || !activeShiftCode || serverDraftHydratedRef.current) return;
+    serverDraftHydratedRef.current = true;
+
+    void supabase
+      .rpc('rpc_get_shift_drafts', { p_shift_code: activeShiftCode })
+      .then(({ data }) => {
+        if (!Array.isArray(data)) return;
+        const found = (data as ShiftDraftItem[]).find(
+          (d) => d.module === 'pm' && d.id === serverDraftId
+        );
+        if (!found) return;
+        const dp = (found.draft_payload || {}) as Record<string, unknown>;
+        if (typeof dp.execMesin === 'string' && dp.execMesin) setMesinOverride(dp.execMesin);
+        if (typeof dp.execLokasi === 'string' && dp.execLokasi) setLokasiOverride(dp.execLokasi);
+        if (typeof dp.execFreq === 'string' && dp.execFreq) {
+          setFreqOverride(normalizePmFrequencyLabel(dp.execFreq));
+        }
+        if (typeof dp.execDate === 'string' && dp.execDate) setDateOverride(dp.execDate);
+        if (typeof dp.execCatatan === 'string') setExecCatatan(dp.execCatatan);
+        if (Array.isArray(dp.answers) && dp.answers.length > 0) {
+          const map: Record<string, Partial<PmChecklistAnswer>> = {};
+          for (const item of dp.answers as PmChecklistAnswer[]) {
+            const k = item.template_id || item.kode;
+            if (k) map[k] = item;
+          }
+          setUserEditsByKey(map);
+        }
+        if (Array.isArray(dp.execPicTechIds)) {
+          const ids = dp.execPicTechIds as string[];
+          setExecPicTechIds(ids);
+          const names = ids
+            .map((id) => allMasterTechnicians.find((t) => t.id === id)?.nama || '')
+            .filter(Boolean);
+          setExecTek1(names[0] || '');
+          setExecTek2(names[1] || '');
+          setExecTek3(names[2] || '');
+        }
+        setDraftNotice(`Draft shift "${found.title}" berhasil dimuat ulang.`);
+        setFormDirty(true);
+      });
+  }, [serverDraftId, activeShiftCode, allMasterTechnicians]);
+
+  // 3. Debounced Auto-Save Draft to localStorage
+  useEffect(() => {
+    if (!formDirty || submittedPayload) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const answersByKey: LocalStoragePmDraftV2['answersByKey'] = {};
+        answers.forEach((ans, idx) => {
+          const key = ans.template_id || `${execFreq}:${ans.kode}:${idx}`;
+          answersByKey[key] = {
+            status: ans.status,
+            nilai: ans.nilai || '',
+            ada_temuan: Boolean(ans.ada_temuan),
+            catatan: ans.catatan || '-',
+            foto_path: ans.foto_path || '',
+            foto_url: ans.foto_url || '',
+          };
+        });
+
+        const payload: LocalStoragePmDraftV2 = {
+          version: 2,
+          savedAtIso: new Date().toISOString(),
+          execMesin,
+          execLokasi,
+          execFreq,
+          execDate,
+          execShift,
+          execPicTechIds,
+          execTek1,
+          execTek2,
+          execTek3,
+          execCatatan,
+          autoWoOnNg,
+          answersByKey,
+        };
+        localStorage.setItem(localDraftStorageKey, JSON.stringify(payload));
+        const now = new Date();
+        setLastLocalSavedHHMM(
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    formDirty,
+    submittedPayload,
+    answers,
+    execMesin,
+    execLokasi,
+    execFreq,
+    execDate,
+    execShift,
+    execPicTechIds,
+    execTek1,
+    execTek2,
+    execTek3,
+    execCatatan,
+    autoWoOnNg,
+    localDraftStorageKey,
+  ]);
+
+  // 4. Server Shift Hard Cutoff Draft Saver
+  const saveServerDraftInternal = useCallback(
+    async (isAutoCutoff: boolean) => {
+      if (!canOperate || submittedPayload) return;
+      if (isAutoCutoff && !formDirty) return;
+      if (!execMesin.trim() && answers.length === 0) return;
+
+      const effOpDate = operationalDate || wibDate;
+      const effShiftCode = activeShiftCode || shiftNumberToCode(execShift);
+
+      await supabase.rpc('rpc_save_operational_draft', {
+        p_modul: 'pm_histories',
+        p_operational_date: effOpDate,
+        p_shift_code: effShiftCode,
+        p_title: execMesin.trim() || 'Draft Checklist PM',
+        p_pic_technician_ids: execPicTechIds,
+        p_draft_payload: {
+          selectedPlanId: resolvedPlan?.id || planId || '',
+          execAssetId: resolvedAsset?.id || machineId || '',
+          execMesin: execMesin.trim(),
+          execLokasi,
+          execFreq,
+          execDate: execDate || effOpDate,
+          execPicTechIds,
+          execCatatan,
+          answers,
+        },
+      });
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+    },
+    [
+      activeShiftCode,
+      answers,
+      canOperate,
+      execCatatan,
+      execDate,
+      execFreq,
+      execLokasi,
+      execMesin,
+      execPicTechIds,
+      execShift,
+      formDirty,
+      machineId,
+      operationalDate,
+      planId,
+      qc,
+      resolvedAsset?.id,
+      resolvedPlan?.id,
+      submittedPayload,
+      wibDate,
+    ]
+  );
+
+  useEffect(() => {
+    registerDraftSaver(draftScopeKey, () => saveServerDraftInternal(true));
+    return () => unregisterDraftSaver(draftScopeKey);
+  }, [registerDraftSaver, unregisterDraftSaver, draftScopeKey, saveServerDraftInternal]);
+
+  const handleManualSaveServerDraft = async () => {
+    if (savingDraft) return;
+    setSavingDraft(true);
+    try {
+      await saveServerDraftInternal(false);
+      setDraftNotice('Draft checklist berhasil disimpan ke sesi shift aktif.');
+      showRealtimeToast('Draft shift PM berhasil disimpan.', 'info', 3000);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan draft shift.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleResetLocalDraft = () => {
+    if (!window.confirm('Bersihkan seluruh isian draft sementara pada jadwal ini?')) return;
+    try {
+      localStorage.removeItem(localDraftStorageKey);
+    } catch {
+      // ignore
+    }
+    setUserEditsByKey({});
+    setExecCatatan('');
+    setSubmittedAttempted(false);
+    setValidationAlert(null);
+    setDraftNotice(null);
+    setLastLocalSavedHHMM(null);
+    setFormDirty(false);
+  };
+
+  // Evaluasi apakah foto wajib untuk user saat ini pada item ke-i
+  const isPhotoRequiredForUser = useCallback(
+    (ans: PmChecklistAnswer): boolean => {
+      if (isAdminLevel) return false; // Admin & Super Admin selalu bebas menyimpan dengan/tanpa foto
+      return Boolean(photoPolicy.globalWajibFoto && ans.wajib_foto !== false);
+    },
+    [isAdminLevel, photoPolicy.globalWajibFoto]
+  );
+
+  // Perhitungan error per item (aktif secara reaktif setelah user klik Simpan agar langsung hilang begitu dilengkapi)
+  const perItemErrors = useMemo(() => {
+    const errMap: Record<number, string[]> = {};
+    answers.forEach((ans, idx) => {
+      const errs: string[] = [];
+      if (!isAnswerActualFilled(ans)) {
+        if (ans.tipe === 'ok_ng') {
+          errs.push('Pilih status Aktual (OK atau NG)');
+        } else if (ans.tipe === 'ok_ng_nilai') {
+          errs.push('Pilih OK/NG dan isi Nilai Ukur Aktual');
+        } else {
+          errs.push('Isi nilai Aktual pemeriksaan');
+        }
+      }
+      if (!isAnswerTemuanValid(ans)) {
+        errs.push('Isi Keterangan Temuan (karena "Ada Temuan" dicentang)');
+      }
+      if (isPhotoRequiredForUser(ans) && !ans.foto_url) {
+        errs.push('Upload foto bukti 1:1 wajib dilengkapi');
+      }
+      if (errs.length > 0) {
+        errMap[idx] = errs;
+      }
+    });
+    return errMap;
+  }, [answers, isPhotoRequiredForUser]);
+
+  // Statistik Progres Ringkas di Bagian Atas
+  const progressStats = useMemo(() => {
+    let filledItems = 0;
+    let uploadedPhotos = 0;
+    let requiredPhotos = 0;
+    let temuanCount = 0;
+
+    answers.forEach((ans) => {
+      if (isAnswerActualFilled(ans) && isAnswerTemuanValid(ans)) {
+        filledItems += 1;
+      }
+      if (ans.foto_url) {
+        uploadedPhotos += 1;
+      }
+      if (isPhotoRequiredForUser(ans)) {
+        requiredPhotos += 1;
+      }
+      if (ans.ada_temuan || ans.status === 'NG') {
+        temuanCount += 1;
+      }
+    });
+
+    const totalItems = answers.length;
+    const totalUnits = totalItems + requiredPhotos;
+    const doneUnits =
+      filledItems +
+      (requiredPhotos > 0
+        ? answers.filter((a) => isPhotoRequiredForUser(a) && Boolean(a.foto_url)).length
+        : 0);
+    const pct = totalUnits > 0 ? Math.min(100, Math.round((doneUnits / totalUnits) * 100)) : 0;
+
+    return {
+      totalItems,
+      filledItems,
+      uploadedPhotos,
+      requiredPhotos,
+      temuanCount,
+      pct,
+    };
+  }, [answers, isPhotoRequiredForUser]);
+
+  const smoothScrollToElement = useCallback(
+    (el: HTMLElement | null) => {
+      if (!el) return;
+      if (tabScroll?.lenisRef.current) {
+        tabScroll.lenisRef.current.scrollTo(el, { offset: -108 });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    },
+    [tabScroll]
+  );
+
+  // Upload & Client-Side 1:1 Auto-Crop Handler
+  const handlePhotoSelected = async (idx: number, file: File | undefined) => {
+    if (!file || uploadingByIndex[idx]) return;
+    setUploadingByIndex((prev) => ({ ...prev, [idx]: true }));
+    try {
+      const res = await processAndUploadPmChecklistPhoto(file, {
+        machineName: execMesin || 'mesin',
+        dateIso: execDate || operationalDate || wibDate,
+        itemNo: idx + 1,
+      });
+      patchItemByIndex(idx, () => ({
+        foto_path: res.storagePath,
+        foto_url: res.publicUrl,
+      }));
+      setFormDirty(true);
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal memproses & mengunggah foto item.',
+        'danger',
+        4000
+      );
+    } finally {
+      setUploadingByIndex((prev) => {
+        const next = { ...prev };
+        delete next[idx];
+        return next;
+      });
+    }
+  };
+
+  const handleRemovePhoto = (idx: number) => {
+    patchItemByIndex(idx, () => ({
+      foto_path: '',
+      foto_url: '',
+    }));
+    setFormDirty(true);
+    if (lightboxIndex === idx) {
+      setLightboxIndex(null);
+    }
+  };
+
+  const handleQuickToggleSchedulePhotoAdmin = async () => {
+    if (!isAdminLevel) return;
+    const nextVal = !photoPolicy.globalWajibFoto;
+    try {
+      if (resolvedPlan || resolvedAsset) {
+        await setPhotoPolicy.mutateAsync({
+          scope: resolvedPlan ? 'schedule' : 'asset',
+          wajib_foto: nextVal,
+          plan_id: resolvedPlan?.id || null,
+          asset_id: resolvedAsset?.id || null,
+          frekuensi: execFreq,
+        });
+      } else {
+        await setPhotoPolicy.mutateAsync({
+          scope: 'all_items',
+          wajib_foto: nextVal,
+          mesin_kunci: buildCanonicalMesinKunci(execLokasi, execMesin),
+          frekuensi: execFreq,
+        });
+      }
+      showRealtimeToast(
+        nextVal
+          ? `Aturan Wajib Foto Teknisi DIAKTIFKAN untuk jadwal ini.`
+          : `Aturan Wajib Foto Teknisi DIMATIKAN untuk jadwal ini.`,
+        'info',
+        3500
+      );
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : 'Gagal mengubah aturan wajib foto jadwal.');
+    }
+  };
+
+  const anyUploading = Object.keys(uploadingByIndex).length > 0;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canOperate || submittingLockRef.current || submitPm.isPending || anyUploading) return;
+
+    setSubmittedAttempted(true);
+    setValidationAlert(null);
+    setTechSelectorError(null);
+
+    if (!execMesin.trim()) {
+      setValidationAlert('Nama Mesin / Aset wajib diisi.');
+      return;
+    }
+
+    if (execPicTechIds.length === 0) {
+      const msg = 'Pilih minimal 1 Teknisi Pelaksana PM pada daftar Tim Shift Aktif.';
+      setTechSelectorError(msg);
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'warning', 4000);
+      smoothScrollToElement(techSectionRef.current);
+      return;
+    }
+
+    const errorIndices = Object.keys(perItemErrors)
+      .map((k) => Number(k))
+      .sort((a, b) => a - b);
+
+    if (errorIndices.length > 0) {
+      const firstIdx = errorIndices[0];
+      const firstItem = answers[firstIdx];
+      const firstReasons = perItemErrors[firstIdx].join(' & ');
+      const msg = `Terdapat ${errorIndices.length} item belum lengkap. Item #${firstIdx + 1} (${firstItem?.pertanyaan || '-'}): ${firstReasons}.`;
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'danger', 5000);
+      smoothScrollToElement(itemCardRefs.current[firstIdx] || null);
+      return;
+    }
+
+    submittingLockRef.current = true;
+    try {
+      if (!(await verifyTechnicianSecurityBeforeSave())) {
+        return;
+      }
+
+      const effShift = activeShiftCode ? shiftCodeToNumber(activeShiftCode) : execShift;
+      const effOpDate = operationalDate || wibDate;
+      const effShiftCode = activeShiftCode || shiftNumberToCode(effShift);
+      const submitDate = execDate || effOpDate;
+      const masukPeriode = targetDate || submitDate;
+
+      const normalizedDetailCek: PmChecklistAnswer[] = answers.map((ans, idx) => ({
+        ...ans,
+        urutan: idx + 1,
+        ada_temuan: Boolean(ans.ada_temuan),
+        catatan: ans.ada_temuan ? String(ans.catatan || '').trim() : '-',
+      }));
+
+      const firstPhoto = normalizedDetailCek.find((a) => Boolean(a.foto_url));
+
+      const res = await submitPm.mutateAsync({
+        plan_id: resolvedPlan?.id || planId || null,
+        asset_id: resolvedAsset?.id || null,
+        lokasi: execLokasi,
+        mesin: execMesin.trim(),
+        tanggal: submitDate,
+        shift: effShift,
+        teknisi_1: execTek1 || currentUser?.full_name || 'Teknisi',
+        teknisi_2: execTek2,
+        teknisi_3: execTek3,
+        frekuensi: execFreq,
+        masuk_periode: masukPeriode,
+        catatan: execCatatan.trim(),
+        detail_cek: normalizedDetailCek,
+        foto_path: firstPhoto?.foto_path || '',
+        foto_url: firstPhoto?.foto_url || '',
+        auto_create_wo_on_ng: autoWoOnNg,
+      });
+
+      if (res?.id) {
+        await supabase.rpc('rpc_attach_shift_pic_metadata', {
+          p_table_name: 'pm_histories',
+          p_record_id: res.id,
+          p_operational_date: effOpDate,
+          p_shift_code: effShiftCode,
+          p_pic_technician_ids: execPicTechIds,
+        });
+
+        if (
+          serverDraftId &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serverDraftId)
+        ) {
+          await supabase
+            .from('pm_histories')
+            .delete()
+            .eq('id', serverDraftId)
+            .eq('status', 'DRAFT');
+        }
+
+        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+        qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      }
+
+      // Bersihkan auto-save draft localStorage setelah submit berhasil
+      try {
+        localStorage.removeItem(localDraftStorageKey);
+      } catch {
+        // ignore
+      }
+
+      const roomPart = resolvedAsset
+        ? [
+            resolvedAsset.master_rooms?.room_code ||
+              (resolvedAsset.room_code && resolvedAsset.room_code !== 'RM00'
+                ? resolvedAsset.room_code
+                : ''),
+            resolvedAsset.master_rooms?.room_name || '',
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : '';
+
+      const areaFullLabel = [execLokasi, roomPart].filter(Boolean).join(' / ');
+
+      setFormDirty(false);
+      setSubmittedPayload({
+        historyCode: res.history_code,
+        machineName: execMesin.trim(),
+        assetCode: resolvedAsset?.asset_code || assetCode || undefined,
+        areaLabel: areaFullLabel,
+        frekuensi: execFreq,
+        tanggalIso: submitDate,
+        submittedAtIso: res.created_at || new Date().toISOString(),
+        shift: effShift,
+        technicians: [execTek1, execTek2, execTek3].filter(Boolean),
+        catatanUmum: execCatatan.trim(),
+        noWo: res.no_wo || '',
+        items: normalizedDetailCek,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal menyimpan eksekusi Checklist PM.';
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'danger', 5000);
+    } finally {
+      submittingLockRef.current = false;
+    }
+  };
+
+  const roomDisplay = resolvedAsset
+    ? [
+        resolvedAsset.master_rooms?.room_code ||
+          (resolvedAsset.room_code && resolvedAsset.room_code !== 'RM00'
+            ? resolvedAsset.room_code
+            : ''),
+        resolvedAsset.master_rooms?.room_name || '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
+  if (loadingAssets || loadingPlans || loadingTemplates) {
+    return (
+      <div className="space-y-3">
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
+  }
+
+  if (!canOperate) {
+    return (
+      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-6 text-center space-y-2">
+        <h2 className="text-base font-semibold text-[#F8FAFC]">Mode Hanya Baca</h2>
+        <p className="text-xs text-[#A1A1AA]">
+          Role akun Anda ({currentUser?.role}) tidak memiliki izin mengisi Input Preventive Maintenance.
+        </p>
+      </div>
+    );
+  }
+
+  // Tampilan Sukses Submit: Langsung menampilkan Share WhatsApp + Menu Print & Export PDF Landscape (2 Opsi)
+  if (submittedPayload) {
+    return (
+      <PmExecutionReportPanel
+        payload={submittedPayload}
+        headingTitle="Checklist Preventive Maintenance Berhasil Disimpan"
+        onCloseOrBack={onCloseRequest}
+        closeLabel={closeLabel}
+        secondaryAction={secondaryBackAction}
+      />
+    );
+  }
+
+  const lightboxItem = lightboxIndex !== null ? answers[lightboxIndex] : null;
+
+  return (
+    <>
+      <form onSubmit={handleSubmit} className="space-y-3.5 w-full overflow-x-hidden">
+        {/* =================================================================== */}
+        {/* 1. HEADER INFORMASI MESIN, FREKUENSI TERDETEKSI & TIM TEKNISI       */}
+        {/* =================================================================== */}
+        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3.5 shadow-[var(--shadow-luxury-card)]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E8C670]">
+                  <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
+                  Input Preventive Maintenance (PM)
+                </span>
+                {(resolvedAsset?.asset_code || assetCode) && (
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[#CBD5E1]">
+                    {resolvedAsset?.asset_code || assetCode}
+                  </span>
+                )}
+                <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
+              </div>
+
+              <h2 className="text-base sm:text-lg font-semibold text-[#F8FAFC] break-words">
+                {execMesin || 'Mesin / Equipment'}
+              </h2>
+
+              <p className="text-xs text-[#A1A1AA] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span>{execLokasi}</span>
+                {roomDisplay && (
+                  <>
+                    <span className="text-[#52525B]">·</span>
+                    <span className="text-[#E4E4E7]">Ruangan: {roomDisplay}</span>
+                  </>
+                )}
+                {targetDate && (
+                  <>
+                    <span className="text-[#52525B]">·</span>
+                    <span>
+                      Target Jadwal:{' '}
+                      <strong className="text-[#F3DC99] font-mono tabular-nums">
+                        {formatShortDateId(targetDate)}
+                      </strong>
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+
+            {/* Kontrol Cepat Admin & Auto-WO */}
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdminLevel && (
+                <>
+                  <button
+                    type="button"
+                    disabled={setPhotoPolicy.isPending}
+                    onClick={() => void handleQuickToggleSchedulePhotoAdmin()}
+                    title="Toggle aturan wajib foto Teknisi untuk jadwal ini"
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                      photoPolicy.globalWajibFoto
+                        ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
+                        : 'bg-amber-500/12 border-amber-500/40 text-amber-200'
+                    }`}
+                  >
+                    <FlaticonIcon name="camera" size="xs" />
+                    <span>Wajib Foto Teknisi: {photoPolicy.globalWajibFoto ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={() => setMasterModalOpen(true)}
+                    icon="settings-sliders"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Atur Master Item ({execFreq})
+                  </TactileButton>
+                </>
+              )}
+
+              <label className="flex items-center gap-2 text-xs font-medium text-[#FCD34D] bg-[#141821] px-3 py-1.5 rounded-xl border border-white/[0.08] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoWoOnNg}
+                  onChange={(e) => {
+                    setAutoWoOnNg(e.target.checked);
+                    setFormDirty(true);
+                  }}
+                  className="accent-[#D4AF37]"
+                />
+                <span>Auto-WO jika ada Temuan</span>
+              </label>
+            </div>
+          </div>
+
+          {draftNotice && (
+            <div className="bg-amber-500/10 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <span>{draftNotice}</span>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleResetLocalDraft}
+                  className="text-[11px] font-semibold text-[#FCA5A5] hover:underline cursor-pointer"
+                >
+                  Reset Draft
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDraftNotice(null)}
+                  className="text-amber-300 hover:text-white cursor-pointer"
+                >
+                  <FlaticonIcon name="cross-small" size="xs" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Parameter Pelaksanaan */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2.5 border-t border-white/[0.07]">
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+                Mesin / Aset *
+              </label>
+              <input
+                type="text"
+                required
+                value={execMesin}
+                readOnly={Boolean(resolvedAsset)}
+                onChange={(e) => {
+                  setMesinOverride(e.target.value);
+                  setFormDirty(true);
+                }}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+                Frekuensi Jadwal PM
+              </label>
+              <select
+                value={execFreq}
+                disabled={!isAdminLevel && Boolean(frekuensi || resolvedPlan)}
+                onChange={(e) => {
+                  const nextF = e.target.value as PmFrequency;
+                  setFreqOverride(nextF);
+                  setSubmittedAttempted(false);
+                  setValidationAlert(null);
+                  setFormDirty(true);
+                }}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                {STANDARD_PM_FREQUENCIES.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+                Tanggal Pelaksanaan
+              </label>
+              <input
+                type="date"
+                required
+                readOnly={!isAdminLevel}
+                value={execDate || operationalDate || wibDate}
+                onChange={(e) => {
+                  setDateOverride(e.target.value);
+                  setFormDirty(true);
+                }}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
+              />
+            </div>
+          </div>
+
+          {!activeShiftCode && (
+            <div className="max-w-xs">
+              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+                Shift Pelaksanaan
+              </label>
+              <select
+                value={execShift}
+                onChange={(e) => setExecShift(Number(e.target.value))}
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              >
+                <option value={1}>Shift 1</option>
+                <option value={2}>Shift 2</option>
+                <option value={3}>Shift 3</option>
+              </select>
+            </div>
+          )}
+
+          <div
+            ref={techSectionRef}
+            className={`rounded-xl transition-colors ${
+              techSelectorError
+                ? 'p-3 bg-red-500/[0.08] border border-red-500/60 ring-2 ring-red-500/20'
+                : ''
+            }`}
+          >
+            <ShiftTechnicianSelector
+              mode="multi"
+              required
+              label="Teknisi Pelaksana PM (Tim Shift Aktif)"
+              value={execPicTechIds}
+              onChange={(ids, techs) => {
+                setExecPicTechIds(ids);
+                setExecTek1(techs[0]?.nama || '');
+                setExecTek2(techs[1]?.nama || '');
+                setExecTek3(techs[2]?.nama || '');
+                if (ids.length > 0) setTechSelectorError(null);
+                setFormDirty(true);
+              }}
+            />
+            {techSelectorError && (
+              <p className="mt-2 text-[11px] font-semibold text-[#FCA5A5] flex items-center gap-1.5">
+                <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
+                <span>{techSelectorError}</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* =================================================================== */}
+        {/* 2. STICKY PROGRESS INDICATOR BAR & ALERT VALIDASI                   */}
+        {/* =================================================================== */}
+        <div className="sticky top-0 z-20 bg-[#0E1117]/95 backdrop-blur-md rounded-2xl border border-white/[0.1] px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2 font-semibold text-[#F8FAFC] tabular-nums">
+              <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" className="text-[#E8C670]" />
+              <span>
+                Progres: {progressStats.filledItems}/{progressStats.totalItems} Item •{' '}
+                {progressStats.uploadedPhotos}/
+                {progressStats.requiredPhotos > 0
+                  ? progressStats.requiredPhotos
+                  : progressStats.totalItems}{' '}
+                Foto
+                {progressStats.requiredPhotos === 0 ? ' (Opsional)' : ''}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+              {progressStats.temuanCount > 0 && (
+                <span className="px-2 py-0.5 rounded-md mieruka-pill-kritis font-semibold">
+                  {progressStats.temuanCount} Temuan
+                </span>
+              )}
+              {lastLocalSavedHHMM && (
+                <span className="text-[#A1A1AA]">
+                  Draft tersimpan {lastLocalSavedHHMM}
+                </span>
+              )}
+              <span className="font-mono font-semibold text-[#F3DC99]">
+                {progressStats.pct}%
+              </span>
+            </div>
+          </div>
+
+          <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+            <div
+              className={`h-full transition-all duration-200 ${
+                progressStats.pct >= 100 ? 'bg-emerald-500' : 'bg-[#D4AF37]'
+              }`}
+              style={{ width: `${progressStats.pct}%` }}
+            />
+          </div>
+
+          {validationAlert && (
+            <div className="pt-1 text-xs font-medium text-[#FCA5A5] flex items-start gap-2">
+              <FlaticonIcon
+                name="triangle-warning"
+                variant="sr"
+                size="sm"
+                className="text-red-400 mt-0.5 shrink-0"
+              />
+              <span>{validationAlert}</span>
+            </div>
+          )}
+        </div>
+
+        {/* =================================================================== */}
+        {/* 3. VERTICAL SCROLL LIST ITEM CHECKLIST (MOBILE & PC, NO H-SCROLL)   */}
+        {/* =================================================================== */}
+        <div className="space-y-3">
+          {matchedTemplates.length === 0 && (
+            <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+              <span>
+                Menampilkan checklist standar untuk frekuensi{' '}
+                <strong className="text-[#F3DC99]">{execFreq}</strong> (belum ada master item kustom pada frekuensi ini).
+              </span>
+              {isAdminLevel && (
+                <button
+                  type="button"
+                  onClick={() => setMasterModalOpen(true)}
+                  className="text-[#E8C670] font-semibold hover:underline cursor-pointer"
+                >
+                  + Buat Master Item {execFreq}
+                </button>
+              )}
+            </div>
+          )}
+
+          {answers.map((ans, idx) => {
+            const cardErrors = submittedAttempted ? perItemErrors[idx] : undefined;
+            const hasError = Boolean(cardErrors && cardErrors.length > 0);
+            const photoRequired = isPhotoRequiredForUser(ans);
+            const isUploading = Boolean(uploadingByIndex[idx]);
+            const isItemComplete =
+              isAnswerActualFilled(ans) &&
+              isAnswerTemuanValid(ans) &&
+              (!photoRequired || Boolean(ans.foto_url));
+
+            return (
+              <div
+                key={ans.template_id || `${ans.kode}-${idx}`}
+                ref={(el) => {
+                  itemCardRefs.current[idx] = el;
+                }}
+                className={`rounded-2xl border p-3.5 sm:p-4 space-y-3 transition-colors shadow-[var(--shadow-luxury-card)] ${
+                  hasError
+                    ? 'bg-red-500/[0.08] border-red-500/75 ring-2 ring-red-500/25'
+                    : ans.ada_temuan || ans.status === 'NG'
+                      ? 'bg-[#0E1117] border-amber-500/40'
+                      : isItemComplete
+                        ? 'bg-[#0E1117] border-emerald-500/30'
+                        : 'bg-[#0E1117] border-white/[0.08]'
+                }`}
+              >
+                {/* Baris Utama Card: Kiri (Item Cek + Standar + Aktual + Checkbox Temuan) | Kanan (Foto 1:1) */}
+                <div className="flex items-start justify-between gap-3">
+                  {/* SISI KIRI CARD */}
+                  <div className="min-w-0 flex-1 space-y-3">
+                    {/* 1. Nomor & Item Cek + Parameter Standar / Kriteria OK */}
+                    <div className="space-y-1">
+                      <div className="flex items-start gap-2">
+                        <span
+                          className={`w-6 h-6 rounded-lg text-xs font-mono font-semibold tabular-nums flex items-center justify-center shrink-0 border ${
+                            hasError
+                              ? 'bg-red-500/20 border-red-500/60 text-red-200'
+                              : isItemComplete
+                                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
+                                : 'bg-[#141821] border-[#D4AF37]/35 text-[#F3DC99]'
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <h3 className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-snug break-words pt-0.5">
+                          {ans.pertanyaan}
+                        </h3>
+                      </div>
+
+                      <div className="ml-8 rounded-lg bg-[#141821] border border-white/[0.06] px-2.5 py-1.5 text-[11px] leading-relaxed">
+                        <span className="text-[#71717A] font-medium">
+                          Standar / Kriteria OK:{' '}
+                        </span>
+                        <span className="text-[#CBD5E1]">
+                          {ans.parameter_standar || 'Kondisi baik & berfungsi normal'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 2. Input Aktual */}
+                    <div className="ml-0 sm:ml-8 space-y-2">
+                      <label className="block text-[11px] font-semibold text-[#A1A1AA]">
+                        Hasil Aktual Pemeriksaan <span className="text-red-400">*</span>
+                      </label>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {(ans.tipe === 'ok_ng' || ans.tipe === 'ok_ng_nilai') && (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                patchItemByIndex(idx, () => ({ status: 'OK' }));
+                                setFormDirty(true);
+                              }}
+                              className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
+                                ans.status === 'OK'
+                                  ? 'mieruka-pill-normal'
+                                  : 'bg-[#0B0D12] border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                              }`}
+                            >
+                              <FlaticonIcon
+                                name="check"
+                                variant={ans.status === 'OK' ? 'sr' : 'rr'}
+                                size="xs"
+                              />
+                              <span>OK</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                patchItemByIndex(idx, (cur) => ({
+                                  status: 'NG',
+                                  ada_temuan: true,
+                                  catatan:
+                                    cur.catatan && cur.catatan !== '-' ? cur.catatan : '',
+                                }));
+                                setFormDirty(true);
+                              }}
+                              className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
+                                ans.status === 'NG'
+                                  ? 'mieruka-pill-kritis'
+                                  : 'bg-[#0B0D12] border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                              }`}
+                            >
+                              <FlaticonIcon
+                                name="cross-small"
+                                variant={ans.status === 'NG' ? 'sr' : 'rr'}
+                                size="xs"
+                              />
+                              <span>NG</span>
+                            </button>
+                          </div>
+                        )}
+
+                        {(ans.tipe === 'angka' || ans.tipe === 'ok_ng_nilai') && (
+                          <div className="flex items-center gap-1.5 flex-1 min-w-[130px] max-w-[230px]">
+                            <input
+                              type="number"
+                              step="any"
+                              inputMode="decimal"
+                              value={ans.nilai || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                patchItemByIndex(idx, () => ({ nilai: val }));
+                                setFormDirty(true);
+                              }}
+                              placeholder="Nilai ukur..."
+                              className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
+                            />
+                            {ans.satuan && (
+                              <span className="px-2 py-1.5 rounded-lg bg-[#141821] border border-white/[0.08] text-[11px] font-mono text-[#E8C670] shrink-0">
+                                {ans.satuan}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {ans.tipe === 'teks' && (
+                          <input
+                            type="text"
+                            value={ans.nilai || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              patchItemByIndex(idx, () => ({ nilai: val }));
+                              setFormDirty(true);
+                            }}
+                            placeholder="Isi kondisi / hasil pengecekan aktual..."
+                            className="luxury-input w-full sm:max-w-md px-3 py-2 rounded-xl text-xs"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 3. Checkbox Temuan & Keterangan */}
+                    <div className="ml-0 sm:ml-8 pt-0.5">
+                      <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(ans.ada_temuan)}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            patchItemByIndex(idx, (cur) => ({
+                              ada_temuan: checked,
+                              catatan: checked
+                                ? cur.catatan && cur.catatan !== '-'
+                                  ? cur.catatan
+                                  : ''
+                                : '-',
+                            }));
+                            setFormDirty(true);
+                          }}
+                          className="w-4 h-4 accent-[#D4AF37] cursor-pointer"
+                        />
+                        <span
+                          className={
+                            ans.ada_temuan ? 'text-[#FCD34D] font-semibold' : 'text-[#A1A1AA]'
+                          }
+                        >
+                          Ada Temuan
+                        </span>
+                        {!ans.ada_temuan && (
+                          <span className="text-[11px] text-[#71717A]">
+                            (otomatis tersimpan &ldquo;-&rdquo;)
+                          </span>
+                        )}
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* SISI KANAN CARD: 4. Upload & Preview Foto Rasio 1:1 (Persegi) */}
+                  <div className="w-24 sm:w-28 shrink-0 flex flex-col items-center gap-1.5">
+                    {/* Hidden Input Kamera HP (capture="environment") */}
+                    <input
+                      ref={(el) => {
+                        cameraInputsRef.current[idx] = el;
+                      }}
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={isUploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        void handlePhotoSelected(idx, f);
+                      }}
+                      className="hidden"
+                    />
+
+                    {/* Hidden Input Pilih File / Galeri (accept="image/*") */}
+                    <input
+                      ref={(el) => {
+                        galleryInputsRef.current[idx] = el;
+                      }}
+                      type="file"
+                      accept="image/*"
+                      disabled={isUploading}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        void handlePhotoSelected(idx, f);
+                      }}
+                      className="hidden"
+                    />
+
+                    {isUploading ? (
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-[#141821] border border-[#D4AF37]/40 flex flex-col items-center justify-center gap-1.5 text-center p-2">
+                        <FlaticonIcon
+                          name="refresh"
+                          variant="sr"
+                          size="md"
+                          spin
+                          className="text-[#E8C670]"
+                        />
+                        <span className="text-[10px] font-medium text-[#F3DC99] leading-tight">
+                          Kompres 1:1...
+                        </span>
+                      </div>
+                    ) : ans.foto_url ? (
+                      <>
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setLightboxIndex(idx)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(idx);
+                          }}
+                          title="Klik untuk memperbesar (Zoom) foto 1:1"
+                          className="group relative w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl overflow-hidden border border-emerald-500/45 bg-black cursor-pointer"
+                        >
+                          <img
+                            src={ans.foto_url}
+                            alt={`Foto item ${idx + 1}`}
+                            className="w-full h-full object-cover aspect-square"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-black/65 px-1.5 py-0.5 text-[9.5px] font-medium text-white flex items-center justify-center gap-1 opacity-90 group-hover:opacity-100">
+                            <FlaticonIcon name="zoom-in" size="xs" />
+                            <span>Zoom</span>
+                          </div>
+                        </div>
+
+                        <div className="w-full grid grid-cols-3 gap-1 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={() => cameraInputsRef.current[idx]?.click()}
+                            title="Ganti via Kamera"
+                            className="py-1 rounded-md bg-[#141821] border border-white/[0.08] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer flex items-center justify-center"
+                          >
+                            <FlaticonIcon name="camera" size="xs" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => galleryInputsRef.current[idx]?.click()}
+                            title="Ganti dari Galeri / File"
+                            className="py-1 rounded-md bg-[#141821] border border-white/[0.08] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer flex items-center justify-center"
+                          >
+                            <FlaticonIcon name="picture" size="xs" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemovePhoto(idx)}
+                            title="Hapus Foto"
+                            className="py-1 rounded-md bg-rose-500/12 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 cursor-pointer flex items-center justify-center"
+                          >
+                            <FlaticonIcon name="trash" size="xs" />
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => cameraInputsRef.current[idx]?.click()}
+                          className={`luxury-tactile w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 p-2 cursor-pointer text-center ${
+                            hasError && photoRequired
+                              ? 'bg-red-500/10 border-red-400 text-red-200'
+                              : photoRequired
+                                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99] hover:bg-[#181D28]'
+                                : 'bg-[#141821] border-white/[0.14] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          }`}
+                        >
+                          <FlaticonIcon name="camera" variant="sr" size="md" />
+                          <span className="text-[10.5px] font-semibold leading-tight">
+                            Ambil Foto
+                          </span>
+                          <span className="text-[9.5px] opacity-80 leading-none">
+                            {photoRequired ? 'Wajib 1:1' : 'Opsional'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => galleryInputsRef.current[idx]?.click()}
+                          className="w-full py-1 px-1.5 rounded-lg bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/35 text-[10px] font-medium text-[#CBD5E1] cursor-pointer inline-flex items-center justify-center gap-1"
+                        >
+                          <FlaticonIcon name="picture" size="xs" />
+                          <span>File / Galeri</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {/* Textarea Keterangan Temuan (HANYA tampil jika checkbox "Ada Temuan" dicentang) */}
+                {ans.ada_temuan && (
+                  <div className="pt-2 border-t border-white/[0.07] space-y-1">
+                    <label className="block text-[11px] font-semibold text-[#FCD34D]">
+                      Keterangan Temuan (Item #{idx + 1}) <span className="text-red-400">*</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={ans.catatan === '-' ? '' : ans.catatan || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        patchItemByIndex(idx, () => ({ catatan: val }));
+                        setFormDirty(true);
+                      }}
+                      placeholder="Jelaskan detail temuan abnormal / kerusakan & tindakan sementara..."
+                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                )}
+
+                {/* Indikator Error Spesifik pada Card Item yang Kurang */}
+                {hasError && cardErrors && (
+                  <div className="rounded-xl bg-red-500/15 border border-red-500/45 px-3 py-2 text-[11px] font-semibold text-red-200 flex items-start gap-2">
+                    <FlaticonIcon
+                      name="triangle-warning"
+                      variant="sr"
+                      size="xs"
+                      className="text-red-300 mt-0.5 shrink-0"
+                    />
+                    <span>{cardErrors.join(' • ')}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* =================================================================== */}
+        {/* 4. CATATAN UMUM & TOMBOL AKSI SIMPAN PM                             */}
+        {/* =================================================================== */}
+        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
+          <div>
+            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              Catatan Umum PM (Opsional)
+            </label>
+            <textarea
+              rows={2}
+              value={execCatatan}
+              onChange={(e) => {
+                setExecCatatan(e.target.value);
+                setFormDirty(true);
+              }}
+              placeholder="Catatan tambahan kondisi mesin secara keseluruhan..."
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+            />
+          </div>
+
+          <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <TactileButton
+              variant="secondary"
+              disabled={savingDraft || submitPm.isPending || anyUploading}
+              onClick={() => void handleManualSaveServerDraft()}
+              icon="disk"
+              className="px-4 py-2.5 text-xs"
+            >
+              {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft Shift'}
+            </TactileButton>
+
+            <TactileButton
+              type="submit"
+              variant="gold"
+              disabled={submitPm.isPending || anyUploading}
+              icon="check"
+              iconVariant="sr"
+              className="px-6 py-2.5 text-xs sm:text-sm font-semibold"
+            >
+              {anyUploading
+                ? 'Menunggu Upload Foto...'
+                : submitPm.isPending
+                  ? 'Menyimpan PM...'
+                  : 'Simpan & Selesaikan PM'}
+            </TactileButton>
+          </div>
+        </div>
+      </form>
+
+      {/* Modal Lightbox Zoom Foto 1:1 */}
+      {lightboxIndex !== null &&
+        lightboxItem &&
+        lightboxItem.foto_url &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[125] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxIndex(null);
+            }}
+          >
+            <div className="bg-[#0E1117] border border-white/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-[var(--shadow-luxury-popover)]">
+              <div className="px-4 py-3 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-mono text-[#E8C670]">
+                    Foto Item #{lightboxIndex + 1} (Rasio 1:1)
+                  </p>
+                  <h4 className="text-xs font-semibold text-[#F8FAFC] truncate">
+                    {lightboxItem.pertanyaan}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
+                >
+                  <FlaticonIcon name="cross-small" size="sm" />
+                </button>
+              </div>
+
+              <div className="p-4 bg-black flex items-center justify-center">
+                <img
+                  src={lightboxItem.foto_url}
+                  alt={lightboxItem.pertanyaan}
+                  className="w-full max-w-[360px] aspect-square object-cover rounded-xl border border-white/[0.1]"
+                />
+              </div>
+
+              <div className="px-4 py-3 bg-[#141821] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={() => {
+                      const target = lightboxIndex;
+                      setLightboxIndex(null);
+                      cameraInputsRef.current[target]?.click();
+                    }}
+                    icon="camera"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Kamera
+                  </TactileButton>
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={() => {
+                      const target = lightboxIndex;
+                      setLightboxIndex(null);
+                      galleryInputsRef.current[target]?.click();
+                    }}
+                    icon="picture"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Galeri / File
+                  </TactileButton>
+                  <TactileButton
+                    variant="danger"
+                    onClick={() => handleRemovePhoto(lightboxIndex)}
+                    icon="trash"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Hapus
+                  </TactileButton>
+                </div>
+
+                <TactileButton
+                  variant="secondary"
+                  onClick={() => setLightboxIndex(null)}
+                  className="px-3 py-1.5 text-xs"
+                >
+                  Tutup
+                </TactileButton>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal Cepat Pengaturan Master Item Checklist (Khusus Admin & Super Admin) */}
+      {isAdminLevel && (
+        <DraggableModal
+          open={masterModalOpen}
+          onClose={() => setMasterModalOpen(false)}
+          title={`Master Item Checklist · ${execMesin} (${execFreq})`}
+          icon="settings-sliders"
+          size="xl"
+          footer={
+            <TactileButton
+              variant="gold"
+              onClick={() => setMasterModalOpen(false)}
+              className="px-4 py-2 text-xs"
+            >
+              Selesai
+            </TactileButton>
+          }
+        >
+          <PmMasterChecklistManager
+            assets={assets}
+            plans={plans}
+            templates={templates}
+            initialAssetId={resolvedAsset?.id || null}
+            initialMesinKunci={buildCanonicalMesinKunci(execLokasi, execMesin)}
+            initialMachineName={execMesin}
+            initialLokasi={execLokasi}
+            initialFrekuensi={execFreq}
+            compactModalMode
+          />
+        </DraggableModal>
+      )}
+    </>
+  );
+};

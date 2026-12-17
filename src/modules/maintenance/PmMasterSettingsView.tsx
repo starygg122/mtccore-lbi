@@ -2,13 +2,13 @@ import React, { useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   useDeletePmPlan,
-  useSavePmChecklistTemplate,
   useSavePmPlan,
   type PmChecklistTemplate,
   type PmFrequency,
   type PmHistoryRecord,
   type PmPlanRecord,
 } from '../../hooks/useMaintenanceQueries';
+import { isAdminOrSuper } from '../../lib/rbac';
 import { resolveEffectiveFrequency } from '../../utils/pmScheduleEngine';
 import { useTabStore } from '../../stores/useTabStore';
 import { formatMonthYearId } from '../../lib/dateFormat';
@@ -18,6 +18,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
+import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -75,10 +76,18 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 }) => {
   const savePlan = useSavePmPlan();
   const deletePlan = useDeletePmPlan();
-  const saveTemplate = useSavePmChecklistTemplate();
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
+  const currentUser = useTabStore((s) => s.currentUser);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
 
   const [subTab, setSubTab] = useState<MasterSubTab>('plans');
+  const [checklistFocus, setChecklistFocus] = useState<{
+    assetId: string | null;
+    machineName: string;
+    lokasi: string;
+    frekuensi: string;
+    nonce: number;
+  } | null>(null);
 
   // --- Sub-tab 1: Daftar Plan PM (Instant Search by Nama Mesin, Frekuensi, PIC/Shift) ---
   const [planSearch, setPlanSearch] = useState('');
@@ -100,6 +109,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     frekuensi: 'Bulanan',
     hari_pelaksanaan: 'Bebas',
     catatan: '',
+    wajib_foto: true,
     is_active: true,
   });
 
@@ -108,14 +118,6 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [qrLokFilter, setQrLokFilter] = useState('Semua Lokasi');
   const [selectedQrPlanIds, setSelectedQrPlanIds] = useState<Record<string, boolean>>({});
   const [qrPrintModalOpen, setQrPrintModalOpen] = useState(false);
-
-  // --- Sub-tab 3: Template Checklist ---
-  const [tplSearch, setTplSearch] = useState('');
-  const [tplMesinKunci, setTplMesinKunci] = useState('');
-  const [tplPertanyaan, setTplPertanyaan] = useState('');
-  const [tplTipe, setTplTipe] = useState<'ok_ng' | 'angka' | 'teks'>('ok_ng');
-  const [tplSatuan, setTplSatuan] = useState('');
-  const [tplModalOpen, setTplModalOpen] = useState(false);
 
   // Index latest PIC / Shift per machine from pm_histories for PIC/Shift search in Daftar Plan
   const latestPicByKey = useMemo(() => {
@@ -264,17 +266,6 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     });
   };
 
-  const filteredTemplates = useMemo(() => {
-    const q = tplSearch.trim().toLowerCase();
-    if (!q) return templates;
-    return templates.filter(
-      (t) =>
-        t.mesin_kunci.toLowerCase().includes(q) ||
-        t.pertanyaan.toLowerCase().includes(q) ||
-        t.kode.toLowerCase().includes(q)
-    );
-  }, [templates, tplSearch]);
-
   return (
     <div className="space-y-4">
       {/* Sub-Navigation Pills di dalam Master & Pengaturan PM */}
@@ -323,7 +314,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           }`}
         >
           <FlaticonIcon name="clipboard-list-check" variant={subTab === 'templates' ? 'sr' : 'rr'} size="sm" />
-          <span>Template Checklist</span>
+          <span>Master Item Checklist (Per Frekuensi)</span>
           <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#0B0D12] text-[#A1A1AA] tabular-nums">
             {templates.length}
           </span>
@@ -378,6 +369,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   frekuensi: 'Bulanan',
                   hari_pelaksanaan: 'Bebas',
                   catatan: '',
+                  wajib_foto: true,
                   is_active: true,
                 });
                 setPlanDrawerOpen(true);
@@ -503,6 +495,25 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.1] text-[#F3DC99] hover:border-[#D4AF37]/45 text-[11px] font-medium cursor-pointer"
                               >
                                 Checklist
+                              </button>
+                            )}
+                            {isAdminLevel && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChecklistFocus({
+                                    assetId: asset?.id || plan.asset_id || null,
+                                    machineName: asset?.asset_name || plan.mesin,
+                                    lokasi: asset?.lokasi || plan.lokasi,
+                                    frekuensi: effFreq,
+                                    nonce: Date.now(),
+                                  });
+                                  setSubTab('templates');
+                                }}
+                                title="Atur Master Item Checklist untuk Mesin & Frekuensi ini"
+                                className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-[#D4AF37]/40 text-[11px] font-medium cursor-pointer"
+                              >
+                                Master Item
                               </button>
                             )}
                             <button
@@ -655,158 +666,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       )}
 
       {/* =================================================================== */}
-      {/* 3. TEMPLATE CHECKLIST PM (Full-Width + Modal Tambah Item)            */}
+      {/* 3. MASTER ITEM CHECKLIST PM PER FREKUENSI (ADMIN & SUPER ADMIN)      */}
       {/* =================================================================== */}
       {subTab === 'templates' && (
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 w-full">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
-              Daftar Template Checklist PM ({filteredTemplates.length})
-            </h3>
-            <div className="flex flex-wrap items-center gap-2">
-              <InstantSearchInput
-                value={tplSearch}
-                onChange={setTplSearch}
-                placeholder="Cari mesin kunci / pertanyaan..."
-                className="w-full sm:w-64"
-              />
-              {canOperate && (
-                <TactileButton
-                  variant="gold"
-                  onClick={() => setTplModalOpen(true)}
-                  icon="plus"
-                  className="px-3.5 py-2 text-xs shrink-0"
-                >
-                  Tambah Item Checklist
-                </TactileButton>
-              )}
-            </div>
-          </div>
-          <div className="max-h-[65vh] overflow-y-auto space-y-2 lenis-scroller">
-            {filteredTemplates.length === 0 ? (
-              <p className="text-xs text-[#71717A] py-6 text-center">
-                Belum ada item template checklist.
-              </p>
-            ) : (
-              filteredTemplates.map((t) => (
-                <div
-                  key={t.id}
-                  className="bg-[#141821] rounded-xl border border-white/[0.08] px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <span className="font-mono text-[11px] font-semibold text-[#E8C670]">
-                      {t.mesin_kunci} · {t.kode}
-                    </span>
-                    <p className="text-[#F8FAFC] mt-0.5">{t.pertanyaan}</p>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] text-[10px] text-[#A1A1AA] shrink-0">
-                    {t.tipe}
-                    {t.satuan ? ` (${t.satuan})` : ''}
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <PmMasterChecklistManager
+          key={checklistFocus ? `focus-${checklistFocus.nonce}` : 'default-manager'}
+          assets={assets}
+          plans={plans}
+          templates={templates}
+          initialAssetId={checklistFocus?.assetId}
+          initialMachineName={checklistFocus?.machineName}
+          initialLokasi={checklistFocus?.lokasi}
+          initialFrekuensi={checklistFocus?.frekuensi}
+        />
       )}
-
-      {/* Modal Tambah Item Checklist PM */}
-      <DraggableModal
-        open={tplModalOpen}
-        onClose={() => setTplModalOpen(false)}
-        title="Tambah Item Checklist PM"
-        icon="clipboard-list-check"
-        size="md"
-        footer={
-          <>
-            <TactileButton
-              variant="secondary"
-              onClick={() => setTplModalOpen(false)}
-              className="px-4 py-2 text-xs"
-            >
-              Batal
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              disabled={saveTemplate.isPending}
-              onClick={async () => {
-                if (!tplMesinKunci.trim() || !tplPertanyaan.trim()) return;
-                await saveTemplate.mutateAsync({
-                  mesin_kunci: tplMesinKunci.trim().toUpperCase(),
-                  pertanyaan: tplPertanyaan.trim(),
-                  tipe: tplTipe,
-                  satuan: tplSatuan.trim(),
-                  urutan: templates.length + 1,
-                  is_active: true,
-                });
-                setTplPertanyaan('');
-                setTplSatuan('');
-                setTplModalOpen(false);
-              }}
-              icon="disk"
-              iconVariant="sr"
-              className="px-4 py-2 text-xs"
-            >
-              {saveTemplate.isPending ? 'Menyimpan...' : 'Simpan Item Checklist'}
-            </TactileButton>
-          </>
-        }
-      >
-        <div className="space-y-3 text-xs">
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Mesin Kunci *
-            </label>
-            <input
-              required
-              type="text"
-              value={tplMesinKunci}
-              onChange={(e) => setTplMesinKunci(e.target.value)}
-              placeholder="Contoh: PM-011 atau CHILLER"
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-              Pertanyaan Pengecekan Checksheet *
-            </label>
-            <input
-              required
-              type="text"
-              value={tplPertanyaan}
-              onChange={(e) => setTplPertanyaan(e.target.value)}
-              placeholder="Pertanyaan pengecekan checksheet..."
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tipe Input</label>
-              <select
-                value={tplTipe}
-                onChange={(e) => setTplTipe(e.target.value as 'ok_ng' | 'angka' | 'teks')}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="ok_ng">OK / NG</option>
-                <option value="angka">Angka Ukur</option>
-                <option value="teks">Teks</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Satuan (Opsional)
-              </label>
-              <input
-                type="text"
-                value={tplSatuan}
-                onChange={(e) => setTplSatuan(e.target.value)}
-                placeholder="°C / Bar / A"
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
-            </div>
-          </div>
-        </div>
-      </DraggableModal>
 
       {/* Modal Tambah / Edit Plan PM */}
       <DraggableModal
@@ -959,6 +832,22 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
           </div>
+          <label className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-3 cursor-pointer">
+            <div className="space-y-0.5">
+              <span className="text-xs font-semibold text-[#F8FAFC] block">
+                Wajib Upload Foto untuk Teknisi (Jadwal Ini)
+              </span>
+              <span className="text-[11px] text-[#A1A1AA] block">
+                Matikan jika jadwal PM ini tidak mewajibkan Teknisi mengunggah foto per item.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={planForm.wajib_foto !== false}
+              onChange={(e) => setPlanForm((s) => ({ ...s, wajib_foto: e.target.checked }))}
+              className="w-4 h-4 accent-[#D4AF37] cursor-pointer shrink-0"
+            />
+          </label>
         </div>
       </DraggableModal>
 

@@ -72,6 +72,7 @@ export interface MasterAssetFull {
   tgl_nonaktif_pm: string | null;
   catatan_pm: string;
   ikut_pm: boolean;
+  pm_wajib_foto?: boolean;
   tgl_disposan: string | null;
   ket_disposan: string;
   regenerate_code?: boolean;
@@ -245,7 +246,7 @@ export function useMasterAssetsWithSpecs() {
           room_code, physical_position,
           facility, area_zone, category, status,
           legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
-          no_urut_pm, sort_order, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
+          no_urut_pm, sort_order, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm, pm_wajib_foto,
           tgl_disposan, ket_disposan, updated_at,
           master_rooms ( id, room_code, room_name, building_code ),
           asset_specs (

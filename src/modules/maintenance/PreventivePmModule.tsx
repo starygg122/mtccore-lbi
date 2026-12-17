@@ -34,6 +34,11 @@ import {
 } from './PmOutstandingView';
 import { PmMasterSettingsView } from './PmMasterSettingsView';
 import { PmQrMonitoringView } from './PmQrMonitoringView';
+import { PmExecutionReportModal } from './PmExecutionReportModal';
+import {
+  buildPmReportPayloadFromHistory,
+  type PmExecutionReportPayload,
+} from '../../utils/pmExecutionReportPdf';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -107,6 +112,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [revTglBaru, setRevTglBaru] = useState(() => todayIso);
   const [revAlasan, setRevAlasan] = useState('');
   const [revModalOpen, setRevModalOpen] = useState(false);
+  const [reportModalPayload, setReportModalPayload] =
+    useState<PmExecutionReportPayload | null>(null);
 
   // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
@@ -308,6 +315,27 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             )}
         </div>
       ),
+    },
+    {
+      key: 'aksi_pdf',
+      header: 'Laporan / WA',
+      width: '135px',
+      align: 'center',
+      render: (h) =>
+        h.status === 'DRAFT' ? (
+          <span className="text-[11px] text-[#71717A]">Draft</span>
+        ) : (
+          <button
+            type="button"
+            onClick={() =>
+              setReportModalPayload(buildPmReportPayloadFromHistory(h, masterAssetsFull))
+            }
+            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[#F3DC99] hover:border-[#D4AF37]/70 text-[11px] font-semibold cursor-pointer"
+          >
+            <FlaticonIcon name="print" variant="sr" size="xs" />
+            <span>PDF / WA</span>
+          </button>
+        ),
     },
   ];
 
@@ -676,6 +704,12 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           )}
         </div>
       </div>
+
+      <PmExecutionReportModal
+        open={Boolean(reportModalPayload)}
+        onClose={() => setReportModalPayload(null)}
+        payload={reportModalPayload}
+      />
     </div>
   );
 };

@@ -40,6 +40,11 @@ import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
 import { PmAssetQrA4PrintModal } from './PmAssetQrA4PrintModal';
+import { PmExecutionReportModal } from './PmExecutionReportModal';
+import {
+  buildPmReportPayloadFromHistory,
+  type PmExecutionReportPayload,
+} from '../../utils/pmExecutionReportPdf';
 import {
   ScheduleExportModal,
   type SchedulePrintRequestPayload,
@@ -176,6 +181,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const [qrA4Request, setQrA4Request] = useState<ScheduleQrPreviewRequestPayload | null>(null);
   const [qrMonitorModalOpen, setQrMonitorModalOpen] = useState<boolean>(false);
   const [cellTooltip, setCellTooltip] = useState<CellHoverTooltipState | null>(null);
+  const [reportModalPayload, setReportModalPayload] =
+    useState<PmExecutionReportPayload | null>(null);
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
@@ -1562,6 +1569,21 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             'Teknisi belum tercatat'}
                         </p>
                         {h.catatan && <p className="text-[11px] text-[#E4E4E7]">{h.catatan}</p>}
+                        {h.status !== 'DRAFT' && (
+                          <div className="pt-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCellDetail(null);
+                                setReportModalPayload(buildPmReportPayloadFromHistory(h, assets));
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] hover:border-[#D4AF37]/70 cursor-pointer"
+                            >
+                              <FlaticonIcon name="print" variant="sr" size="xs" />
+                              <span>Print / PDF / Share WA</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1923,6 +1945,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             `QR Monitoring "${saved.nama}" (${saved.kode}) berhasil dibuat dan masuk ke History QR Monitoring.`
           );
         }}
+      />
+
+      {/* Modal Cetak / Export PDF Landscape (2 Opsi) & Share WhatsApp Laporan PM */}
+      <PmExecutionReportModal
+        open={Boolean(reportModalPayload)}
+        onClose={() => setReportModalPayload(null)}
+        payload={reportModalPayload}
       />
     </div>
   );
