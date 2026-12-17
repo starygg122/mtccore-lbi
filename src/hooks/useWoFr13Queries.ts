@@ -485,6 +485,7 @@ export function useCreateWorkOrderFr13() {
       assigned_technician_id?: string | null;
       multi_pic?: PicMember[];
       template_snapshot?: WoFormTemplateSnapshot | null;
+      target_shift?: number;
     }) => {
       const { data, error } = await supabase.rpc('rpc_create_work_order_fr13', {
         p_asset_id: params.asset_id || null,
@@ -503,9 +504,10 @@ export function useCreateWorkOrderFr13() {
         p_assigned_technician_id: params.assigned_technician_id || null,
         p_multi_pic: params.multi_pic || [],
         p_template_snapshot: params.template_snapshot || null,
+        p_target_shift: params.target_shift ?? 0,
       });
       if (error) throw error;
-      return data as { id: string; wo_number: string; status: WoStatus };
+      return data as { id: string; wo_number: string; status: WoStatus; target_shift?: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });

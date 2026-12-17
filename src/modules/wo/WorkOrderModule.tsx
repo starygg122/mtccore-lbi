@@ -58,6 +58,8 @@ import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import {
   WORK_ORDER_OUTSTANDING_STATUSES,
+  TargetShiftValue,
+  formatTargetShiftLabel,
   isItemVisibleInShift,
   resolveCurrentOperationalShift,
 } from '../../utils/outstandingShiftHelpers';
@@ -111,6 +113,17 @@ function priorityTone(priority: WoPriority): MierukaStatusTone {
   return 'normal';
 }
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  if (err && typeof err === 'object') {
+    const obj = err as { message?: unknown; details?: unknown; hint?: unknown };
+    const parts = [obj.message, obj.details, obj.hint]
+      .filter((v): v is string => typeof v === 'string' && v.trim().length > 0);
+    if (parts.length > 0) return parts.join(' — ');
+  }
+  return fallback;
+}
+
 export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
   const { currentUser, setTabDirty, pendingWoSection, setPendingWoSection } = useTabStore();
@@ -124,6 +137,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
   const canOperate = isOperationalRole(currentUser?.role);
   const canApprove = isAdminOrSuper(currentUser?.role);
+  const isSuperAdmin = currentUser?.role === 'super_admin';
+  const isAdminRole = canApprove && !isSuperAdmin;
 
   const { data: shiftRules = [] } = useShiftRulesConfig();
   const { wibDate, wibTimeShort } = useServerTime(60_000);
@@ -215,6 +230,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   });
   const [newAssignTechId, setNewAssignTechId] = useState('');
   const [newPicTechIds, setNewPicTechIds] = useState<string[]>([]);
+  const [newTargetShift, setNewTargetShift] = useState<TargetShiftValue>(0);
+  const [skipTeknisiOverride, setSkipTeknisiOverride] = useState<boolean | null>(null);
+  const skipTeknisi = skipTeknisiOverride ?? !isAdminRole;
   const [inputDirty, setInputDirty] = useState(false);
 
   const detectedReqShift = useMemo(
@@ -300,8 +318,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
   const counts = useMemo(() => {
     const approval = workOrders.filter((w) => w.status === 'Approval').length;
-    const execution = workOrders.filter((w) =>
-      ['Open', 'In Progress', 'Waiting Part', 'Kurang TTD'].includes(w.status)
+    const execution = workOrders.filter(
+      (w) =>
+        ['Open', 'In Progress', 'Waiting Part', 'Kurang TTD'].includes(w.status) &&
+        isItemVisibleInShift(w.target_shift, activeShiftNo, canApprove)
     ).length;
     const closing = workOrders.filter((w) => w.status === 'Done').length;
     const verified = workOrders.filter((w) => w.status === 'Verified').length;
@@ -492,29 +512,41 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       alert('FOTO 1 Permohonan wajib diunggah sesuai standar FR.PMT.13.');
       return;
     }
+    if (isAdminRole && !skipTeknisi && newPicTechIds.length === 0 && !newAssignTechId) {
+      alert(
+        'Admin wajib memilih minimal 1 Teknisi Pelaksana / Langsung Tugaskan Teknisi, atau centang "Skip Teknisi" agar WO masuk langsung ke menu WO Teknisi.'
+      );
+      return;
+    }
     if (!(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
     const selectedAsset = assets.find((a) => a.id === newAssetId);
-    const assignedTech = technicians.find((t) => t.id === newAssignTechId);
-    const shiftPicMembers: PicMember[] = newPicTechIds
-      .map((tid) => {
-        const m = allMasterTechnicians.find((x) => x.id === tid);
-        return m ? { id: m.user_id || m.id, nama: m.nama } : null;
-      })
-      .filter((x): x is PicMember => x !== null);
-    const firstValidUserTechId =
-      newPicTechIds
-        .map((tid) => allMasterTechnicians.find((x) => x.id === tid)?.user_id || null)
-        .find((uid): uid is string => Boolean(uid)) || null;
-
-    const effAssignedId = canApprove
-      ? newAssignTechId || firstValidUserTechId
+    const assignedTech = !skipTeknisi
+      ? technicians.find((t) => t.id === newAssignTechId)
+      : undefined;
+    const shiftPicMembers: PicMember[] = !skipTeknisi
+      ? newPicTechIds
+          .map((tid) => {
+            const m = allMasterTechnicians.find((x) => x.id === tid);
+            return m ? { id: m.user_id || m.id, nama: m.nama } : null;
+          })
+          .filter((x): x is PicMember => x !== null)
+      : [];
+    const firstValidUserTechId = !skipTeknisi
+      ? newPicTechIds
+          .map((tid) => allMasterTechnicians.find((x) => x.id === tid)?.user_id || null)
+          .find((uid): uid is string => Boolean(uid)) || null
       : null;
-    const effMultiPic =
-      canApprove && assignedTech
+
+    const effAssignedId =
+      !skipTeknisi && canApprove ? newAssignTechId || firstValidUserTechId : null;
+    const effMultiPic = !skipTeknisi
+      ? canApprove && assignedTech
         ? [{ id: assignedTech.id, nama: assignedTech.full_name }]
-        : shiftPicMembers;
+        : shiftPicMembers
+      : [];
+    const effPicTechIds = !skipTeknisi ? newPicTechIds : [];
 
     const requestPhotos: WoPhotoItem[] = [];
     if (newFotoUrl) {
@@ -562,6 +594,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         request_signatures: requestSignatures,
         assigned_technician_id: effAssignedId,
         multi_pic: effMultiPic,
+        target_shift: newTargetShift,
         template_snapshot: {
           doc_number: tpl.doc_number,
           revision: tpl.revision,
@@ -579,7 +612,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           p_record_id: res.id,
           p_operational_date: sessionOpDate || new Date().toISOString().slice(0, 10),
           p_shift_code: sessionShiftCode || shiftNumberToCode(detectedReqShift),
-          p_pic_technician_ids: newPicTechIds,
+          p_pic_technician_ids: effPicTechIds,
         });
         qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
       }
@@ -620,11 +653,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       });
       setNewAssignTechId('');
       setNewPicTechIds([]);
+      setNewTargetShift(0);
+      setSkipTeknisiOverride(null);
       setInputDirty(false);
       alert(`Work Order ${res.wo_number} berhasil dibuat (${res.status}).`);
       setSecView(res.status === 'Open' ? 'execution' : 'dashboard');
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal membuat Work Order.');
+      alert(extractErrorMessage(err, 'Gagal membuat Work Order.'));
     }
   };
 
@@ -719,7 +754,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         `Tim dikerahkan! ${res.wo_number} & Activity Log #${res.no_log} otomatis dibuat.`
       );
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal mengerahkan tim.');
+      alert(extractErrorMessage(err, 'Gagal mengerahkan tim.'));
     }
   };
 
@@ -750,7 +785,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       setApprovalTtdPath('');
       setRejectReason('');
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal memproses approval WO.');
+      alert(extractErrorMessage(err, 'Gagal memproses approval WO.'));
     }
   };
 
@@ -817,7 +852,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           : `WO ${res.wo_number} tersimpan sebagai Outstanding (Pending TTD) Shift ${res.outstanding_shift || activeShiftNo}. Lengkapi TTD QC/User/Koor MTC melalui tab Outstanding WO.`
       );
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal menyelesaikan WO.');
+      alert(extractErrorMessage(err, 'Gagal menyelesaikan WO.'));
     }
   };
 
@@ -1249,38 +1284,108 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 />
               </div>
 
-              <ShiftTechnicianSelector
-                mode="multi"
-                label="Teknisi Pelaksana WO (Tim Shift Aktif)"
-                value={newPicTechIds}
-                onChange={(ids) => {
-                  setNewPicTechIds(ids);
-                  setInputDirty(true);
-                }}
-              />
+              {/* Penugasan Teknisi & Target Shift */}
+              <div className="bg-[#141821] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      Target Shift Pengerjaan
+                    </label>
+                    <select
+                      value={newTargetShift}
+                      onChange={(e) => {
+                        setNewTargetShift(Number(e.target.value) as TargetShiftValue);
+                        setInputDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                    >
+                      <option value={0}>Semua Shift (Muncul di semua menu WO teknisi)</option>
+                      <option value={1}>Khusus Shift 1</option>
+                      <option value={2}>Khusus Shift 2</option>
+                      <option value={3}>Khusus Shift 3</option>
+                    </select>
+                    <p className="text-[10px] text-[#71717A] mt-1">
+                      Default Semua Shift agar langsung muncul di daftar WO teknisi, kecuali dibatasi ke shift tertentu.
+                    </p>
+                  </div>
 
-              {canApprove && (
-                <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                    Langsung Tugaskan Teknisi (Opsional, Super Admin dikecualikan)
-                  </label>
-                  <select
-                    value={newAssignTechId}
-                    onChange={(e) => {
-                      setNewAssignTechId(e.target.value);
-                      setInputDirty(true);
-                    }}
-                    className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
-                  >
-                    <option value="">-- Masuk Antrean Approval --</option>
-                    {technicians.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.full_name} ({t.department})
-                      </option>
-                    ))}
-                  </select>
+                  <div className="pt-1 sm:pt-5">
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none rounded-xl border border-[#D4AF37]/25 bg-[#0E1117]/80 px-3 py-2.5 hover:border-[#D4AF37]/50 transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={skipTeknisi}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSkipTeknisiOverride(checked);
+                          if (checked) {
+                            setNewAssignTechId('');
+                            setNewPicTechIds([]);
+                          }
+                          setInputDirty(true);
+                        }}
+                        className="mt-0.5 h-4 w-4 rounded accent-[#D4AF37] cursor-pointer shrink-0"
+                      />
+                      <span className="space-y-0.5">
+                        <span className="block text-xs font-semibold text-[#F3DC99]">
+                          {isSuperAdmin
+                            ? 'Skip Penugasan & Teknisi Pelaksana (Super Admin)'
+                            : isAdminRole
+                            ? 'Skip Teknisi (Opsional — boleh dikosongkan dulu)'
+                            : 'Skip Teknisi Pelaksana WO (Pilih nanti)'}
+                        </span>
+                        <span className="block text-[10px] text-[#A1A1AA] leading-relaxed">
+                          {isSuperAdmin
+                            ? 'Tercentang otomatis. WO langsung masuk daftar WO teknisi. Hilangkan centang jika ingin memilih teknisi.'
+                            : isAdminRole
+                            ? 'Jika tidak dicentang, Admin wajib memilih teknisi. Jika dicentang, WO langsung masuk menu WO teknisi.'
+                            : 'Hilangkan centang jika ingin langsung memilih siapa teknisi pelaksananya.'}
+                        </span>
+                      </span>
+                    </label>
+                  </div>
                 </div>
-              )}
+
+                {!skipTeknisi && (
+                  <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+                    <ShiftTechnicianSelector
+                      mode="multi"
+                      label={
+                        isAdminRole
+                          ? 'Teknisi Pelaksana WO (Tim Shift Aktif) *'
+                          : 'Teknisi Pelaksana WO (Tim Shift Aktif)'
+                      }
+                      value={newPicTechIds}
+                      onChange={(ids) => {
+                        setNewPicTechIds(ids);
+                        setInputDirty(true);
+                      }}
+                    />
+
+                    {canApprove && (
+                      <div>
+                        <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                          Langsung Tugaskan Teknisi (Opsional, Super Admin dikecualikan)
+                        </label>
+                        <select
+                          value={newAssignTechId}
+                          onChange={(e) => {
+                            setNewAssignTechId(e.target.value);
+                            setInputDirty(true);
+                          }}
+                          className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                        >
+                          <option value="">-- Tanpa Penugasan Spesifik (Masuk Daftar WO Teknisi) --</option>
+                          {technicians.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.full_name} ({t.department})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Area Foto Permohonan (Foto 1 Wajib, Foto 2 Opsional -> Auto-Center jika kosong) */}
               <div className="space-y-2">
@@ -1465,7 +1570,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           {secView === 'execution' && (
             <div className="space-y-3">
               {workOrders
-                .filter((w) => ['Open', 'In Progress', 'Waiting Part', 'Kurang TTD'].includes(w.status))
+                .filter(
+                  (w) =>
+                    ['Open', 'In Progress', 'Waiting Part', 'Kurang TTD'].includes(w.status) &&
+                    isItemVisibleInShift(w.target_shift, activeShiftNo, canApprove)
+                )
                 .map((wo) => (
                   <div
                     key={wo.id}
@@ -1478,6 +1587,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         </span>
                         <StatusBadge tone={woStatusTone(wo.status)} dot label={wo.status} />
                         <StatusBadge tone={priorityTone(wo.priority)} label={wo.priority} />
+                        <StatusBadge
+                          tone={wo.target_shift && wo.target_shift > 0 ? 'waspada' : 'neutral'}
+                          label={formatTargetShiftLabel(wo.target_shift)}
+                        />
                         <span className="text-[11px] font-mono text-[#A1A1AA] tabular-nums">
                           Kerja {wo.menit_kerja}m · Tunggu {wo.menit_tunggu}m
                         </span>
