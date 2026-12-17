@@ -2070,6 +2070,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         bucket="monitoring-photos"
         filePrefix={`${effectiveDate}_S${effectiveShift}_${cameraItem?.code || 'ITEM'}`}
         warningText={PHOTO_CLARITY_WARNING_TEXT}
+        squareCrop
         onCaptured={(res) => {
           if (!cameraItem) return;
           updateEntry(cameraItem.id, {

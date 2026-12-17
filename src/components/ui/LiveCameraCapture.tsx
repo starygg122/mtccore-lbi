@@ -24,6 +24,7 @@ interface LiveCameraCaptureProps {
   bucket?: 'monitoring-photos' | 'cmms-attachments';
   filePrefix?: string;
   warningText?: string;
+  squareCrop?: boolean;
   onCaptured: (result: LiveCameraResult) => void;
 }
 
@@ -41,6 +42,7 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
   bucket = 'cmms-attachments',
   filePrefix = 'field',
   warningText,
+  squareCrop = false,
   onCaptured,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -113,32 +115,63 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
     const video = videoRef.current;
 
     const canvas = document.createElement('canvas');
-    const maxWidth = 1024;
     const vw = video.videoWidth || 800;
     const vh = video.videoHeight || 600;
-    const scale = vw > maxWidth ? maxWidth / vw : 1;
-    canvas.width = Math.round(vw * scale);
-    canvas.height = Math.round(vh * scale);
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (squareCrop) {
+      const maxSide = 900;
+      const srcSide = Math.min(vw, vh);
+      const sx = Math.round((vw - srcSide) / 2);
+      const sy = Math.round((vh - srcSide) / 2);
+      const targetSide = Math.min(maxSide, srcSide);
+      canvas.width = targetSide;
+      canvas.height = targetSide;
 
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-    const barHeight = Math.max(46, Math.round(canvas.height * 0.095));
-    ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
-    ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+      ctx.drawImage(video, sx, sy, srcSide, srcSide, 0, 0, targetSide, targetSide);
 
-    const serverNow = getSyncedServerNowMs();
-    const nowStr = formatWibWatermarkStamp(serverNow);
-    const fontSize = Math.max(13, Math.round(canvas.width * 0.022));
-    ctx.font = `bold ${fontSize}px sans-serif`;
-    ctx.fillStyle = '#E8C670';
-    ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
+      const barHeight = Math.max(44, Math.round(canvas.height * 0.09));
+      ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
+      ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
 
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = `${Math.max(11, fontSize - 2)}px monospace`;
-    ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
+      const serverNow = getSyncedServerNowMs();
+      const nowStr = formatWibWatermarkStamp(serverNow);
+      const fontSize = Math.max(12, Math.round(canvas.width * 0.024));
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.fillStyle = '#E8C670';
+      ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `${Math.max(10, fontSize - 2)}px monospace`;
+      ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
+    } else {
+      const maxWidth = 1024;
+      const scale = vw > maxWidth ? maxWidth / vw : 1;
+      canvas.width = Math.round(vw * scale);
+      canvas.height = Math.round(vh * scale);
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const barHeight = Math.max(46, Math.round(canvas.height * 0.095));
+      ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
+      ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+
+      const serverNow = getSyncedServerNowMs();
+      const nowStr = formatWibWatermarkStamp(serverNow);
+      const fontSize = Math.max(13, Math.round(canvas.width * 0.022));
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.fillStyle = '#E8C670';
+      ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = `${Math.max(11, fontSize - 2)}px monospace`;
+      ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
+    }
 
     setUploading(true);
     try {
@@ -217,7 +250,11 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
           </TactileButton>
         </div>
       ) : (
-        <div className="relative w-full max-w-md aspect-[3/4] bg-black rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 shadow-[var(--shadow-luxury-gold-glow)]">
+        <div
+          className={`relative w-full max-w-md ${
+            squareCrop ? 'aspect-square' : 'aspect-[3/4]'
+          } bg-black rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 shadow-[var(--shadow-luxury-gold-glow)]`}
+        >
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
           <div className="absolute bottom-3 inset-x-3 bg-[#080A0E]/85 border border-[#D4AF37]/25 px-3 py-1.5 rounded-lg text-[11px] text-[#F8FAFC] font-mono flex justify-between gap-2">
             <span className="truncate text-[#E8C670]">{itemLabel}</span>

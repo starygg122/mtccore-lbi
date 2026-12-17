@@ -464,23 +464,25 @@ async function loadAndCompressPhoto(
     });
 
     const natW = img.naturalWidth || img.width || 800;
-    const natH = img.naturalHeight || img.height || 600;
-    const scale = Math.min(1, MAX_PDF_PHOTO_PX / Math.max(natW, natH));
-    const targetW = Math.max(1, Math.round(natW * scale));
-    const targetH = Math.max(1, Math.round(natH * scale));
+    const natH = img.naturalHeight || img.height || 800;
+    // Render foto sebagai 1:1 (persegi) agar fit sempurna dengan sel kolom Foto 40x40 mm di PDF
+    const srcSide = Math.min(natW, natH);
+    const sx = Math.round((natW - srcSide) / 2);
+    const sy = Math.round((natH - srcSide) / 2);
+    const targetSide = Math.max(1, Math.min(MAX_PDF_PHOTO_PX, srcSide));
 
     const canvas = document.createElement('canvas');
-    canvas.width = targetW;
-    canvas.height = targetH;
+    canvas.width = targetSide;
+    canvas.height = targetSide;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, targetW, targetH);
-    ctx.drawImage(img, 0, 0, targetW, targetH);
+    ctx.fillRect(0, 0, targetSide, targetSide);
+    ctx.drawImage(img, sx, sy, srcSide, srcSide, 0, 0, targetSide, targetSide);
 
     const dataUrl = canvas.toDataURL('image/jpeg', PDF_PHOTO_JPEG_QUALITY);
-    return { dataUrl, width: targetW, height: targetH };
+    return { dataUrl, width: targetSide, height: targetSide };
   } catch {
     return null;
   } finally {
@@ -610,7 +612,7 @@ export async function generateMonitoringRekapPdf(
   doc.setTextColor(30, 41, 59);
 
   // Siapkan baris 5 kolom berurutan MUTLAK 1..N sesuai sort_order master data
-  // Total lebar kolom: 10 + 58 + 30 + 34 + 58 = 190 mm
+  // Total lebar kolom: 10 + 72 + 32 + 36 + 40 = 190 mm (sel Foto tepat 40x40 mm 1:1)
   const tableBody = orderedItems.map((item, idx) => {
     const zoneLabel = resolveItemAreaZone(item);
     const groupPrefix =
@@ -655,10 +657,10 @@ export async function generateMonitoringRekapPdf(
     },
     columnStyles: {
       0: { cellWidth: 10, halign: 'center' },
-      1: { cellWidth: 58, halign: 'left' },
-      2: { cellWidth: 30, halign: 'center', fontStyle: 'bold' },
-      3: { cellWidth: 34, halign: 'center' },
-      4: { cellWidth: 58, halign: 'center' },
+      1: { cellWidth: 72, halign: 'left' },
+      2: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
+      3: { cellWidth: 36, halign: 'center' },
+      4: { cellWidth: 40, halign: 'center' },
     },
     didParseCell: (hookData) => {
       if (hookData.section !== 'body') return;
@@ -689,16 +691,12 @@ export async function generateMonitoringRekapPdf(
       const photo = photoMap.get(hookData.row.index);
 
       if (photo) {
-        const pad = 2; // 2 mm padding
-        const maxW = Math.max(4, width - pad * 2);
-        const maxH = Math.max(4, Math.min(36, height - pad * 2));
-        const ratio = Math.min(maxW / photo.width, maxH / photo.height);
-        const drawW = photo.width * ratio;
-        const drawH = photo.height * ratio;
-        const dx = x + (width - drawW) / 2;
-        const dy = y + (height - drawH) / 2;
+        const pad = 2; // 2 mm padding -> kotak foto 36 x 36 mm (1:1) di dalam sel 40 x 40 mm
+        const drawSize = Math.max(4, Math.min(width - pad * 2, height - pad * 2));
+        const dx = x + (width - drawSize) / 2;
+        const dy = y + (height - drawSize) / 2;
 
-        doc.addImage(photo.dataUrl, 'JPEG', dx, dy, drawW, drawH, undefined, 'FAST');
+        doc.addImage(photo.dataUrl, 'JPEG', dx, dy, drawSize, drawSize, undefined, 'FAST');
       } else {
         doc.setFont('helvetica', 'italic');
         doc.setFontSize(7.5);
