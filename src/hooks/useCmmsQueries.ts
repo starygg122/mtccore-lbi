@@ -30,6 +30,7 @@ export interface Sparepart {
   status?: 'Aktif' | 'Nonaktif';
   verifikasi?: 'Belum' | 'Terverifikasi';
   tgl_verifikasi?: string | null;
+  tgl_update_stok?: string | null;
   sumber?: string;
   catatan?: string;
   foto_path?: string;
@@ -96,7 +97,7 @@ export function useSpareparts() {
       let { data, error } = await supabase
         .from('master_spareparts')
         .select(
-          `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, compatible_asset_ids, compatible_building_ids, compatible_room_ids, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, sumber, catatan, foto_path, updated_at,
+          `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, compatible_asset_ids, compatible_building_ids, compatible_room_ids, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, tgl_update_stok, sumber, catatan, foto_path, updated_at,
           sparepart_uom_conversions ( id, sparepart_id, uom_id, conversion_factor, level, uom_units ( kode_satuan, nama_satuan ) )`
         )
         .order('part_code', { ascending: true });
@@ -105,7 +106,7 @@ export function useSpareparts() {
         const fallback = await supabase
           .from('master_spareparts')
           .select(
-            `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, sumber, catatan, foto_path, updated_at,
+            `id, id_item, part_code, kode_sku_accurate, part_name, category, jenis, base_uom_id, unit, merk_spek, current_stock, min_stock, stok_maksimal, rack_location, area_mesin, unit_price, harga_po_terakhir, harga_valid, stok_reservasi, lacak_stok, status, verifikasi, tgl_verifikasi, tgl_update_stok, sumber, catatan, foto_path, updated_at,
             sparepart_uom_conversions ( id, sparepart_id, uom_id, conversion_factor, level, uom_units ( kode_satuan, nama_satuan ) )`
           )
           .order('part_code', { ascending: true });
@@ -165,6 +166,7 @@ export function useSaveSparepartWithUoms() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spareparts'] });
+      queryClient.invalidateQueries({ queryKey: ['gudang_stock_rekap'] });
       queryClient.invalidateQueries({ queryKey: ['work_orders'] });
       queryClient.invalidateQueries({ queryKey: ['gudang_pr'] });
       queryClient.invalidateQueries({ queryKey: ['gudang_po'] });
@@ -183,6 +185,7 @@ export function useDeleteSparepart() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['spareparts'] });
+      queryClient.invalidateQueries({ queryKey: ['gudang_stock_rekap'] });
       queryClient.invalidateQueries({ queryKey: ['work_orders'] });
     },
   });
@@ -257,6 +260,7 @@ export function useSaveSparepart() {
     onSuccess: () => {
       // Memicu sinkronisasi instan ke Tab Work Order, Rekap Stok, dan seluruh tab lain
       queryClient.invalidateQueries({ queryKey: ['spareparts'] });
+      queryClient.invalidateQueries({ queryKey: ['gudang_stock_rekap'] });
       queryClient.invalidateQueries({ queryKey: ['work_orders'] });
     },
   });

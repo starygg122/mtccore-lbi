@@ -9,10 +9,13 @@ import {
   useSparepartReservations,
   useSparepartTransactions,
   useStockOpnames,
+  useStockRekap,
   useSubmitStockOpname,
   type SparepartReservation,
   type SparepartTransaction,
+  type StockConditionStatus,
   type StockOpname,
+  type StockRekapRow,
 } from '../../hooks/useGudangkuQueries';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
@@ -33,6 +36,23 @@ import {
 } from '../../lib/accurateParser';
 import { formatStockWithConversions } from '../../lib/uomUtils';
 import { MasterUomModule } from '../database/MasterUomModule';
+import {
+  FULL_MONTHS_ID,
+  formatCompactDateSlash,
+  formatFullDateId,
+  getMondaySundayRange,
+  getMonthRange,
+} from '../../lib/globalPrintExport';
+import {
+  STOCK_CONDITION_OPTIONS,
+  filterStockRekapRows,
+  formatRekapNumber,
+  type RekapConditionFilter,
+  type RekapPeriodMode,
+  type StockRekapExportOptions,
+} from '../../utils/stockRekapExport';
+import { StockRekapExportModal } from './StockRekapExportModal';
+import { StockRekapPrintModal } from './StockRekapPrintModal';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -49,17 +69,11 @@ function todayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
-function stockLevel(p: Sparepart): { label: string; tone: MierukaStatusTone; avail: number } {
-  const fisik = Number(p.current_stock || 0);
-  const rsv = Number(p.stok_reservasi || 0);
-  const avail = fisik - rsv;
-  if (p.lacak_stok === false) return { label: 'Non-Stok', tone: 'neutral', avail };
-  if (fisik <= 0) return { label: 'Habis', tone: 'kritis', avail };
-  if (p.min_stock > 0 && avail <= p.min_stock) return { label: 'Di Bawah Min', tone: 'waspada', avail };
-  if (p.stok_maksimal && p.stok_maksimal > 0 && fisik > p.stok_maksimal) {
-    return { label: 'Overstock', tone: 'info', avail };
-  }
-  return { label: 'Normal', tone: 'normal', avail };
+function stockConditionTone(status: StockConditionStatus): MierukaStatusTone {
+  if (status === 'Aman') return 'normal';
+  if (status === 'Menipis') return 'waspada';
+  if (status === 'Habis') return 'kritis';
+  return 'neutral';
 }
 
 function reconcileTone(st: ReconcileStatus): MierukaStatusTone {
@@ -78,7 +92,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Queries
-  const { data: spareparts = [], isLoading: loadingParts } = useSpareparts();
+  const { data: spareparts = [] } = useSpareparts();
   const { data: categories = [] } = useSparepartCategories();
   const { data: gdkSettings = [] } = useGudangkuSettings();
   const { data: transactions = [], isLoading: loadingTx } = useSparepartTransactions(500);
@@ -89,10 +103,64 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   const reserveMut = useReserveStockMutation();
   const submitOpname = useSubmitStockOpname();
 
-  // --- Section 1: Stok Gudang Filters ---
+  // --- Section 1: Stok & Rekapitulasi Filters ---
+  const [initialToday] = useState(() => todayIso());
+  const [initialYearMonth] = useState(() => {
+    const d = new Date();
+    return { year: d.getFullYear(), month: d.getMonth() + 1 };
+  });
+  const [stockPeriodMode, setStockPeriodMode] = useState<RekapPeriodMode>('monthly');
+  const [stockWeeklyAnchor, setStockWeeklyAnchor] = useState<string>(initialToday);
+  const [stockMonthNum, setStockMonthNum] = useState<number>(initialYearMonth.month);
+  const [stockMonthYear, setStockMonthYear] = useState<number>(initialYearMonth.year);
+  const [stockCustomStart, setStockCustomStart] = useState<string>(
+    () => getMonthRange(initialYearMonth.year, initialYearMonth.month).startDate
+  );
+  const [stockCustomEnd, setStockCustomEnd] = useState<string>(initialToday);
   const [stockSearch, setStockSearch] = useState('');
-  const [stockCatFilter, setStockCatFilter] = useState('all');
-  const [stockLevelFilter, setStockLevelFilter] = useState<'all' | 'habis' | 'low' | 'normal' | 'reserved'>('all');
+  const [stockSelectedCats, setStockSelectedCats] = useState<string[]>([]);
+  const [stockCatMenuOpen, setStockCatMenuOpen] = useState(false);
+  const catDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [stockConditionFilter, setStockConditionFilter] = useState<RekapConditionFilter>('all');
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [printPreviewOptions, setPrintPreviewOptions] = useState<StockRekapExportOptions | null>(null);
+
+  const stockPeriodRange = useMemo(() => {
+    if (stockPeriodMode === 'weekly') {
+      return getMondaySundayRange(stockWeeklyAnchor);
+    }
+    if (stockPeriodMode === 'monthly') {
+      return getMonthRange(stockMonthYear, stockMonthNum);
+    }
+    const s = stockCustomStart || stockCustomEnd;
+    const e = stockCustomEnd || stockCustomStart;
+    if (s && e && e < s) return { startDate: e, endDate: s };
+    return { startDate: s, endDate: e };
+  }, [
+    stockPeriodMode,
+    stockWeeklyAnchor,
+    stockMonthYear,
+    stockMonthNum,
+    stockCustomStart,
+    stockCustomEnd,
+  ]);
+
+  const { data: rekapRows = [], isLoading: loadingRekap } = useStockRekap(
+    stockPeriodRange.startDate,
+    stockPeriodRange.endDate,
+    section === 'stock'
+  );
+
+  useEffect(() => {
+    if (!stockCatMenuOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (catDropdownRef.current && !catDropdownRef.current.contains(e.target as Node)) {
+        setStockCatMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [stockCatMenuOpen]);
 
   // --- Section 2: Cocokkan Accurate ---
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -136,27 +204,79 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     return String(row?.value ?? 'Ya').toLowerCase() !== 'tidak';
   }, [gdkSettings]);
 
-  // 1. Filtered Stock
-  const filteredStock = useMemo(() => {
-    const q = stockSearch.trim().toLowerCase();
-    return spareparts.filter((p) => {
-      if ((p.status || 'Aktif') !== 'Aktif') return false;
-      if (stockCatFilter !== 'all' && p.category !== stockCatFilter) return false;
-      const lvl = stockLevel(p);
-      if (stockLevelFilter === 'habis' && lvl.label !== 'Habis') return false;
-      if (stockLevelFilter === 'low' && lvl.label !== 'Di Bawah Min') return false;
-      if (stockLevelFilter === 'normal' && lvl.label !== 'Normal') return false;
-      if (stockLevelFilter === 'reserved' && Number(p.stok_reservasi || 0) <= 0) return false;
-      if (!q) return true;
-      return (
-        p.part_code.toLowerCase().includes(q) ||
-        (p.id_item || '').toLowerCase().includes(q) ||
-        p.part_name.toLowerCase().includes(q) ||
-        (p.kode_sku_accurate || '').toLowerCase().includes(q) ||
-        (p.rack_location || '').toLowerCase().includes(q)
-      );
+  const sparepartById = useMemo(() => {
+    const map = new Map<string, Sparepart>();
+    spareparts.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [spareparts]);
+
+  const availableCategoryNames = useMemo(() => {
+    const map = new Map<string, string>();
+    categories.forEach((c) => {
+      if (c.is_active !== false && c.kategori?.trim()) {
+        map.set(c.kategori.trim().toLowerCase(), c.kategori.trim());
+      }
     });
-  }, [spareparts, stockCatFilter, stockLevelFilter, stockSearch]);
+    rekapRows.forEach((r) => {
+      const cat = (r.category || '').trim();
+      if (cat && !map.has(cat.toLowerCase())) {
+        map.set(cat.toLowerCase(), cat);
+      }
+    });
+    return Array.from(map.values());
+  }, [categories, rekapRows]);
+
+  const stockYearOptions = useMemo(() => {
+    const cur = initialYearMonth.year;
+    return [cur - 2, cur - 1, cur, cur + 1];
+  }, [initialYearMonth.year]);
+
+  // Summary counts mengikuti kategori + periode aktif (sebelum filter kondisi stok)
+  const stockSummary = useMemo(() => {
+    const catRows = filterStockRekapRows(rekapRows, {
+      selectedCategories: stockSelectedCats,
+      conditionFilter: 'all',
+    });
+    let aman = 0;
+    let menipis = 0;
+    let habis = 0;
+    let belum = 0;
+    catRows.forEach((r) => {
+      if (r.status_stok === 'Aman') aman += 1;
+      else if (r.status_stok === 'Menipis') menipis += 1;
+      else if (r.status_stok === 'Habis') habis += 1;
+      else belum += 1;
+    });
+    return {
+      total: catRows.length,
+      aman,
+      menipis,
+      habis,
+      belum,
+    };
+  }, [rekapRows, stockSelectedCats]);
+
+  // 1. Filtered Stock Rekap
+  const filteredStockRekap = useMemo(
+    () =>
+      filterStockRekapRows(rekapRows, {
+        selectedCategories: stockSelectedCats,
+        conditionFilter: stockConditionFilter,
+        search: stockSearch,
+      }),
+    [rekapRows, stockSelectedCats, stockConditionFilter, stockSearch]
+  );
+
+  const toggleStockCat = (cat: string) => {
+    setStockSelectedCats((prev) => {
+      if (prev.includes(cat)) return prev.filter((c) => c !== cat);
+      const next = [...prev, cat];
+      if (availableCategoryNames.length > 0 && next.length >= availableCategoryNames.length) {
+        return [];
+      }
+      return next;
+    });
+  };
 
   // 2. Accurate Upload & Reconcile
   const handleAccurateFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -420,8 +540,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       label: 'Stok & Rekapitulasi',
       description: 'Fisik, reservasi & tersedia',
       icon: 'package',
-      metaText: `${filteredStock.length} SKU`,
-      badgeTooltip: `Total ${filteredStock.length} SKU aktif pada filter stok saat ini`,
+      metaText: `${filteredStockRekap.length} SKU`,
+      badgeTooltip: `Total ${filteredStockRekap.length} SKU aktif pada filter rekap stok saat ini`,
     },
     {
       id: 'mutations',
@@ -471,18 +591,18 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     }
   }, [secItems, section]);
 
-  // Column definitions
-  const stockColumns: VirtualColumn<Sparepart>[] = [
+  // Column definitions — Stok & Rekapitulasi (sinkron 12 kolom standar + Kode SKU & Reservasi)
+  const stockColumns: VirtualColumn<StockRekapRow>[] = [
     {
       key: 'part_code',
       header: 'Kode Item',
-      width: '132px',
-      sortValue: (p) => p.part_code,
-      filterValue: (p) => `${p.part_code} ${p.id_item || ''}`,
-      render: (p) => (
+      width: '126px',
+      sortValue: (r) => r.part_code,
+      filterValue: (r) => `${r.part_code} ${r.id_item || ''}`,
+      render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-medium">{p.part_code}</p>
-          {p.id_item && <p className="text-[10px] text-[#71717A] font-mono">{p.id_item}</p>}
+          <p className="font-mono text-[#F3DC99] font-medium">{r.part_code}</p>
+          {r.id_item && <p className="text-[10px] text-[#71717A] font-mono">{r.id_item}</p>}
         </div>
       ),
     },
@@ -491,43 +611,96 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           {
             key: 'kode_sku',
             header: 'Kode SKU',
-            width: '128px',
-            sortValue: (p: Sparepart) => p.kode_sku_accurate || '',
-            filterValue: (p: Sparepart) => p.kode_sku_accurate || '',
-            render: (p: Sparepart) => (
+            width: '120px',
+            sortValue: (r: StockRekapRow) => r.kode_sku_accurate || '',
+            filterValue: (r: StockRekapRow) => r.kode_sku_accurate || '',
+            render: (r: StockRekapRow) => (
               <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
-                {p.kode_sku_accurate || '-'}
+                {r.kode_sku_accurate || '-'}
               </span>
             ),
-          } as VirtualColumn<Sparepart>,
+          } as VirtualColumn<StockRekapRow>,
         ]
       : []),
     {
-      key: 'name',
+      key: 'part_name',
       header: 'Nama Sparepart',
-      sortValue: (p) => p.part_name,
-      filterValue: (p) => `${p.part_name} ${p.category || ''} ${p.jenis || ''} ${p.rack_location || ''}`,
-      render: (p) => (
+      sortValue: (r) => r.part_name,
+      filterValue: (r) => `${r.part_name} ${r.category} ${r.jenis} ${r.rack_location}`,
+      render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{p.part_name}</p>
+          <p className="text-[#F8FAFC] font-medium">{r.part_name}</p>
           <p className="text-[11px] text-[#71717A]">
-            {p.category} • {p.jenis || 'Sparepart'} • Rak {p.rack_location || '-'}
+            {r.category} • {r.jenis || 'Sparepart'} • Rak {r.rack_location || '-'}
           </p>
         </div>
       ),
     },
     {
-      key: 'fisik',
-      header: 'Fisik',
-      width: '135px',
+      key: 'unit',
+      header: 'Satuan',
+      width: '74px',
+      align: 'center',
+      sortValue: (r) => r.unit,
+      render: (r) => <span className="text-xs text-[#E4E4E7]">{r.unit || 'pcs'}</span>,
+    },
+    {
+      key: 'stok_awal',
+      header: 'Awal',
+      width: '82px',
       align: 'right',
-      sortValue: (p) => Number(p.current_stock || 0),
-      render: (p) => {
-        const disp = formatStockWithConversions(p);
+      sortValue: (r) => Number(r.stok_awal || 0),
+      render: (r) => (
+        <span className="tabular-nums text-[#E4E4E7]">{formatRekapNumber(r.stok_awal)}</span>
+      ),
+    },
+    {
+      key: 'stok_masuk',
+      header: 'Masuk',
+      width: '82px',
+      align: 'right',
+      sortValue: (r) => Number(r.stok_masuk || 0),
+      render: (r) => (
+        <span
+          className={`tabular-nums ${
+            Number(r.stok_masuk || 0) > 0 ? 'text-[#6EE7B7] font-semibold' : 'text-[#71717A]'
+          }`}
+        >
+          {formatRekapNumber(r.stok_masuk)}
+        </span>
+      ),
+    },
+    {
+      key: 'stok_keluar',
+      header: 'Keluar',
+      width: '82px',
+      align: 'right',
+      sortValue: (r) => Number(r.stok_keluar || 0),
+      render: (r) => (
+        <span
+          className={`tabular-nums ${
+            Number(r.stok_keluar || 0) > 0 ? 'text-[#FCA5A5] font-semibold' : 'text-[#71717A]'
+          }`}
+        >
+          {formatRekapNumber(r.stok_keluar)}
+        </span>
+      ),
+    },
+    {
+      key: 'stok_akhir',
+      header: 'Akhir',
+      width: '122px',
+      align: 'right',
+      sortValue: (r) => Number(r.stok_akhir || 0),
+      render: (r) => {
+        const sp = sparepartById.get(r.sparepart_id);
+        const disp = sp ? formatStockWithConversions(sp, r.stok_akhir) : null;
         return (
-          <div className="flex flex-col items-end tabular-nums" title={disp.tooltip}>
-            <span className="font-medium text-[#F8FAFC]">{disp.primary}</span>
-            {disp.secondaryText && (
+          <div className="flex flex-col items-end tabular-nums" title={disp?.tooltip}>
+            <span className="font-semibold text-[#F8FAFC]">
+              {formatRekapNumber(r.stok_akhir)}
+            </span>
+            {disp?.secondaryText && (
               <span className="text-[10px] text-[#E8C670]">({disp.secondaryText})</span>
             )}
           </div>
@@ -535,60 +708,71 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       },
     },
     {
-      key: 'rsv',
-      header: 'Reservasi',
-      width: '90px',
+      key: 'min_stock',
+      header: 'Minimal',
+      width: '82px',
       align: 'right',
-      sortValue: (p) => Number(p.stok_reservasi || 0),
-      render: (p) => (
-        <span className={`tabular-nums ${Number(p.stok_reservasi || 0) > 0 ? 'text-[#FCD34D] font-medium' : 'text-[#71717A]'}`}>
-          {formatQty(p.stok_reservasi || 0)}
+      sortValue: (r) => Number(r.min_stock || 0),
+      render: (r) => (
+        <span className="tabular-nums text-[#A1A1AA]">
+          {Number(r.min_stock || 0) > 0 ? formatRekapNumber(r.min_stock) : '-'}
         </span>
       ),
     },
     {
-      key: 'avail',
-      header: 'Tersedia',
-      width: '145px',
+      key: 'rsv',
+      header: 'Reservasi',
+      width: '84px',
       align: 'right',
-      sortValue: (p) => stockLevel(p).avail,
-      render: (p) => {
-        const lvl = stockLevel(p);
-        const disp = formatStockWithConversions(p, lvl.avail);
-        return (
-          <div className="flex flex-col items-end tabular-nums" title={disp.tooltip}>
-            <span className="font-semibold text-[#F8FAFC]">{disp.primary}</span>
-            {disp.secondaryText && (
-              <span className="text-[10px] text-[#A1A1AA]">({disp.secondaryText})</span>
-            )}
-          </div>
-        );
-      },
+      sortValue: (r) => Number(r.stok_reservasi || 0),
+      render: (r) => (
+        <span
+          className={`tabular-nums ${
+            Number(r.stok_reservasi || 0) > 0 ? 'text-[#FCD34D] font-medium' : 'text-[#71717A]'
+          }`}
+        >
+          {formatQty(r.stok_reservasi || 0)}
+        </span>
+      ),
     },
     {
-      key: 'nilai',
-      header: 'Nilai Persediaan',
-      width: '135px',
-      align: 'right',
-      sortValue: (p) =>
-        Math.max(0, Number(p.current_stock || 0)) *
-        Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0),
-      render: (p) => {
-        const price = Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0);
-        return <span className="text-[#E4E4E7]">{formatRupiah(Math.max(0, Number(p.current_stock || 0)) * price)}</span>;
-      },
-    },
-    {
-      key: 'st',
-      header: 'Status',
-      width: '120px',
+      key: 'tgl_update',
+      header: 'Tgl Update',
+      width: '98px',
       align: 'center',
-      sortValue: (p) => stockLevel(p).label,
-      filterValue: (p) => stockLevel(p).label,
-      render: (p) => {
-        const lvl = stockLevel(p);
-        return <StatusBadge tone={lvl.tone} label={lvl.label} />;
-      },
+      sortValue: (r) => r.tgl_update || '',
+      render: (r) => (
+        <span className="text-xs tabular-nums text-[#A1A1AA]">
+          {formatCompactDateSlash(r.tgl_update) || '-'}
+        </span>
+      ),
+    },
+    {
+      key: 'verifikasi',
+      header: 'Verifikasi',
+      width: '104px',
+      align: 'center',
+      sortValue: (r) => r.verifikasi || 'Belum',
+      render: (r) => (
+        <span
+          className={`text-xs font-medium ${
+            r.verifikasi === 'Terverifikasi' ? 'text-[#6EE7B7]' : 'text-[#A1A1AA]'
+          }`}
+        >
+          {r.verifikasi || 'Belum'}
+        </span>
+      ),
+    },
+    {
+      key: 'status_stok',
+      header: 'Status',
+      width: '126px',
+      align: 'center',
+      sortValue: (r) => r.status_stok,
+      filterValue: (r) => r.status_stok,
+      render: (r) => (
+        <StatusBadge tone={stockConditionTone(r.status_stok)} label={r.status_stok} />
+      ),
     },
   ];
 
@@ -712,34 +896,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     },
   ];
 
-  const handleExportStock = () => {
-    exportRowsToExcel(
-      filteredStock.map((p) => {
-        const lvl = stockLevel(p);
-        const disp = formatStockWithConversions(p);
-        const price = Number(p.harga_valid || p.unit_price || p.harga_po_terakhir || 0);
-        return {
-          'ID Item': p.id_item || '',
-          'Kode Item': p.part_code,
-          'Kode SKU': p.kode_sku_accurate || '',
-          'Nama Sparepart': p.part_name,
-          Kategori: p.category,
-          Jenis: p.jenis || 'Sparepart',
-          Rak: p.rack_location || '',
-          'Satuan Dasar': p.unit,
-          'Stok Fisik': p.current_stock,
-          'Konversi Satuan': disp.secondaryText || '-',
-          Reservasi: p.stok_reservasi || 0,
-          'Stok Tersedia': lvl.avail,
-          'Min Stok': p.min_stock,
-          'Harga Valid (Rp)': price,
-          'Nilai Persediaan (Rp)': Math.max(0, Number(p.current_stock || 0)) * price,
-          Status: lvl.label,
-        };
-      }),
-      'Rekap_Stok_Gudang',
-      `Rekapitulasi_Stok_Gudangku_${todayIso()}.xlsx`
-    );
+  const handleOpenStockExportModal = () => {
+    setStockCatMenuOpen(false);
+    setIsExportModalOpen(true);
   };
 
   const handleExportAccurate = () => {
@@ -830,8 +989,13 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           </div>
           <div className="flex items-center gap-2">
             {section === 'stock' && (
-              <TactileButton variant="secondary" icon="file-excel" onClick={handleExportStock} className="px-3 py-2 text-xs">
-                Ekspor Rekap
+              <TactileButton
+                variant="gold"
+                icon="print"
+                onClick={handleOpenStockExportModal}
+                className="px-3.5 py-2 text-xs"
+              >
+                Ekspor / Cetak
               </TactileButton>
             )}
             {section === 'accurate' && reconcileRows.length > 0 && (
@@ -880,44 +1044,254 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           </div>
         )}
 
-        {/* SECTION 1: STOK GUDANG */}
+        {/* SECTION 1: STOK & REKAPITULASI */}
         {section === 'stock' && (
           <div className="space-y-3">
+            {/* Summary Cards Interaktif (Klik untuk filter kondisi stok) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+              {[
+                {
+                  id: 'all' as RekapConditionFilter,
+                  label: 'Total Item Gudang',
+                  value: stockSummary.total,
+                  icon: 'boxes' as const,
+                  accent: 'border-[#D4AF37]/30 text-[#F3DC99]',
+                  activeRing: 'border-[#D4AF37]/70 bg-[#151922]',
+                },
+                {
+                  id: 'Aman' as RekapConditionFilter,
+                  label: 'Stok Aman',
+                  value: stockSummary.aman,
+                  icon: 'check-circle' as const,
+                  accent: 'border-emerald-500/25 text-[#6EE7B7]',
+                  activeRing: 'border-emerald-400/70 bg-emerald-950/20',
+                },
+                {
+                  id: 'Menipis' as RekapConditionFilter,
+                  label: 'Menipis (<= Minimal)',
+                  value: stockSummary.menipis,
+                  icon: 'triangle-warning' as const,
+                  accent: 'border-amber-500/25 text-[#FCD34D]',
+                  activeRing: 'border-amber-400/70 bg-amber-950/20',
+                },
+                {
+                  id: 'Habis' as RekapConditionFilter,
+                  label: 'Stok Habis (0)',
+                  value: stockSummary.habis,
+                  icon: 'shield-exclamation' as const,
+                  accent: 'border-red-500/25 text-[#FCA5A5]',
+                  activeRing: 'border-red-400/70 bg-red-950/20',
+                },
+                {
+                  id: 'Belum dihitung' as RekapConditionFilter,
+                  label: 'Belum Dihitung',
+                  value: stockSummary.belum,
+                  icon: 'clipboard-list-check' as const,
+                  accent: 'border-white/[0.1] text-[#A1A1AA]',
+                  activeRing: 'border-white/40 bg-white/[0.06]',
+                },
+              ].map((card) => {
+                const isActive = stockConditionFilter === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setStockConditionFilter(card.id)}
+                    className={`rounded-2xl border p-3.5 text-left transition-all cursor-pointer shadow-[var(--shadow-luxury-card)] ${
+                      isActive ? card.activeRing : `bg-[#0E1117] ${card.accent.split(' ')[0]} hover:bg-[#141821]`
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-medium text-[#A1A1AA] truncate">
+                        {card.label}
+                      </span>
+                      <FlaticonIcon
+                        name={card.icon}
+                        variant="sr"
+                        size="sm"
+                        className={card.accent.split(' ')[1]}
+                      />
+                    </div>
+                    <p className={`text-xl font-bold tabular-nums mt-1 ${card.accent.split(' ')[1]}`}>
+                      {loadingRekap ? '…' : formatRekapNumber(card.value)}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bar Periode Live Preview (Sinkron dengan Modal Ekspor) */}
+            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold text-[#A1A1AA]">Periode Rekap:</span>
+                <div className="inline-flex rounded-xl bg-[#07080B] border border-white/[0.08] p-0.5">
+                  {[
+                    { id: 'weekly', label: 'Mingguan' },
+                    { id: 'monthly', label: 'Bulanan' },
+                    { id: 'custom', label: 'Rentang Hari' },
+                  ].map((pm) => (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => setStockPeriodMode(pm.id as RekapPeriodMode)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                        stockPeriodMode === pm.id
+                          ? 'bg-[#181C26] text-[#F3DC99] border border-[#D4AF37]/35'
+                          : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      }`}
+                    >
+                      {pm.label}
+                    </button>
+                  ))}
+                </div>
+
+                {stockPeriodMode === 'weekly' && (
+                  <input
+                    type="date"
+                    value={stockWeeklyAnchor}
+                    onChange={(e) => setStockWeeklyAnchor(e.target.value)}
+                    className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                    title="Pilih tanggal untuk menentukan minggu Senin–Minggu"
+                  />
+                )}
+
+                {stockPeriodMode === 'monthly' && (
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      value={stockMonthNum}
+                      onChange={(e) => setStockMonthNum(Number(e.target.value))}
+                      className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                    >
+                      {FULL_MONTHS_ID.map((mName, idx) => (
+                        <option key={mName} value={idx + 1}>
+                          {String(idx + 1).padStart(2, '0')} - {mName}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={stockMonthYear}
+                      onChange={(e) => setStockMonthYear(Number(e.target.value))}
+                      className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                    >
+                      {stockYearOptions.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {stockPeriodMode === 'custom' && (
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="date"
+                      value={stockCustomStart}
+                      onChange={(e) => setStockCustomStart(e.target.value)}
+                      className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                    />
+                    <span className="text-xs text-[#71717A]">s/d</span>
+                    <input
+                      type="date"
+                      value={stockCustomEnd}
+                      onChange={(e) => setStockCustomEnd(e.target.value)}
+                      className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <span className="text-[11px] text-[#E8C670] font-medium">
+                {formatFullDateId(stockPeriodRange.startDate)} –{' '}
+                {formatFullDateId(stockPeriodRange.endDate)}
+              </span>
+            </div>
+
+            {/* Filter Kondisi Stok, Multi-Select Kategori & Pencarian */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                {[
-                  { id: 'all', label: 'Semua' },
-                  { id: 'habis', label: 'Habis' },
-                  { id: 'low', label: 'Di Bawah Min' },
-                  { id: 'reserved', label: 'Ada Reservasi' },
-                  { id: 'normal', label: 'Normal' },
-                ].map((opt) => (
+                {STOCK_CONDITION_OPTIONS.map((opt) => (
                   <button
-                    key={opt.id}
+                    key={opt.value}
                     type="button"
-                    onClick={() => setStockLevelFilter(opt.id as typeof stockLevelFilter)}
+                    onClick={() => setStockConditionFilter(opt.value)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
-                      stockLevelFilter === opt.id
+                      stockConditionFilter === opt.value
                         ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
                         : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
                     }`}
                   >
-                    {opt.label}
+                    {opt.shortLabel}
                   </button>
                 ))}
-                <select
-                  value={stockCatFilter}
-                  onChange={(e) => setStockCatFilter(e.target.value)}
-                  className="luxury-input rounded-xl px-3 py-1.5 text-xs"
-                >
-                  <option value="all">Semua Kategori</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.kategori}>
-                      {c.kategori}
-                    </option>
-                  ))}
-                </select>
+
+                {/* Multi-Select Kategori Dropdown */}
+                <div className="relative" ref={catDropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setStockCatMenuOpen((v) => !v)}
+                    className={`luxury-input rounded-xl px-3 py-1.5 text-xs flex items-center gap-2 cursor-pointer ${
+                      stockSelectedCats.length > 0 ? 'border-[#D4AF37]/45 text-[#F3DC99]' : ''
+                    }`}
+                  >
+                    <FlaticonIcon name="layers" size="xs" className="text-[#E8C670]" />
+                    <span>
+                      {stockSelectedCats.length === 0
+                        ? 'Semua Kategori'
+                        : stockSelectedCats.length === 1
+                        ? stockSelectedCats[0]
+                        : `${stockSelectedCats.length} Kategori`}
+                    </span>
+                    <FlaticonIcon name="angle-small-down" size="xs" />
+                  </button>
+
+                  {stockCatMenuOpen && (
+                    <div className="absolute left-0 top-full mt-1.5 z-40 w-64 rounded-2xl bg-[#181C26] border border-[#D4AF37]/25 shadow-2xl p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/[0.08]">
+                        <span className="text-[11px] font-semibold text-[#F8FAFC]">
+                          Filter Multi-Kategori
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setStockSelectedCats([])}
+                          className="text-[11px] text-[#E8C670] hover:underline cursor-pointer"
+                        >
+                          Semua Kategori
+                        </button>
+                      </div>
+                      <div className="max-h-52 overflow-y-auto space-y-1 pr-1 lenis-scroller">
+                        {availableCategoryNames.map((cat) => {
+                          const isChecked =
+                            stockSelectedCats.length === 0 || stockSelectedCats.includes(cat);
+                          return (
+                            <label
+                              key={cat}
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.05] text-xs text-[#E4E4E7] cursor-pointer select-none"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={
+                                  stockSelectedCats.length > 0 && stockSelectedCats.includes(cat)
+                                }
+                                onChange={() => toggleStockCat(cat)}
+                                className="accent-[#D4AF37] cursor-pointer"
+                              />
+                              <span
+                                className={`truncate ${
+                                  isChecked ? 'text-[#F8FAFC]' : 'text-[#71717A]'
+                                }`}
+                              >
+                                {cat}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
+
               <div className="relative">
                 <FlaticonIcon
                   name="search"
@@ -935,13 +1309,13 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </div>
 
             <VirtualTable
-              data={filteredStock}
+              data={filteredStockRekap}
               columns={stockColumns}
-              getRowKey={(r) => r.id}
-              isLoading={loadingParts}
+              getRowKey={(r) => r.sparepart_id}
+              isLoading={loadingRekap}
               maxHeightClass="max-h-[540px]"
               emptyTitle="Tidak ada item stok cocok dengan filter"
-              emptyDescription="Ubah kata kunci pencarian atau filter status stok."
+              emptyDescription="Ubah periode, kategori, kondisi stok, atau kata kunci pencarian."
               emptyIcon="package"
             />
           </div>
@@ -1832,6 +2206,31 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           ))}
         </div>
       </DraggableModal>
+      {/* MODAL 5: PENGATURAN EKSPOR & CETAK REKAPITULASI STOK */}
+      <StockRekapExportModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        initialFilters={{
+          periodMode: stockPeriodMode,
+          weeklyAnchorDate: stockWeeklyAnchor,
+          monthNum: stockMonthNum,
+          monthYear: stockMonthYear,
+          customStartDate: stockCustomStart,
+          customEndDate: stockCustomEnd,
+          selectedCategories: stockSelectedCats,
+          conditionFilter: stockConditionFilter,
+        }}
+        availableCategories={availableCategoryNames}
+        onOpenPrintPreview={(opts) => setPrintPreviewOptions(opts)}
+        onExportDone={(msg) => setFeedback({ type: 'ok', text: msg })}
+      />
+
+      {/* MODAL 6: PRATINJAU CETAK A4 LANDSCAPE REKAPITULASI STOK */}
+      <StockRekapPrintModal
+        open={Boolean(printPreviewOptions)}
+        onClose={() => setPrintPreviewOptions(null)}
+        options={printPreviewOptions}
+      />
     </div>
   );
 };

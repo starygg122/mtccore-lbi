@@ -24,6 +24,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'master_spareparts' },
         () => {
           scheduleInvalidate('spareparts');
+          scheduleInvalidate('gudang_stock_rekap');
           scheduleInvalidate('work_orders');
         }
       )
@@ -39,6 +40,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'sparepart_transactions' },
         () => {
           scheduleInvalidate('spareparts');
+          scheduleInvalidate('gudang_stock_rekap');
           scheduleInvalidate('gudang_tx');
         }
       )

@@ -354,6 +354,7 @@ function pickSingle<T>(val: T | T[] | null | undefined): T | undefined {
 function invalidateAllGudang(qc: ReturnType<typeof useQueryClient>) {
   const keys = [
     'spareparts',
+    'gudang_stock_rekap',
     'gudang_ro_spending',
     'gudang_vendor_ratings',
     'gudang_vendor_matrix',
@@ -969,6 +970,72 @@ export function useStockOpnames(limit = 100) {
         ...r,
         items: Array.isArray(r.items) ? r.items : [],
       }));
+    },
+  });
+}
+
+export type StockConditionStatus = 'Aman' | 'Menipis' | 'Habis' | 'Belum dihitung';
+
+export interface StockRekapRow {
+  sparepart_id: string;
+  id_item: string;
+  part_code: string;
+  kode_sku_accurate: string;
+  part_name: string;
+  category: string;
+  jenis: string;
+  unit: string;
+  rack_location: string;
+  stok_awal: number;
+  stok_masuk: number;
+  stok_keluar: number;
+  stok_akhir: number;
+  min_stock: number;
+  stok_reservasi: number;
+  current_stock: number;
+  harga_valid: number;
+  lacak_stok: boolean;
+  status_stok: StockConditionStatus;
+  tgl_update: string | null;
+  verifikasi: string;
+  tgl_verifikasi: string | null;
+}
+
+export function useStockRekap(startDate: string, endDate: string, enabled = true) {
+  return useQuery({
+    queryKey: ['gudang_stock_rekap', startDate, endDate],
+    enabled: enabled && Boolean(startDate && endDate),
+    staleTime: 1000 * 60 * 2,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('rpc_gudang_stock_rekap', {
+        p_start_date: startDate,
+        p_end_date: endDate,
+      });
+      if (error) throw error;
+      return ((data || []) as Array<Record<string, unknown>>).map((row) => ({
+        sparepart_id: String(row.sparepart_id || ''),
+        id_item: String(row.id_item || ''),
+        part_code: String(row.part_code || ''),
+        kode_sku_accurate: String(row.kode_sku_accurate || ''),
+        part_name: String(row.part_name || ''),
+        category: String(row.category || 'Umum'),
+        jenis: String(row.jenis || 'Sparepart'),
+        unit: String(row.unit || 'pcs'),
+        rack_location: String(row.rack_location || ''),
+        stok_awal: Number(row.stok_awal || 0),
+        stok_masuk: Number(row.stok_masuk || 0),
+        stok_keluar: Number(row.stok_keluar || 0),
+        stok_akhir: Number(row.stok_akhir || 0),
+        min_stock: Number(row.min_stock || 0),
+        stok_reservasi: Number(row.stok_reservasi || 0),
+        current_stock: Number(row.current_stock || 0),
+        harga_valid: Number(row.harga_valid || 0),
+        lacak_stok: row.lacak_stok !== false,
+        status_stok: (row.status_stok as StockConditionStatus) || 'Belum dihitung',
+        tgl_update: row.tgl_update ? String(row.tgl_update) : null,
+        verifikasi: String(row.verifikasi || 'Belum'),
+        tgl_verifikasi: row.tgl_verifikasi ? String(row.tgl_verifikasi) : null,
+      })) as StockRekapRow[];
     },
   });
 }
