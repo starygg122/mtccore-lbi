@@ -414,7 +414,7 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                             d.isRefDate
                               ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-x-2 border-x-sky-500'
                               : d.isWeekend
-                                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                                ? 'bg-slate-200/70 dark:bg-[#1A1F2B] text-rose-700 dark:text-rose-400'
                                 : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-200'
                           }`}
                         >
@@ -456,42 +456,21 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                     ) : (
                       filteredRows.map((row, idx) => {
                         const showFullDone = !isPlanOnly && row.allTargetsDone;
-                        const showOverdue = !isPlanOnly && !showFullDone && row.monthOverdueCount > 0;
-                        const stickyBg = showFullDone
-                          ? 'bg-emerald-50 dark:bg-emerald-950/50'
-                          : showOverdue
-                            ? 'bg-rose-50/70 dark:bg-rose-950/40'
-                            : 'bg-white dark:bg-[#152033]';
+                        const stickyNoBg = 'bg-white dark:bg-[#152033]';
+                        const stickyNameBg = showFullDone
+                          ? 'bg-emerald-50 dark:bg-[#0E241C]'
+                          : 'bg-white dark:bg-[#152033]';
 
                         return (
-                          <tr
-                            key={row.asset.id}
-                            className={
-                              showFullDone
-                                ? 'bg-emerald-50/45 dark:bg-emerald-950/25'
-                                : showOverdue
-                                  ? 'bg-rose-50/35 dark:bg-rose-950/20'
-                                  : ''
-                            }
-                          >
+                          <tr key={row.asset.id}>
                             <td
-                              className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-2 py-1.5 text-center text-[11px] tabular-nums ${stickyBg} ${
-                                showFullDone
-                                  ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
-                                  : showOverdue
-                                    ? 'text-rose-700 dark:text-rose-400 font-semibold'
-                                    : 'text-slate-500 dark:text-slate-400'
-                              }`}
+                              className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-2 py-1.5 text-center text-[11px] tabular-nums text-slate-500 dark:text-slate-400 ${stickyNoBg}`}
                             >
                               {idx + 1}
                             </td>
                             <td
-                              className={`sticky left-[42px] z-20 border-r border-slate-200 dark:border-slate-700/60 px-3 py-1.5 min-w-[230px] max-w-[280px] ${stickyBg} ${
-                                showFullDone
-                                  ? 'shadow-[inset_3px_0_0_#10B981]'
-                                  : showOverdue
-                                    ? 'shadow-[inset_3px_0_0_#F43F5E]'
-                                    : ''
+                              className={`sticky left-[42px] z-20 border-r border-slate-200 dark:border-slate-700/60 px-3 py-1.5 min-w-[230px] max-w-[280px] ${stickyNameBg} ${
+                                showFullDone ? 'shadow-[inset_3px_0_0_#10B981]' : ''
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -510,7 +489,7 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                                       row.allTargetsDone
                                         ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
                                         : row.monthOverdueCount > 0
-                                          ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40'
+                                          ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
                                           : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
                                     }`}
                                   >
@@ -528,9 +507,9 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                                   key={d.day}
                                   className={`border-r border-slate-200 dark:border-slate-700/60 p-0.5 text-center align-middle w-[34px] min-w-[34px] h-[34px] ${
                                     d.isRefDate
-                                      ? 'border-x-2 border-x-sky-500/85 bg-sky-50/70 dark:bg-sky-500/[0.08]'
+                                      ? 'border-x-2 border-x-sky-500/85 bg-sky-50/70 dark:bg-sky-500/[0.06]'
                                       : d.isWeekend
-                                        ? 'bg-rose-50/45 dark:bg-rose-950/20'
+                                        ? 'bg-slate-50/80 dark:bg-white/[0.025]'
                                         : ''
                                   }`}
                                 >

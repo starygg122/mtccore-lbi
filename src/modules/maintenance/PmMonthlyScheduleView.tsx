@@ -1067,7 +1067,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         d.isRefDate
                           ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-x-2 border-x-sky-500'
                           : d.isWeekend
-                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400'
+                            ? 'bg-slate-200/70 dark:bg-[#1A1F2B] text-rose-700 dark:text-rose-400'
                             : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-200'
                       }`}
                     >
@@ -1124,25 +1124,18 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   const isDraggingThis = reorderMode && draggedIds.includes(row.asset.id);
                   const isDropTarget = reorderMode && dropTargetId === row.asset.id;
 
-                  // Multi-frequency green highlight ONLY when ALL frequency targets in month are Done
+                  // Multi-frequency green highlight ONLY on the sticky machine name cell when ALL frequency targets in month are Done
                   const showFullDoneHighlight = !isPlanOnly && row.allTargetsDone;
-                  const showOverdueHighlight = !isPlanOnly && !showFullDoneHighlight && row.monthOverdueCount > 0;
 
-                  const rowBg = isChecked
-                    ? 'bg-amber-50 dark:bg-slate-800'
-                    : showFullDoneHighlight
-                      ? 'bg-emerald-50/45 dark:bg-emerald-950/25 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/45'
-                      : showOverdueHighlight
-                        ? 'bg-rose-50/35 dark:bg-rose-950/20 hover:bg-rose-50/80 dark:hover:bg-rose-950/40'
-                        : 'hover:bg-slate-100/80 dark:hover:bg-slate-800/70';
+                  const stickyNoBg = isChecked
+                    ? 'bg-amber-50 dark:bg-[#1D2432]'
+                    : 'bg-white dark:bg-[#152033] group-hover:bg-slate-50 dark:group-hover:bg-[#19263c]';
 
-                  const stickyBg = isChecked
-                    ? 'bg-amber-50 dark:bg-slate-800'
+                  const stickyNameBg = isChecked
+                    ? 'bg-amber-50 dark:bg-[#1D2432]'
                     : showFullDoneHighlight
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 group-hover:bg-emerald-100/80 dark:group-hover:bg-emerald-950/70'
-                      : showOverdueHighlight
-                        ? 'bg-rose-50/70 dark:bg-rose-950/40 group-hover:bg-rose-100/80 dark:group-hover:bg-rose-950/60'
-                        : 'bg-white dark:bg-[#152033] group-hover:bg-slate-100 dark:group-hover:bg-slate-800';
+                      ? 'bg-emerald-50 dark:bg-[#0E241C] group-hover:bg-emerald-100/80 dark:group-hover:bg-[#122D23]'
+                      : 'bg-white dark:bg-[#152033] group-hover:bg-slate-50 dark:group-hover:bg-[#19263c]';
 
                   const freqTooltip =
                     row.frequencyProgress.length > 0
@@ -1161,7 +1154,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       onDragOver={(e) => handleDragOverRow(e, row.asset.id)}
                       onDrop={(e) => handleDropRow(e, row.asset.id)}
                       onDragEnd={handleDragEndRow}
-                      className={`group transition-colors ${rowBg} ${
+                      className={`group transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.025] ${
                         isDraggingThis ? 'opacity-40' : ''
                       } ${
                         isDropTarget && dropPosition === 'before'
@@ -1173,7 +1166,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     >
                       {/* Sticky Left Col 1: No (+ Checkbox & Drag Handle in Reorder Mode) */}
                       <td
-                        className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-1 text-center tabular-nums select-none ${stickyBg}`}
+                        className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-1 text-center tabular-nums select-none ${stickyNoBg}`}
                       >
                         {reorderMode ? (
                           <div className="flex items-center justify-center gap-1">
@@ -1195,32 +1188,22 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             </span>
                           </div>
                         ) : (
-                          <span
-                            className={`text-[11px] font-medium ${
-                              showFullDoneHighlight
-                                ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
-                                : showOverdueHighlight
-                                  ? 'text-rose-700 dark:text-rose-400 font-semibold'
-                                  : 'text-slate-500 dark:text-slate-400'
-                            }`}
-                          >
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                             {rowNo}
                           </span>
                         )}
                       </td>
 
-                      {/* Sticky Left Col 2: Nama Mesin saja (1 baris ramping tanpa sub-kode PM-001) */}
+                      {/* Sticky Left Col 2: Nama Mesin saja (hijau hanya di sel nama jika semua frek selesai) */}
                       <td
                         className={`sticky z-20 border-r border-slate-200 dark:border-slate-700/60 px-2.5 py-1 min-w-[205px] max-w-[250px] ${
                           reorderMode ? 'left-[84px]' : 'left-[36px]'
-                        } ${stickyBg} ${
+                        } ${stickyNameBg} ${
                           showFullDoneHighlight
                             ? 'shadow-[inset_3px_0_0_#10B981]'
                             : isChecked
                               ? 'shadow-[inset_3px_0_0_#D4AF37]'
-                              : showOverdueHighlight
-                                ? 'shadow-[inset_3px_0_0_#F43F5E]'
-                                : ''
+                              : ''
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1.5">
@@ -1231,9 +1214,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             className={`text-left text-[11.5px] font-medium truncate flex-1 min-w-0 leading-tight hover:underline cursor-pointer ${
                               showFullDoneHighlight
                                 ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
-                                : showOverdueHighlight
-                                  ? 'text-slate-900 dark:text-slate-100 hover:text-rose-700 dark:hover:text-rose-300'
-                                  : 'text-slate-900 dark:text-slate-100 hover:text-amber-800 dark:hover:text-amber-200'
+                                : 'text-slate-900 dark:text-[#f8fafc] hover:text-amber-800 dark:hover:text-amber-200'
                             }`}
                           >
                             {row.asset.asset_name}
@@ -1247,7 +1228,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                 row.allTargetsDone
                                   ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
                                   : row.monthOverdueCount > 0
-                                    ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40'
+                                    ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
                                     : row.partialTargetsDone
                                       ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
                                       : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
@@ -1316,11 +1297,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             }
                             className={`border-r border-slate-200 dark:border-slate-700/60 p-0.5 text-center align-middle w-[31px] min-w-[31px] h-[30px] ${
                               d.isRefDate
-                                ? 'border-x-2 border-x-sky-500/85 bg-sky-50/70 dark:bg-sky-500/[0.08]'
+                                ? 'border-x-2 border-x-sky-500/85 bg-sky-50/70 dark:bg-sky-500/[0.06]'
                                 : d.isWeekend
-                                  ? 'bg-rose-50/45 dark:bg-rose-950/20'
+                                  ? 'bg-slate-50/80 dark:bg-white/[0.025]'
                                   : ''
-                            } ${clickable ? 'cursor-pointer hover:bg-slate-200/70 dark:hover:bg-white/[0.08]' : ''}`}
+                            } ${clickable ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.08]' : ''}`}
                           >
                             {code && (
                               <span
