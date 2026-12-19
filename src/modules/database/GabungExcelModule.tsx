@@ -114,6 +114,8 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
       return mergedData.headers.slice(0, 8).map((h) => ({
         key: h,
         header: h,
+        sortValue: (r) => r.values[h] || '',
+        filterValue: (r) => r.values[h] || '',
         render: (r) => <span className="text-xs text-slate-700 dark:text-slate-200">{r.values[h] || '-'}</span>,
       }));
     }, [mergedData.headers]);

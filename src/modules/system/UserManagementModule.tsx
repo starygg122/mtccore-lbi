@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { canManageUsers } from '../../lib/rbac';
@@ -18,6 +18,14 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
 
 interface UserRow {
   id: string;
@@ -86,6 +94,67 @@ export const UserManagementModule: React.FC = () => {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'locked'>('all');
+  const [sortState, setSortState] = useState<
+    TableSortState<'username' | 'full_name' | 'role' | 'department' | 'status'> | null
+  >(null);
+
+  const handleSort = (
+    key: 'username' | 'full_name' | 'role' | 'department' | 'status',
+    dir?: SortDirection
+  ) => {
+    setSortState((prev) => toggleSortState(prev, key, dir));
+  };
+
+  const filteredUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = users.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      const isLocked = Boolean(u.locked_until && new Date(u.locked_until) > new Date());
+      if (statusFilter === 'active' && (!u.is_active || isLocked)) return false;
+      if (statusFilter === 'inactive' && u.is_active) return false;
+      if (statusFilter === 'locked' && !isLocked) return false;
+      if (!q) return true;
+      return (
+        u.username.toLowerCase().includes(q) ||
+        u.full_name.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q) ||
+        u.department.toLowerCase().includes(q)
+      );
+    });
+    if (!sortState) return list;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortState.key === 'username') {
+        cmp = naturalCompare(a.username, b.username);
+      } else if (sortState.key === 'full_name') {
+        cmp = naturalCompare(a.full_name, b.full_name);
+      } else if (sortState.key === 'role') {
+        cmp = naturalCompare(a.role, b.role);
+      } else if (sortState.key === 'department') {
+        cmp = naturalCompare(
+          `${a.department} ${a.approval_department}`,
+          `${b.department} ${b.approval_department}`
+        );
+      } else if (sortState.key === 'status') {
+        const stA =
+          a.locked_until && new Date(a.locked_until) > new Date()
+            ? 'Terkunci'
+            : a.is_active
+              ? 'Aktif'
+              : 'Nonaktif';
+        const stB =
+          b.locked_until && new Date(b.locked_until) > new Date()
+            ? 'Terkunci'
+            : b.is_active
+              ? 'Aktif'
+              : 'Nonaktif';
+        cmp = naturalCompare(stA, stB);
+      }
+      return applySortDirection(cmp, sortState.dir);
+    });
+  }, [users, search, roleFilter, statusFilter, sortState]);
 
   const [newUsername, setNewUsername] = useState('');
   const [newFullName, setNewFullName] = useState('');
@@ -257,17 +326,6 @@ export const UserManagementModule: React.FC = () => {
     );
   }
 
-  const filteredUsers = users.filter((u) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      u.username.toLowerCase().includes(q) ||
-      u.full_name.toLowerCase().includes(q) ||
-      u.role.toLowerCase().includes(q) ||
-      u.department.toLowerCase().includes(q)
-    );
-  });
-
   const secItems: SecBarItem[] = [
     {
       id: 'users',
@@ -306,19 +364,45 @@ export const UserManagementModule: React.FC = () => {
                 <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Pengguna &amp; Role
                 </h1>
-                <div className="relative w-full sm:w-64">
-                  <FlaticonIcon
-                    name="search"
-                    size="sm"
-                    className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
-                  />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari username, nama, role"
-                    className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
-                  />
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <div className="relative w-full sm:w-64">
+                    <FlaticonIcon
+                      name="search"
+                      size="sm"
+                      className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+                    />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Cari username, nama, role"
+                      className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+                    />
+                  </div>
+                  <select
+                    value={roleFilter}
+                    onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
+                    className="luxury-input px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Role</option>
+                    {ALL_ROLES.map((r) => (
+                      <option key={r.value} value={r.value}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) =>
+                      setStatusFilter(e.target.value as 'all' | 'active' | 'inactive' | 'locked')
+                    }
+                    className="luxury-input px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value="all">Semua Status</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
+                    <option value="locked">Terkunci</option>
+                  </select>
                 </div>
               </div>
 
@@ -415,11 +499,41 @@ export const UserManagementModule: React.FC = () => {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                     <tr>
-                      <th className="py-3 px-4 font-semibold">Username</th>
-                      <th className="py-3 px-4 font-semibold">Nama Lengkap</th>
-                      <th className="py-3 px-4 font-semibold">Role</th>
-                      <th className="py-3 px-4 font-semibold">Departemen &amp; Approval</th>
-                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <PmSortableTh
+                        label="Username"
+                        sortKey="username"
+                        activeSort={sortState}
+                        onSort={handleSort}
+                        className="py-3 px-4 font-semibold"
+                      />
+                      <PmSortableTh
+                        label="Nama Lengkap"
+                        sortKey="full_name"
+                        activeSort={sortState}
+                        onSort={handleSort}
+                        className="py-3 px-4 font-semibold"
+                      />
+                      <PmSortableTh
+                        label="Role"
+                        sortKey="role"
+                        activeSort={sortState}
+                        onSort={handleSort}
+                        className="py-3 px-4 font-semibold"
+                      />
+                      <PmSortableTh
+                        label="Departemen & Approval"
+                        sortKey="department"
+                        activeSort={sortState}
+                        onSort={handleSort}
+                        className="py-3 px-4 font-semibold"
+                      />
+                      <PmSortableTh
+                        label="Status"
+                        sortKey="status"
+                        activeSort={sortState}
+                        onSort={handleSort}
+                        className="py-3 px-4 font-semibold"
+                      />
                       <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                     </tr>
                   </thead>

@@ -1643,12 +1643,16 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'code',
         header: 'Kode Laporan',
         width: '130px',
+        sortValue: (r) => r.report_code || '',
+        filterValue: (r) => r.report_code || '',
         render: (r) => <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">{r.report_code}</span>,
       },
       {
         key: 'date',
         header: 'Tanggal / Shift',
         width: '120px',
+        sortValue: (r) => `${r.inspection_date} S${r.shift}`,
+        filterValue: (r) => `${r.inspection_date} S${r.shift}`,
         render: (r) => (
           <span className="text-xs tabular-nums">
             {r.inspection_date} · S{r.shift}
@@ -1659,6 +1663,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'area',
         header: 'Area & Layer',
         width: '170px',
+        sortValue: (r) => `${r.lbi_areas?.title || ''} ${getLayerLabel(r.layer_key)}`,
+        filterValue: (r) => `${r.lbi_areas?.title || ''} ${getLayerLabel(r.layer_key)}`,
         render: (r) => (
           <span className="text-xs">
             {r.lbi_areas?.title || '-'} · {getLayerLabel(r.layer_key)}
@@ -1669,12 +1675,16 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'inspector',
         header: 'Pemeriksa',
         width: '130px',
+        sortValue: (r) => r.inspector_name || '',
+        filterValue: (r) => r.inspector_name || '',
         render: (r) => <span className="text-xs text-slate-700 dark:text-slate-300">{r.inspector_name}</span>,
       },
       {
         key: 'summary',
         header: 'N / W / R',
         width: '130px',
+        sortValue: (r) => r.broken_count * 10000 + r.warning_count * 100 + r.normal_count,
+        filterValue: (r) => `${r.normal_count} / ${r.warning_count} / ${r.broken_count}`,
         render: (r) => (
           <span className="font-mono text-xs tabular-nums">
             <span className="text-emerald-700 dark:text-emerald-400">{r.normal_count}</span> /{' '}
@@ -1693,12 +1703,16 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'date',
         header: 'Tanggal',
         width: '100px',
+        sortValue: (r) => r.replaced_at || '',
+        filterValue: (r) => r.replaced_at.slice(0, 10),
         render: (r) => <span className="font-mono text-xs tabular-nums">{r.replaced_at.slice(0, 10)}</span>,
       },
       {
         key: 'code',
         header: 'Kode & Aksi',
         width: '160px',
+        sortValue: (r) => r.replacement_code || '',
+        filterValue: (r) => `${r.replacement_code} ${getActionTypeLabel(r.action_type)}`,
         render: (r) => (
           <div>
             <p className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">{r.replacement_code}</p>
@@ -1710,6 +1724,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'item',
         header: 'Titik & Area',
         width: '160px',
+        sortValue: (r) => `${r.item_code} ${r.lbi_areas?.title || ''}`,
+        filterValue: (r) => `${r.item_code} ${r.lbi_areas?.title || ''} ${r.room_name || ''}`,
         render: (r) => (
           <div className="text-xs">
             <p className="font-mono font-semibold text-blue-700 dark:text-blue-300">{r.item_code}</p>
@@ -1723,6 +1739,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'reason',
         header: 'Alasan & Sparepart',
         width: '220px',
+        sortValue: (r) => `${r.reason || ''} ${r.performed_by_name || ''}`,
+        filterValue: (r) => `${r.reason || ''} ${r.sparepart_code || ''} ${r.performed_by_name || ''}`,
         render: (r) => (
           <div className="text-xs">
             <p className="text-[#0f172a] dark:text-[#f8fafc] truncate">{r.reason || '-'}</p>

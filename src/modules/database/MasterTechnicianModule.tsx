@@ -226,6 +226,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'ID Teknisi',
       width: '115px',
+      sortValue: (row) => row.tech_code || '',
+      filterValue: (row) => row.tech_code || '',
       render: (row) => (
         <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {row.tech_code || '-'}
@@ -235,6 +237,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'nama',
       header: 'Teknisi',
+      sortValue: (row) => row.nama || '',
+      filterValue: (row) => `${row.nama} ${row.inisial || ''} ${row.jabatan} ${row.divisi}`,
       render: (row) => (
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 font-semibold text-[11px] flex items-center justify-center shrink-0">
@@ -253,6 +257,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       key: 'nik',
       header: 'NIK & Kontak',
       width: '165px',
+      sortValue: (row) => row.nik || row.no_hp || '',
+      filterValue: (row) => `${row.nik || ''} ${row.no_hp || ''}`,
       render: (row) => (
         <div>
           <p className="font-mono text-xs text-slate-700 dark:text-slate-200">{row.nik || '-'}</p>
@@ -265,6 +271,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Shift Default',
       width: '120px',
       align: 'center',
+      sortValue: (row) => row.shift_default || 99,
+      filterValue: (row) => (row.shift_default ? `Shift ${row.shift_default}` : 'Fleksibel'),
       render: (row) =>
         row.shift_default ? (
           <StatusBadge tone="gold" icon={false} label={`Shift ${row.shift_default}`} />
@@ -276,6 +284,9 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       key: 'user',
       header: 'Akun Sistem',
       width: '190px',
+      sortValue: (row) => row.linked_user?.username || 'zzz',
+      filterValue: (row) =>
+        row.linked_user ? `${row.linked_user.username} ${row.linked_user.role}` : 'Belum tertaut',
       render: (row) =>
         row.linked_user ? (
           <div>
@@ -292,6 +303,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       key: 'status',
       header: 'Status',
       width: '110px',
+      sortValue: (row) => (row.is_active ? 'Aktif' : 'Nonaktif'),
+      filterValue: (row) => (row.is_active ? 'Aktif' : 'Nonaktif'),
       render: (row) => (
         <StatusBadge
           tone={row.is_active ? 'normal' : 'neutral'}
@@ -305,6 +318,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (row) => (
         <button
           type="button"

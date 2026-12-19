@@ -218,6 +218,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'cat_code',
       header: 'ID Kategori',
       width: '115px',
+      sortValue: (r) => r.category_code || '',
+      filterValue: (r) => r.category_code || '',
       render: (r) => (
         <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.category_code || '-'}
@@ -228,6 +230,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'prefix',
       header: 'Singkatan (Prefix)',
       width: '140px',
+      sortValue: (r) => r.kode_prefix || '',
+      filterValue: (r) => r.kode_prefix || '',
       render: (r) => (
         <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono font-semibold text-xs text-amber-800 dark:text-amber-300">
           {r.kode_prefix || '-'}
@@ -237,6 +241,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
     {
       key: 'kategori',
       header: 'Nama Kategori',
+      sortValue: (r) => r.kategori || '',
+      filterValue: (r) => r.kategori || '',
       render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.kategori}</span>,
     },
     {
@@ -244,6 +250,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Lacak Stok',
       width: '120px',
       align: 'center',
+      sortValue: (r) => (r.lacak_stok ? 'Ya' : 'Tidak'),
+      filterValue: (r) => (r.lacak_stok ? 'Ya' : 'Tidak'),
       render: (r) => (
         <StatusBadge
           tone={r.lacak_stok ? 'normal' : 'neutral'}
@@ -257,6 +265,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) =>
         canEdit ? (
           <button
@@ -279,6 +289,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'uom_code',
       header: 'ID UOM',
       width: '105px',
+      sortValue: (r) => r.uom_code || '',
+      filterValue: (r) => r.uom_code || '',
       render: (r) => (
         <span className="font-mono font-semibold text-[#475569] dark:text-slate-400 tabular-nums">
           {r.uom_code || '-'}
@@ -289,23 +301,31 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'kode',
       header: 'Simbol Satuan',
       width: '130px',
+      sortValue: (r) => r.kode_satuan || '',
+      filterValue: (r) => r.kode_satuan || '',
       render: (r) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.kode_satuan}</span>,
     },
     {
       key: 'nama',
       header: 'Nama Satuan',
       width: '180px',
+      sortValue: (r) => r.nama_satuan || '',
+      filterValue: (r) => r.nama_satuan || '',
       render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.nama_satuan}</span>,
     },
     {
       key: 'desc',
       header: 'Deskripsi',
+      sortValue: (r) => r.deskripsi || '',
+      filterValue: (r) => r.deskripsi || '',
       render: (r) => <span className="text-[#475569] dark:text-slate-400">{r.deskripsi || '-'}</span>,
     },
     {
       key: 'status',
       header: 'Status',
       width: '110px',
+      sortValue: (r) => (r.is_active ? 'Aktif' : 'Nonaktif'),
+      filterValue: (r) => (r.is_active ? 'Aktif' : 'Nonaktif'),
       render: (r) => (
         <StatusBadge
           tone={r.is_active ? 'normal' : 'neutral'}
@@ -319,6 +339,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) =>
         canEdit ? (
           <button
@@ -341,6 +363,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'code',
       header: 'ID Kategori',
       width: '115px',
+      sortValue: (r) => r.category_code || '',
+      filterValue: (r) => r.category_code || '',
       render: (r) => (
         <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.category_code || '-'}
@@ -350,18 +374,24 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
     {
       key: 'pekerjaan',
       header: 'Pekerjaan',
+      sortValue: (r) => r.pekerjaan || '',
+      filterValue: (r) => r.pekerjaan || '',
       render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.pekerjaan}</span>,
     },
     {
       key: 'divisi',
       header: 'Divisi',
       width: '150px',
+      sortValue: (r) => r.divisi || '',
+      filterValue: (r) => r.divisi || '',
       render: (r) => <StatusBadge tone="gold" icon={false} label={r.divisi} />,
     },
     {
       key: 'area',
       header: 'Area',
       width: '160px',
+      sortValue: (r) => r.area || '',
+      filterValue: (r) => r.area || '',
       render: (r) => <span className="text-[#475569] dark:text-slate-400">{r.area || '-'}</span>,
     },
     {
@@ -369,6 +399,11 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Daftar Mesin',
       width: '130px',
       align: 'center',
+      sortValue: (r) => (Array.isArray(r.daftar_mesin) ? r.daftar_mesin.length : 0),
+      filterValue: (r) =>
+        Array.isArray(r.daftar_mesin)
+          ? `${r.daftar_mesin.length} mesin ${r.daftar_mesin.join(' ')}`
+          : '0 mesin',
       render: (r) => (
         <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
           {Array.isArray(r.daftar_mesin) ? r.daftar_mesin.length : 0} mesin
@@ -380,6 +415,8 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) =>
         canEdit ? (
           <button

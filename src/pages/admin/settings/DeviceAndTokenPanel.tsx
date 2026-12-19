@@ -13,6 +13,14 @@ import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../../utils/pmNaturalSort';
 
 export const DeviceAndTokenPanel: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
@@ -26,7 +34,18 @@ export const DeviceAndTokenPanel: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLabelVal, setEditLabelVal] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'>('all');
+  const [sortState, setSortState] = useState<
+    TableSortState<'label' | 'ip' | 'date' | 'status'> | null
+  >(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  const handleSort = (
+    key: 'label' | 'ip' | 'date' | 'status',
+    dir?: SortDirection
+  ) => {
+    setSortState((prev) => toggleSortState(prev, key, dir));
+  };
 
   const pendingDevices = useMemo(
     () => devices.filter((d) => d.status === 'PENDING'),
@@ -35,8 +54,9 @@ export const DeviceAndTokenPanel: React.FC = () => {
 
   const savedDevices = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return devices.filter((d) => {
+    const list = devices.filter((d) => {
       if (d.status === 'PENDING') return false;
+      if (statusFilter !== 'all' && d.status !== statusFilter) return false;
       if (!q) return true;
       return (
         d.device_token.toLowerCase().includes(q) ||
@@ -45,7 +65,27 @@ export const DeviceAndTokenPanel: React.FC = () => {
         (d.last_ip || '').toLowerCase().includes(q)
       );
     });
-  }, [devices, search]);
+    if (!sortState) return list;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortState.key === 'label') {
+        cmp = naturalCompare(
+          a.device_label || a.device_token,
+          b.device_label || b.device_token
+        );
+      } else if (sortState.key === 'ip') {
+        cmp = naturalCompare(
+          `${a.last_ip || ''} ${a.requested_by_email || ''}`,
+          `${b.last_ip || ''} ${b.requested_by_email || ''}`
+        );
+      } else if (sortState.key === 'date') {
+        cmp = naturalCompare(a.created_at || '', b.created_at || '');
+      } else if (sortState.key === 'status') {
+        cmp = naturalCompare(a.status || '', b.status || '');
+      }
+      return applySortDirection(cmp, sortState.dir);
+    });
+  }, [devices, search, statusFilter, sortState]);
 
   if (!allowed) {
     return (
@@ -296,19 +336,33 @@ export const DeviceAndTokenPanel: React.FC = () => {
               Edit label perangkat kapan saja atau ubah status Aktif / Nonaktifkan (SUSPENDED).
             </p>
           </div>
-          <div className="relative w-full sm:w-64">
-            <FlaticonIcon
-              name="search"
-              size="sm"
-              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari label, token, email, IP..."
-              className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
-            />
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-64">
+              <FlaticonIcon
+                name="search"
+                size="sm"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari label, token, email, IP..."
+                className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as 'all' | 'APPROVED' | 'REJECTED' | 'SUSPENDED')
+              }
+              className="luxury-input px-3 py-2 rounded-xl text-xs"
+            >
+              <option value="all">Semua Status</option>
+              <option value="APPROVED">APPROVED</option>
+              <option value="SUSPENDED">SUSPENDED</option>
+              <option value="REJECTED">REJECTED</option>
+            </select>
           </div>
         </div>
 
@@ -316,10 +370,34 @@ export const DeviceAndTokenPanel: React.FC = () => {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
-                <th className="py-3 px-4">Label &amp; Token Perangkat</th>
-                <th className="py-3 px-4">Request Terakhir / IP</th>
-                <th className="py-3 px-4">Tanggal Terdaftar</th>
-                <th className="py-3 px-4">Status</th>
+                <PmSortableTh
+                  label="Label & Token Perangkat"
+                  sortKey="label"
+                  activeSort={sortState}
+                  onSort={handleSort}
+                  className="py-3 px-4"
+                />
+                <PmSortableTh
+                  label="Request Terakhir / IP"
+                  sortKey="ip"
+                  activeSort={sortState}
+                  onSort={handleSort}
+                  className="py-3 px-4"
+                />
+                <PmSortableTh
+                  label="Tanggal Terdaftar"
+                  sortKey="date"
+                  activeSort={sortState}
+                  onSort={handleSort}
+                  className="py-3 px-4"
+                />
+                <PmSortableTh
+                  label="Status"
+                  sortKey="status"
+                  activeSort={sortState}
+                  onSort={handleSort}
+                  className="py-3 px-4"
+                />
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>

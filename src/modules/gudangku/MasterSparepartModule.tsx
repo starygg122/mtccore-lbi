@@ -210,6 +210,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'name',
       header: 'Nama Sparepart & Spek',
+      sortValue: (row) => row.part_name || '',
+      filterValue: (row) => `${row.part_name} ${row.jenis || ''} ${row.category || ''} ${row.merk_spek || ''}`,
       render: (row) => {
         const uomCount = 1 + (row.uom_conversions?.length || 0);
         const stockDisp = formatStockWithConversions(row);
@@ -237,6 +239,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       key: 'rack',
       header: 'Rak & Area',
       width: '150px',
+      sortValue: (row) => row.rack_location || row.area_mesin || '',
+      filterValue: (row) => `${row.rack_location || ''} ${row.area_mesin || ''}`,
       render: (row) => (
         <div>
           <p className="text-xs text-slate-700 dark:text-slate-200">{row.rack_location || '-'}</p>
@@ -249,6 +253,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Stok / Min',
       width: '185px',
       align: 'right',
+      sortValue: (row) => Number(row.current_stock ?? 0),
+      filterValue: (row) => `${row.current_stock} ${row.unit || ''} ${row.min_stock}`,
       render: (row) => {
         const isLow = row.current_stock <= row.min_stock;
         const stockDisp = formatStockWithConversions(row);
@@ -278,6 +284,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Verifikasi',
       width: '125px',
       align: 'center',
+      sortValue: (row) => (row.verifikasi === 'Terverifikasi' ? 'Terverifikasi' : 'Belum'),
+      filterValue: (row) => (row.verifikasi === 'Terverifikasi' ? 'Terverifikasi' : 'Belum'),
       render: (row) => (
         <StatusBadge
           tone={row.verifikasi === 'Terverifikasi' ? 'normal' : 'waspada'}
@@ -291,6 +299,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Aksi',
       width: '125px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (row) => (
         <div
           className="flex items-center justify-end gap-1.5"

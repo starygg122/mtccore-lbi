@@ -907,6 +907,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'Nomor PR',
       width: '155px',
+      sortValue: (r) => `${r.tgl_pr_acc || r.tgl_pengajuan || ''} ${displayPrCode(r)}`,
+      filterValue: (r) => `${displayPrCode(r)} ${r.tgl_pr_acc || r.tgl_pengajuan || ''}`,
       render: (r) => (
         <div>
           <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{displayPrCode(r)}</p>
@@ -919,6 +921,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'items',
       header: 'Barang & Pemohon',
+      sortValue: (r) => r.items[0]?.nama_barang || r.diajukan_oleh || '',
+      filterValue: (r) => `${r.items.map((i) => i.nama_barang).join(' ')} ${r.diajukan_oleh} ${r.proyek || ''}`,
       render: (r) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium truncate max-w-md">
@@ -936,6 +940,11 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       key: 'qty',
       header: 'Progress & PO Terhubung',
       width: '185px',
+      sortValue: (r) => r.items.reduce((s, i) => s + Number(i.qty_po || 0), 0),
+      filterValue: (r) => {
+        const linked = linkedPoRoByPrId.get(r.id) || [];
+        return linked.map((x) => x.po.nomor_po).join(' ');
+      },
       render: (r) => {
         const tot = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
         const done = r.items.reduce((s, i) => s + Number(i.qty_po || 0), 0);
@@ -962,6 +971,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Status',
       width: '120px',
       align: 'center',
+      sortValue: (r) => prStatusLabel(r.status),
+      filterValue: (r) => prStatusLabel(r.status),
       render: (r) => <StatusBadge tone={prStatusTone(r.status)} label={prStatusLabel(r.status)} />,
     },
     {
@@ -969,6 +980,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Aksi',
       width: '155px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) => (
         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
           {canApprove && (r.status === 'Menunggu PO' || r.status === 'Sebagian PO') && (
@@ -1000,6 +1013,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       key: 'no',
       header: 'Nomor PO',
       width: '160px',
+      sortValue: (r) => `${r.tgl_po || ''} ${r.nomor_po || ''}`,
+      filterValue: (r) => `${r.nomor_po} ${formatDateId(r.tgl_po)}`,
       render: (r) => (
         <div>
           <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{r.nomor_po}</p>
@@ -1010,6 +1025,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'vendor',
       header: 'Vendor / Penyedia',
+      sortValue: (r) => r.penyedia || '',
+      filterValue: (r) => `${r.penyedia} ${formatDateId(r.est_tiba)}`,
       render: (r) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.penyedia}</p>
@@ -1023,6 +1040,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       key: 'progress',
       header: 'Progress Terima RO',
       width: '150px',
+      sortValue: (r) => {
+        const totQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+        const recQty = r.items.reduce((s, i) => s + Number(i.qty_diterima || 0), 0);
+        return totQty > 0 ? Math.round((recQty / totQty) * 100) : 0;
+      },
+      filterValue: (r) => {
+        const totQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+        const recQty = r.items.reduce((s, i) => s + Number(i.qty_diterima || 0), 0);
+        return `${recQty}/${totQty}`;
+      },
       render: (r) => {
         const totQty = r.items.reduce((s, i) => s + Number(i.qty || 0), 0);
         const recQty = r.items.reduce((s, i) => s + Number(i.qty_diterima || 0), 0);
@@ -1050,6 +1077,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Total PO',
       width: '140px',
       align: 'right',
+      sortValue: (r) => Number(r.total ?? 0),
+      filterValue: (r) => `${r.total} ${formatRupiah(r.total)}`,
       render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.total)}</span>,
     },
     {
@@ -1057,6 +1086,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Status',
       width: '130px',
       align: 'center',
+      sortValue: (r) => r.status || '',
+      filterValue: (r) => r.status || '',
       render: (r) => <StatusBadge tone={poStatusTone(r.status)} label={r.status} />,
     },
   ];
@@ -1772,6 +1803,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     key: 'pr',
                     header: 'Nomor PR',
                     width: '155px',
+                    sortValue: (r) => `${r.pr.tgl_pr_acc || r.pr.tgl_pengajuan || ''} ${r.prCode}`,
+                    filterValue: (r) => `${r.prCode} ${r.pr.diajukan_oleh}`,
                     render: (r) => (
                       <div>
                         <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{r.prCode}</p>
@@ -1784,6 +1817,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   {
                     key: 'po_ro',
                     header: 'Daftar PO & RO Terhubung',
+                    sortValue: (r) => r.poNumsText || '',
+                    filterValue: (r) => `${r.poNumsText} ${r.roNumsText}`,
                     render: (r) => (
                       <div className="space-y-0.5 font-mono">
                         <p className="text-xs text-[#0f172a] dark:text-[#f8fafc] truncate max-w-md">
@@ -1801,6 +1836,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     header: 'Qty PR / PO / RO',
                     width: '155px',
                     align: 'right',
+                    sortValue: (r) => Number(r.totRoQty ?? 0),
+                    filterValue: (r) => `${r.totPoQty} ${r.totPrQty} ${r.totRoQty}`,
                     render: (r) => (
                       <div className="font-mono tabular-nums">
                         <p className="text-slate-700 dark:text-slate-200">
@@ -1820,6 +1857,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     header: 'Total Nilai PO',
                     width: '135px',
                     align: 'right',
+                    sortValue: (r) => Number(r.totalPoValue ?? 0),
+                    filterValue: (r) => `${r.totalPoValue} ${formatRupiah(r.totalPoValue)}`,
                     render: (r) => (
                       <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {r.totalPoValue > 0 ? formatRupiah(r.totalPoValue) : '-'}
@@ -1831,6 +1870,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     header: 'Status PR',
                     width: '115px',
                     align: 'center',
+                    sortValue: (r) => prStatusLabel(r.pr.status),
+                    filterValue: (r) => prStatusLabel(r.pr.status),
                     render: (r) => (
                       <StatusBadge tone={prStatusTone(r.pr.status)} label={prStatusLabel(r.pr.status)} />
                     ),
@@ -1855,6 +1896,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   key: 'docs',
                   header: 'PR / PO / RO',
                   width: '185px',
+                  sortValue: (r) => `${r.tglPo || ''} ${r.nomorPo}`,
+                  filterValue: (r) => `${r.nomorPo} ${r.nomorPr} ${r.nomorRoText}`,
                   render: (r) => (
                     <div className="font-mono space-y-0.5">
                       <p className="text-amber-800 dark:text-amber-300 font-semibold">{r.nomorPo}</p>
@@ -1866,6 +1909,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 {
                   key: 'part',
                   header: 'Barang & Vendor',
+                  sortValue: (r) => r.namaBarang || '',
+                  filterValue: (r) => `${r.namaBarang} ${r.penyedia} ${r.jenis} ${formatDateId(r.tglPo)}`,
                   render: (r) => (
                     <div>
                       <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.namaBarang}</p>
@@ -1880,6 +1925,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   header: 'RO / PO',
                   width: '110px',
                   align: 'right',
+                  sortValue: (r) => Number(r.qtyDiterima ?? 0),
+                  filterValue: (r) => `${r.qtyDiterima} / ${r.qty} ${r.satuan}`,
                   render: (r) => (
                     <span>
                       {formatQty(r.qtyDiterima)} / {formatQty(r.qty)} {r.satuan}
@@ -1891,6 +1938,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   header: 'Lead Time',
                   width: '125px',
                   align: 'center',
+                  sortValue: (r) => Number(r.durasiPoRo ?? r.durasiPrPo ?? 99999),
+                  filterValue: (r) => `PR→PO: ${r.durasiPrPo ?? '-'}h PO→RO: ${r.durasiPoRo ?? '-'}h`,
                   render: (r) => (
                     <span className="text-[11px] text-[#475569] dark:text-slate-400">
                       PR→PO: {r.durasiPrPo ?? '-'}h | PO→RO: {r.durasiPoRo ?? '-'}h
@@ -1902,6 +1951,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   header: 'Harga / Total PO',
                   width: '140px',
                   align: 'right',
+                  sortValue: (r) => Number(r.total ?? 0),
+                  filterValue: (r) => `${r.total} ${formatRupiah(r.total)} ${r.hargaSatuan}`,
                   render: (r) => (
                     <div>
                       <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.total)}</p>
@@ -1914,6 +1965,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   header: 'Status',
                   width: '115px',
                   align: 'center',
+                  sortValue: (r) => r.statusTerima || '',
+                  filterValue: (r) => r.statusTerima || '',
                   render: (r) => <StatusBadge tone={poStatusTone(r.statusTerima)} label={r.statusTerima} />,
                 },
               ]}

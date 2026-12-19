@@ -665,6 +665,8 @@ export const DashboardTeknisiView: React.FC<{
     {
       key: 'name',
       header: 'Teknisi',
+      sortValue: (r) => r.full_name || r.username || '',
+      filterValue: (r) => `${r.full_name} ${r.username} ${r.department}`,
       render: (r) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.full_name}</p>
@@ -678,6 +680,8 @@ export const DashboardTeknisiView: React.FC<{
       key: 'wo',
       header: 'WO Selesai / Total',
       align: 'right',
+      sortValue: (r) => r.woDone,
+      filterValue: (r) => `${r.woDone} / ${r.woAssigned}`,
       render: (r) => (
         <span className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
           {r.woDone} / {r.woAssigned}
@@ -688,6 +692,8 @@ export const DashboardTeknisiView: React.FC<{
       key: 'rate',
       header: 'Rate WO',
       align: 'center',
+      sortValue: (r) => r.completionRate,
+      filterValue: (r) => `${r.completionRate}%`,
       render: (r) => (
         <StatusBadge
           tone={r.completionRate >= 80 ? 'normal' : r.completionRate >= 50 ? 'waspada' : 'kritis'}
@@ -699,18 +705,24 @@ export const DashboardTeknisiView: React.FC<{
       key: 'avg',
       header: 'Rata-rata Kerja',
       align: 'right',
+      sortValue: (r) => r.avgWoMinutes,
+      filterValue: (r) => `${r.avgWoMinutes} mnt`,
       render: (r) => <span className="font-mono text-[#475569] dark:text-slate-400">{r.avgWoMinutes} mnt</span>,
     },
     {
       key: 'pm',
       header: 'Eksekusi PM',
       align: 'right',
+      sortValue: (r) => r.pmDone,
+      filterValue: (r) => String(r.pmDone),
       render: (r) => <span className="font-mono text-amber-700 dark:text-amber-300">{r.pmDone}</span>,
     },
     {
       key: 'act',
       header: 'Activity Shift',
       align: 'right',
+      sortValue: (r) => r.activityCount,
+      filterValue: (r) => String(r.activityCount),
       render: (r) => <span className="font-mono text-slate-700 dark:text-slate-300">{r.activityCount}</span>,
     },
     {

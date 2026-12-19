@@ -120,11 +120,15 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'ID Vendor',
       width: '125px',
+      sortValue: (r) => r.vendor_code || '',
+      filterValue: (r) => r.vendor_code || '',
       render: (r) => <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300">{r.vendor_code}</span>,
     },
     {
       key: 'name',
       header: 'Nama Supplier / Vendor',
+      sortValue: (r) => r.nama_vendor || '',
+      filterValue: (r) => `${r.nama_vendor} ${r.alamat || ''}`,
       render: (r) => (
         <div>
           <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{r.nama_vendor}</p>
@@ -136,6 +140,8 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       key: 'contact',
       header: 'PIC & Telepon',
       width: '190px',
+      sortValue: (r) => r.kontak || r.telepon || '',
+      filterValue: (r) => `${r.kontak || ''} ${r.telepon || ''} ${r.email || ''}`,
       render: (r) => (
         <div>
           <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{r.kontak || '-'}</p>
@@ -147,6 +153,8 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       key: 'status',
       header: 'Status',
       width: '110px',
+      sortValue: (r) => r.status || '',
+      filterValue: (r) => r.status || '',
       render: (r) => (
         <StatusBadge
           tone={r.status === 'Aktif' ? 'normal' : 'neutral'}
@@ -160,6 +168,8 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) => (
         <button
           type="button"

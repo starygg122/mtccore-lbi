@@ -14,6 +14,14 @@ import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../../utils/pmNaturalSort';
 
 type UtilitySubTab =
   | 'access_logs'
@@ -36,12 +44,22 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
   const [activeTab, setActiveTab] = useState<UtilitySubTab>('access_logs');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortState, setSortState] = useState<
+    TableSortState<'time' | 'account' | 'token' | 'ip' | 'status'> | null
+  >(null);
+
+  const handleSort = (
+    key: 'time' | 'account' | 'token' | 'ip' | 'status',
+    dir?: SortDirection
+  ) => {
+    setSortState((prev) => toggleSortState(prev, key, dir));
+  };
 
   const { data: logs = [], isLoading } = useDeviceAccessLogs(300);
 
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return logs.filter((l) => {
+    const list = logs.filter((l) => {
       if (statusFilter !== 'all' && l.access_status !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -52,7 +70,26 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
         l.access_status.toLowerCase().includes(q)
       );
     });
-  }, [logs, search, statusFilter]);
+    if (!sortState) return list;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortState.key === 'time') {
+        cmp = naturalCompare(a.created_at || '', b.created_at || '');
+      } else if (sortState.key === 'account') {
+        cmp = naturalCompare(
+          `${a.user_email || ''} ${a.user_role || ''}`,
+          `${b.user_email || ''} ${b.user_role || ''}`
+        );
+      } else if (sortState.key === 'token') {
+        cmp = naturalCompare(a.device_token || '', b.device_token || '');
+      } else if (sortState.key === 'ip') {
+        cmp = naturalCompare(a.ip_address || '', b.ip_address || '');
+      } else if (sortState.key === 'status') {
+        cmp = naturalCompare(a.access_status || '', b.access_status || '');
+      }
+      return applySortDirection(cmp, sortState.dir);
+    });
+  }, [logs, search, statusFilter, sortState]);
 
   const uniqueStatuses = useMemo(
     () => Array.from(new Set(logs.map((l) => l.access_status))).sort(),
@@ -174,11 +211,41 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
-                  <th className="py-3 px-4">Waktu (WIB)</th>
-                  <th className="py-3 px-4">Akun &amp; Role</th>
-                  <th className="py-3 px-4">Token Perangkat</th>
-                  <th className="py-3 px-4">IP &amp; GPS</th>
-                  <th className="py-3 px-4">Status Akses</th>
+                  <PmSortableTh
+                    label="Waktu (WIB)"
+                    sortKey="time"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Akun & Role"
+                    sortKey="account"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Token Perangkat"
+                    sortKey="token"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="IP & GPS"
+                    sortKey="ip"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Status Akses"
+                    sortKey="status"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">

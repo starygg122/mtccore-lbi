@@ -242,6 +242,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'name',
       header: 'Nama Alat Kerja',
+      sortValue: (r) => r.nama_alat || '',
+      filterValue: (r) => `${r.nama_alat} ${r.kategori || ''}`,
       render: (r) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.nama_alat}</p>
@@ -253,6 +255,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       key: 'lokasi',
       header: 'Lokasi Simpan',
       width: '160px',
+      sortValue: (r) => r.lokasi_simpan || '',
+      filterValue: (r) => r.lokasi_simpan || '',
       render: (r) => <span className="text-slate-700 dark:text-slate-200">{r.lokasi_simpan}</span>,
     },
     {
@@ -260,6 +264,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Tersedia / Total',
       width: '130px',
       align: 'center',
+      sortValue: (r) => Number(r.jumlah_tersedia ?? 0),
+      filterValue: (r) => `${r.jumlah_tersedia} / ${r.jumlah_total}`,
       render: (r) => (
         <span className="font-mono font-semibold tabular-nums text-amber-800 dark:text-amber-300">
           {r.jumlah_tersedia} / {r.jumlah_total}
@@ -270,6 +276,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       key: 'kondisi',
       header: 'Kondisi',
       width: '140px',
+      sortValue: (r) => r.kondisi || '',
+      filterValue: (r) => r.kondisi || '',
       render: (r) => (
         <StatusBadge
           tone={
@@ -285,6 +293,8 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) => (
         <button
           type="button"

@@ -822,6 +822,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'ID Equipment / Sistem',
       width: '268px',
+      sortValue: (row) => row.asset_code || '',
+      filterValue: (row) =>
+        `${row.asset_code} ${row.system_code || ''} ${row.machine_abbr || ''} ${row.legacy_machine_id || ''}`,
       render: (row) => (
         <div className="min-w-0">
           <p className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate" title={row.asset_code}>
@@ -840,6 +843,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Mode ID',
       width: '124px',
       align: 'center',
+      sortValue: (row) => (row.numbering_mode === 'auto' ? 'Auto' : 'Manual'),
+      filterValue: (row) => (row.numbering_mode === 'auto' ? 'Auto' : 'Manual'),
       render: (row) => {
         const isAuto = row.numbering_mode === 'auto';
         const isBusy = togglingAssetId === row.id;
@@ -894,6 +899,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'name',
       header: 'Nama Mesin & Spek',
+      sortValue: (row) => row.asset_name || '',
+      filterValue: (row) =>
+        `${row.asset_name} ${row.asset_specs?.merk || ''} ${row.asset_specs?.model || ''} ${row.asset_specs?.kapasitas || ''}`,
       render: (row) => (
         <div className="min-w-[175px]">
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.asset_name}</p>
@@ -909,6 +917,20 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'lokasi',
       header: 'Gedung & Ruangan',
       width: '215px',
+      sortValue: (row) => {
+        const bCode = row.building_code || deriveBuildingShortCode(row.gedung_area, row.divisi);
+        const rCode = normalizeRoomCodeNoDash(row.master_rooms?.room_code || row.room_code);
+        return `${bCode} ${rCode}`;
+      },
+      filterValue: (row) => {
+        const rCode = normalizeRoomCodeNoDash(row.master_rooms?.room_code || row.room_code);
+        const rName =
+          row.master_rooms?.room_name ||
+          (row.room_id ? roomByIdMap.get(row.room_id)?.room_name || '' : '') ||
+          row.area_proses;
+        const bCode = row.building_code || deriveBuildingShortCode(row.gedung_area, row.divisi);
+        return `${bCode} ${rCode} ${rName} ${row.physical_position || ''} ${row.lokasi || ''}`;
+      },
       render: (row) => {
         const rCode = normalizeRoomCodeNoDash(row.master_rooms?.room_code || row.room_code);
         const rName =
@@ -941,6 +963,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'divisi',
       header: 'Divisi',
       width: '125px',
+      sortValue: (row) => row.divisi || '',
+      filterValue: (row) => `${row.divisi} ${row.procurement_period || ''}`,
       render: (row) => (
         <div>
           <p className="text-xs text-slate-700 dark:text-slate-200">{row.divisi}</p>
@@ -957,6 +981,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       header: 'PM',
       width: '90px',
       align: 'center',
+      sortValue: (row) => (row.ikut_pm ? row.no_urut_pm ?? 9999 : 99999),
+      filterValue: (row) =>
+        row.ikut_pm ? (row.no_urut_pm ? `PM #${row.no_urut_pm}` : 'Ikut PM') : 'Non-PM',
       render: (row) =>
         row.ikut_pm ? (
           <StatusBadge
@@ -972,6 +999,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'status',
       header: 'Status',
       width: '115px',
+      sortValue: (row) => row.status || 'Operasional',
+      filterValue: (row) => row.status || 'Operasional',
       render: (row) => {
         const st = row.status || 'Operasional';
         const tone =
@@ -1040,6 +1069,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'Kode Laporan',
       width: '120px',
+      sortValue: (row) => row.reported_at || row.report_code || '',
+      filterValue: (row) => `${row.report_code} ${row.reported_at}`,
       render: (row) => (
         <div>
           <p className="font-mono font-extrabold text-amber-700 dark:text-amber-300">{row.report_code}</p>
@@ -1056,6 +1087,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'machine',
       header: 'Mesin & Lokasi',
       width: '210px',
+      sortValue: (row) => `${row.nama_mesin} ${row.id_mesin}`,
+      filterValue: (row) => `${row.id_mesin} ${row.nama_mesin} ${row.lokasi}`,
       render: (row) => (
         <div>
           <p className="font-mono font-bold text-[#0f172a] dark:text-[#f8fafc]">{row.id_mesin}</p>
@@ -1068,6 +1101,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'reporter',
       header: 'Pelapor',
       width: '150px',
+      sortValue: (row) => row.nama_pelapor || '',
+      filterValue: (row) => `${row.nama_pelapor} ${row.departemen}`,
       render: (row) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.nama_pelapor}</p>
@@ -1079,6 +1114,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'status_mesin',
       header: 'Kondisi Mesin',
       width: '175px',
+      sortValue: (row) => row.status_mesin || '',
+      filterValue: (row) => row.status_mesin || '',
       render: (row) => (
         <StatusBadge
           tone={row.status_mesin === 'Beroperasi dengan Kendala' ? 'waspada' : 'kritis'}
@@ -1090,12 +1127,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'deskripsi',
       header: 'Deskripsi Masalah',
+      sortValue: (row) => row.deskripsi || '',
+      filterValue: (row) => row.deskripsi || '',
       render: (row) => <p className="text-xs text-slate-700 dark:text-slate-200 line-clamp-2">{row.deskripsi}</p>,
     },
     {
       key: 'status',
       header: 'Status Tindak',
       width: '165px',
+      sortValue: (row) => row.status || '',
+      filterValue: (row) => `${row.status} ${row.no_wo || ''}`,
       render: (row) => (
         <div>
           <StatusBadge
@@ -1119,6 +1160,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'printed_at',
       header: 'Waktu Cetak',
       width: '160px',
+      sortValue: (row) => row.printed_at || '',
+      filterValue: (row) =>
+        `${row.printed_at} ${new Date(row.printed_at).toLocaleString('id-ID', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        })}`,
       render: (row) =>
         new Date(row.printed_at).toLocaleString('id-ID', {
           dateStyle: 'short',
@@ -1129,6 +1176,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'label_type',
       header: 'Preset Label',
       width: '145px',
+      sortValue: (row) => row.label_type || '',
+      filterValue: (row) => row.label_type || '',
       render: (row) => (
         <StatusBadge
           tone={row.label_type === 'MESIN_50MM' ? 'gold' : 'info'}
@@ -1141,17 +1190,23 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'item_code',
       header: 'Kode',
       width: '130px',
+      sortValue: (row) => row.item_code || '',
+      filterValue: (row) => row.item_code || '',
       render: (row) => <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{row.item_code}</span>,
     },
     {
       key: 'item_name',
       header: 'Nama Aset / Item',
+      sortValue: (row) => row.item_name || '',
+      filterValue: (row) => row.item_name || '',
       render: (row) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.item_name}</span>,
     },
     {
       key: 'lokasi',
       header: 'Lokasi / Rak',
       width: '140px',
+      sortValue: (row) => row.lokasi || '',
+      filterValue: (row) => row.lokasi || '',
       render: (row) => <span className="text-[#475569] dark:text-slate-400">{row.lokasi || '-'}</span>,
     },
     {
@@ -1159,12 +1214,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Qty',
       width: '70px',
       align: 'right',
+      sortValue: (row) => Number(row.jumlah_label ?? 0),
+      filterValue: (row) => String(row.jumlah_label ?? ''),
       render: (row) => <span className="font-bold">{row.jumlah_label}</span>,
     },
     {
       key: 'by',
       header: 'Dicetak Oleh',
       width: '150px',
+      sortValue: (row) => row.printed_by_name || '',
+      filterValue: (row) => row.printed_by_name || '',
       render: (row) => <span className="text-[#475569] dark:text-slate-400">{row.printed_by_name}</span>,
     },
   ];

@@ -35,6 +35,17 @@ interface VirtualTableProps<T> {
   showTableControls?: boolean;
 }
 
+const NON_DATA_COLUMN_KEYS = new Set([
+  'actions',
+  'action',
+  'aksi',
+  'act',
+  'select',
+  'aksi_pdf',
+  'dl',
+  'diff',
+]);
+
 function extractAutoValue<T>(row: T, key: string): unknown {
   if (row && typeof row === 'object') {
     const rec = row as Record<string, unknown>;
@@ -43,16 +54,58 @@ function extractAutoValue<T>(row: T, key: string): unknown {
   return undefined;
 }
 
-function defaultFilterText<T>(row: T, col: VirtualColumn<T>): string {
-  if (col.filterValue) return String(col.filterValue(row) ?? '');
-  const raw = extractAutoValue(row, col.key);
-  if (raw === null || raw === undefined) return '';
-  if (typeof raw === 'object') return JSON.stringify(raw);
-  return String(raw);
+function extractReactText(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) {
+    return node.map(extractReactText).filter(Boolean).join(' ');
+  }
+  if (React.isValidElement(node)) {
+    const props = node.props as {
+      children?: React.ReactNode;
+      label?: unknown;
+      title?: unknown;
+    };
+    const parts: string[] = [];
+    if (props.children !== undefined) {
+      const cText = extractReactText(props.children);
+      if (cText) parts.push(cText);
+    }
+    if (
+      parts.length === 0 &&
+      (typeof props.label === 'string' || typeof props.label === 'number')
+    ) {
+      parts.push(String(props.label));
+    }
+    if (parts.length === 0 && typeof props.title === 'string') {
+      parts.push(props.title);
+    }
+    return parts.join(' ').trim();
+  }
+  return '';
 }
 
-function defaultSortVal<T>(row: T, col: VirtualColumn<T>): string | number {
-  const raw = col.sortValue ? col.sortValue(row) : extractAutoValue(row, col.key);
+function defaultFilterText<T>(row: T, col: VirtualColumn<T>, idx = 0): string {
+  if (col.filterValue) return String(col.filterValue(row) ?? '');
+  const raw = extractAutoValue(row, col.key);
+  if (raw !== null && raw !== undefined && typeof raw !== 'object') {
+    return String(raw);
+  }
+  const renderedText = extractReactText(col.render(row, idx));
+  if (renderedText) return renderedText;
+  if (raw && typeof raw === 'object') return JSON.stringify(raw);
+  return '';
+}
+
+function defaultSortVal<T>(row: T, col: VirtualColumn<T>, idx = 0): string | number {
+  let raw = col.sortValue ? col.sortValue(row) : extractAutoValue(row, col.key);
+  if (
+    !col.sortValue &&
+    (raw === undefined || raw === null || (typeof raw === 'object' && raw !== null))
+  ) {
+    const renderedText = extractReactText(col.render(row, idx));
+    if (renderedText) return renderedText.toLowerCase();
+  }
   if (raw === null || raw === undefined) return '';
   if (typeof raw === 'number') return raw;
   if (typeof raw === 'boolean') return raw ? 1 : 0;
@@ -173,11 +226,11 @@ function VirtualTableInner<T>({
   const processedData = useMemo(() => {
     let rows = data;
     if (activeColFilterEntries.length > 0) {
-      rows = rows.filter((row) =>
+      rows = rows.filter((row, idx) =>
         activeColFilterEntries.every(([key, q]) => {
           const col = columns.find((c) => c.key === key);
           if (!col) return true;
-          return defaultFilterText(row, col).toLowerCase().includes(q.trim().toLowerCase());
+          return defaultFilterText(row, col, idx).toLowerCase().includes(q.trim().toLowerCase());
         })
       );
     }
@@ -225,19 +278,26 @@ function VirtualTableInner<T>({
 
   const handleToggleSort = useCallback(
     (col: VirtualColumn<T>, explicitDir?: 'asc' | 'desc') => {
-      if (col.sortable === false || col.key === 'actions' || col.key === 'select') return;
+      const canSortCol =
+        col.sortable ??
+        (!NON_DATA_COLUMN_KEYS.has(col.key) && col.header.trim() !== '');
+      if (!canSortCol) return;
       if (explicitDir) {
         setSortKey(col.key);
         setSortDir(explicitDir);
       } else if (sortKey === col.key) {
-        setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+        if (sortDir === 'asc') {
+          setSortDir('desc');
+        } else {
+          setSortKey(null);
+        }
       } else {
         setSortKey(col.key);
         setSortDir('asc');
       }
       setCurrentPage(1);
     },
-    [sortKey]
+    [sortKey, sortDir]
   );
 
   const toggleColumnVisibility = useCallback(
@@ -372,6 +432,19 @@ function VirtualTableInner<T>({
               </div>
             )}
 
+            {sortKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSortKey(null);
+                  setCurrentPage(1);
+                }}
+                className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#0b1220] border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
+              >
+                Reset Urutan
+              </button>
+            )}
+
             {activeColFilterEntries.length > 0 && (
               <button
                 type="button"
@@ -457,7 +530,7 @@ function VirtualTableInner<T>({
             <tr className="text-[#475569] dark:text-slate-300">
               {visibleColumns.map((col) => {
                 const isInteractive =
-                  col.key !== 'actions' && col.key !== 'select' && col.header.trim() !== '';
+                  !NON_DATA_COLUMN_KEYS.has(col.key) && col.header.trim() !== '';
                 const canSort = col.sortable ?? isInteractive;
                 const canFilter = col.filterable ?? isInteractive;
                 const isSorted = sortKey === col.key;
@@ -554,7 +627,7 @@ function VirtualTableInner<T>({
                     </div>
 
                     {openFilterKey === col.key && canFilter && (
-                      <div className="mt-1.5">
+                      <div className="mt-1.5 relative flex items-center">
                         <input
                           type="text"
                           value={colFilters[col.key] || ''}
@@ -562,10 +635,28 @@ function VirtualTableInner<T>({
                             setColFilters((prev) => ({ ...prev, [col.key]: e.target.value }));
                             setCurrentPage(1);
                           }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setOpenFilterKey(null);
+                            }
+                          }}
                           placeholder={`Filter ${col.header}`}
                           autoFocus
-                          className="w-full min-w-[96px] px-2 py-1 rounded-md bg-white dark:bg-[#0b1220] border border-amber-500/60 text-[11px] font-normal text-[#0f172a] dark:text-[#f8fafc] focus:outline-none"
+                          className="w-full min-w-[96px] pl-2 pr-6 py-1 rounded-md bg-white dark:bg-[#0b1220] border border-amber-500/60 text-[11px] font-normal text-[#0f172a] dark:text-[#f8fafc] focus:outline-none"
                         />
+                        {(colFilters[col.key] || '').length > 0 && (
+                          <button
+                            type="button"
+                            title="Hapus filter kolom"
+                            onClick={() => {
+                              setColFilters((prev) => ({ ...prev, [col.key]: '' }));
+                              setCurrentPage(1);
+                            }}
+                            className="absolute right-1.5 text-[11px] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        )}
                       </div>
                     )}
                   </th>

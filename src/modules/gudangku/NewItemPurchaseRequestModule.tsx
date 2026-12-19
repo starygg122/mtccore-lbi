@@ -1,4 +1,12 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import {
   canVerifyNewItemPr,
@@ -228,7 +236,17 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   const [historyTechFilter, setHistoryTechFilter] = useState('all');
   const [historyPriorityFilter, setHistoryPriorityFilter] = useState<'all' | NewItemPriority>('all');
   const [historyStatusFilter, setHistoryStatusFilter] = useState<string>('all');
+  const [historySortState, setHistorySortState] = useState<
+    TableSortState<'created_at' | 'shift' | 'technician' | 'wo_pm' | 'items' | 'priority' | 'status'> | null
+  >(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+
+  const handleHistorySort = (
+    key: 'created_at' | 'shift' | 'technician' | 'wo_pm' | 'items' | 'priority' | 'status',
+    dir?: SortDirection
+  ) => {
+    setHistorySortState((prev) => toggleSortState(prev, key, dir));
+  };
 
   // Modals
   const [radialState, setRadialState] = useState<{
@@ -651,10 +669,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     return Array.from(names).sort((a, b) => a.localeCompare(b, 'id'));
   }, [requests]);
 
-  // Filtered history list
+  // Filtered & sorted history list
   const filteredRequests = useMemo(() => {
     const q = historyKeyword.trim().toLowerCase();
-    return requests.filter((rec) => {
+    const list = requests.filter((rec) => {
       if (historyShiftFilter !== 'all' && String(rec.shift) !== historyShiftFilter) return false;
       if (
         historyTechFilter !== 'all' &&
@@ -696,6 +714,36 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           it.keterangan.toLowerCase().includes(q)
       );
     });
+
+    if (!historySortState) return list;
+    const prioRank = (p: NewItemPriority) => (p === 'Emergency' ? 2 : 1);
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (historySortState.key === 'created_at') {
+        cmp = naturalCompare(a.created_at || a.request_code, b.created_at || b.request_code);
+      } else if (historySortState.key === 'shift') {
+        cmp = naturalCompare(Number(a.shift || 0), Number(b.shift || 0));
+      } else if (historySortState.key === 'technician') {
+        cmp = naturalCompare(a.technician_name || '', b.technician_name || '');
+      } else if (historySortState.key === 'wo_pm') {
+        cmp = naturalCompare(a.wo_pm_number || '', b.wo_pm_number || '');
+      } else if (historySortState.key === 'items') {
+        const itemsA = a.items.map((it) => it.nama_spek).join(', ');
+        const itemsB = b.items.map((it) => it.nama_spek).join(', ');
+        cmp = naturalCompare(itemsA, itemsB);
+      } else if (historySortState.key === 'priority') {
+        cmp = naturalCompare(
+          prioRank(getHighestPriority(a.items)),
+          prioRank(getHighestPriority(b.items))
+        );
+      } else if (historySortState.key === 'status') {
+        cmp = naturalCompare(
+          normalizeDisplayStatus(a.status),
+          normalizeDisplayStatus(b.status)
+        );
+      }
+      return applySortDirection(cmp, historySortState.dir);
+    });
   }, [
     requests,
     historyKeyword,
@@ -704,6 +752,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     historyTechFilter,
     historyPriorityFilter,
     historyStatusFilter,
+    historySortState,
   ]);
 
   const waitingVerifyCount = useMemo(() => {
@@ -1500,15 +1549,56 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                   <table className="w-full min-w-[1100px] text-xs text-left border-collapse">
                     <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <tr>
-                        <th className="px-3.5 py-2.5 font-semibold w-44">Tanggal &amp; Jam Input</th>
-                        <th className="px-3 py-2.5 font-semibold w-24">Shift</th>
-                        <th className="px-3 py-2.5 font-semibold w-40">Nama Teknisi</th>
-                        <th className="px-3 py-2.5 font-semibold w-36">No. WO / PM</th>
-                        <th className="px-3 py-2.5 font-semibold min-w-[290px]">
-                          Barang yang Diminta
-                        </th>
-                        <th className="px-3 py-2.5 font-semibold w-28 text-center">Prioritas</th>
-                        <th className="px-3 py-2.5 font-semibold w-44">Status Pengajuan</th>
+                        <PmSortableTh
+                          label="Tanggal & Jam Input"
+                          sortKey="created_at"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3.5 py-2.5 font-semibold w-44"
+                        />
+                        <PmSortableTh
+                          label="Shift"
+                          sortKey="shift"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3 py-2.5 font-semibold w-24"
+                        />
+                        <PmSortableTh
+                          label="Nama Teknisi"
+                          sortKey="technician"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3 py-2.5 font-semibold w-40"
+                        />
+                        <PmSortableTh
+                          label="No. WO / PM"
+                          sortKey="wo_pm"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3 py-2.5 font-semibold w-36"
+                        />
+                        <PmSortableTh
+                          label="Barang yang Diminta"
+                          sortKey="items"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3 py-2.5 font-semibold min-w-[290px]"
+                        />
+                        <PmSortableTh
+                          label="Prioritas"
+                          sortKey="priority"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          align="center"
+                          className="px-3 py-2.5 font-semibold w-28"
+                        />
+                        <PmSortableTh
+                          label="Status Pengajuan"
+                          sortKey="status"
+                          activeSort={historySortState}
+                          onSort={handleHistorySort}
+                          className="px-3 py-2.5 font-semibold w-44"
+                        />
                         <th className="px-3 py-2.5 font-semibold text-center w-20">Aksi</th>
                       </tr>
                     </thead>

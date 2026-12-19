@@ -485,6 +485,10 @@ export function useSaveMasterRoom() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_rooms'] });
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['master_assets'] });
+      qc.invalidateQueries({ queryKey: ['pm_qr_monitors'] });
+      qc.invalidateQueries({ queryKey: ['master_buildings'] });
     },
   });
 }
@@ -495,11 +499,18 @@ export function useDeleteMasterRoom() {
     mutationFn: async (id: string) => {
       const rpcRes = await supabase.rpc('rpc_delete_master_room', { p_id: id });
       if (!rpcRes.error) return;
+      if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
+        throw rpcRes.error;
+      }
       const { error } = await supabase.from('master_rooms').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_rooms'] });
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['master_assets'] });
+      qc.invalidateQueries({ queryKey: ['pm_qr_monitors'] });
+      qc.invalidateQueries({ queryKey: ['master_buildings'] });
     },
   });
 }

@@ -122,6 +122,8 @@ export const MasterInitialModule: React.FC = () => {
       header: 'Inisial (3 Huruf)',
       width: '130px',
       align: 'center',
+      sortValue: (row) => row.inisial || '',
+      filterValue: (row) => row.inisial || '',
       render: (row) => (
         <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono text-xs font-bold text-amber-800 dark:text-amber-300 tracking-wider">
           {row.inisial}
@@ -132,6 +134,8 @@ export const MasterInitialModule: React.FC = () => {
       key: 'keyword',
       header: 'Kata Kunci Nama Mesin',
       width: '240px',
+      sortValue: (row) => row.keyword_nama_mesin || '',
+      filterValue: (row) => row.keyword_nama_mesin || '',
       render: (row) => (
         <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.keyword_nama_mesin}</span>
       ),
@@ -139,6 +143,8 @@ export const MasterInitialModule: React.FC = () => {
     {
       key: 'keterangan',
       header: 'Keterangan',
+      sortValue: (row) => row.keterangan || '',
+      filterValue: (row) => row.keterangan || '',
       render: (row) => (
         <span className="text-xs text-[#475569] dark:text-slate-400">{row.keterangan || '-'}</span>
       ),
@@ -148,6 +154,8 @@ export const MasterInitialModule: React.FC = () => {
       header: 'Status',
       width: '105px',
       align: 'center',
+      sortValue: (row) => (row.is_active ? 'Aktif' : 'Nonaktif'),
+      filterValue: (row) => (row.is_active ? 'Aktif' : 'Nonaktif'),
       render: (row) => (
         <StatusBadge
           tone={row.is_active ? 'normal' : 'neutral'}
@@ -161,6 +169,8 @@ export const MasterInitialModule: React.FC = () => {
       header: 'Aksi',
       width: '130px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (row) =>
         canEdit ? (
           <div

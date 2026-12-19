@@ -521,6 +521,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       key: 'no',
       header: 'Nomor Permintaan',
       width: '155px',
+      sortValue: (r) => `${r.tanggal || ''} ${r.nomor_permintaan || r.req_code}`,
+      filterValue: (r) => `${r.nomor_permintaan} ${r.req_code} ${formatDateId(r.tanggal)}`,
       render: (r) => (
         <div>
           <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.nomor_permintaan}</p>
@@ -533,6 +535,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
     {
       key: 'tech',
       header: 'Teknisi & Area',
+      sortValue: (r) => r.nama_teknisi || '',
+      filterValue: (r) => `${r.nama_teknisi} ${r.area_departemen} Shift ${r.shift} ${r.no_wo_mesin || ''}`,
       render: (r) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_teknisi}</p>
@@ -545,6 +549,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
     {
       key: 'items',
       header: 'Barang Diminta',
+      sortValue: (r) => r.items[0]?.nama_barang || '',
+      filterValue: (r) => r.items.map((i) => i.nama_barang).join(' '),
       render: (r) => {
         const hasNew = r.items.some((i) => i.barang_baru);
         return (
@@ -563,6 +569,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       header: 'Prioritas',
       width: '95px',
       align: 'center',
+      sortValue: (r) => (r.prioritas === 'Urgent' ? 1 : r.prioritas === 'High' ? 2 : 3),
+      filterValue: (r) => r.prioritas || '',
       render: (r) => (
         <StatusBadge
           tone={r.prioritas === 'Urgent' ? 'kritis' : r.prioritas === 'High' ? 'waspada' : 'neutral'}
@@ -575,6 +583,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       header: 'Status',
       width: '120px',
       align: 'center',
+      sortValue: (r) => r.status || '',
+      filterValue: (r) => r.status || '',
       render: (r) => <StatusBadge tone={reqStatusTone(r.status)} label={r.status} />,
     },
   ];
@@ -584,6 +594,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       key: 'line',
       header: 'ID / Permintaan',
       width: '150px',
+      sortValue: (r) => `${r.nomorPermintaan || ''} ${r.req_line_code || ''}`,
+      filterValue: (r) => `${r.req_line_code} ${r.nomorPermintaan}`,
       render: (r) => (
         <div>
           <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.req_line_code}</p>
@@ -594,6 +606,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
     {
       key: 'item',
       header: 'Barang & Pemohon',
+      sortValue: (r) => r.nama_barang || '',
+      filterValue: (r) => `${r.nama_barang} ${r.namaTeknisi} ${r.satuan} ${r.nomor_pr_dibuat || ''}`,
       render: (r) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_barang}</p>
@@ -608,6 +622,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       key: 'dit',
       header: 'Nomor & Tgl DIT',
       width: '150px',
+      sortValue: (r) => `${r.tgl_dit || ''} ${r.nomor_dit || ''}`,
+      filterValue: (r) => `${r.nomor_dit || ''} ${formatDateId(r.tgl_dit)}`,
       render: (r) => (
         <div>
           <p className="font-mono text-slate-700 dark:text-slate-200">{r.nomor_dit || '-'}</p>
@@ -619,6 +635,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       key: 'rit',
       header: 'Nomor & Tgl RIT',
       width: '150px',
+      sortValue: (r) => `${r.tgl_rit || ''} ${r.nomor_rit || ''}`,
+      filterValue: (r) => `${r.nomor_rit || ''} ${formatDateId(r.tgl_rit)}`,
       render: (r) => (
         <div>
           <p className="font-mono text-slate-700 dark:text-slate-200">{r.nomor_rit || '-'}</p>
@@ -631,6 +649,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       header: 'Status DIT/RIT',
       width: '130px',
       align: 'center',
+      sortValue: (r) => r.status_dit_rit || '',
+      filterValue: (r) => r.status_dit_rit || '',
       render: (r) => <StatusBadge tone={ditRitTone(r.status_dit_rit)} label={r.status_dit_rit} />,
     },
   ];

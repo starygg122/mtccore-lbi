@@ -232,6 +232,8 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       key: 'code',
       header: 'No. Activity',
       width: '145px',
+      sortValue: (r) => `${r.tanggal || ''} ${r.activity_code}`,
+      filterValue: (r) => `${r.activity_code} ${r.tanggal} Shift ${r.shift}`,
       render: (r) => (
         <div>
           <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.activity_code}</span>
@@ -244,6 +246,9 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     {
       key: 'mesin',
       header: 'Mesin / Area & Uraian',
+      sortValue: (r) => (r.is_non_machine ? 'Umum / Non-Mesin' : r.nama_mesin || r.lokasi || ''),
+      filterValue: (r) =>
+        `${r.is_non_machine ? 'Umum / Non-Mesin' : r.nama_mesin || ''} ${r.lokasi || ''} ${r.issue_text || ''} ${r.detail_text || ''}`,
       render: (r) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
@@ -257,6 +262,10 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       key: 'status',
       header: 'Status',
       width: '150px',
+      sortValue: (r) =>
+        `${r.status === 'DRAFT' ? 'DRAFT' : ''} ${r.completion_status} ${r.approval_status}`,
+      filterValue: (r) =>
+        `${r.status || ''} ${r.completion_status} ${r.temporary_sub_status || ''} ${r.approval_status}`,
       render: (r) => (
         <div className="space-y-1">
           {r.status === 'DRAFT' && (

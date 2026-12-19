@@ -25,6 +25,14 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { DashboardEnergyEmsView } from './DashboardEnergyEmsView';
@@ -547,6 +555,52 @@ export const DashboardSuhuEnergyView: React.FC<{
     }
     return historyBatches[0];
   }, [historyBatches, selectedHistoryKey]);
+
+  const [detailSearch, setDetailSearch] = useState('');
+  const [detailSort, setDetailSort] = useState<
+    TableSortState<'item' | 'value' | 'limits' | 'status' | 'note'> | null
+  >(null);
+
+  const handleDetailSort = (
+    key: 'item' | 'value' | 'limits' | 'status' | 'note',
+    dir?: SortDirection
+  ) => {
+    setDetailSort((prev) => toggleSortState(prev, key, dir));
+  };
+
+  const sortedHistoryRows = useMemo(() => {
+    const rows = activeHistoryBatch?.rows || [];
+    const q = detailSearch.trim().toLowerCase();
+    const filtered = q
+      ? rows.filter(
+          (r) =>
+            r.item_name.toLowerCase().includes(q) ||
+            (r.item_code || '').toLowerCase().includes(q) ||
+            (r.group_name || '').toLowerCase().includes(q) ||
+            (r.status_isian || '').toLowerCase().includes(q) ||
+            (r.catatan || '').toLowerCase().includes(q)
+        )
+      : rows;
+    if (!detailSort) return filtered;
+    return [...filtered].sort((a, b) => {
+      let cmp = 0;
+      if (detailSort.key === 'item') {
+        cmp = naturalCompare(a.item_name, b.item_name);
+      } else if (detailSort.key === 'value') {
+        cmp = naturalCompare(
+          a.is_off ? -999999 : a.value ?? a.value_text ?? '',
+          b.is_off ? -999999 : b.value ?? b.value_text ?? ''
+        );
+      } else if (detailSort.key === 'limits') {
+        cmp = naturalCompare(a.min_val ?? a.max_val ?? '', b.min_val ?? b.max_val ?? '');
+      } else if (detailSort.key === 'status') {
+        cmp = naturalCompare(a.status_isian || '', b.status_isian || '');
+      } else if (detailSort.key === 'note') {
+        cmp = naturalCompare(a.catatan || '', b.catatan || '');
+      }
+      return applySortDirection(cmp, detailSort.dir);
+    });
+  }, [activeHistoryBatch, detailSearch, detailSort]);
 
   // Deteksi adaptif kolom detail History agar tidak ada kolom kosong ("—")
   const detailHasLimits = useMemo(
@@ -1190,9 +1244,16 @@ export const DashboardSuhuEnergyView: React.FC<{
                       <span className="text-slate-500 dark:text-slate-400">·</span>
                       <span className="text-[#475569] dark:text-slate-400">{activeHistoryBatch.submittedBy}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={detailSearch}
+                        onChange={(e) => setDetailSearch(e.target.value)}
+                        placeholder="Filter titik / status..."
+                        className="luxury-input px-2.5 py-1 rounded-lg text-[11px] w-40"
+                      />
                       <span className="text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
-                        {activeHistoryBatch.rows.length} titik tercatat
+                        {sortedHistoryRows.length}/{activeHistoryBatch.rows.length} titik tercatat
                       </span>
                       {canEditHistory && (
                         <button
@@ -1211,14 +1272,47 @@ export const DashboardSuhuEnergyView: React.FC<{
                     <table className="w-full text-left border-collapse text-xs">
                       <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                         <tr>
-                          <th className="px-3.5 py-2 font-medium">Titik / Area</th>
-                          <th className="px-3.5 py-2 font-medium text-right">Hasil Ukur</th>
+                          <PmSortableTh
+                            label="Titik / Area"
+                            sortKey="item"
+                            activeSort={detailSort}
+                            onSort={handleDetailSort}
+                            className="px-3.5 py-2 font-medium"
+                          />
+                          <PmSortableTh
+                            label="Hasil Ukur"
+                            sortKey="value"
+                            activeSort={detailSort}
+                            onSort={handleDetailSort}
+                            align="right"
+                            className="px-3.5 py-2 font-medium"
+                          />
                           {detailHasLimits && (
-                            <th className="px-3.5 py-2 font-medium text-center">Batas</th>
+                            <PmSortableTh
+                              label="Batas"
+                              sortKey="limits"
+                              activeSort={detailSort}
+                              onSort={handleDetailSort}
+                              align="center"
+                              className="px-3.5 py-2 font-medium"
+                            />
                           )}
-                          <th className="px-3.5 py-2 font-medium text-center">Status</th>
+                          <PmSortableTh
+                            label="Status"
+                            sortKey="status"
+                            activeSort={detailSort}
+                            onSort={handleDetailSort}
+                            align="center"
+                            className="px-3.5 py-2 font-medium"
+                          />
                           {detailHasNotesOrPhotos && (
-                            <th className="px-3.5 py-2 font-medium">Keterangan</th>
+                            <PmSortableTh
+                              label="Keterangan"
+                              sortKey="note"
+                              activeSort={detailSort}
+                              onSort={handleDetailSort}
+                              className="px-3.5 py-2 font-medium"
+                            />
                           )}
                           {canEditHistory && (
                             <th className="px-3.5 py-2 font-medium text-right">Aksi</th>
@@ -1226,7 +1320,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
-                        {activeHistoryBatch.rows.map((r) => {
+                        {sortedHistoryRows.map((r) => {
                           const isSelected = activeItem?.item_id === r.item_id;
                           return (
                             <tr

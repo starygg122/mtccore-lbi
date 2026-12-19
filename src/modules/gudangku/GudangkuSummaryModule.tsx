@@ -152,6 +152,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     {
       key: 'vendor',
       header: 'Vendor / Penyedia',
+      sortValue: (r) => r.nama_vendor || '',
+      filterValue: (r) => `${r.nama_vendor} ${r.vendor_code}`,
       render: (r) => (
         <div>
           <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama_vendor}</p>
@@ -166,6 +168,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Baris PO',
       width: '90px',
       align: 'right',
+      sortValue: (r) => Number(r.total_po_baris ?? 0),
+      filterValue: (r) => String(r.total_po_baris ?? ''),
       render: (r) => <span className="text-slate-700 dark:text-slate-200 tabular-nums">{r.total_po_baris}</span>,
     },
     {
@@ -173,6 +177,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Total Nilai PO',
       width: '140px',
       align: 'right',
+      sortValue: (r) => Number(r.total_nilai_po ?? 0),
+      filterValue: (r) => `${r.total_nilai_po} ${formatRupiah(r.total_nilai_po)}`,
       render: (r) => <span className="text-[#0f172a] dark:text-[#f8fafc] tabular-nums">{formatRupiah(r.total_nilai_po)}</span>,
     },
     {
@@ -180,6 +186,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Selisih vs Rata-rata',
       width: '160px',
       align: 'right',
+      sortValue: (r) => Number(r.avg_deviasi_persen ?? 0),
+      filterValue: (r) => `${Number(r.avg_deviasi_persen || 0).toFixed(1)}%`,
       render: (r) => {
         const pct = Number(r.avg_deviasi_persen || 0);
         const cls =
@@ -205,6 +213,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Skor Kemahalan',
       width: '140px',
       align: 'center',
+      sortValue: (r) => Number(r.rating_kemahalan ?? 3),
+      filterValue: (r) => Number(r.rating_kemahalan || 3).toFixed(2),
       render: (r) => {
         const score = Number(r.rating_kemahalan || 3);
         const pctWidth = Math.min(100, Math.max(10, (score / 5) * 100));
@@ -234,6 +244,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Avg Lead RO',
       width: '100px',
       align: 'right',
+      sortValue: (r) => (r.avg_lead_days !== null ? Number(r.avg_lead_days) : 99999),
+      filterValue: (r) => (r.avg_lead_days !== null ? `${r.avg_lead_days} hr` : '-'),
       render: (r) => (
         <span className="text-[#475569] dark:text-slate-400 tabular-nums">
           {r.avg_lead_days !== null ? `${r.avg_lead_days} hr` : '-'}
@@ -245,6 +257,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Kategori',
       width: '130px',
       align: 'center',
+      sortValue: (r) => r.kategori_harga || '',
+      filterValue: (r) => r.kategori_harga || '',
       render: (r) => {
         const tone: MierukaStatusTone =
           r.kategori_harga === 'Termahal'
@@ -263,6 +277,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
     {
       key: 'part',
       header: 'Sparepart',
+      sortValue: (r) => r.nama_barang || '',
+      filterValue: (r) => `${r.nama_barang} ${r.part_code} ${r.jenis}`,
       render: (r) => (
         <div>
           <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama_barang}</p>
@@ -276,6 +292,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       key: 'vendor',
       header: 'Vendor',
       width: '170px',
+      sortValue: (r) => r.nama_vendor || '',
+      filterValue: (r) => `${r.nama_vendor} ${r.satuan}`,
       render: (r) => (
         <div>
           <p className="text-slate-700 dark:text-slate-200 font-medium truncate">{r.nama_vendor}</p>
@@ -290,6 +308,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Rata-rata Vendor / Unit',
       width: '150px',
       align: 'right',
+      sortValue: (r) => Number(r.avg_unit_price_vendor ?? 0),
+      filterValue: (r) => `${r.avg_unit_price_vendor} ${formatRupiah(r.avg_unit_price_vendor)}`,
       render: (r) => (
         <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
           {formatRupiah(r.avg_unit_price_vendor)}
@@ -301,6 +321,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Rata-rata Semua Vendor',
       width: '150px',
       align: 'right',
+      sortValue: (r) => Number(r.part_avg_unit_price ?? 0),
+      filterValue: (r) => `${r.part_avg_unit_price} ${formatRupiah(r.part_avg_unit_price)}`,
       render: (r) => (
         <span className="text-[#475569] dark:text-slate-400 tabular-nums">{formatRupiah(r.part_avg_unit_price)}</span>
       ),
@@ -310,6 +332,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Selisih / Unit',
       width: '140px',
       align: 'right',
+      sortValue: (r) => Number(r.deviasi_persen ?? 0),
+      filterValue: (r) => `${Number(r.deviasi_persen || 0).toFixed(1)}%`,
       render: (r) => {
         const dev = Number(r.deviasi_persen || 0);
         const cls = dev > 5 ? 'text-red-700 dark:text-red-300' : dev < -5 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300';

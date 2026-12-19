@@ -881,6 +881,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       key: 'wo_number',
       header: 'No. WO',
       width: '125px',
+      sortValue: (w) => w.wo_number || '',
+      filterValue: (w) => `${w.wo_number} ${w.sumber || 'Manual'}`,
       render: (w) => (
         <div>
           <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{w.wo_number}</span>
@@ -891,6 +893,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     {
       key: 'asset',
       header: 'Mesin / Objek',
+      sortValue: (w) =>
+        w.master_assets ? w.master_assets.asset_name : w.objek_non_mesin || '',
+      filterValue: (w) =>
+        `${w.master_assets ? `${w.master_assets.asset_code} ${w.master_assets.asset_name}` : w.objek_non_mesin || ''} ${w.problem_description || ''}`,
       render: (w) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
@@ -906,6 +912,14 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       key: 'pic',
       header: 'Teknisi',
       width: '150px',
+      sortValue: (w) =>
+        w.multi_pic.length > 0
+          ? w.multi_pic.map((p) => p.nama).join(', ')
+          : w.technician?.full_name || '',
+      filterValue: (w) =>
+        w.multi_pic.length > 0
+          ? w.multi_pic.map((p) => p.nama).join(', ')
+          : w.technician?.full_name || '',
       render: (w) => (
         <span className="text-slate-700 dark:text-slate-200">
           {w.multi_pic.length > 0
@@ -919,6 +933,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       header: 'Kerja / Tunggu',
       width: '120px',
       align: 'center',
+      sortValue: (w) => Number(w.menit_kerja ?? 0),
+      filterValue: (w) => `${w.menit_kerja}m / ${w.menit_tunggu}m`,
       render: (w) => (
         <span className="font-mono text-[11px] tabular-nums text-amber-700 dark:text-amber-300">
           {w.menit_kerja}m / {w.menit_tunggu}m
@@ -929,6 +945,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       key: 'status',
       header: 'Status',
       width: '155px',
+      sortValue: (w) => w.status || '',
+      filterValue: (w) => w.status || '',
       render: (w) => (
         <div className="space-y-1">
           <StatusBadge

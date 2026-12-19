@@ -194,6 +194,8 @@ export const NotificationCenterModule: React.FC = () => {
       key: 'status',
       header: 'Status',
       width: '108px',
+      sortValue: (n) => `${isNotificationReadByUser(n, uid) ? 1 : 0} ${n.tipe}`,
+      filterValue: (n) => `${isNotificationReadByUser(n, uid) ? 'dibaca' : 'baru belum dibaca'} ${n.tipe}`,
       render: (n) => {
         const read = isNotificationReadByUser(n, uid);
         const tone =
@@ -221,6 +223,8 @@ export const NotificationCenterModule: React.FC = () => {
       key: 'source',
       header: 'Sumber',
       width: '128px',
+      sortValue: (n) => SOURCE_LABELS[classifyNotificationSource(n)],
+      filterValue: (n) => SOURCE_LABELS[classifyNotificationSource(n)],
       render: (n) => (
         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200 whitespace-nowrap">
           {SOURCE_LABELS[classifyNotificationSource(n)]}
@@ -230,6 +234,8 @@ export const NotificationCenterModule: React.FC = () => {
     {
       key: 'content',
       header: 'Notifikasi',
+      sortValue: (n) => n.judul || '',
+      filterValue: (n) => `${n.judul} ${n.ref_id || ''} ${n.pesan}`,
       render: (n) => {
         const read = isNotificationReadByUser(n, uid);
         return (
@@ -253,6 +259,8 @@ export const NotificationCenterModule: React.FC = () => {
       key: 'time',
       header: 'Waktu',
       width: '150px',
+      sortValue: (n) => n.created_at || '',
+      filterValue: (n) => `${n.created_at} ${formatDateTime(n.created_at)}`,
       render: (n) => (
         <span className="text-[11px] text-[#475569] dark:text-slate-400 whitespace-nowrap tabular-nums">
           {formatDateTime(n.created_at)}

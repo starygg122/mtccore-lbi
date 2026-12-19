@@ -164,11 +164,15 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'kode',
       header: 'Kode Alat',
       width: '120px',
+      sortValue: (t) => t.kode_alat || '',
+      filterValue: (t) => t.kode_alat || '',
       render: (t) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{t.kode_alat}</span>,
     },
     {
       key: 'nama',
       header: 'Nama Alat Kerja',
+      sortValue: (t) => t.nama_alat || '',
+      filterValue: (t) => `${t.nama_alat} ${t.kategori} ${t.lokasi_simpan}`,
       render: (t) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{t.nama_alat}</p>
@@ -183,6 +187,8 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Tersedia',
       width: '110px',
       align: 'center',
+      sortValue: (t) => Number(t.jumlah_tersedia ?? 0),
+      filterValue: (t) => `${t.jumlah_tersedia} / ${t.jumlah_total}`,
       render: (t) => (
         <span className="font-mono font-semibold tabular-nums text-amber-800 dark:text-amber-300">
           {t.jumlah_tersedia} / {t.jumlah_total}
@@ -193,6 +199,8 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'kondisi',
       header: 'Kondisi',
       width: '130px',
+      sortValue: (t) => t.kondisi || '',
+      filterValue: (t) => t.kondisi || '',
       render: (t) => (
         <StatusBadge
           tone={t.kondisi === 'Baik' ? 'normal' : t.kondisi === 'Perlu Perbaikan' ? 'waspada' : 'kritis'}
@@ -228,11 +236,15 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'Kode Pinjam',
       width: '125px',
+      sortValue: (l) => l.loan_code || '',
+      filterValue: (l) => l.loan_code || '',
       render: (l) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{l.loan_code}</span>,
     },
     {
       key: 'alat',
       header: 'Alat & Keperluan',
+      sortValue: (l) => `${l.nama_alat} ${l.kode_alat}`,
+      filterValue: (l) => `${l.kode_alat} ${l.nama_alat} ${l.no_wo || ''} ${l.keperluan || ''}`,
       render: (l) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
@@ -249,12 +261,16 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'peminjam',
       header: 'Peminjam',
       width: '140px',
+      sortValue: (l) => l.peminjam_nama || '',
+      filterValue: (l) => l.peminjam_nama || '',
       render: (l) => <span className="text-slate-700 dark:text-slate-200">{l.peminjam_nama}</span>,
     },
     {
       key: 'status',
       header: 'Status',
       width: '130px',
+      sortValue: (l) => l.status || '',
+      filterValue: (l) => l.status || '',
       render: (l) => (
         <StatusBadge
           tone={l.status === 'Dikembalikan' ? 'normal' : l.status === 'Terlambat' ? 'kritis' : 'waspada'}

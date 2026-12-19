@@ -82,6 +82,8 @@ export const MasterAreaModule: React.FC = () => {
       key: 'code',
       header: 'Kode Gedung',
       width: '130px',
+      sortValue: (r) => r.building_code || '',
+      filterValue: (r) => r.building_code || '',
       render: (r) => (
         <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.building_code}
@@ -91,6 +93,8 @@ export const MasterAreaModule: React.FC = () => {
     {
       key: 'name',
       header: 'Nama Gedung',
+      sortValue: (r) => r.building_name || '',
+      filterValue: (r) => `${r.building_name || ''} ${r.description || ''}`,
       render: (r) => (
         <div>
           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.building_name}</p>
@@ -103,6 +107,8 @@ export const MasterAreaModule: React.FC = () => {
       header: 'Jumlah Ruangan / Area',
       width: '175px',
       align: 'center',
+      sortValue: (r) => roomCountByBuilding[r.id] || 0,
+      filterValue: (r) => `${roomCountByBuilding[r.id] || 0} lokasi`,
       render: (r) => (
         <span className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
           {roomCountByBuilding[r.id] || 0} lokasi
@@ -113,6 +119,8 @@ export const MasterAreaModule: React.FC = () => {
       key: 'status',
       header: 'Status',
       width: '110px',
+      sortValue: (r) => (r.is_active ? 'Aktif' : 'Nonaktif'),
+      filterValue: (r) => (r.is_active ? 'Aktif' : 'Nonaktif'),
       render: (r) => (
         <StatusBadge
           tone={r.is_active ? 'normal' : 'neutral'}
@@ -126,6 +134,8 @@ export const MasterAreaModule: React.FC = () => {
       header: 'Aksi',
       width: '90px',
       align: 'right',
+      sortable: false,
+      filterable: false,
       render: (r) =>
         canEdit && !r.id.startsWith('fallback-') ? (
           <button

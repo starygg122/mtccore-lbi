@@ -25,6 +25,14 @@ import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
+import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../../utils/pmNaturalSort';
 
 interface ManagedUserRow {
   id: string;
@@ -359,17 +367,65 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
     return buildEditableAccessSnapshot(editRole, activeUserRoleDefaults, baseUserOverride);
   }, [activeUser, editRole, activeUserRoleDefaults, editUserAccessDraft, editUserAccessReset]);
 
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortState, setSortState] = useState<
+    TableSortState<'account' | 'role' | 'device' | 'status'> | null
+  >(null);
+
+  const handleSort = (
+    key: 'account' | 'role' | 'device' | 'status',
+    dir?: SortDirection
+  ) => {
+    setSortState((prev) => toggleSortState(prev, key, dir));
+  };
+
+  const uniqueRoles = useMemo(
+    () => Array.from(new Set(users.map((u) => u.role))).sort(),
+    [users]
+  );
+
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
+    const list = users.filter((u) => {
+      if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+      if (statusFilter === 'active' && !u.is_active) return false;
+      if (statusFilter === 'inactive' && u.is_active) return false;
+      if (!q) return true;
+      return (
         u.username.toLowerCase().includes(q) ||
         u.full_name.toLowerCase().includes(q) ||
         u.role.toLowerCase().includes(q) ||
         u.department.toLowerCase().includes(q)
-    );
-  }, [users, search]);
+      );
+    });
+    if (!sortState) return list;
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortState.key === 'account') {
+        cmp = naturalCompare(`${a.full_name} ${a.username}`, `${b.full_name} ${b.username}`);
+      } else if (sortState.key === 'role') {
+        cmp = naturalCompare(`${a.role} ${a.department}`, `${b.role} ${b.department}`);
+      } else if (sortState.key === 'device') {
+        const devA =
+          a.role === 'teknisi'
+            ? a.auth_user_id
+              ? assignmentCountByAuthId[a.auth_user_id] || 0
+              : 0
+            : 999999;
+        const devB =
+          b.role === 'teknisi'
+            ? b.auth_user_id
+              ? assignmentCountByAuthId[b.auth_user_id] || 0
+              : 0
+            : 999999;
+        cmp = naturalCompare(devA, devB);
+      } else if (sortState.key === 'status') {
+        cmp = naturalCompare(a.is_active ? 'Aktif' : 'Nonaktif', b.is_active ? 'Aktif' : 'Nonaktif');
+      }
+      return applySortDirection(cmp, sortState.dir);
+    });
+  }, [users, search, roleFilter, statusFilter, sortState, assignmentCountByAuthId]);
 
   if (!canView) {
     return (
@@ -436,19 +492,42 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
       {subView === 'accounts' && (
         <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative w-full sm:w-72">
-              <FlaticonIcon
-                name="search"
-                size="sm"
-                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari username, nama, role, departemen..."
-                className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-72">
+                <FlaticonIcon
+                  name="search"
+                  size="sm"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cari username, nama, role, departemen..."
+                  className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+                />
+              </div>
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
+                className="luxury-input px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="all">Semua Role</option>
+                {uniqueRoles.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                className="luxury-input px-3 py-2 rounded-xl text-xs"
+              >
+                <option value="all">Semua Status</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </select>
             </div>
             <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Perangkat APPROVED tersedia dari Sub-Menu 1:{' '}
@@ -460,10 +539,34 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
-                  <th className="py-3 px-4">Akun</th>
-                  <th className="py-3 px-4">Role &amp; Departemen</th>
-                  <th className="py-3 px-4">Perangkat Diizinkan</th>
-                  <th className="py-3 px-4">Status</th>
+                  <PmSortableTh
+                    label="Akun"
+                    sortKey="account"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Role & Departemen"
+                    sortKey="role"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Perangkat Diizinkan"
+                    sortKey="device"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
+                  <PmSortableTh
+                    label="Status"
+                    sortKey="status"
+                    activeSort={sortState}
+                    onSort={handleSort}
+                    className="py-3 px-4"
+                  />
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>

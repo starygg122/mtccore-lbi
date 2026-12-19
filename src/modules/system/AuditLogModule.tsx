@@ -131,6 +131,15 @@ export const AuditLogModule: React.FC = () => {
       key: 'time',
       header: 'Waktu',
       width: '155px',
+      sortValue: (r) => r.occurred_at || '',
+      filterValue: (r) =>
+        `${r.occurred_at} ${new Date(r.occurred_at).toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })}`,
       render: (r) => (
         <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 whitespace-nowrap">
           {new Date(r.occurred_at).toLocaleString('id-ID', {
@@ -147,12 +156,18 @@ export const AuditLogModule: React.FC = () => {
       key: 'user',
       header: 'Pengguna',
       width: '130px',
+      sortValue: (r) => r.username || '',
+      filterValue: (r) => r.username || '',
       render: (r) => <span className="font-mono text-amber-700 dark:text-amber-300 font-medium">@{r.username}</span>,
     },
     {
       key: 'aksi',
       header: 'Aksi',
       width: '105px',
+      sortable: true,
+      filterable: true,
+      sortValue: (r) => r.aksi.toUpperCase(),
+      filterValue: (r) => r.aksi.toUpperCase(),
       render: (r) => {
         const a = r.aksi.toUpperCase();
         const tone =
@@ -168,6 +183,8 @@ export const AuditLogModule: React.FC = () => {
       key: 'modul',
       header: 'Modul / Tabel',
       width: '165px',
+      sortValue: (r) => r.modul || '',
+      filterValue: (r) => `${r.modul} ${r.record_id || ''}`,
       render: (r) => (
         <div className="min-w-0">
           <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">{r.modul}</p>
@@ -180,6 +197,8 @@ export const AuditLogModule: React.FC = () => {
     {
       key: 'detail',
       header: 'Ringkasan Perubahan',
+      sortValue: (r) => r.detail || '',
+      filterValue: (r) => r.detail || '',
       render: (r) => <span className="text-slate-700 dark:text-slate-300 line-clamp-1">{r.detail || '-'}</span>,
     },
     {

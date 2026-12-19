@@ -18,6 +18,14 @@ import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
+import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import {
+  applySortDirection,
+  naturalCompare,
+  toggleSortState,
+  type SortDirection,
+  type TableSortState,
+} from '../../utils/pmNaturalSort';
 import { supabase } from '../../lib/supabase';
 import {
   MonitoringAddDetailModal,
@@ -49,6 +57,17 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
   const [filterShift, setFilterShift] = useState<number | 'all'>('all');
   const [filterMode, setFilterMode] = useState<MonitoringMode | 'all'>('Normal');
   const [filterStatus, setFilterStatus] = useState<'all' | 'Bahaya' | 'Waspada' | 'Normal'>('all');
+  const [search, setSearch] = useState('');
+  const [sortState, setSortState] = useState<
+    TableSortState<'date' | 'shift' | 'source' | 'status' | 'by'> | null
+  >(null);
+
+  const handleSort = (
+    key: 'date' | 'shift' | 'source' | 'status' | 'by',
+    dir?: SortDirection
+  ) => {
+    setSortState((prev) => toggleSortState(prev, key, dir));
+  };
 
   const { data: logs = [], isLoading: loading } = useMonitoringLogsEnhanced({
     filterDate,
@@ -73,7 +92,8 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
   const [sharePayload, setSharePayload] = useState<MonitoringReportPayload | null>(null);
 
   const enrichedLogs = useMemo(() => {
-    return logs
+    const q = search.trim().toLowerCase();
+    const list = logs
       .map((log) => {
         const details = log.monitoring_log_details || [];
         let bahaya = 0;
@@ -88,13 +108,45 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         });
         return { log, total: details.length, bahaya, waspada, off, foto };
       })
-      .filter(({ bahaya, waspada }) => {
-        if (filterStatus === 'Bahaya') return bahaya > 0;
-        if (filterStatus === 'Waspada') return waspada > 0;
-        if (filterStatus === 'Normal') return bahaya === 0 && waspada === 0;
-        return true;
+      .filter(({ log, bahaya, waspada }) => {
+        if (filterStatus === 'Bahaya' && bahaya <= 0) return false;
+        if (filterStatus === 'Waspada' && waspada <= 0) return false;
+        if (filterStatus === 'Normal' && (bahaya > 0 || waspada > 0)) return false;
+        if (!q) return true;
+        return (
+          (log.log_date || '').toLowerCase().includes(q) ||
+          (log.batch_code || '').toLowerCase().includes(q) ||
+          (log.submitted_by || '').toLowerCase().includes(q) ||
+          (log.source_type || '').toLowerCase().includes(q)
+        );
       });
-  }, [logs, filterStatus]);
+
+    if (!sortState) return list;
+
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortState.key === 'date') {
+        cmp = naturalCompare(
+          `${a.log.log_date || ''} ${a.log.batch_code || a.log.id}`,
+          `${b.log.log_date || ''} ${b.log.batch_code || b.log.id}`
+        );
+      } else if (sortState.key === 'shift') {
+        cmp = naturalCompare(Number(a.log.shift || 0), Number(b.log.shift || 0));
+      } else if (sortState.key === 'source') {
+        cmp = naturalCompare(
+          a.log.source_type || 'Input Monitoring Web',
+          b.log.source_type || 'Input Monitoring Web'
+        );
+      } else if (sortState.key === 'status') {
+        const scoreA = a.bahaya * 10000 + a.waspada * 100 + a.total;
+        const scoreB = b.bahaya * 10000 + b.waspada * 100 + b.total;
+        cmp = naturalCompare(scoreA, scoreB);
+      } else if (sortState.key === 'by') {
+        cmp = naturalCompare(a.log.submitted_by || '', b.log.submitted_by || '');
+      }
+      return applySortDirection(cmp, sortState.dir);
+    });
+  }, [logs, filterStatus, search, sortState]);
 
   const handleViewDetails = async (log: MonitoringLogEnhanced) => {
     setLoadingDetailId(log.id);
@@ -241,7 +293,17 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-[#152033] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <div className="bg-white dark:bg-[#152033] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Cari Batch / Petugas</label>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Batch, petugas, sumber..."
+            className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+          />
+        </div>
         <div>
           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Tanggal</label>
           <DateNavigator
@@ -300,10 +362,12 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
           <TactileButton
             variant="secondary"
             onClick={() => {
+              setSearch('');
               setFilterDate('');
               setFilterShift('all');
               setFilterStatus('all');
               setFilterMode('Normal');
+              setSortState(null);
             }}
             className="w-full py-2 text-xs"
           >
@@ -317,11 +381,41 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 uppercase text-[#475569] dark:text-slate-400">
-              <th className="py-3.5 px-4">Tanggal &amp; Batch</th>
-              <th className="py-3.5 px-4">Shift</th>
-              <th className="py-3.5 px-4">Sumber Input</th>
-              <th className="py-3.5 px-4">Ringkasan Status</th>
-              <th className="py-3.5 px-4">Diinput Oleh</th>
+              <PmSortableTh
+                label="Tanggal & Batch"
+                sortKey="date"
+                activeSort={sortState}
+                onSort={handleSort}
+                className="py-3.5 px-4"
+              />
+              <PmSortableTh
+                label="Shift"
+                sortKey="shift"
+                activeSort={sortState}
+                onSort={handleSort}
+                className="py-3.5 px-4"
+              />
+              <PmSortableTh
+                label="Sumber Input"
+                sortKey="source"
+                activeSort={sortState}
+                onSort={handleSort}
+                className="py-3.5 px-4"
+              />
+              <PmSortableTh
+                label="Ringkasan Status"
+                sortKey="status"
+                activeSort={sortState}
+                onSort={handleSort}
+                className="py-3.5 px-4"
+              />
+              <PmSortableTh
+                label="Diinput Oleh"
+                sortKey="by"
+                activeSort={sortState}
+                onSort={handleSort}
+                className="py-3.5 px-4"
+              />
               <th className="py-3.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>

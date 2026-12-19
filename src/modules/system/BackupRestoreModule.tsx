@@ -220,12 +220,16 @@ export const BackupRestoreModule: React.FC = () => {
       key: 'code',
       header: 'Kode Snapshot',
       width: '190px',
+      sortValue: (r) => r.snapshot_code || '',
+      filterValue: (r) => r.snapshot_code || '',
       render: (r) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.snapshot_code}</span>,
     },
     {
       key: 'type',
       header: 'Tipe',
       width: '130px',
+      sortValue: (r) => r.snapshot_type || '',
+      filterValue: (r) => r.snapshot_type || '',
       render: (r) => (
         <StatusBadge
           tone={
@@ -243,6 +247,8 @@ export const BackupRestoreModule: React.FC = () => {
       key: 'domain',
       header: 'Domain & Ukuran',
       width: '150px',
+      sortValue: (r) => Number(r.file_size_bytes ?? 0),
+      filterValue: (r) => `${r.domain} ${formatBytes(r.file_size_bytes)}`,
       render: (r) => (
         <span className="font-mono text-slate-700 dark:text-slate-300">
           {r.domain} · {formatBytes(r.file_size_bytes)}
@@ -252,6 +258,8 @@ export const BackupRestoreModule: React.FC = () => {
     {
       key: 'notes',
       header: 'Catatan',
+      sortValue: (r) => r.notes || '',
+      filterValue: (r) => `${r.notes || ''} ${r.created_by_name || ''}`,
       render: (r) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] line-clamp-1">{r.notes || '-'}</p>
@@ -263,6 +271,15 @@ export const BackupRestoreModule: React.FC = () => {
       key: 'time',
       header: 'Waktu',
       width: '150px',
+      sortValue: (r) => r.created_at || '',
+      filterValue: (r) =>
+        `${r.created_at} ${new Date(r.created_at).toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })}`,
       render: (r) => (
         <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400">
           {new Date(r.created_at).toLocaleString('id-ID', {

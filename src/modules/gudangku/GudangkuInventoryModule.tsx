@@ -781,6 +781,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       key: 'id',
       header: 'ID Mutasi / Tgl',
       width: '145px',
+      sortValue: (t) => `${t.tanggal_transaksi || ''} ${t.id_mutasi || ''}`,
+      filterValue: (t) => `${t.id_mutasi || ''} ${formatDateId(t.tanggal_transaksi)} ${t.tanggal_transaksi}`,
       render: (t) => (
         <div>
           <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{t.id_mutasi || '-'}</p>
@@ -791,6 +793,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     {
       key: 'part',
       header: 'Barang & Dokumen',
+      sortValue: (t) => t.master_spareparts?.part_name || '',
+      filterValue: (t) =>
+        `${t.master_spareparts?.part_name || ''} ${t.doc_no || ''} ${t.area_mesin || ''}`,
       render: (t) => (
         <div>
           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{t.master_spareparts?.part_name || '-'}</p>
@@ -836,6 +841,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Tipe',
       width: '105px',
       align: 'center',
+      sortValue: (t) => t.tx_type || '',
+      filterValue: (t) => t.tx_type || '',
       render: (t) => (
         <StatusBadge
           tone={Number(t.masuk || 0) > 0 ? 'normal' : Number(t.keluar || 0) > 0 ? 'waspada' : 'info'}
@@ -848,6 +855,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Masuk',
       width: '105px',
       align: 'right',
+      sortValue: (t) => Number(t.masuk || 0),
+      filterValue: (t) => (Number(t.masuk || 0) > 0 ? `${t.masuk} ${t.master_spareparts?.unit || ''}` : '-'),
       render: (t) => (
         <div className="flex flex-col items-end tabular-nums">
           <span className={Number(t.masuk || 0) > 0 ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-slate-500 dark:text-slate-400'}>
@@ -866,6 +875,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Keluar',
       width: '105px',
       align: 'right',
+      sortValue: (t) => Number(t.keluar || 0),
+      filterValue: (t) => (Number(t.keluar || 0) > 0 ? `${t.keluar} ${t.master_spareparts?.unit || ''}` : '-'),
       render: (t) => (
         <div className="flex flex-col items-end tabular-nums">
           <span className={Number(t.keluar || 0) > 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-slate-500 dark:text-slate-400'}>
@@ -883,6 +894,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       key: 'by',
       header: 'Oleh / DIT-RIT',
       width: '150px',
+      sortValue: (t) => t.oleh_penerima || '',
+      filterValue: (t) => `${t.oleh_penerima || ''} ${t.nomor_dit || ''} ${t.nomor_rit || ''}`,
       render: (t) => (
         <div>
           <p className="text-slate-700 dark:text-slate-200 truncate">{t.oleh_penerima || '-'}</p>
@@ -1440,6 +1453,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     {
                       key: 'name',
                       header: 'Nama Barang',
+                      sortValue: (r) => r.partName || '',
+                      filterValue: (r) => `${r.partName} ${r.rackLocation}`,
                       render: (r) => (
                         <div>
                           <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.partName}</p>
@@ -1452,6 +1467,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       header: 'Sistem MTC',
                       width: '105px',
                       align: 'right',
+                      sortValue: (r) => Number(r.qtySistem ?? 0),
+                      filterValue: (r) => `${r.qtySistem} ${r.unit}`,
                       render: (r) => <span>{formatQty(r.qtySistem)} {r.unit}</span>,
                     },
                     {
@@ -1459,6 +1476,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       header: 'Accurate',
                       width: '105px',
                       align: 'right',
+                      sortValue: (r) => Number(r.qtyAccurate ?? 0),
+                      filterValue: (r) => `${r.qtyAccurate} ${r.unit}`,
                       render: (r) => <span>{formatQty(r.qtyAccurate)} {r.unit}</span>,
                     },
                     {
@@ -1466,6 +1485,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       header: 'Selisih',
                       width: '115px',
                       align: 'right',
+                      sortable: true,
+                      filterable: true,
+                      sortValue: (r) => Number(r.selisih ?? 0),
+                      filterValue: (r) => String(r.selisih ?? ''),
                       render: (r) => (
                         <span
                           className={`font-semibold ${
@@ -1485,6 +1508,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       header: 'Status',
                       width: '140px',
                       align: 'center',
+                      sortValue: (r) => r.status || '',
+                      filterValue: (r) => r.status || '',
                       render: (r) => <StatusBadge tone={reconcileTone(r.status)} label={r.status} />,
                     },
                   ]}
@@ -1573,6 +1598,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     key: 'code',
                     header: 'ID Reservasi',
                     width: '130px',
+                    sortValue: (r) => `${r.tanggal || ''} ${r.reservation_code}`,
+                    filterValue: (r) => `${r.reservation_code} ${formatDateId(r.tanggal)}`,
                     render: (r) => (
                       <div>
                         <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.reservation_code}</p>
@@ -1583,6 +1610,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {
                     key: 'part',
                     header: 'Barang & Keperluan',
+                    sortValue: (r) => r.master_spareparts?.part_name || '',
+                    filterValue: (r) =>
+                      `${r.master_spareparts?.part_name || ''} ${r.master_spareparts?.part_code || ''} ${r.untuk || ''} ${r.oleh_nama || ''}`,
                     render: (r) => (
                       <div>
                         <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.master_spareparts?.part_name || '-'}</p>
@@ -1597,6 +1627,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Qty',
                     width: '95px',
                     align: 'right',
+                    sortValue: (r) => Number(r.qty ?? 0),
+                    filterValue: (r) => `${r.qty} ${r.master_spareparts?.unit || ''}`,
                     render: (r) => (
                       <span className="font-semibold text-amber-800 dark:text-amber-300">
                         {formatQty(r.qty)} {r.master_spareparts?.unit || ''}
@@ -1608,6 +1640,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Status',
                     width: '110px',
                     align: 'center',
+                    sortValue: (r) => r.status || '',
+                    filterValue: (r) => r.status || '',
                     render: (r) => (
                       <StatusBadge
                         tone={r.status === 'Selesai' ? 'normal' : r.status === 'Aktif' ? 'waspada' : 'neutral'}
@@ -1666,6 +1700,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 key: 'doc',
                 header: 'No. Dokumen / ID SO',
                 width: '165px',
+                sortValue: (r) => `${r.tanggal_audit || ''} ${r.doc_no || r.so_code}`,
+                filterValue: (r) => `${r.doc_no} ${r.so_code}`,
                 render: (r) => (
                   <div>
                     <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.doc_no}</p>
@@ -1676,6 +1712,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               {
                 key: 'audit',
                 header: 'Sesi Audit & Auditor',
+                sortValue: (r) => r.nama_audit || '',
+                filterValue: (r) => `${r.nama_audit} ${r.auditor_name} ${formatDateId(r.tanggal_audit)}`,
                 render: (r) => (
                   <div>
                     <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_audit}</p>
@@ -1689,6 +1727,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 key: 'counts',
                 header: 'Hasil Pemeriksaan',
                 width: '210px',
+                sortValue: (r) => Number(r.jumlah_kurang ?? 0) + Number(r.jumlah_lebih ?? 0),
+                filterValue: (r) => `Sesuai ${r.jumlah_sesuai} Kurang ${r.jumlah_kurang} Lebih ${r.jumlah_lebih}`,
                 render: (r) => (
                   <div className="flex items-center gap-2 text-[11px]">
                     <span className="text-emerald-700 dark:text-emerald-300">Sesuai: {r.jumlah_sesuai}</span>
@@ -1702,6 +1742,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 header: 'Nilai Selisih',
                 width: '140px',
                 align: 'right',
+                sortValue: (r) => Number(r.total_nilai_selisih ?? 0),
+                filterValue: (r) => `${r.total_nilai_selisih} ${formatRupiah(r.total_nilai_selisih)}`,
                 render: (r) => (
                   <span className={r.total_nilai_selisih < 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-[#0f172a] dark:text-[#f8fafc]'}>
                     {formatRupiah(r.total_nilai_selisih)}
@@ -1784,6 +1826,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {
                     key: 'nama',
                     header: 'Nama Pengambil / Teknisi',
+                    sortValue: (r) => r.nama || '',
+                    filterValue: (r) => r.nama || '',
                     render: (r) => <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama}</span>,
                   },
                   {
@@ -1791,6 +1835,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Frekuensi Ambil',
                     width: '125px',
                     align: 'right',
+                    sortValue: (r) => Number(r.txCount ?? 0),
+                    filterValue: (r) => `${r.txCount} transaksi`,
                     render: (r) => <span>{r.txCount} transaksi</span>,
                   },
                   {
@@ -1798,6 +1844,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Jenis SKU',
                     width: '100px',
                     align: 'right',
+                    sortValue: (r) => Number(r.skuCount ?? 0),
+                    filterValue: (r) => `${r.skuCount} item`,
                     render: (r) => <span>{r.skuCount} item</span>,
                   },
                   {
@@ -1805,6 +1853,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Total Qty',
                     width: '110px',
                     align: 'right',
+                    sortValue: (r) => Number(r.totalQty ?? 0),
+                    filterValue: (r) => String(r.totalQty ?? ''),
                     render: (r) => <span className="font-semibold text-amber-800 dark:text-amber-300">{formatQty(r.totalQty)}</span>,
                   },
                   {
@@ -1812,6 +1862,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Est. Nilai Konsumsi',
                     width: '150px',
                     align: 'right',
+                    sortValue: (r) => Number(r.estValue ?? 0),
+                    filterValue: (r) => `${r.estValue} ${formatRupiah(r.estValue)}`,
                     render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.estValue)}</span>,
                   },
                   {
@@ -1819,6 +1871,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Terakhir Ambil',
                     width: '120px',
                     align: 'center',
+                    sortValue: (r) => r.lastDate || '',
+                    filterValue: (r) => `${r.lastDate || ''} ${formatDateId(r.lastDate)}`,
                     render: (r) => <span className="text-[#475569] dark:text-slate-400">{formatDateId(r.lastDate)}</span>,
                   },
                 ]}
@@ -1836,6 +1890,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {
                     key: 'area',
                     header: 'Mesin / Area',
+                    sortValue: (r) => r.area || '',
+                    filterValue: (r) => r.area || '',
                     render: (r) => <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.area}</span>,
                   },
                   {
@@ -1843,6 +1899,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Transaksi',
                     width: '110px',
                     align: 'right',
+                    sortValue: (r) => Number(r.txCount ?? 0),
+                    filterValue: (r) => String(r.txCount ?? ''),
                     render: (r) => <span>{r.txCount}</span>,
                   },
                   {
@@ -1850,6 +1908,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'SKU Dipakai',
                     width: '110px',
                     align: 'right',
+                    sortValue: (r) => Number(r.skuCount ?? 0),
+                    filterValue: (r) => String(r.skuCount ?? ''),
                     render: (r) => <span>{r.skuCount}</span>,
                   },
                   {
@@ -1857,6 +1917,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Total Qty',
                     width: '110px',
                     align: 'right',
+                    sortValue: (r) => Number(r.totalQty ?? 0),
+                    filterValue: (r) => String(r.totalQty ?? ''),
                     render: (r) => <span className="font-semibold text-amber-800 dark:text-amber-300">{formatQty(r.totalQty)}</span>,
                   },
                   {
@@ -1864,6 +1926,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Est. Biaya Sparepart',
                     width: '160px',
                     align: 'right',
+                    sortValue: (r) => Number(r.estValue ?? 0),
+                    filterValue: (r) => `${r.estValue} ${formatRupiah(r.estValue)}`,
                     render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.estValue)}</span>,
                   },
                 ]}
