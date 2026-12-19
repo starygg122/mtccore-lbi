@@ -8,8 +8,6 @@ import {
   QR_A4_STICKERS_PER_PAGE,
   chunkQrAssets,
   downloadAssetQrStickersA4Pdf,
-  getAssetRoomSubtitle,
-  getSafeAssetDisplayCode,
 } from '../../utils/pmAssetQrPdfExport';
 import { SkeletonBlock } from '../../components/ui/SkeletonShimmer';
 
@@ -193,7 +191,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
               Stiker QR A4 Mesin / Aset — {areaSummaryLabel}
             </h3>
             <p className="text-[11px] text-[#A1A1AA]">
-              {assets.length} aset · {pages.length} lembar A4 (12 stiker/halaman · tanpa hex ID &amp; URL)
+              {assets.length} aset · {pages.length} lembar A4 (12 stiker/halaman · QR, gedung &amp; nama mesin)
             </p>
           </div>
         </div>
@@ -257,43 +255,35 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
                 <div className="pm-qr-a4-grid">
                   {pageAssets.map((asset) => {
                     const qrSrc = qrImages[asset.id];
-                    const safeCode = getSafeAssetDisplayCode(asset);
-                    const roomSub = getAssetRoomSubtitle(asset);
-                    const metaLine = [safeCode, roomSub].filter(Boolean).join(' · ');
+                    const buildingName =
+                      (asset.gedung_area || '').trim() ||
+                      (asset.lokasi || '').trim() ||
+                      (asset.facility || '').trim() ||
+                      'LBI';
 
                     return (
                       <div
                         key={asset.id}
-                        className="pm-qr-a4-sticker border border-slate-900 rounded-md bg-white text-black px-2 py-1.5 flex flex-col items-center justify-between text-center overflow-hidden"
+                        className="pm-qr-a4-sticker border border-slate-900 rounded-md bg-white text-black px-2.5 py-2.5 flex flex-col items-center justify-center gap-1.5 text-center overflow-hidden"
                       >
-                        <div className="w-full border-b border-slate-300 pb-1 flex items-center justify-between gap-1 text-[6.5pt]">
-                          <span className="font-bold text-slate-900 shrink-0">PT LBI • MTC</span>
-                          <span className="text-slate-600 truncate">{asset.lokasi || 'LBI'}</span>
-                        </div>
-
-                        <div className="my-auto py-0.5 flex items-center justify-center">
+                        <div className="flex items-center justify-center shrink-0">
                           {generating || !qrSrc ? (
-                            <SkeletonBlock className="w-[30mm] h-[30mm]" />
+                            <SkeletonBlock className="w-[38mm] h-[38mm]" />
                           ) : (
                             <img
                               src={qrSrc}
                               alt={`QR ${asset.asset_name}`}
-                              className="w-[31mm] h-[31mm] object-contain block"
+                              className="w-[38mm] h-[38mm] object-contain block"
                             />
                           )}
                         </div>
 
                         <div className="w-full space-y-0.5">
-                          <p className="text-[7.5pt] font-bold text-black leading-tight line-clamp-2 break-words">
-                            {asset.asset_name}
+                          <p className="text-[8pt] font-semibold text-slate-700 leading-tight truncate">
+                            {buildingName}
                           </p>
-                          {metaLine && (
-                            <p className="text-[5.8pt] text-slate-600 leading-tight truncate">
-                              {metaLine}
-                            </p>
-                          )}
-                          <p className="text-[5.5pt] font-bold uppercase tracking-wider text-slate-800 border-t border-slate-200 pt-0.5">
-                            SCAN LAPOR MASALAH / CEK PM
+                          <p className="text-[8.5pt] font-bold text-black leading-tight line-clamp-2 break-words">
+                            {asset.asset_name}
                           </p>
                         </div>
                       </div>

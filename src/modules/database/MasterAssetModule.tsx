@@ -358,7 +358,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       return;
     }
     let active = true;
-    void generateQrDataUrl(buildMachineIssueQrUrl(effectiveAssetCode), 220).then((url) => {
+    void generateQrDataUrl(buildMachineIssueQrUrl(effectiveAssetCode), 280).then((url) => {
       if (active) setDrawerQrPreview(url);
     });
     return () => {
@@ -501,18 +501,6 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     roomByIdMap,
   ]);
 
-  const buildQrSubLabel = useCallback(
-    (a: MasterAssetFull): string => {
-      const rCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
-      const rName =
-        a.master_rooms?.room_name || (a.room_id ? roomByIdMap.get(a.room_id)?.room_name || '' : '');
-      const roomPart =
-        rCode !== 'RM00' ? (rName ? `${rCode} - ${rName}` : rCode) : a.area_proses || '';
-      return [roomPart, a.physical_position].filter(Boolean).join(' · ');
-    },
-    [roomByIdMap]
-  );
-
   const selectedPrintableAssets: QrPrintableItem[] = useMemo(() => {
     return filteredAssets
       .filter((a) => selectedIds[a.id])
@@ -521,10 +509,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         asset_id: a.id,
         code: a.asset_code,
         name: a.asset_name,
-        lokasi: a.building_code || a.gedung_area || a.lokasi,
-        subLabel: buildQrSubLabel(a),
+        lokasi: a.gedung_area || a.lokasi || a.building_code || 'LBI',
       }));
-  }, [filteredAssets, selectedIds, buildQrSubLabel]);
+  }, [filteredAssets, selectedIds]);
 
   const openNewAssetDrawer = () => {
     if (!canEdit) return;
@@ -1018,8 +1005,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   asset_id: row.id,
                   code: row.asset_code,
                   name: row.asset_name,
-                  lokasi: row.building_code || row.gedung_area || row.lokasi,
-                  subLabel: buildQrSubLabel(row),
+                  lokasi: row.gedung_area || row.lokasi || row.building_code || 'LBI',
                 },
               ])
             }
@@ -2435,23 +2421,19 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-5 flex flex-col items-center text-center space-y-4">
                   {effectiveAssetCode.trim() ? (
                     <>
-                      <div className="bg-white text-black p-3 rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-between">
-                        <div className="w-full flex justify-between text-[7pt] font-bold border-b border-slate-800 pb-0.5">
-                          <span>PT LBI • MTC</span>
-                          <span>{formState.gedung_area}</span>
-                        </div>
+                      <div className="bg-white text-black p-[2.5mm] rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-center gap-[1.4mm] text-center overflow-hidden">
                         {effectiveDrawerQr && (
                           <img
                             src={effectiveDrawerQr}
-                            alt={`QR ${effectiveAssetCode}`}
-                            className="w-[26mm] h-[26mm] object-contain"
+                            alt={`QR ${formState.asset_name || effectiveAssetCode}`}
+                            className="w-[31mm] h-[31mm] object-contain shrink-0 block"
                           />
                         )}
-                        <div className="w-full">
-                          <p className="font-mono font-extrabold text-[8.5pt] leading-none truncate">
-                            {effectiveAssetCode}
+                        <div className="w-full space-y-[0.5mm]">
+                          <p className="text-[7pt] font-semibold text-slate-700 leading-tight truncate">
+                            {formState.gedung_area || formState.lokasi || 'LBI'}
                           </p>
-                          <p className="text-[6.8pt] font-semibold line-clamp-2 mt-0.5">
+                          <p className="text-[7.5pt] font-bold text-black leading-tight line-clamp-2 break-words">
                             {formState.asset_name || 'Nama Mesin'}
                           </p>
                         </div>

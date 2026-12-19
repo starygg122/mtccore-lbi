@@ -109,56 +109,33 @@ export async function downloadAssetQrStickersA4Pdf(
       doc.setLineWidth(0.35);
       doc.roundedRect(x, y, cardW, cardH, 1.5, 1.5);
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text('PT LBI • MTC', x + 2.5, y + 4.3);
-      const lokasiShort = (asset.lokasi || 'LBI').slice(0, 18);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6);
-      doc.setTextColor(51, 65, 85);
-      doc.text(lokasiShort, x + cardW - 2.5, y + 4.3, { align: 'right' });
-
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.2);
-      doc.line(x + 2, y + 5.6, x + cardW - 2, y + 5.6);
-
-      const qrSize = 31;
+      const qrSize = 38;
       const qrX = x + (cardW - qrSize) / 2;
-      const qrY = y + 7.5;
+      const qrY = y + 4.5;
       const qrDataUrl = qrMap.get(asset.id);
       if (qrDataUrl) {
         doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
       }
 
+      const buildingName =
+        (asset.gedung_area || '').trim() ||
+        (asset.lokasi || '').trim() ||
+        (asset.facility || '').trim() ||
+        'LBI';
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(51, 65, 85);
+      const buildingLines = doc.splitTextToSize(buildingName, cardW - 5) as string[];
+      doc.text(buildingLines[0] || buildingName, x + cardW / 2, qrY + qrSize + 5, {
+        align: 'center',
+      });
+
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.4);
+      doc.setFontSize(8.5);
       doc.setTextColor(0, 0, 0);
       const nameLines = doc.splitTextToSize(asset.asset_name || '-', cardW - 5) as string[];
       const clampedName = nameLines.slice(0, 2);
-      doc.text(clampedName, x + cardW / 2, qrY + qrSize + 4.2, { align: 'center' });
-
-      const afterNameY = qrY + qrSize + 4.2 + (clampedName.length > 1 ? 5.6 : 3.2);
-
-      const safeCode = getSafeAssetDisplayCode(asset);
-      const roomSub = getAssetRoomSubtitle(asset);
-      const metaLine = [safeCode, roomSub].filter(Boolean).join(' · ');
-      if (metaLine) {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(5.6);
-        doc.setTextColor(51, 65, 85);
-        const trimmedMeta = metaLine.length > 36 ? `${metaLine.slice(0, 35)}…` : metaLine;
-        doc.text(trimmedMeta, x + cardW / 2, afterNameY + 1.2, { align: 'center' });
-      }
-
-      doc.setDrawColor(226, 232, 240);
-      doc.line(x + 3, y + cardH - 5.2, x + cardW - 3, y + cardH - 5.2);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(5.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text('SCAN LAPOR MASALAH / CEK PM', x + cardW / 2, y + cardH - 2.1, {
-        align: 'center',
-      });
+      doc.text(clampedName, x + cardW / 2, qrY + qrSize + 9.6, { align: 'center' });
     });
   });
 

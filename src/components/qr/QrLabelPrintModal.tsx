@@ -60,7 +60,7 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
             const payload = isMachine
               ? buildMachineIssueQrUrl(item.code)
               : buildSparepartQrPayload({ id_item: item.subLabel, part_code: item.code });
-            const url = await generateQrDataUrl(payload, isMachine ? 260 : 200);
+            const url = await generateQrDataUrl(payload, isMachine ? 300 : 200);
             return [item.id, url] as const;
           })
         );
@@ -171,13 +171,25 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
               return (
                 <div
                   key={item.id}
+                  title={isMachine ? `${item.code} — ${item.name}` : undefined}
                   className="p-2.5 rounded-xl bg-[#141821] border border-white/[0.06] flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-mono font-bold text-[#F3DC99] truncate">
-                      {item.code}
-                    </p>
-                    <p className="text-[11px] text-[#A1A1AA] truncate">{item.name}</p>
+                    {isMachine ? (
+                      <>
+                        <p className="text-xs font-bold text-[#F3DC99] truncate">{item.name}</p>
+                        <p className="text-[11px] text-[#A1A1AA] truncate">
+                          {item.lokasi || 'LBI'}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xs font-mono font-bold text-[#F3DC99] truncate">
+                          {item.code}
+                        </p>
+                        <p className="text-[11px] text-[#A1A1AA] truncate">{item.name}</p>
+                      </>
+                    )}
                   </div>
                   <input
                     type="number"
@@ -222,45 +234,24 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
                     return (
                       <div
                         key={`${item.id}-${copyIndex}`}
-                        className="qr-label-50mm border border-slate-900 bg-white text-black p-[2mm] flex flex-col items-center justify-between text-center overflow-hidden"
+                        className="qr-label-50mm border border-slate-900 bg-white text-black p-[2.5mm] flex flex-col items-center justify-center gap-[1.4mm] text-center overflow-hidden"
                         style={{ width: '50mm', height: '50mm', boxSizing: 'border-box' }}
                       >
-                        <div className="w-full border-b border-slate-800 pb-[0.8mm] flex items-center justify-between text-[7pt] font-bold tracking-tight">
-                          <span>PT LBI • MTC</span>
-                          <span className="truncate max-w-[24mm]">{item.lokasi || 'LBI'}</span>
-                        </div>
-
                         {qrSrc && (
                           <img
                             src={qrSrc}
-                            alt={`QR ${item.code}`}
-                            className="object-contain"
-                            style={{ width: '26mm', height: '26mm' }}
+                            alt={`QR ${item.name}`}
+                            className="object-contain shrink-0 block"
+                            style={{ width: '31mm', height: '31mm' }}
                           />
                         )}
 
-                        <div className="w-full space-y-[0.35mm]">
-                          <p
-                            className={`font-mono font-bold ${
-                              item.code.length > 26
-                                ? 'text-[5.4pt] leading-tight break-all'
-                                : item.code.length > 20
-                                ? 'text-[6pt] leading-tight break-all'
-                                : 'text-[8.5pt] leading-none truncate'
-                            }`}
-                          >
-                            {item.code}
+                        <div className="w-full space-y-[0.5mm]">
+                          <p className="text-[7pt] font-semibold text-slate-700 leading-tight truncate">
+                            {item.lokasi || 'LBI'}
                           </p>
-                          <p className="text-[6.4pt] font-semibold leading-tight line-clamp-1">
+                          <p className="text-[7.5pt] font-bold text-black leading-tight line-clamp-2 break-words">
                             {item.name}
-                          </p>
-                          {item.subLabel && (
-                            <p className="text-[5.4pt] text-slate-700 leading-tight truncate">
-                              {item.subLabel}
-                            </p>
-                          )}
-                          <p className="text-[5.5pt] font-bold uppercase tracking-wider border-t border-slate-300 pt-[0.4mm]">
-                            SCAN LAPOR MASALAH
                           </p>
                         </div>
                       </div>
