@@ -287,7 +287,7 @@ const NewItemPrEditModalInner: React.FC<
         size="2xl"
         badge={
           !isAdmin ? (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/35">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300/35">
               Kesempatan Edit 1x
             </span>
           ) : undefined
@@ -313,7 +313,7 @@ const NewItemPrEditModalInner: React.FC<
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Nama Teknisi
               </label>
               <select
@@ -337,7 +337,7 @@ const NewItemPrEditModalInner: React.FC<
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Shift / Jam
               </label>
               <input
@@ -353,7 +353,7 @@ const NewItemPrEditModalInner: React.FC<
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Tanggal Pengajuan
               </label>
               <input
@@ -370,13 +370,13 @@ const NewItemPrEditModalInner: React.FC<
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                   No. WO / PM (jika ada)
                 </label>
                 <button
                   type="button"
                   onClick={() => setWoPickerOpen(true)}
-                  className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+                  className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                 >
                   Pilih WO/PM
                 </button>
@@ -400,9 +400,9 @@ const NewItemPrEditModalInner: React.FC<
           </div>
 
           {isAdmin && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-[#0E1117] border border-white/[0.08]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60">
               <div>
-                <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                   Doc No. (Kop PDF)
                 </label>
                 <input
@@ -416,7 +416,7 @@ const NewItemPrEditModalInner: React.FC<
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                   Rev No.
                 </label>
                 <input
@@ -430,7 +430,7 @@ const NewItemPrEditModalInner: React.FC<
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                   Rev.
                 </label>
                 <input
@@ -448,7 +448,7 @@ const NewItemPrEditModalInner: React.FC<
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#F8FAFC]">
+              <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Daftar Item Barang ({rows.length})
               </span>
               <TactileButton
@@ -464,9 +464,9 @@ const NewItemPrEditModalInner: React.FC<
               </TactileButton>
             </div>
 
-            <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117] lenis-scroller">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto bg-white dark:bg-[#152033] lenis-scroller">
               <table className="w-full min-w-[1180px] text-xs border-collapse">
-                <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                   <tr>
                     <th className="px-2 py-2 text-center w-9">No</th>
                     <th className="px-2 py-2 text-left min-w-[230px]">
@@ -484,12 +484,12 @@ const NewItemPrEditModalInner: React.FC<
                     <th className="px-2 py-2 text-center w-10" />
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                   {rows.map((r, idx) => {
                     const simMatches = similarMatchesMap.get(r.key) ?? [];
                     return (
                       <tr key={r.key} className="align-top">
-                        <td className="px-2 py-2 text-center font-mono text-[#A1A1AA] tabular-nums">
+                        <td className="px-2 py-2 text-center font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                           {idx + 1}
                         </td>
                         <td className="px-1.5 py-1.5 space-y-1">
@@ -503,7 +503,7 @@ const NewItemPrEditModalInner: React.FC<
                           {simMatches.map((m) => (
                             <p
                               key={m.sparepart.id}
-                              className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1 leading-snug"
+                              className="text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 border border-amber-500/25 rounded-md px-2 py-1 leading-snug"
                             >
                               Item serupa sudah terdaftar di Gudang:{' '}
                               <strong className="font-mono">{m.sparepart.part_code}</strong> -{' '}
@@ -580,7 +580,7 @@ const NewItemPrEditModalInner: React.FC<
                           </select>
                         </td>
                         <td className="px-1.5 py-1.5">
-                          <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
+                          <div className="flex items-center justify-center gap-1 bg-slate-50 dark:bg-[#0b1220] p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
                             {(['Sudah', 'Belum'] as const).map((opt) => (
                               <button
                                 key={opt}
@@ -589,9 +589,9 @@ const NewItemPrEditModalInner: React.FC<
                                 className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer ${
                                   r.foto_info_grup === opt
                                     ? opt === 'Sudah'
-                                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                    : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                      ? 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                                 }`}
                               >
                                 {opt}
@@ -627,7 +627,7 @@ const NewItemPrEditModalInner: React.FC<
                               setRows((prev) => prev.filter((item) => item.key !== r.key));
                             }}
                             aria-label="Hapus baris"
-                            className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <FlaticonIcon name="trash" size="xs" />
                           </button>
@@ -816,7 +816,7 @@ const NewItemPrVerifyModalInner: React.FC<
         <div className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Status Pengajuan
               </label>
               <select
@@ -834,8 +834,8 @@ const NewItemPrVerifyModalInner: React.FC<
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-                Nama Koordinator <span className="text-red-400">*</span>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                Nama Koordinator <span className="text-red-600 dark:text-red-400">*</span>
               </label>
               <input
                 type="text"
@@ -849,7 +849,7 @@ const NewItemPrVerifyModalInner: React.FC<
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Doc No. / Rev No. / Rev.
               </label>
               <div className="grid grid-cols-3 gap-1.5">
@@ -886,7 +886,7 @@ const NewItemPrVerifyModalInner: React.FC<
               </div>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Catatan Admin
               </label>
               <input
@@ -902,16 +902,16 @@ const NewItemPrVerifyModalInner: React.FC<
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto bg-white dark:bg-[#152033]">
             <table className="w-full min-w-[960px] text-xs border-collapse">
-              <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+              <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                 <tr>
                   <th className="px-2.5 py-2 text-center w-10">No</th>
                   <th className="px-2.5 py-2 text-left">Nama Sparepart &amp; Spesifikasi</th>
                   <th className="px-2.5 py-2 text-left w-36">Mesin / Unit</th>
                   <th className="px-2.5 py-2 text-center w-20">Qty</th>
                   <th className="px-2.5 py-2 text-center w-24">Prioritas</th>
-                  <th className="px-2.5 py-2 text-left w-48 text-[#F3DC99]">
+                  <th className="px-2.5 py-2 text-left w-48 text-amber-800 dark:text-amber-300">
                     isi sudah diajukan (admin)
                   </th>
                   {isAdmin && (
@@ -919,22 +919,22 @@ const NewItemPrVerifyModalInner: React.FC<
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {record.items.map((it) => {
                   const regCode = registeredLocal[it.id] || it.registered_part_code || '';
                   return (
                     <tr key={it.id}>
-                      <td className="px-2.5 py-2 text-center font-mono text-[#A1A1AA]">
+                      <td className="px-2.5 py-2 text-center font-mono text-[#475569] dark:text-slate-400">
                         {it.line_no}
                       </td>
                       <td className="px-2.5 py-2">
-                        <div className="font-medium text-[#F8FAFC]">{it.nama_spek}</div>
+                        <div className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{it.nama_spek}</div>
                         {it.part_no_merk && (
-                          <div className="text-[10px] text-[#71717A]">{it.part_no_merk}</div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">{it.part_no_merk}</div>
                         )}
                       </td>
-                      <td className="px-2.5 py-2 text-[#A1A1AA]">{it.mesin_unit || '-'}</td>
-                      <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
+                      <td className="px-2.5 py-2 text-[#475569] dark:text-slate-400">{it.mesin_unit || '-'}</td>
+                      <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                         {it.qty_diminta} {it.satuan}
                       </td>
                       <td className="px-2.5 py-2 text-center">
@@ -952,7 +952,7 @@ const NewItemPrVerifyModalInner: React.FC<
                             setItemStatuses((prev) => ({ ...prev, [it.id]: e.target.value }));
                           }}
                           placeholder="Masukkan Nomor PR / status"
-                          className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs border-[#D4AF37]/35"
+                          className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-xs border-amber-400/60 dark:border-[#f59e0b]/40"
                         />
                       </td>
                       {isAdmin && (
@@ -977,7 +977,7 @@ const NewItemPrVerifyModalInner: React.FC<
                                   admin_pr_status: itemStatuses[it.id] ?? it.admin_pr_status,
                                 })
                               }
-                              className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#141821] hover:bg-[#D4AF37] hover:text-[#0B0D12] text-[#F3DC99] text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
+                              className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-100 dark:bg-[#1e293b] hover:bg-[#D4AF37] hover:text-[#0B0D12] text-amber-800 dark:text-amber-300 text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap transition-colors"
                             >
                               + Daftarkan ke Master Gudang
                             </button>
@@ -1084,34 +1084,34 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
       }
     >
       <div className="space-y-4 text-xs">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#0E1117] p-3.5 rounded-xl border border-white/[0.08]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white dark:bg-[#152033] p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60">
           <div>
-            <span className="text-[10px] text-[#71717A] block">Nama Teknisi</span>
-            <span className="font-semibold text-[#F8FAFC]">{record.technician_name}</span>
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Nama Teknisi</span>
+            <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{record.technician_name}</span>
           </div>
           <div>
-            <span className="text-[10px] text-[#71717A] block">Shift / Jam</span>
-            <span className="font-medium text-[#E4E4E7]">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Shift / Jam</span>
+            <span className="font-medium text-slate-700 dark:text-slate-200">
               {record.shift_label || `Shift ${record.shift}`}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-[#71717A] block">Tanggal Pengajuan</span>
-            <span className="font-mono font-medium text-[#F8FAFC] tabular-nums">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Tanggal Pengajuan</span>
+            <span className="font-mono font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
               {record.request_date}
             </span>
           </div>
           <div>
-            <span className="text-[10px] text-[#71717A] block">No. WO / PM</span>
-            <span className="font-mono font-medium text-[#F3DC99]">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">No. WO / PM</span>
+            <span className="font-mono font-medium text-amber-800 dark:text-amber-300">
               {record.wo_pm_number || '-'}
             </span>
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto bg-white dark:bg-[#152033]">
           <table className="w-full min-w-[900px] text-xs border-collapse">
-            <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+            <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
               <tr>
                 <th className="px-2 py-2 text-center w-8">No</th>
                 <th className="px-2 py-2 text-left">Nama Sparepart &amp; Spesifikasi Teknis</th>
@@ -1125,11 +1125,11 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                 <th className="px-2 py-2 text-left">Keterangan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {record.items.map((it) => (
                 <tr key={it.id}>
-                  <td className="px-2 py-2 text-center font-mono text-[#A1A1AA]">{it.line_no}</td>
-                  <td className="px-2 py-2 text-[#F8FAFC] font-medium">
+                  <td className="px-2 py-2 text-center font-mono text-[#475569] dark:text-slate-400">{it.line_no}</td>
+                  <td className="px-2 py-2 text-[#0f172a] dark:text-[#f8fafc] font-medium">
                     <div>{it.nama_spek}</div>
                     {it.registered_part_code && (
                       <span className="mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-mono mieruka-pill-normal">
@@ -1137,10 +1137,10 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                       </span>
                     )}
                   </td>
-                  <td className="px-2 py-2 text-[#A1A1AA]">{it.part_no_merk || '-'}</td>
-                  <td className="px-2 py-2 text-[#A1A1AA]">{it.mesin_unit || '-'}</td>
-                  <td className="px-2 py-2 text-center text-[#E4E4E7]">{it.jenis_kebutuhan}</td>
-                  <td className="px-2 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
+                  <td className="px-2 py-2 text-[#475569] dark:text-slate-400">{it.part_no_merk || '-'}</td>
+                  <td className="px-2 py-2 text-[#475569] dark:text-slate-400">{it.mesin_unit || '-'}</td>
+                  <td className="px-2 py-2 text-center text-slate-700 dark:text-slate-200">{it.jenis_kebutuhan}</td>
+                  <td className="px-2 py-2 text-center font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                     {it.qty_diminta} {it.satuan}
                   </td>
                   <td className="px-2 py-2 text-center">
@@ -1152,8 +1152,8 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                       label={it.foto_info_grup}
                     />
                   </td>
-                  <td className="px-2 py-2 font-mono text-[#F3DC99]">{it.admin_pr_status || '-'}</td>
-                  <td className="px-2 py-2 text-[#A1A1AA]">{it.keterangan || '-'}</td>
+                  <td className="px-2 py-2 font-mono text-amber-800 dark:text-amber-300">{it.admin_pr_status || '-'}</td>
+                  <td className="px-2 py-2 text-[#475569] dark:text-slate-400">{it.keterangan || '-'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1161,8 +1161,8 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 text-center space-y-2">
-            <p className="text-[11px] font-semibold text-[#A1A1AA]">Diajukan oleh (Teknisi)</p>
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 text-center space-y-2">
+            <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">Diajukan oleh (Teknisi)</p>
             <div className="h-24 rounded-lg bg-[#F8FAFC] flex items-center justify-center p-2">
               {techSig ? (
                 <img src={techSig} alt="TTD Teknisi" className="max-h-20 object-contain" />
@@ -1170,10 +1170,10 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                 <span className="text-slate-400 text-[11px]">Belum ada TTD</span>
               )}
             </div>
-            <p className="font-semibold text-[#F8FAFC]">{record.technician_name}</p>
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{record.technician_name}</p>
           </div>
-          <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 text-center space-y-2">
-            <p className="text-[11px] font-semibold text-[#A1A1AA]">
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 text-center space-y-2">
+            <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
               Diperiksa &amp; Diajukan oleh (Koordinator)
             </p>
             <div className="h-24 rounded-lg bg-[#F8FAFC] flex items-center justify-center p-2">
@@ -1183,7 +1183,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
                 <span className="text-slate-400 text-[11px]">Menunggu verifikasi Koordinator</span>
               )}
             </div>
-            <p className="font-semibold text-[#F8FAFC]">{record.coordinator_name || '-'}</p>
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{record.coordinator_name || '-'}</p>
           </div>
         </div>
       </div>

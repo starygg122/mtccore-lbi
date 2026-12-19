@@ -25,11 +25,11 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
   return (
     <div className={className}>
       <div className="flex items-center justify-between gap-2 mb-1">
-        <label className="text-[11px] font-medium text-[#A1A1AA]">{label}</label>
+        <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">{label}</label>
         <span
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#D4AF37]/14 border border-[#D4AF37]/30 text-[10px] font-semibold text-[#F3DC99] select-none"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] font-semibold text-amber-800 dark:text-amber-300 select-none"
         >
-          <FlaticonIcon name="lock" variant="sr" size="xs" className="text-[#E8C670]" />
+          <FlaticonIcon name="lock" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
           <span>{badgeText}</span>
         </span>
       </div>
@@ -47,12 +47,12 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
           value={value}
           placeholder={placeholder}
           aria-readonly="true"
-          className="w-full pl-8 pr-8 py-2 rounded-xl text-xs font-mono font-semibold tabular-nums bg-[#0B0D12]/90 border border-[#D4AF37]/25 text-[#E8C670] placeholder:text-[#71717A] cursor-not-allowed select-all focus:outline-none"
+          className="w-full pl-8 pr-8 py-2 rounded-xl text-xs font-mono font-semibold tabular-nums bg-slate-50/90 dark:bg-[#0b1220]/90 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 placeholder:text-[#71717A] cursor-not-allowed select-all focus:outline-none"
         />
         <FlaticonIcon
           name="lock"
           size="xs"
-          className="text-[#71717A] absolute right-3 pointer-events-none"
+          className="text-slate-500 dark:text-slate-400 absolute right-3 pointer-events-none"
         />
       </div>
     </div>

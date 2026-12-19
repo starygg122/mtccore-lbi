@@ -228,7 +228,7 @@ const RegisterToWarehouseModalInner: React.FC<{
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Kategori Master Sparepart
             </label>
             <select
@@ -248,7 +248,7 @@ const RegisterToWarehouseModalInner: React.FC<{
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jenis Item Gudang
             </label>
             <select
@@ -266,8 +266,8 @@ const RegisterToWarehouseModalInner: React.FC<{
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
-            Nama Barang (Master Sparepart) <span className="text-red-400">*</span>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+            Nama Barang (Master Sparepart) <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <input
             type="text"
@@ -278,7 +278,7 @@ const RegisterToWarehouseModalInner: React.FC<{
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
             Spesifikasi / Merek &amp; Part No.
           </label>
           <input
@@ -291,7 +291,7 @@ const RegisterToWarehouseModalInner: React.FC<{
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Satuan Dasar (dari form: {item.satuan})
             </label>
             <select
@@ -310,7 +310,7 @@ const RegisterToWarehouseModalInner: React.FC<{
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Lokasi Rak
             </label>
             <input
@@ -323,7 +323,7 @@ const RegisterToWarehouseModalInner: React.FC<{
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Min Stok</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Min Stok</label>
               <input
                 type="number"
                 min="0"
@@ -333,7 +333,7 @@ const RegisterToWarehouseModalInner: React.FC<{
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Max Stok</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Max Stok</label>
               <input
                 type="number"
                 min="0"

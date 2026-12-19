@@ -352,7 +352,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
   const modalNode = (
     <div
-      className="fixed inset-0 z-[106] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[106] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Unduh atau Cetak Jadwal Bulanan PM"
@@ -360,9 +360,9 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className="bg-[#0E1117] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header Modal */}
-        <div className="px-4 sm:px-5 py-3.5 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {selectedAction ? (
               <button
@@ -372,22 +372,22 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   setErrorMsg(null);
                 }}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-xs font-medium text-[#E4E4E7] hover:border-[#D4AF37]/45 hover:text-[#F3DC99] disabled:opacity-50 cursor-pointer transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-50 cursor-pointer transition-colors shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali</span>
               </button>
             ) : (
-              <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <Download className="w-4 h-4" />
               </div>
             )}
 
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[#F8FAFC] truncate">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                 {activeActionMeta ? `Pengaturan ${activeActionMeta.title}` : 'Unduh / Cetak Jadwal PM'}
               </h3>
-              <p className="text-[11px] text-[#A1A1AA] truncate">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                 {activeActionMeta
                   ? activeActionMeta.subtitle
                   : 'Pilih format keluaran untuk Jadwal Bulanan Preventive Maintenance'}
@@ -400,7 +400,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
             onClick={onClose}
             disabled={busy}
             aria-label="Tutup modal"
-            className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.18] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+            className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center cursor-pointer transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -424,16 +424,16 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         setSelectedAction(card.id);
                         setErrorMsg(null);
                       }}
-                      className="group text-left p-4 rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/50 hover:bg-[#181D29] active:scale-[0.985] transition-all cursor-pointer flex items-start gap-3.5"
+                      className="group text-left p-4 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:bg-slate-100 dark:hover:bg-[#1e293b] active:scale-[0.985] transition-colors cursor-pointer flex items-start gap-3.5"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-[#0B0D12] border border-white/[0.08] group-hover:border-[#D4AF37]/45 group-hover:bg-[#D4AF37]/12 text-[#E8C670] flex items-center justify-center shrink-0 transition-colors">
+                      <div className="w-10 h-10 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 group-hover:border-[#D4AF37]/45 group-hover:bg-[#D4AF37]/12 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 transition-colors">
                         <IconComp className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-[#F8FAFC] group-hover:text-[#F3DC99] transition-colors">
+                        <div className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] transition-colors">
                           {card.title}
                         </div>
-                        <p className="text-[11px] text-[#A1A1AA] mt-0.5 leading-relaxed">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 leading-relaxed">
                           {card.subtitle}
                         </p>
                       </div>
@@ -443,17 +443,17 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
               </div>
 
               {/* Ringkasan Filter Aktif */}
-              <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] px-3.5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#A1A1AA]">
+              <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-3.5 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#475569] dark:text-slate-400">
                 <span>
-                  Periode: <strong className="text-[#F3DC99]">{monthName} {selectedYear}</strong>
+                  Periode: <strong className="text-amber-800 dark:text-amber-300">{monthName} {selectedYear}</strong>
                 </span>
-                <span className="text-white/20">•</span>
+                <span className="text-slate-300 dark:text-white/20">•</span>
                 <span>
-                  Acuan: <strong className="text-[#E4E4E7]">{formatShortDateId(refDateIso)}</strong>
+                  Acuan: <strong className="text-slate-700 dark:text-slate-200">{formatShortDateId(refDateIso)}</strong>
                 </span>
-                <span className="text-white/20">•</span>
+                <span className="text-slate-300 dark:text-white/20">•</span>
                 <span>
-                  Mode: <strong className="text-[#E4E4E7]">{modeLabel}</strong>
+                  Mode: <strong className="text-slate-700 dark:text-slate-200">{modeLabel}</strong>
                 </span>
               </div>
             </div>
@@ -463,24 +463,24 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
              * ================================================================ */
             <div className="space-y-4">
               {errorMsg && (
-                <div className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-3.5 py-2 text-xs text-rose-200">
+                <div className="rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-500/35 px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300">
                   {errorMsg}
                 </div>
               )}
 
               {/* Strip Filter Aktif (untuk Cetak, CSV, Excel) */}
               {selectedAction !== 'qr' && (
-                <div className="rounded-xl bg-[#0B0D12] border border-white/[0.07] px-3.5 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#A1A1AA]">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-3.5 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#475569] dark:text-slate-400">
                   <span>
-                    Filter Aktif: <strong className="text-[#F3DC99]">{monthName} {selectedYear}</strong>
+                    Filter Aktif: <strong className="text-amber-800 dark:text-amber-300">{monthName} {selectedYear}</strong>
                   </span>
-                  <span className="text-white/20">•</span>
+                  <span className="text-slate-300 dark:text-white/20">•</span>
                   <span>
-                    Tgl Acuan: <strong className="text-[#E4E4E7]">{formatShortDateId(refDateIso)}</strong>
+                    Tgl Acuan: <strong className="text-slate-700 dark:text-slate-200">{formatShortDateId(refDateIso)}</strong>
                   </span>
-                  <span className="text-white/20">•</span>
+                  <span className="text-slate-300 dark:text-white/20">•</span>
                   <span>
-                    Mode: <strong className="text-[#E4E4E7]">{modeLabel}</strong>
+                    Mode: <strong className="text-slate-700 dark:text-slate-200">{modeLabel}</strong>
                   </span>
                 </div>
               )}
@@ -488,31 +488,31 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
               {/* 1. Cakupan Area / Kategori (Wajib di keempat aksi) */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold text-[#F8FAFC]">
+                  <label className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Cakupan Area / Kategori
                   </label>
-                  <span className="text-[11px] text-[#E8C670] tabular-nums font-medium">
+                  <span className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums font-medium">
                     {combinedSelectedAssets.length} aset terpilih
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[#141821] border border-white/[0.08] p-2.5 space-y-2">
+                <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
                   {/* Opsi 1: Semua Area */}
                   <button
                     type="button"
                     onClick={handleToggleAllAreas}
                     className={`w-full px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isAllAreasSelected
-                        ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
-                        : 'bg-[#0B0D12] border-white/[0.08] text-[#E4E4E7] hover:border-white/[0.18]'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 text-xs font-semibold">
                       <span
                         className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
                           isAllAreasSelected
-                            ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                            : 'bg-[#141821] border-white/[0.2] text-transparent'
+                            ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
+                            : 'bg-slate-100 dark:bg-[#1e293b] border-white/[0.2] text-transparent'
                         }`}
                       >
                         <Check className="w-3 h-3 stroke-[3]" />
@@ -522,8 +522,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold tabular-nums ${
                         isAllAreasSelected
-                          ? 'bg-[#D4AF37]/25 text-[#F3DC99]'
-                          : 'bg-[#141821] text-[#A1A1AA]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       {totalUniqueActiveAssets}
@@ -542,16 +542,16 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                           onClick={() => handleToggleArea(tab.id)}
                           className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             checked
-                              ? 'bg-[#D4AF37]/12 border-[#D4AF37]/45 text-[#F8FAFC]'
-                              : 'bg-[#0B0D12] border-white/[0.07] text-[#A1A1AA] hover:text-[#E4E4E7] hover:border-white/[0.16]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                              : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600'
                           }`}
                         >
                           <span className="flex items-center gap-2 min-w-0 text-xs">
                             <span
                               className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                                 checked
-                                  ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                                  : 'bg-[#141821] border-white/[0.2] text-transparent'
+                                  ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
+                                  : 'bg-slate-100 dark:bg-[#1e293b] border-white/[0.2] text-transparent'
                               }`}
                             >
                               <Check className="w-3 h-3 stroke-[3]" />
@@ -568,8 +568,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10.5px] font-semibold tabular-nums shrink-0 ${
                               checked
-                                ? 'bg-[#D4AF37]/20 text-[#F3DC99]'
-                                : 'bg-[#141821] text-[#71717A]'
+                                ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300'
+                                : 'bg-slate-100 dark:bg-[#1e293b] text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {tab.count}
@@ -583,14 +583,14 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
               {/* 2. Pengaturan Spesifik: CETAK */}
               {selectedAction === 'print' && (
-                <div className="space-y-3 rounded-xl bg-[#141821] border border-white/[0.08] p-3.5">
+                <div className="space-y-3 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {/* Ukuran Kertas */}
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-semibold text-[#E4E4E7]">
+                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                         Ukuran Kertas
                       </label>
-                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0B0D12] border border-white/[0.08]">
+                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
                         {(['A4', 'A3'] as const).map((sz) => (
                           <button
                             key={sz}
@@ -598,8 +598,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                             onClick={() => setPaperSize(sz)}
                             className={`py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                               paperSize === sz
-                                ? 'bg-[#D4AF37] text-[#0B0D12]'
-                                : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                ? 'bg-[#f59e0b] text-[#0B0D12]'
+                                : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                             }`}
                           >
                             {sz}
@@ -610,10 +610,10 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
                     {/* Orientasi */}
                     <div className="space-y-1.5">
-                      <label className="block text-[11px] font-semibold text-[#E4E4E7]">
+                      <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                         Orientasi
                       </label>
-                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0B0D12] border border-white/[0.08]">
+                      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
                         {(
                           [
                             { id: 'landscape', label: 'Landscape' },
@@ -626,8 +626,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                             onClick={() => setOrientation(ori.id)}
                             className={`py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                               orientation === ori.id
-                                ? 'bg-[#D4AF37] text-[#0B0D12]'
-                                : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                ? 'bg-[#f59e0b] text-[#0B0D12]'
+                                : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                             }`}
                           >
                             {ori.label}
@@ -639,7 +639,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
                   {/* Toggle Pisahkan Halaman per Kategori (jika > 1 area / Semua Area) */}
                   {isMultiArea && (
-                    <div className="pt-2.5 border-t border-white/[0.07]">
+                    <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60">
                       <button
                         type="button"
                         role="switch"
@@ -648,10 +648,10 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         className="w-full text-left flex items-center justify-between gap-3 cursor-pointer group"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[#F8FAFC] group-hover:text-[#F3DC99] transition-colors">
+                          <div className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] transition-colors">
                             Pisahkan halaman per kategori
                           </div>
-                          <p className="text-[11px] text-[#A1A1AA]">
+                          <p className="text-[11px] text-[#475569] dark:text-slate-400">
                             Setiap kategori area dicetak pada lembar halaman tersendiri dengan kop masing-masing.
                           </p>
                         </div>
@@ -659,8 +659,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                           aria-hidden="true"
                           className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors shrink-0 ${
                             separatePagesByCategory
-                              ? 'bg-[#D4AF37]'
-                              : 'bg-[#0B0D12] border border-white/[0.16]'
+                              ? 'bg-[#f59e0b]'
+                              : 'bg-slate-50 dark:bg-[#0b1220] border border-slate-300 dark:border-slate-600/80'
                           }`}
                         >
                           <span
@@ -677,9 +677,9 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
               {/* 2. Pengaturan Spesifik: QR */}
               {selectedAction === 'qr' && (
-                <div className="space-y-3 rounded-xl bg-[#141821] border border-white/[0.08] p-3.5">
+                <div className="space-y-3 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3.5">
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-semibold text-[#E4E4E7]">
+                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200">
                       Mode Keluaran Stiker QR A4
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -688,8 +688,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         onClick={() => setQrOutputMode('preview_print')}
                         className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                           qrOutputMode === 'preview_print'
-                            ? 'bg-[#D4AF37]/14 border-[#D4AF37]/50 text-[#F3DC99]'
-                            : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                         }`}
                       >
                         <div className="text-xs font-semibold">Pratinjau &amp; Cetak A4</div>
@@ -703,8 +703,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         onClick={() => setQrOutputMode('download_pdf')}
                         className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                           qrOutputMode === 'download_pdf'
-                            ? 'bg-[#D4AF37]/14 border-[#D4AF37]/50 text-[#F3DC99]'
-                            : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                         }`}
                       >
                         <div className="text-xs font-semibold">Langsung Unduh PDF A4</div>
@@ -716,8 +716,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   </div>
 
                   {canManage && onOpenQrMonitoringForm && (
-                    <div className="pt-2.5 border-t border-white/[0.07] flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-[#A1A1AA]">
+                    <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#475569] dark:text-slate-400">
                         Butuh QR papan jadwal publik (read-only)?
                       </span>
                       <button
@@ -726,7 +726,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                           onClose();
                           onOpenQrMonitoringForm();
                         }}
-                        className="text-[#E8C670] hover:text-[#F3DC99] font-semibold underline underline-offset-2 cursor-pointer shrink-0"
+                        className="text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-200 font-semibold underline underline-offset-2 cursor-pointer shrink-0"
                       >
                         Buat QR Monitoring
                       </button>
@@ -737,9 +737,9 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
               {/* 2. Pengaturan Spesifik: EXCEL */}
               {selectedAction === 'excel' && isMultiArea && (
-                <div className="space-y-2 rounded-xl bg-[#141821] border border-white/[0.08] p-3.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E4E4E7]">
-                    <Layers className="w-3.5 h-3.5 text-[#E8C670]" />
+                <div className="space-y-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                    <Layers className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                     <span>Pengaturan Sheet Excel (.xlsx)</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -748,8 +748,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                       onClick={() => setExcelSheetMode('combined')}
                       className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                         excelSheetMode === 'combined'
-                          ? 'bg-[#D4AF37]/14 border-[#D4AF37]/50 text-[#F3DC99]'
-                          : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       <div className="text-xs font-semibold">Gabung dalam 1 Sheet</div>
@@ -763,8 +763,8 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                       onClick={() => setExcelSheetMode('separate')}
                       className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                         excelSheetMode === 'separate'
-                          ? 'bg-[#D4AF37]/14 border-[#D4AF37]/50 text-[#F3DC99]'
-                          : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       <div className="text-xs font-semibold">Pisahkan per Sheet</div>
@@ -780,10 +780,10 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
         </div>
 
         {/* Footer Modal */}
-        <div className="px-4 sm:px-5 py-3 bg-[#141821] border-t border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3 bg-slate-100 dark:bg-[#1e293b] border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
           {selectedAction ? (
             <>
-              <span className="text-[11px] text-[#71717A] truncate">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {orderedSelectedTabs.length > 0
                   ? `${orderedSelectedTabs.length} kategori · ${combinedSelectedAssets.length} aset`
                   : 'Belum ada kategori dipilih'}
@@ -793,7 +793,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={busy}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0B0D12] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC] disabled:opacity-50 cursor-pointer transition-colors"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] disabled:opacity-50 cursor-pointer transition-colors"
                 >
                   Batal
                 </button>
@@ -801,7 +801,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   type="button"
                   onClick={handleExecute}
                   disabled={busy || orderedSelectedTabs.length === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-br from-[#F3DC99] via-[#D4AF37] to-[#A67C2E] text-[#0B0D12] shadow-sm hover:brightness-105 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-all"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#f59e0b] hover:bg-[#d97706] dark:hover:bg-[#fbbf24] text-[#0B0D12] shadow-sm hover:brightness-105 active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                   {activeActionMeta && <activeActionMeta.icon className="w-3.5 h-3.5" />}
                   <span>{busy ? 'Memproses...' : activeActionMeta?.ctaLabel}</span>
@@ -810,13 +810,13 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
             </>
           ) : (
             <div className="w-full flex items-center justify-between gap-2">
-              <span className="text-[11px] text-[#71717A]">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Tekan Esc atau klik di luar jendela untuk menutup
               </span>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#0B0D12] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer transition-colors"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
               >
                 Tutup
               </button>

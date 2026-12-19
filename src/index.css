@@ -1,84 +1,227 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ==========================================================================
-   MTCCore LBI — Dark Luxury Navigation + Mieruka Industrial Safety (FASE 0B)
+   MTCCore LBI — Dual-Theme Enterprise & Industrial Design System
+   Light Mode: Clean Enterprise (#f8fafc canvas, #ffffff surface, #e2e8f0 border, #0f172a text)
+   Dark Mode:  Industrial Slate (#0f172a canvas, #152033 surface, #f59e0b amber, #38bdf8 blue)
    ========================================================================== */
 @theme {
-  /* Obsidian Surfaces */
-  --color-luxury-canvas: #07080B;
-  --color-luxury-surface: #0E1117;
-  --color-luxury-surface-2: #141821;
-  --color-luxury-popover: #181C26;
-  --color-luxury-rail: #080A0E;
-  --color-luxury-input: #0B0D12;
-  --color-luxury-border: rgba(255, 255, 255, 0.08);
-  --color-luxury-border-gold: rgba(212, 175, 55, 0.28);
+  --color-luxury-canvas: var(--theme-canvas);
+  --color-luxury-surface: var(--theme-surface);
+  --color-luxury-surface-2: var(--theme-surface-2);
+  --color-luxury-popover: var(--theme-popover);
+  --color-luxury-rail: var(--theme-rail);
+  --color-luxury-input: var(--theme-input);
+  --color-luxury-border: var(--theme-border);
+  --color-luxury-border-gold: var(--theme-border-accent);
 
-  /* Champagne & Brushed Gold */
-  --color-luxury-gold-light: #F3DC99;
-  --color-luxury-gold: #D4AF37;
-  --color-luxury-gold-muted: #E8C670;
-  --color-luxury-gold-deep: #A67C2E;
+  --color-luxury-gold-light: var(--theme-accent-fg);
+  --color-luxury-gold: var(--theme-accent);
+  --color-luxury-gold-muted: var(--theme-accent-muted);
+  --color-luxury-gold-deep: var(--theme-accent-deep);
 
-  /* Typography */
-  --color-luxury-text: #F8FAFC;
-  --color-luxury-text-secondary: #A1A1AA;
-  --color-luxury-text-muted: #71717A;
+  --color-luxury-text: var(--theme-text);
+  --color-luxury-text-secondary: var(--theme-text-secondary);
+  --color-luxury-text-muted: var(--theme-text-muted);
 
-  /* Legacy alias tokens (mapped cleanly to Obsidian Luxury) */
-  --color-mieruka-canvas: #07080B;
-  --color-mieruka-surface: #0E1117;
-  --color-mieruka-surface-muted: #141821;
-  --color-mieruka-rail: #080A0E;
-  --color-mieruka-border: rgba(255, 255, 255, 0.08);
-  --color-mieruka-primary: #D4AF37;
-  --color-mieruka-primary-hover: #E8C670;
-  --color-mieruka-primary-soft: rgba(212, 175, 55, 0.14);
+  --color-mieruka-canvas: var(--theme-canvas);
+  --color-mieruka-surface: var(--theme-surface);
+  --color-mieruka-surface-muted: var(--theme-surface-2);
+  --color-mieruka-rail: var(--theme-rail);
+  --color-mieruka-border: var(--theme-border);
+  --color-mieruka-primary: var(--theme-accent);
+  --color-mieruka-primary-hover: var(--theme-accent-hover);
+  --color-mieruka-primary-soft: var(--theme-accent-soft);
 
-  /* Mieruka High-Contrast Semantic Status on Dark Obsidian */
-  --color-status-normal: #10B981;
-  --color-status-normal-fg: #6EE7B7;
-  --color-status-normal-bg: rgba(16, 185, 129, 0.12);
-  --color-status-normal-border: rgba(16, 185, 129, 0.32);
+  --color-status-normal: var(--status-normal);
+  --color-status-normal-fg: var(--status-normal-fg);
+  --color-status-normal-bg: var(--status-normal-bg);
+  --color-status-normal-border: var(--status-normal-border);
 
-  --color-status-waspada: #F59E0B;
-  --color-status-waspada-fg: #FCD34D;
-  --color-status-waspada-bg: rgba(245, 158, 11, 0.14);
-  --color-status-waspada-border: rgba(245, 158, 11, 0.35);
+  --color-status-waspada: var(--status-waspada);
+  --color-status-waspada-fg: var(--status-waspada-fg);
+  --color-status-waspada-bg: var(--status-waspada-bg);
+  --color-status-waspada-border: var(--status-waspada-border);
 
-  --color-status-kritis: #EF4444;
-  --color-status-kritis-fg: #FCA5A5;
-  --color-status-kritis-bg: rgba(239, 68, 68, 0.14);
-  --color-status-kritis-border: rgba(239, 68, 68, 0.35);
+  --color-status-kritis: var(--status-kritis);
+  --color-status-kritis-fg: var(--status-kritis-fg);
+  --color-status-kritis-bg: var(--status-kritis-bg);
+  --color-status-kritis-border: var(--status-kritis-border);
 
-  /* Elevation Shadows & Calibrated Hairline Depth (no neon glow bloom) */
-  --shadow-luxury-card: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --shadow-luxury-hover: 0 4px 12px -2px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(212, 175, 55, 0.24);
-  --shadow-luxury-popover: 0 16px 36px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --shadow-luxury-drawer: -12px 0 32px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --shadow-luxury-gold-glow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-
-  --shadow-mieruka-card: var(--shadow-luxury-card);
-  --shadow-mieruka-hover: var(--shadow-luxury-hover);
-  --shadow-mieruka-popover: var(--shadow-luxury-popover);
-  --shadow-mieruka-drawer: var(--shadow-luxury-drawer);
-
-  /* Fast Luxury Transition Curves (180–250ms) */
   --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-mieruka: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-tactile: cubic-bezier(0.2, 0, 0, 1);
 }
 
+/* Light Mode Tokens (Default :root) */
 :root {
-  color-scheme: dark;
-  --luxury-duration-fast: 180ms;
-  --luxury-duration-normal: 220ms;
-  --luxury-duration-panel: 240ms;
+  color-scheme: light;
+
+  --theme-canvas: #f8fafc;
+  --theme-surface: #ffffff;
+  --theme-surface-2: #f1f5f9;
+  --theme-surface-hover: #f1f5f9;
+  --theme-popover: #ffffff;
+  --theme-rail: #ffffff;
+  --theme-input: #ffffff;
+  --theme-input-border: #cbd5e1;
+  --theme-input-disabled: #f1f5f9;
+  --theme-border: #e2e8f0;
+  --theme-border-strong: #cbd5e1;
+  --theme-border-accent: rgba(217, 119, 6, 0.38);
+
+  --theme-text: #0f172a;
+  --theme-text-secondary: #475569;
+  --theme-text-muted: #64748b;
+
+  --theme-accent: #f59e0b;
+  --theme-accent-hover: #d97706;
+  --theme-accent-fg: #b45309;
+  --theme-accent-muted: #b45309;
+  --theme-accent-deep: #92400e;
+  --theme-accent-soft: rgba(245, 158, 11, 0.12);
+  --theme-blue: #0284c7;
+  --theme-blue-fg: #0369a1;
+
+  /* Mieruka Semantic Status — High Contrast on White */
+  --status-normal: #059669;
+  --status-normal-fg: #047857;
+  --status-normal-bg: #ecfdf5;
+  --status-normal-border: #a7f3d0;
+
+  --status-waspada: #d97706;
+  --status-waspada-fg: #b45309;
+  --status-waspada-bg: #fffbeb;
+  --status-waspada-border: #fcd34d;
+
+  --status-kritis: #dc2626;
+  --status-kritis-fg: #b91c1c;
+  --status-kritis-bg: #fef2f2;
+  --status-kritis-border: #fca5a5;
+
+  /* Soft Neutral Light Shadows */
+  --shadow-luxury-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-luxury-hover: 0 2px 6px -1px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(217, 119, 6, 0.28);
+  --shadow-luxury-popover: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 0 0 1px #e2e8f0;
+  --shadow-luxury-drawer: -8px 0 24px -6px rgba(15, 23, 42, 0.12), 0 0 0 1px #e2e8f0;
+  --shadow-luxury-gold-glow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  --shadow-mieruka-card: var(--shadow-luxury-card);
+  --shadow-mieruka-hover: var(--shadow-luxury-hover);
+  --shadow-mieruka-popover: var(--shadow-luxury-popover);
+  --shadow-mieruka-drawer: var(--shadow-luxury-drawer);
+
+  /* Scrollbar & Shimmer Light */
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --scrollbar-thumb-hover: rgba(217, 119, 6, 0.55);
+  --shimmer-bg: #e2e8f0;
+  --shimmer-highlight: rgba(255, 255, 255, 0.65);
+
+  /* Chart Tokens Light */
+  --chart-grid: rgba(15, 23, 42, 0.09);
+  --chart-baseline: rgba(15, 23, 42, 0.18);
+  --chart-axis: #64748b;
+  --chart-axis-active: #b45309;
+  --chart-text: #0f172a;
+  --chart-subtext: #475569;
+  --chart-track: rgba(15, 23, 42, 0.09);
+  --chart-tick: rgba(15, 23, 42, 0.28);
+  --chart-halo: #ffffff;
+  --chart-hover-bg: rgba(15, 23, 42, 0.04);
+  --chart-select-bg: rgba(217, 119, 6, 0.10);
+  --chart-select-border: rgba(217, 119, 6, 0.45);
+  --chart-crosshair: rgba(217, 119, 6, 0.55);
+  --chart-min-text: #0369a1;
+  --chart-max-text: #b91c1c;
+  --chart-dot-stroke: #ffffff;
+  --chart-bar-highlight-stroke: rgba(15, 23, 42, 0.35);
+
+  --luxury-duration-fast: 120ms;
+  --luxury-duration-normal: 150ms;
+  --luxury-duration-panel: 160ms;
   --luxury-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --mieruka-duration-fast: 180ms;
-  --mieruka-duration-normal: 220ms;
-  --mieruka-duration-panel: 240ms;
+  --mieruka-duration-fast: 120ms;
+  --mieruka-duration-normal: 150ms;
+  --mieruka-duration-panel: 160ms;
   --mieruka-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark Mode Tokens (.dark on <html>) */
+.dark {
+  color-scheme: dark;
+
+  --theme-canvas: #0f172a;
+  --theme-surface: #152033;
+  --theme-surface-2: #1e293b;
+  --theme-surface-hover: #1e293b;
+  --theme-popover: #182234;
+  --theme-rail: #0b1220;
+  --theme-input: #0b1220;
+  --theme-input-border: rgba(148, 163, 184, 0.22);
+  --theme-input-disabled: #1e293b;
+  --theme-border: rgba(148, 163, 184, 0.16);
+  --theme-border-strong: rgba(148, 163, 184, 0.28);
+  --theme-border-accent: rgba(245, 158, 11, 0.35);
+
+  --theme-text: #f8fafc;
+  --theme-text-secondary: #94a3b8;
+  --theme-text-muted: #64748b;
+
+  --theme-accent: #f59e0b;
+  --theme-accent-hover: #fbbf24;
+  --theme-accent-fg: #fcd34d;
+  --theme-accent-muted: #fbbf24;
+  --theme-accent-deep: #d97706;
+  --theme-accent-soft: rgba(245, 158, 11, 0.15);
+  --theme-blue: #38bdf8;
+  --theme-blue-fg: #38bdf8;
+
+  /* Mieruka Semantic Status — High Contrast on Industrial Slate */
+  --status-normal: #10b981;
+  --status-normal-fg: #6ee7b7;
+  --status-normal-bg: rgba(16, 185, 129, 0.14);
+  --status-normal-border: rgba(16, 185, 129, 0.34);
+
+  --status-waspada: #f59e0b;
+  --status-waspada-fg: #fcd34d;
+  --status-waspada-bg: rgba(245, 158, 11, 0.15);
+  --status-waspada-border: rgba(245, 158, 11, 0.36);
+
+  --status-kritis: #ef4444;
+  --status-kritis-fg: #fca5a5;
+  --status-kritis-bg: rgba(239, 68, 68, 0.15);
+  --status-kritis-border: rgba(239, 68, 68, 0.36);
+
+  --shadow-luxury-card: 0 1px 2px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-luxury-hover: 0 4px 12px -2px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(245, 158, 11, 0.28);
+  --shadow-luxury-popover: 0 16px 36px -8px rgba(2, 6, 23, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.18);
+  --shadow-luxury-drawer: -12px 0 32px -8px rgba(2, 6, 23, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.18);
+  --shadow-luxury-gold-glow: 0 1px 2px rgba(2, 6, 23, 0.5);
+
+  /* Scrollbar & Shimmer Dark */
+  --scrollbar-thumb: rgba(148, 163, 184, 0.24);
+  --scrollbar-thumb-hover: rgba(245, 158, 11, 0.55);
+  --shimmer-bg: #1e293b;
+  --shimmer-highlight: rgba(248, 250, 252, 0.08);
+
+  /* Chart Tokens Dark */
+  --chart-grid: rgba(148, 163, 184, 0.12);
+  --chart-baseline: rgba(148, 163, 184, 0.22);
+  --chart-axis: #94a3b8;
+  --chart-axis-active: #fbbf24;
+  --chart-text: #f8fafc;
+  --chart-subtext: #94a3b8;
+  --chart-track: rgba(148, 163, 184, 0.14);
+  --chart-tick: rgba(148, 163, 184, 0.34);
+  --chart-halo: #0b1220;
+  --chart-hover-bg: rgba(255, 255, 255, 0.05);
+  --chart-select-bg: rgba(245, 158, 11, 0.12);
+  --chart-select-border: rgba(245, 158, 11, 0.45);
+  --chart-crosshair: rgba(245, 158, 11, 0.50);
+  --chart-min-text: #38bdf8;
+  --chart-max-text: #fca5a5;
+  --chart-dot-stroke: #0b1220;
+  --chart-bar-highlight-stroke: rgba(255, 255, 255, 0.45);
 }
 
 @layer base {
@@ -90,98 +233,102 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: var(--color-luxury-canvas);
-    color: var(--color-luxury-text);
+    background-color: var(--theme-canvas);
+    color: var(--theme-text);
     text-align: left;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
   select option {
-    background-color: #0E1117;
-    color: #F8FAFC;
+    background-color: var(--theme-surface);
+    color: var(--theme-text);
+  }
+
+  input[type="date"],
+  input[type="month"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    color-scheme: inherit;
   }
 }
 
 /* ==========================================================================
-   GPU-Composited Micro-Interaction Utilities (transform & opacity only)
+   Crisp Tactile & Surface Utilities (Zero Heavy Effects, Dual-Theme)
    ========================================================================== */
 .luxury-tactile,
 .mieruka-tactile {
-  transition-property: transform, opacity, background-color, border-color, box-shadow, color;
+  transition-property: background-color, border-color, color, opacity;
   transition-duration: var(--luxury-duration-fast);
   transition-timing-function: var(--luxury-ease);
-  transform: translateZ(0);
 }
 
 .luxury-tactile:active:not(:disabled),
 .mieruka-tactile:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .luxury-card,
 .mieruka-card {
-  background-color: var(--color-luxury-surface);
-  border-color: var(--color-luxury-border);
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border);
   box-shadow: var(--shadow-luxury-card);
-  transition-property: transform, opacity, border-color, box-shadow, background-color;
-  transition-duration: var(--luxury-duration-normal);
-  transition-timing-function: var(--luxury-ease);
 }
 
 .luxury-card-interactive,
 .mieruka-card-interactive {
-  transition-property: transform, opacity, border-color, box-shadow, background-color;
+  transition-property: border-color, background-color, box-shadow;
   transition-duration: var(--luxury-duration-fast);
   transition-timing-function: var(--luxury-ease);
 }
 
 .luxury-card-interactive:hover,
 .mieruka-card-interactive:hover {
-  background-color: #12161E;
-  border-color: rgba(212, 175, 55, 0.30);
+  background-color: var(--theme-surface-hover);
+  border-color: var(--theme-border-accent);
   box-shadow: var(--shadow-luxury-hover);
 }
 
-.luxury-card-interactive:active,
-.mieruka-card-interactive:active {
-  transform: scale(0.97);
-}
-
 .luxury-btn-gold {
-  background-color: #D4AF37;
-  color: #0B0D12;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background-color: #f59e0b;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
 }
 
 .luxury-btn-gold:hover:not(:disabled) {
-  background-color: #DFBE5A;
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.dark .luxury-btn-gold:hover:not(:disabled) {
+  background-color: #fbbf24;
+  color: #0f172a;
 }
 
 .luxury-input {
-  background-color: var(--color-luxury-input);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #F8FAFC;
-  transition: border-color 180ms var(--luxury-ease), box-shadow 180ms var(--luxury-ease);
+  background-color: var(--theme-input);
+  border: 1px solid var(--theme-input-border);
+  color: var(--theme-text);
+  transition: border-color 120ms var(--luxury-ease), box-shadow 120ms var(--luxury-ease);
 }
 
 .luxury-input::placeholder {
-  color: #71717A;
+  color: var(--theme-text-muted);
 }
 
 .luxury-input:focus {
   outline: none;
-  border-color: rgba(212, 175, 55, 0.65);
-  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
 }
 
 .luxury-input:disabled {
-  background-color: #141821;
-  color: #71717A;
+  background-color: var(--theme-input-disabled);
+  color: var(--theme-text-muted);
   cursor: not-allowed;
 }
 
-/* GPU-Composited Dark Gold Shimmer (uses transform: translateX) */
+/* Subtle Shimmer Loading Skeleton (Dual-Theme) */
 @keyframes luxuryShimmerSweep {
   0% {
     transform: translateX(-100%);
@@ -195,7 +342,7 @@
 .mieruka-shimmer {
   position: relative;
   overflow: hidden;
-  background-color: #141821;
+  background-color: var(--shimmer-bg);
   contain: strict;
 }
 
@@ -208,50 +355,53 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(212, 175, 55, 0.10) 45%,
-    rgba(255, 255, 255, 0.06) 55%,
+    var(--shimmer-highlight) 50%,
     transparent 100%
   );
-  animation: luxuryShimmerSweep 1.35s var(--luxury-ease) infinite;
+  animation: luxuryShimmerSweep 1.2s linear infinite;
   will-change: transform;
 }
 
-/* Mieruka High-Contrast Status Pills on Obsidian */
+/* Mieruka High-Contrast Status Pills (Dual-Theme) */
 .mieruka-pill-normal {
-  background-color: var(--color-status-normal-bg);
-  color: var(--color-status-normal-fg);
-  border: 1px solid var(--color-status-normal-border);
+  background-color: var(--status-normal-bg);
+  color: var(--status-normal-fg);
+  border: 1px solid var(--status-normal-border);
 }
 
 .mieruka-pill-waspada {
-  background-color: var(--color-status-waspada-bg);
-  color: var(--color-status-waspada-fg);
-  border: 1px solid var(--color-status-waspada-border);
+  background-color: var(--status-waspada-bg);
+  color: var(--status-waspada-fg);
+  border: 1px solid var(--status-waspada-border);
 }
 
 .mieruka-pill-kritis {
-  background-color: var(--color-status-kritis-bg);
-  color: var(--color-status-kritis-fg);
-  border: 1px solid var(--color-status-kritis-border);
+  background-color: var(--status-kritis-bg);
+  color: var(--status-kritis-fg);
+  border: 1px solid var(--status-kritis-border);
 }
 
-/* Clean Thin Dark Scrollbar for Keep-Alive Tab Scrollers */
+/* Clean Thin Dual-Theme Scrollbars */
+::-webkit-scrollbar,
 .lenis-scroller::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
+::-webkit-scrollbar-track,
 .lenis-scroller::-webkit-scrollbar-track {
   background: transparent;
 }
 
+::-webkit-scrollbar-thumb,
 .lenis-scroller::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
+::-webkit-scrollbar-thumb:hover,
 .lenis-scroller::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(212, 175, 55, 0.45);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 /* ==========================================================================
@@ -274,11 +424,7 @@
   }
 
   .luxury-tactile:active:not(:disabled),
-  .mieruka-tactile:active:not(:disabled),
-  .luxury-card-interactive:hover,
-  .mieruka-card-interactive:hover,
-  .luxury-card-interactive:active,
-  .mieruka-card-interactive:active {
+  .mieruka-tactile:active:not(:disabled) {
     transform: none !important;
   }
 }
@@ -298,8 +444,6 @@
     print-color-adjust: exact !important;
   }
 
-  /* Paksa color-scheme: light & background putih bersih di root/html/body agar Chromium
-     TIDAK mengecat margin @page dengan warna gelap (#07080B / dark color-scheme)! */
   :root,
   html,
   html.dark,
@@ -316,8 +460,6 @@
     padding: 0 !important;
   }
 
-  /* Hanya kontainer kertas yang dipaksa putih — JANGAN override * agar simbol, badge,
-     header tabel, dan wrapper transparan kanvas tidak berubah menjadi kotak putih buram! */
   .print-sheet-white {
     background-color: #ffffff !important;
     color: #0f172a !important;
@@ -351,7 +493,6 @@
     display: block !important;
   }
 
-  /* Membuka kunci scroll internal modal saat print agar dokumen multi-halaman tidak terpotong */
   body.printing-qr-sheet .qr-print-portal-root > .overflow-y-auto,
   body.printing-qr-sheet .qr-print-scroll-body {
     overflow: visible !important;
@@ -365,7 +506,6 @@
     display: block !important;
   }
 
-  /* Kunci tepat 1 halaman penuh A4 Landscape per area (aman untuk Margin Default 10mm + Headers/Footers) */
   .lbi-print-page {
     width: 100% !important;
     height: 186mm !important;

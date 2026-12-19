@@ -161,21 +161,21 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
       >
         <div className="space-y-3">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/45 text-xs text-[#FCA5A5] font-semibold">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-red-700 dark:text-red-300 font-semibold">
               {errorMsg}
             </div>
           )}
 
-          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/35 flex items-start gap-3">
+          <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 flex items-start gap-3">
             <FlaticonIcon
               name="triangle-warning"
               variant="sr"
               size="lg"
-              className="text-red-400 shrink-0 mt-0.5"
+              className="text-red-600 dark:text-red-400 shrink-0 mt-0.5"
             />
-            <p className="text-xs text-[#F8FAFC] leading-relaxed">
-              Titik ukur <strong className="text-[#F3DC99]">&apos;{sourceItem.name}&apos;</strong> (
-              <code className="font-mono text-red-300">{sourceItem.code}</code>) belum memiliki
+            <p className="text-xs text-[#0f172a] dark:text-[#f8fafc] leading-relaxed">
+              Titik ukur <strong className="text-amber-800 dark:text-amber-300">&apos;{sourceItem.name}&apos;</strong> (
+              <code className="font-mono text-red-700 dark:text-red-300">{sourceItem.code}</code>) belum memiliki
               riwayat monitoring. Hapus permanen dari sistem?
             </p>
           </div>
@@ -222,22 +222,22 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
     >
       <div className="space-y-4">
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/45 text-xs text-[#FCA5A5] font-semibold">
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-red-700 dark:text-red-300 font-semibold">
             {errorMsg}
           </div>
         )}
 
-        <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
           <FlaticonIcon
             name="triangle-warning"
             variant="sr"
             size="md"
-            className="text-amber-400 shrink-0 mt-0.5"
+            className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
           />
           <p className="font-semibold leading-relaxed">
-            Titik ukur <strong className="text-[#F8FAFC]">&apos;{sourceItem.name}&apos;</strong> (
+            Titik ukur <strong className="text-[#0f172a] dark:text-[#f8fafc]">&apos;{sourceItem.name}&apos;</strong> (
             <code className="font-mono">{sourceItem.code}</code>) memiliki{' '}
-            <strong className="text-red-300">{historyCount} data riwayat monitoring</strong>. Pilih
+            <strong className="text-red-700 dark:text-red-300">{historyCount} data riwayat monitoring</strong>. Pilih
             tindakan agar laporan historis dan grafik tetap aman:
           </p>
         </div>
@@ -247,8 +247,8 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
           onClick={() => mergeCandidates.length > 0 && setStrategy('merge')}
           className={`p-4 rounded-2xl border transition cursor-pointer space-y-3 ${
             strategy === 'merge'
-              ? 'bg-[#D4AF37]/[0.07] border-[#D4AF37]/60'
-              : 'bg-[#0E1117] border-white/[0.08] hover:border-white/[0.18]'
+              ? 'bg-[#D4AF37]/[0.07] border-amber-400/60 dark:border-[#f59e0b]/40'
+              : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <div className="flex items-start justify-between gap-2">
@@ -259,16 +259,16 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
                 checked={strategy === 'merge'}
                 disabled={mergeCandidates.length === 0}
                 onChange={() => setStrategy('merge')}
-                className="accent-[#D4AF37]"
+                className="accent-amber-600 dark:accent-[#f59e0b]"
               />
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-[#F8FAFC]">
+                  <span className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">
                     Opsi A — Gabungkan Riwayat ke Titik Lain (Merge)
                   </span>
                   <StatusBadge tone="gold" label="Direkomendasikan" />
                 </div>
-                <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                   Pindahkan seluruh riwayat &amp; foto titik lama ke titik tujuan, lalu hapus titik
                   lama dari master.
                 </p>
@@ -279,7 +279,7 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
           {strategy === 'merge' && (
             <div className="pl-6 space-y-3" onClick={(e) => e.stopPropagation()}>
               <div>
-                <label className="text-[11px] font-semibold text-[#E4E4E7] block mb-1">
+                <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                   Pilih Titik Tujuan Penggabungan *
                 </label>
                 <select
@@ -298,15 +298,15 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
               </div>
 
               {targetItem && (
-                <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#D4AF37]/30 text-xs text-[#E4E4E7] leading-relaxed">
-                  Seluruh <strong className="text-[#F3DC99]">{historyCount}</strong> riwayat
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                  Seluruh <strong className="text-amber-800 dark:text-amber-300">{historyCount}</strong> riwayat
                   monitoring &amp; foto dari{' '}
-                  <strong className="text-[#F8FAFC]">&apos;{sourceItem.name}&apos;</strong> akan
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">&apos;{sourceItem.name}&apos;</strong> akan
                   digabungkan ke{' '}
-                  <strong className="text-emerald-300">&apos;{targetItem.name}&apos;</strong>, dan{' '}
-                  <strong className="text-red-300">&apos;{sourceItem.name}&apos;</strong> akan
+                  <strong className="text-emerald-700 dark:text-emerald-300">&apos;{targetItem.name}&apos;</strong>, dan{' '}
+                  <strong className="text-red-700 dark:text-red-300">&apos;{sourceItem.name}&apos;</strong> akan
                   dihapus dari master. Lanjutkan?
-                  <span className="block text-[11px] text-[#A1A1AA] mt-1">
+                  <span className="block text-[11px] text-[#475569] dark:text-slate-400 mt-1">
                     Catatan: Jika pada Shift &amp; Tanggal yang sama titik tujuan sudah terisi,
                     data titik tujuan dipertahankan agar tidak duplikat.
                   </span>
@@ -322,7 +322,7 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
           className={`p-4 rounded-2xl border transition cursor-pointer ${
             strategy === 'archive'
               ? 'bg-red-500/[0.08] border-red-500/55'
-              : 'bg-[#0E1117] border-white/[0.08] hover:border-white/[0.18]'
+              : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <label className="flex items-start gap-2.5 cursor-pointer">
@@ -334,10 +334,10 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
               className="accent-red-500 mt-0.5"
             />
             <div>
-              <span className="text-xs font-bold text-[#F8FAFC] block">
+              <span className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] block">
                 Opsi B — Hapus dari Master Tanpa Menggabungkan (Arsip)
               </span>
-              <p className="text-[11px] text-[#A1A1AA] mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 leading-relaxed">
                 Titik disembunyikan dari daftar aktif Master Setting, Form Input, Teks WA, dan PDF,
                 namun seluruh {historyCount} data riwayat lamanya tetap tersimpan utuh di tabel
                 riwayat dengan nama &apos;{sourceItem.name}&apos;.

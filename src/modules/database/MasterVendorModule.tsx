@@ -120,15 +120,15 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'ID Vendor',
       width: '125px',
-      render: (r) => <span className="font-mono font-extrabold text-[#E8C670]">{r.vendor_code}</span>,
+      render: (r) => <span className="font-mono font-extrabold text-amber-700 dark:text-amber-300">{r.vendor_code}</span>,
     },
     {
       key: 'name',
       header: 'Nama Supplier / Vendor',
       render: (r) => (
         <div>
-          <p className="font-bold text-[#F8FAFC]">{r.nama_vendor}</p>
-          <p className="text-[11px] text-[#A1A1AA] truncate max-w-md">{r.alamat || '-'}</p>
+          <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{r.nama_vendor}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate max-w-md">{r.alamat || '-'}</p>
         </div>
       ),
     },
@@ -138,8 +138,8 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
       width: '190px',
       render: (r) => (
         <div>
-          <p className="text-xs font-semibold text-[#E4E4E7]">{r.kontak || '-'}</p>
-          <p className="text-[11px] text-[#71717A]">{r.telepon || r.email || '-'}</p>
+          <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{r.kontak || '-'}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{r.telepon || r.email || '-'}</p>
         </div>
       ),
     },
@@ -167,7 +167,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
             e.stopPropagation();
             openEdit(r);
           }}
-          className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+          className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
         >
           {canEdit ? 'Edit' : 'Lihat'}
         </button>
@@ -177,15 +177,15 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Database supplier · Gudangku
           </span>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Master Vendor &amp; Supplier
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Katalog supplier sparepart, jasa fabrikasi, dan proyek (terhubung ke PO &amp; Rating Harga Vendor).
           </p>
         </div>
@@ -202,9 +202,9 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
         )}
       </div>
 
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+          <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
             value={search}
@@ -298,7 +298,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
               badgeText={formState.id ? 'Terkunci' : 'Auto'}
             />
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Status</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Status</label>
               <select
                 disabled={!canEdit}
                 value={formState.status || 'Aktif'}
@@ -315,7 +315,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Vendor *
             </label>
             <input
@@ -333,7 +333,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Kontak / PIC
               </label>
               <input
@@ -348,7 +348,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Telepon / WA
               </label>
               <input
@@ -365,7 +365,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Email</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Email</label>
             <input
               disabled={!canEdit}
               type="email"
@@ -379,7 +379,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Alamat</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Alamat</label>
             <textarea
               disabled={!canEdit}
               rows={2}
@@ -393,7 +393,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Catatan</label>
             <input
               disabled={!canEdit}
               type="text"

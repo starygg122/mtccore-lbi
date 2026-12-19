@@ -80,7 +80,7 @@ export const AuditLogModule: React.FC = () => {
   if (!canView) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Audit Log hanya dapat diakses oleh Admin dan Super Admin.
         </div>
       </div>
@@ -132,7 +132,7 @@ export const AuditLogModule: React.FC = () => {
       header: 'Waktu',
       width: '155px',
       render: (r) => (
-        <span className="text-[11px] font-mono text-[#A1A1AA] whitespace-nowrap">
+        <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 whitespace-nowrap">
           {new Date(r.occurred_at).toLocaleString('id-ID', {
             day: '2-digit',
             month: 'short',
@@ -147,7 +147,7 @@ export const AuditLogModule: React.FC = () => {
       key: 'user',
       header: 'Pengguna',
       width: '130px',
-      render: (r) => <span className="font-mono text-[#E8C670] font-medium">@{r.username}</span>,
+      render: (r) => <span className="font-mono text-amber-700 dark:text-amber-300 font-medium">@{r.username}</span>,
     },
     {
       key: 'aksi',
@@ -170,9 +170,9 @@ export const AuditLogModule: React.FC = () => {
       width: '165px',
       render: (r) => (
         <div className="min-w-0">
-          <p className="font-medium text-[#F8FAFC] truncate">{r.modul}</p>
+          <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">{r.modul}</p>
           {r.record_id && (
-            <p className="text-[10px] font-mono text-[#71717A] truncate">{r.record_id}</p>
+            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">{r.record_id}</p>
           )}
         </div>
       ),
@@ -180,7 +180,7 @@ export const AuditLogModule: React.FC = () => {
     {
       key: 'detail',
       header: 'Ringkasan Perubahan',
-      render: (r) => <span className="text-[#CBD5E1] line-clamp-1">{r.detail || '-'}</span>,
+      render: (r) => <span className="text-slate-700 dark:text-slate-300 line-clamp-1">{r.detail || '-'}</span>,
     },
     {
       key: 'diff',
@@ -194,7 +194,7 @@ export const AuditLogModule: React.FC = () => {
             e.stopPropagation();
             setSelectedLog(r);
           }}
-          className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] text-[#F3DC99] cursor-pointer"
+          className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] text-amber-800 dark:text-amber-300 cursor-pointer"
         >
           Detail
         </button>
@@ -203,31 +203,25 @@ export const AuditLogModule: React.FC = () => {
   ];
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20 space-y-4">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-[#E8C670]">Jejak Audit Immutable</p>
-          <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-            Audit Log &amp; Arsip (&gt; 365 Hari)
-          </h1>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
-            Rekaman perubahan otomatis dari seluruh tabel kritikal. Penghapusan langsung diblokir oleh RLS (hanya pengarsipan terverifikasi Super Admin).
-          </p>
-        </div>
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4">
+      <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+          Audit Log &amp; Arsip
+        </h1>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           {canArchive && !showArchive && (
-            <div className="flex items-center gap-1.5 bg-[#141821] border border-white/[0.08] rounded-xl px-2.5 py-1">
-              <span className="text-[11px] text-[#A1A1AA]">Arsip &gt;</span>
+            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 rounded-xl px-2.5 py-1">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400">Arsip &gt;</span>
               <input
                 type="number"
                 min={1}
                 max={3650}
                 value={archiveDays}
                 onChange={(e) => setArchiveDays(Math.max(1, Number(e.target.value) || 365))}
-                className="w-14 bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-mono text-[#F8FAFC] text-center"
+                className="w-14 bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 rounded-lg px-2 py-1 text-xs font-mono text-[#0f172a] dark:text-[#f8fafc] text-center"
               />
-              <span className="text-[11px] text-[#A1A1AA]">hari</span>
+              <span className="text-[11px] text-[#475569] dark:text-slate-400">hari</span>
               <TactileButton
                 variant="obsidian"
                 icon="time-past"
@@ -273,8 +267,8 @@ export const AuditLogModule: React.FC = () => {
             onClick={() => setShowArchive(false)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
               !showArchive
-                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
             }`}
           >
             Audit Aktif
@@ -284,14 +278,14 @@ export const AuditLogModule: React.FC = () => {
             onClick={() => setShowArchive(true)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
               showArchive
-                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
             }`}
           >
             Arsip (&gt; 365 Hari)
           </button>
 
-          <span className="h-4 w-px bg-white/[0.08] mx-1 hidden sm:inline-block" />
+          <span className="h-4 w-px bg-slate-100/80 dark:bg-white/[0.05] mx-1 hidden sm:inline-block" />
 
           {(['ALL', 'INSERT', 'UPDATE', 'DELETE', 'BACKUP', 'RESTORE', 'ARCHIVE'] as const).map((act) => (
             <button
@@ -300,8 +294,8 @@ export const AuditLogModule: React.FC = () => {
               onClick={() => setActionFilter(act)}
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium border cursor-pointer ${
                 actionFilter === act
-                  ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
-                  : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                  ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                  : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
               }`}
             >
               {act}
@@ -313,7 +307,7 @@ export const AuditLogModule: React.FC = () => {
           <FlaticonIcon
             name="search"
             size="sm"
-            className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+            className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
           />
           <input
             type="text"
@@ -333,7 +327,7 @@ export const AuditLogModule: React.FC = () => {
         maxHeightClass="max-h-[580px]"
         onRowClick={(r) => setSelectedLog(r)}
         emptyTitle={showArchive ? 'Belum ada data arsip' : 'Belum ada Audit Log'}
-        emptyDescription="Aktivitas perubahan data master & transaksi akan tampil otomatis di sini."
+        emptyDescription="Belum ada aktivitas tercatat"
         emptyIcon="time-past"
       />
 
@@ -352,38 +346,38 @@ export const AuditLogModule: React.FC = () => {
       >
         {selectedLog && (
           <div className="space-y-4 text-xs">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2">
               <div className="flex justify-between gap-2">
-                <span className="text-[#A1A1AA]">Tabel / Modul</span>
-                <span className="font-mono text-[#F8FAFC]">{selectedLog.table_name || selectedLog.modul}</span>
+                <span className="text-[#475569] dark:text-slate-400">Tabel / Modul</span>
+                <span className="font-mono text-[#0f172a] dark:text-[#f8fafc]">{selectedLog.table_name || selectedLog.modul}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A1A1AA]">Record ID</span>
-                <span className="font-mono text-[#E8C670]">{selectedLog.record_id || '-'}</span>
+                <span className="text-[#475569] dark:text-slate-400">Record ID</span>
+                <span className="font-mono text-amber-700 dark:text-amber-300">{selectedLog.record_id || '-'}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A1A1AA]">Ringkasan</span>
-                <span className="text-[#E4E4E7] text-right">{selectedLog.detail || '-'}</span>
+                <span className="text-[#475569] dark:text-slate-400">Ringkasan</span>
+                <span className="text-slate-700 dark:text-slate-200 text-right">{selectedLog.detail || '-'}</span>
               </div>
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-[#E8C670]">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                 Perbandingan Field (`old_data` vs `new_data`)
               </p>
               {diffRows.length === 0 ? (
-                <p className="text-[#71717A]">Tidak ada payload JSON pada entri audit ini.</p>
+                <p className="text-slate-500 dark:text-slate-400">Tidak ada payload JSON pada entri audit ini.</p>
               ) : (
-                <div className="rounded-2xl border border-white/[0.08] overflow-hidden bg-[#0E1117]">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden bg-white dark:bg-[#152033]">
                   <table className="w-full text-left text-[11px] font-mono">
-                    <thead className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA]">
+                    <thead className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                       <tr>
                         <th className="py-2 px-3">Field</th>
                         <th className="py-2 px-3">Sebelum</th>
                         <th className="py-2 px-3">Sesudah</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                       {diffRows
                         .filter((d) => d.kind !== 'same')
                         .concat(diffRows.filter((d) => d.kind === 'same'))
@@ -400,11 +394,11 @@ export const AuditLogModule: React.FC = () => {
                                 : ''
                             }
                           >
-                            <td className="py-2 px-3 font-semibold text-[#F8FAFC] whitespace-nowrap">
+                            <td className="py-2 px-3 font-semibold text-[#0f172a] dark:text-[#f8fafc] whitespace-nowrap">
                               {d.field}
                             </td>
-                            <td className="py-2 px-3 text-[#FCA5A5] break-all">{d.before}</td>
-                            <td className="py-2 px-3 text-[#6EE7B7] break-all">{d.after}</td>
+                            <td className="py-2 px-3 text-red-700 dark:text-red-300 break-all">{d.before}</td>
+                            <td className="py-2 px-3 text-emerald-700 dark:text-emerald-300 break-all">{d.after}</td>
                           </tr>
                         ))}
                     </tbody>

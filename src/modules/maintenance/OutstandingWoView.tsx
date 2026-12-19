@@ -159,23 +159,23 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
 
   return (
     <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
-            <FlaticonIcon name="wrench" size="md" className="text-[#E8C670]" />
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+            <FlaticonIcon name="wrench" size="md" className="text-amber-700 dark:text-amber-300" />
             Outstanding: Work Order (WO)
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold mieruka-pill-kritis tabular-nums">
               {visibleShiftWos.length} Aktif
             </span>
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Antrean Work Order aktif (Approval, Open, In Progress, Waiting Part, Kurang TTD) dengan filter Target Shift &amp; eskalasi kendala tanpa penalti KPI.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!canAdmin && (
-            <div className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[11px] text-[#F3DC99] flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-2">
               <FlaticonIcon name="clock" size="xs" />
               <span>
                 Filter Aktif: <strong>Shift {activeShiftNo}</strong> + Semua Shift
@@ -184,7 +184,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             </div>
           )}
           <div className="relative">
-            <FlaticonIcon name="search" size="xs" className="text-[#71717A] absolute left-3 top-2.5" />
+            <FlaticonIcon name="search" size="xs" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={search}
@@ -200,8 +200,8 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             }
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
               filterShift === 'pending_ttd'
-                ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                : 'bg-[#141821] border-white/[0.08] text-[#E4E4E7] hover:border-rose-400/40'
+                ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/50 text-rose-700 dark:text-rose-300'
+                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-rose-400/40'
             }`}
           >
             Pending TTD ({pendingTtdCount})
@@ -229,8 +229,8 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
         <div
           className={`rounded-xl px-4 py-2.5 text-xs border ${
             notice.type === 'ok'
-              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
-              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
           }`}
         >
           {notice.text}
@@ -238,7 +238,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
       )}
 
       {isLoading ? (
-        <div className="text-xs text-[#A1A1AA] py-8 text-center">
+        <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
           Memuat daftar Outstanding Work Order...
         </div>
       ) : filtered.length === 0 ? (
@@ -261,12 +261,12 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             return (
               <div
                 key={w.id}
-                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 hover:border-[#D4AF37]/30 transition-colors"
+                className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-[#F3DC99]">
+                      <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                         {w.wo_number}
                       </span>
                       <StatusBadge tone={woStatusTone(w.status)} label={w.status === 'Kurang TTD' ? 'Outstanding (Pending TTD)' : w.status} />
@@ -287,30 +287,30 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                         getWoPendingSignatureLabels(w).map((lbl) => (
                           <span
                             key={lbl}
-                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/35"
+                            className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35"
                           >
                             {lbl}
                           </span>
                         ))}
                       {escBadge && <StatusBadge tone={escBadge.tone} label={escBadge.label} />}
                     </div>
-                    <h4 className="text-sm font-semibold text-[#F8FAFC] mt-1.5">
+                    <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1.5">
                       {w.master_assets?.asset_name || w.objek_non_mesin || w.lokasi_wo || w.departemen}
                     </h4>
-                    <p className="text-[11px] text-[#71717A] tabular-nums">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {w.departemen} · {w.lokasi_wo || '-'} · Prioritas: {w.priority}
                       {w.technician?.full_name ? ` · PIC: ${w.technician.full_name}` : ''}
                     </p>
                   </div>
                 </div>
 
-                <div className="text-xs text-[#E4E4E7] bg-[#07080B] border border-white/[0.06] rounded-xl p-3 space-y-1.5">
+                <div className="text-xs text-slate-700 dark:text-slate-200 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 space-y-1.5">
                   <p className="leading-relaxed">
-                    <span className="text-[#A1A1AA]">Masalah:</span>{' '}
+                    <span className="text-[#475569] dark:text-slate-400">Masalah:</span>{' '}
                     {w.problem_description || '-'}
                   </p>
                   {w.escalation_reason && (
-                    <p className="text-[11px] text-[#FCD34D] border-t border-white/[0.06] pt-1.5">
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300 border-t border-slate-200 dark:border-slate-700/60 pt-1.5">
                       <strong>Catatan Kendala ({w.escalated_by_name || 'Tim Shift'}):</strong>{' '}
                       {w.escalation_reason}
                     </p>
@@ -318,8 +318,8 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                 </div>
 
                 {canAdmin && (
-                  <div className="flex flex-wrap items-center gap-2 bg-[#07080B] border border-white/[0.06] rounded-xl px-3 py-2 text-xs">
-                    <span className="text-[11px] text-[#A1A1AA] font-medium">Target Shift:</span>
+                  <div className="flex flex-wrap items-center gap-2 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 py-2 text-xs">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Target Shift:</span>
                     <select
                       value={curTarget}
                       onChange={(e) =>
@@ -346,8 +346,8 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     Dibuat: {String(w.created_at || '').slice(0, 10)}
                   </span>
 

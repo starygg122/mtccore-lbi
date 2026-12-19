@@ -909,8 +909,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       width: '155px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-semibold">{displayPrCode(r)}</p>
-          <p className="text-[10px] text-[#71717A]">
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{displayPrCode(r)}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
             {r.tgl_pr_acc ? `ACC ${formatDateId(r.tgl_pr_acc)}` : formatDateId(r.tgl_pengajuan)}
           </p>
         </div>
@@ -921,11 +921,11 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Barang & Pemohon',
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium truncate max-w-md">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium truncate max-w-md">
             {r.items[0]?.nama_barang || '-'}
             {r.items.length > 1 ? ` (+${r.items.length - 1} item)` : ''}
           </p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {r.diajukan_oleh}
             {r.proyek ? ` • Proyek: ${r.proyek}` : ''} • {r.items.length} baris
           </p>
@@ -942,13 +942,13 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         const linked = linkedPoRoByPrId.get(r.id) || [];
         return (
           <div className="space-y-0.5">
-            <p className="font-mono text-[#E4E4E7] tabular-nums">
+            <p className="font-mono text-slate-700 dark:text-slate-200 tabular-nums">
               PO {formatQty(done)} / {formatQty(tot)}
               {tot - done > 0 ? (
-                <span className="text-[#FCD34D] ml-1">(Sisa {formatQty(tot - done)})</span>
+                <span className="text-amber-800 dark:text-amber-300 ml-1">(Sisa {formatQty(tot - done)})</span>
               ) : null}
             </p>
-            <p className="text-[10px] font-mono text-[#A1A1AA] truncate max-w-[175px]">
+            <p className="text-[10px] font-mono text-[#475569] dark:text-slate-400 truncate max-w-[175px]">
               {linked.length > 0
                 ? `${linked.length} PO: ${linked.map((x) => x.po.nomor_po).join(', ')}`
                 : 'Belum ada PO'}
@@ -985,7 +985,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
               type="button"
               onClick={() => handleDeletePr(r)}
               title="Hapus PR (reclaim urutan REQ)"
-              className="p-1.5 rounded-lg text-[#FCA5A5] hover:bg-red-500/15 cursor-pointer"
+              className="p-1.5 rounded-lg text-red-700 dark:text-red-300 hover:bg-red-500/15 cursor-pointer"
             >
               <FlaticonIcon name="trash" size="xs" />
             </button>
@@ -1002,8 +1002,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       width: '160px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-semibold">{r.nomor_po}</p>
-          <p className="text-[11px] text-[#71717A]">{formatDateId(r.tgl_po)}</p>
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{r.nomor_po}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{formatDateId(r.tgl_po)}</p>
         </div>
       ),
     },
@@ -1012,8 +1012,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Vendor / Penyedia',
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{r.penyedia}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.penyedia}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {r.items.length} baris • Est. Tiba: {formatDateId(r.est_tiba)}
           </p>
         </div>
@@ -1030,12 +1030,12 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         return (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#E4E4E7]">
+              <span className="text-slate-700 dark:text-slate-200">
                 {formatQty(recQty)} / {formatQty(totQty)}
               </span>
-              <span className="text-[#A1A1AA]">{pct}%</span>
+              <span className="text-[#475569] dark:text-slate-400">{pct}%</span>
             </div>
-            <div className="h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+            <div className="h-1.5 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
               <div
                 className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-[#71717A]'}`}
                 style={{ width: `${pct}%` }}
@@ -1050,7 +1050,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Total PO',
       width: '140px',
       align: 'right',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{formatRupiah(r.total)}</span>,
+      render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.total)}</span>,
     },
     {
       key: 'status',
@@ -1089,10 +1089,9 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
   };
 
   return (
-    <div className="w-full p-3 lg:p-4 flex flex-col lg:flex-row gap-3.5 items-start">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 flex flex-col lg:flex-row gap-4 items-start">
       <SecondarySidebar
         title="Pembelian"
-        subtitle="PR -> PO -> RO"
         items={secItems}
         activeItemId={section}
         onSelect={(id) => setSection(id as PurchasingSection)}
@@ -1101,24 +1100,14 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
       />
 
       <div className="flex-1 min-w-0 w-full space-y-3 @container">
-        {/* Compact Top Bar */}
-        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 className="text-sm font-semibold text-[#F8FAFC]">
-              {section === 'pr'
-                ? 'Input & Daftar Purchase Request (PR)'
-                : section === 'po_ro'
+        <header className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+            {section === 'pr'
+              ? 'Purchase Request (PR)'
+              : section === 'po_ro'
                 ? 'Purchase Order (PO) & Receiving Order (RO)'
-                : 'History Pembelian (PR → PO → RO)'}
-            </h1>
-            <p className="text-[11px] text-[#A1A1AA]">
-              {section === 'pr'
-                ? 'Catat barang yang diajukan, isi Nomor PR (PR-YYYY/MM/0000) saat disetujui. Harga baru diisi saat pembuatan PO.'
-                : section === 'po_ro'
-                ? 'Isi harga satuan & nomor PO (PO-YYYY/MM/0000); penerimaan RO (RO-YYYY/MM/0000) otomatis menambah stok Master Sparepart.'
-                : 'Pelacakan lengkap PR-YYYY/MM/0000, PO-YYYY/MM/0000, dan RO-YYYY/MM/0000 beserta nilai & lead time.'}
-            </p>
-          </div>
+                : 'History Pembelian'}
+          </h1>
           <div className="flex items-center gap-2">
             {section === 'po_ro' && canApprove && (
               <TactileButton
@@ -1158,8 +1147,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     className={`pointer-events-auto max-w-xl w-full sm:w-auto rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-3 border shadow-[var(--shadow-luxury-popover)] backdrop-blur-md ${
                       feedback.type === 'ok'
-                        ? 'bg-[#0E1512]/95 border-emerald-500/45 text-emerald-200'
-                        : 'bg-[#1A0E11]/95 border-red-500/45 text-red-200'
+                        ? 'bg-[#0E1512]/95 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-[#1A0E11]/95 border-red-500/45 text-red-700 dark:text-red-300'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1167,7 +1156,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                         name={feedback.type === 'ok' ? 'check-circle' : 'triangle-warning'}
                         variant="sr"
                         size="sm"
-                        className={feedback.type === 'ok' ? 'text-emerald-400' : 'text-red-400'}
+                        className={feedback.type === 'ok' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
                       />
                       <span className="font-medium leading-snug">{feedback.text}</span>
                     </div>
@@ -1175,7 +1164,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       type="button"
                       onClick={() => setFeedback(null)}
                       aria-label="Tutup notifikasi"
-                      className="text-current opacity-75 hover:opacity-100 cursor-pointer shrink-0 p-0.5 rounded-md hover:bg-white/[0.08]"
+                      className="text-current opacity-75 hover:opacity-100 cursor-pointer shrink-0 p-0.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.08]"
                     >
                       <FlaticonIcon name="cross-small" size="sm" />
                     </button>
@@ -1195,16 +1184,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
             {canOperate && (
               <form
                 onSubmit={handleSubmitInlinePr}
-                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3"
+                className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] space-y-3"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#F8FAFC]">PR baru</h2>
-                    <p className="text-[11px] text-[#71717A]">
+                    <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">PR baru</h2>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Pilih barang dari Master Sparepart (ketik kode, SKU, atau nama) atau ketik manual. Harga diisi nanti saat membuat PO.
                     </p>
                   </div>
-                  <span className="text-[11px] font-mono text-[#A1A1AA] tabular-nums">
+                  <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                     Total data PR aktif: {prs.length}
                   </span>
                 </div>
@@ -1212,7 +1201,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 {/* 3 Kolom Header Ringkas */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal pengajuan</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal pengajuan</label>
                     <input
                       type="date"
                       value={prDate}
@@ -1222,7 +1211,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Diajukan oleh</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Diajukan oleh</label>
                     <input
                       type="text"
                       value={prDiajukanOleh}
@@ -1232,7 +1221,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Proyek (opsional)</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Proyek (opsional)</label>
                     <input
                       type="text"
                       value={prProyek}
@@ -1244,10 +1233,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 {/* Tabel Baris Item Ringkas & Efisien Tempat (Tanpa Harga Estimasi) */}
-                <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#0B0D12]">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220]">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#141821] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                      <tr className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                         <th className="py-2 px-2.5 w-8 text-center font-medium">#</th>
                         <th className="py-2 px-2.5 min-w-[230px] font-medium">Barang (dari master)</th>
                         <th className="py-2 px-2.5 w-24 font-medium">Kode</th>
@@ -1260,7 +1249,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                         <th className="py-2 px-2 w-8" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                       {prLines.map((line, idx) => {
                         const selectedSp = line.sparepart_id
                           ? spareparts.find((s) => s.id === line.sparepart_id) || null
@@ -1277,7 +1266,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
                         return (
                           <tr key={line.key} className="align-middle hover:bg-white/[0.02]">
-                            <td className="py-1.5 px-2 text-center font-mono text-[11px] text-[#71717A] tabular-nums">
+                            <td className="py-1.5 px-2 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                               {idx + 1}
                             </td>
                             <td className="py-1.5 px-2">
@@ -1310,7 +1299,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 className="luxury-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                               />
                             </td>
-                            <td className="py-1.5 px-2 font-mono text-[11px] text-[#F3DC99] whitespace-nowrap">
+                            <td className="py-1.5 px-2 font-mono text-[11px] text-amber-800 dark:text-amber-300 whitespace-nowrap">
                               {line.part_code || '—'}
                             </td>
                             <td className="py-1.5 px-2">
@@ -1394,12 +1383,12 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 )}
                               </select>
                               {selectedSp && activeOpt && activeOpt.conversion_factor !== 1 && qtyBase !== null && (
-                                <p className="text-[10px] text-[#E8C670] mt-0.5 tabular-nums whitespace-nowrap">
+                                <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 tabular-nums whitespace-nowrap">
                                   = {formatNumberId(qtyBase, 2)} {selectedSp.unit}
                                 </p>
                               )}
                             </td>
-                            <td className="py-1.5 px-2 text-right font-mono text-[11px] tabular-nums text-[#A1A1AA]">
+                            <td className="py-1.5 px-2 text-right font-mono text-[11px] tabular-nums text-[#475569] dark:text-slate-400">
                               {line.stok_tersedia !== null
                                 ? `${formatQty(line.stok_tersedia)} ${selectedSp?.unit || ''}`
                                 : '—'}
@@ -1421,7 +1410,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                   setPrLines((prev) => prev.filter((x) => x.key !== line.key))
                                 }
                                 aria-label="Hapus baris"
-                                className="w-6 h-6 rounded-md border border-white/[0.08] bg-[#141821] hover:border-red-500/40 hover:text-[#FCA5A5] text-[#71717A] inline-flex items-center justify-center cursor-pointer disabled:opacity-30"
+                                className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-red-500/40 hover:text-[#FCA5A5] text-slate-500 dark:text-slate-400 inline-flex items-center justify-center cursor-pointer disabled:opacity-30"
                               >
                                 <FlaticonIcon name="cross-small" size="xs" />
                               </button>
@@ -1477,20 +1466,20 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
             )}
 
             {/* KARTU 2: MENUNGGU NOMOR PR (INLINE ACC & HAPUS RECLAIM REQ) */}
-            <section className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
+            <section className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#F8FAFC]">
+                  <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Menunggu nomor PR ({pendingNumberPrs.length})
                   </h2>
-                  <p className="text-[11px] text-[#71717A]">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Saat Nomor PR diisi, kode REQ disembunyikan (tetap terhitung sebagai count). Jika pengajuan dihapus, nomor urut REQ otomatis menyesuaikan.
                   </p>
                 </div>
               </div>
 
               {pendingNumberPrs.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-2">Tidak ada pengajuan yang menunggu nomor PR.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-2">Tidak ada pengajuan yang menunggu nomor PR.</p>
               ) : (
                 <div className="space-y-2.5">
                   {pendingNumberPrs.map((pr) => {
@@ -1502,15 +1491,15 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     return (
                       <div
                         key={pr.id}
-                        className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 space-y-2.5"
+                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="space-y-0.5">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-xs font-semibold text-[#FCD34D]">
+                              <span className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">
                                 {pr.req_code}
                               </span>
-                              <span className="text-[11px] text-[#A1A1AA]">
+                              <span className="text-[11px] text-[#475569] dark:text-slate-400">
                                 {formatDateId(pr.tgl_pengajuan)} • {pr.diajukan_oleh}
                                 {pr.proyek ? ` • Proyek: ${pr.proyek}` : ''}
                               </span>
@@ -1519,10 +1508,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               {pr.items.map((it) => (
                                 <span
                                   key={it.id}
-                                  className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.07] text-[11px] text-[#E4E4E7]"
+                                  className="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200"
                                 >
                                   {it.nama_barang}{' '}
-                                  <strong className="text-[#F3DC99] font-mono tabular-nums">
+                                  <strong className="text-amber-800 dark:text-amber-300 font-mono tabular-nums">
                                     ×{formatQty(it.qty)} {it.satuan}
                                   </strong>
                                 </span>
@@ -1535,7 +1524,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               type="button"
                               onClick={() => handleDeletePr(pr)}
                               disabled={deletePr.isPending}
-                              className="px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-[11px] text-[#FCA5A5] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                              className="px-2.5 py-1 rounded-lg border border-red-500/30 bg-red-50 dark:bg-red-500/15 hover:bg-red-500/20 text-[11px] text-red-700 dark:text-red-300 inline-flex items-center gap-1 cursor-pointer shrink-0"
                             >
                               <FlaticonIcon name="trash" size="xs" />
                               Hapus
@@ -1544,7 +1533,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                         </div>
 
                         {canApprove && (
-                          <div className="pt-2 border-t border-white/[0.07] flex flex-wrap items-end gap-2">
+                          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-end gap-2">
                             <div className="flex-1 min-w-[260px] max-w-md">
                               <DocNumberSegmentedInput
                                 prefix="PR"
@@ -1557,7 +1546,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               />
                             </div>
                             <div className="w-36">
-                              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal ACC</label>
+                              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal ACC</label>
                               <input
                                 type="date"
                                 value={inlinePrDateMap[pr.id] || todayIso()}
@@ -1602,8 +1591,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       onClick={() => setPrStatusFilter(st.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                         prStatusFilter === st.id
-                          ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                          : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                          ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                          : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       {st.label}
@@ -1614,7 +1603,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   <FlaticonIcon
                     name="search"
                     size="sm"
-                    className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   />
                   <input
                     type="text"
@@ -1660,8 +1649,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     onClick={() => setPoStatusFilter(st)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                       poStatusFilter === st
-                        ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                        : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {st === 'all' ? 'Semua' : st}
@@ -1672,7 +1661,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -1710,14 +1699,14 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 bg-[#0E1117] p-1 rounded-xl border border-white/[0.08]">
+                <div className="flex items-center gap-1 bg-white dark:bg-[#152033] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
                   <button
                     type="button"
                     onClick={() => setHistViewMode('pr_tracker')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                       histViewMode === 'pr_tracker'
-                        ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                        : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     Lacak PR (1 PR → Multi PO/RO) ({prTrackerRows.length})
@@ -1727,8 +1716,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     onClick={() => setHistViewMode('po_lines')}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                       histViewMode === 'po_lines'
-                        ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                        : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     Detail Baris PO/RO ({historyRows.length})
@@ -1751,7 +1740,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -1785,8 +1774,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     width: '155px',
                     render: (r) => (
                       <div>
-                        <p className="font-mono text-[#F3DC99] font-semibold">{r.prCode}</p>
-                        <p className="text-[10px] text-[#71717A]">
+                        <p className="font-mono text-amber-800 dark:text-amber-300 font-semibold">{r.prCode}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
                           {formatDateId(r.pr.tgl_pr_acc || r.pr.tgl_pengajuan)} • {r.pr.diajukan_oleh}
                         </p>
                       </div>
@@ -1797,11 +1786,11 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     header: 'Daftar PO & RO Terhubung',
                     render: (r) => (
                       <div className="space-y-0.5 font-mono">
-                        <p className="text-xs text-[#F8FAFC] truncate max-w-md">
-                          <span className="text-[#A1A1AA]">PO ({r.poCount}): </span>
+                        <p className="text-xs text-[#0f172a] dark:text-[#f8fafc] truncate max-w-md">
+                          <span className="text-[#475569] dark:text-slate-400">PO ({r.poCount}): </span>
                           {r.poNumsText}
                         </p>
-                        <p className="text-[10px] text-[#6EE7B7] truncate max-w-md">
+                        <p className="text-[10px] text-emerald-700 dark:text-emerald-300 truncate max-w-md">
                           RO: {r.roNumsText}
                         </p>
                       </div>
@@ -1814,13 +1803,13 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     align: 'right',
                     render: (r) => (
                       <div className="font-mono tabular-nums">
-                        <p className="text-[#E4E4E7]">
+                        <p className="text-slate-700 dark:text-slate-200">
                           PO {formatQty(r.totPoQty)} / {formatQty(r.totPrQty)}
                         </p>
-                        <p className="text-[10px] text-[#A1A1AA]">
+                        <p className="text-[10px] text-[#475569] dark:text-slate-400">
                           RO {formatQty(r.totRoQty)}
                           {r.sisaBelumPo > 0 ? (
-                            <span className="text-[#FCD34D] ml-1">• Sisa {formatQty(r.sisaBelumPo)}</span>
+                            <span className="text-amber-800 dark:text-amber-300 ml-1">• Sisa {formatQty(r.sisaBelumPo)}</span>
                           ) : null}
                         </p>
                       </div>
@@ -1832,7 +1821,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     width: '135px',
                     align: 'right',
                     render: (r) => (
-                      <span className="font-semibold text-[#F8FAFC]">
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {r.totalPoValue > 0 ? formatRupiah(r.totalPoValue) : '-'}
                       </span>
                     ),
@@ -1868,9 +1857,9 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   width: '185px',
                   render: (r) => (
                     <div className="font-mono space-y-0.5">
-                      <p className="text-[#F3DC99] font-semibold">{r.nomorPo}</p>
-                      <p className="text-[10px] text-[#A1A1AA]">PR: {r.nomorPr}</p>
-                      <p className="text-[10px] text-[#6EE7B7]">RO: {r.nomorRoText}</p>
+                      <p className="text-amber-800 dark:text-amber-300 font-semibold">{r.nomorPo}</p>
+                      <p className="text-[10px] text-[#475569] dark:text-slate-400">PR: {r.nomorPr}</p>
+                      <p className="text-[10px] text-emerald-700 dark:text-emerald-300">RO: {r.nomorRoText}</p>
                     </div>
                   ),
                 },
@@ -1879,8 +1868,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   header: 'Barang & Vendor',
                   render: (r) => (
                     <div>
-                      <p className="text-[#F8FAFC] font-medium">{r.namaBarang}</p>
-                      <p className="text-[11px] text-[#71717A]">
+                      <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.namaBarang}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         {r.penyedia} • {r.jenis} • {formatDateId(r.tglPo)}
                       </p>
                     </div>
@@ -1903,7 +1892,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   width: '125px',
                   align: 'center',
                   render: (r) => (
-                    <span className="text-[11px] text-[#A1A1AA]">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400">
                       PR→PO: {r.durasiPrPo ?? '-'}h | PO→RO: {r.durasiPoRo ?? '-'}h
                     </span>
                   ),
@@ -1915,8 +1904,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   align: 'right',
                   render: (r) => (
                     <div>
-                      <p className="font-semibold text-[#F8FAFC]">{formatRupiah(r.total)}</p>
-                      <p className="text-[10px] text-[#71717A]">{formatRupiah(r.hargaSatuan)}/{r.satuan}</p>
+                      <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.total)}</p>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatRupiah(r.hargaSatuan)}/{r.satuan}</p>
                     </div>
                   ),
                 },
@@ -1985,21 +1974,21 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   icon: 'memo-pad',
                   content: (
                     <div className="space-y-4">
-                      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3.5 text-xs grid grid-cols-2 gap-2">
+                      <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 text-xs grid grid-cols-2 gap-2">
                         <div>
-                          <span className="text-[#71717A] block">Proyek</span>
-                          <span className="text-[#F8FAFC]">{selectedPr.proyek || '-'}</span>
+                          <span className="text-slate-500 dark:text-slate-400 block">Proyek</span>
+                          <span className="text-[#0f172a] dark:text-[#f8fafc]">{selectedPr.proyek || '-'}</span>
                         </div>
                         <div>
-                          <span className="text-[#71717A] block">Tgl ACC / Oleh</span>
-                          <span className="text-[#F8FAFC]">
+                          <span className="text-slate-500 dark:text-slate-400 block">Tgl ACC / Oleh</span>
+                          <span className="text-[#0f172a] dark:text-[#f8fafc]">
                             {selectedPr.tgl_pr_acc
                               ? `${formatDateId(selectedPr.tgl_pr_acc)} (${selectedPr.approved_by_name})`
                               : 'Belum ACC'}
                           </span>
                         </div>
                         {selectedPr.alasan_batal && (
-                          <div className="col-span-2 text-[#FCA5A5]">Alasan Batal: {selectedPr.alasan_batal}</div>
+                          <div className="col-span-2 text-red-700 dark:text-red-300">Alasan Batal: {selectedPr.alasan_batal}</div>
                         )}
                       </div>
 
@@ -2009,24 +1998,24 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                           return (
                             <div
                               key={it.id}
-                              className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2 text-xs"
+                              className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2 text-xs"
                             >
                               <div>
-                                <p className="font-medium text-[#F8FAFC]">{it.nama_barang}</p>
-                                <p className="text-[11px] text-[#71717A] font-mono">
+                                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{it.nama_barang}</p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                                   {it.part_code || 'Non-Master'} • {it.jenis} • {it.tipe_item}
                                   {it.keterangan ? ` • ${it.keterangan}` : ''}
                                 </p>
                               </div>
                               <div className="text-right tabular-nums space-y-0.5">
-                                <p className="font-semibold text-[#F3DC99]">
+                                <p className="font-semibold text-amber-800 dark:text-amber-300">
                                   PO {formatQty(it.qty_po)} / {formatQty(it.qty)} {it.satuan}
                                 </p>
                                 <p className="text-[10px]">
                                   {sisa > 0 ? (
-                                    <span className="text-[#FCD34D]">Sisa belum PO: {formatQty(sisa)} {it.satuan}</span>
+                                    <span className="text-amber-800 dark:text-amber-300">Sisa belum PO: {formatQty(sisa)} {it.satuan}</span>
                                   ) : (
-                                    <span className="text-[#6EE7B7]">Full PO</span>
+                                    <span className="text-emerald-700 dark:text-emerald-300">Full PO</span>
                                   )}
                                 </p>
                               </div>
@@ -2036,8 +2025,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       </div>
 
                       {canApprove && selectedPr.status === 'Menunggu acc' && (
-                        <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/30 p-4 space-y-3">
-                          <h4 className="text-xs font-semibold text-[#F3DC99]">Isi Nomor PR Resmi</h4>
+                        <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3">
+                          <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">Isi Nomor PR Resmi</h4>
                           <DocNumberSegmentedInput
                             prefix="PR"
                             label="Nomor PR"
@@ -2046,7 +2035,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             onChange={setAccDocParts}
                           />
                           <div>
-                            <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal ACC</label>
+                            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal ACC</label>
                             <input
                               type="date"
                               value={accTglPr}
@@ -2079,13 +2068,13 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                         return (
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+                              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                                 Riwayat PO &amp; RO Terhubung ({linkedPoList.length} PO)
                               </h4>
-                              <span className="text-[11px] text-[#71717A]">1 PR dapat dipecah ke banyak PO</span>
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">1 PR dapat dipecah ke banyak PO</span>
                             </div>
                             {linkedPoList.length === 0 ? (
-                              <p className="text-xs text-[#71717A] bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
                                 Belum ada PO yang terhubung ke PR ini.
                               </p>
                             ) : (
@@ -2093,7 +2082,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 {linkedPoList.map(({ po, linkedItems, ros: poRos }) => (
                                   <div
                                     key={po.id}
-                                    className="bg-[#0E1117] rounded-xl border border-white/[0.08] hover:border-[#D4AF37]/30 p-3 space-y-2 text-xs transition-colors"
+                                    className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 p-3 space-y-2 text-xs transition-colors"
                                   >
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <button
@@ -2105,10 +2094,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                         }}
                                         className="text-left cursor-pointer group"
                                       >
-                                        <p className="font-mono font-semibold text-[#F3DC99] group-hover:underline">
+                                        <p className="font-mono font-semibold text-amber-800 dark:text-amber-300 group-hover:underline">
                                           {po.nomor_po}
                                         </p>
-                                        <p className="text-[11px] text-[#A1A1AA]">
+                                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                                           {po.penyedia} • {formatDateId(po.tgl_po)} • {formatRupiah(po.total)}
                                         </p>
                                       </button>
@@ -2119,17 +2108,17 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                       {linkedItems.map((li) => (
                                         <span
                                           key={li.id}
-                                          className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.07] text-[11px] text-[#E4E4E7] tabular-nums"
+                                          className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200 tabular-nums"
                                         >
                                           {li.nama_barang} ×{formatQty(li.qty)} (RO {formatQty(li.qty_diterima)})
                                         </span>
                                       ))}
                                     </div>
 
-                                    <div className="pt-1.5 border-t border-white/[0.06] flex flex-wrap items-center gap-1.5">
-                                      <span className="text-[10px] text-[#71717A]">RO Terhubung:</span>
+                                    <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-1.5">
+                                      <span className="text-[10px] text-slate-500 dark:text-slate-400">RO Terhubung:</span>
                                       {poRos.length === 0 ? (
-                                        <span className="text-[10px] text-[#71717A]">Belum ada RO</span>
+                                        <span className="text-[10px] text-slate-500 dark:text-slate-400">Belum ada RO</span>
                                       ) : (
                                         poRos.map((ro) => (
                                           <span
@@ -2150,8 +2139,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       })()}
 
                       {canApprove && !selectedPr.batal && selectedPr.status !== 'Selesai PO' && (
-                        <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-4 space-y-2.5">
-                          <h4 className="text-xs font-semibold text-[#FCA5A5]">Batalkan PR (Arsip)</h4>
+                        <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/25 p-4 space-y-2.5">
+                          <h4 className="text-xs font-semibold text-red-700 dark:text-red-300">Batalkan PR (Arsip)</h4>
                           <input
                             type="text"
                             value={cancelReason}
@@ -2191,8 +2180,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         isDirty={isPoFormOpen}
         footerLeft={
           <div className="text-xs tabular-nums">
-            <span className="text-[#A1A1AA]">Grand Total: </span>
-            <span className="font-semibold text-[#F3DC99]">{formatRupiah(poTotals.total)}</span>
+            <span className="text-[#475569] dark:text-slate-400">Grand Total: </span>
+            <span className="font-semibold text-amber-800 dark:text-amber-300">{formatRupiah(poTotals.total)}</span>
           </div>
         }
         footer={
@@ -2234,7 +2223,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     onChange={setPoDocParts}
                   />
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Vendor / Penyedia *</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Vendor / Penyedia *</label>
                     <select
                       value={poVendorId}
                       onChange={(e) => setPoVendorId(e.target.value)}
@@ -2255,7 +2244,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PO *</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal PO *</label>
                     <input
                       type="date"
                       value={poDate}
@@ -2265,7 +2254,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Estimasi Tiba</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Estimasi Tiba</label>
                     <input
                       type="date"
                       value={poEstTiba}
@@ -2274,12 +2263,12 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div className="flex items-end gap-2">
-                    <label className="flex items-center gap-1.5 text-xs text-[#E4E4E7] pb-2 cursor-pointer">
+                    <label className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200 pb-2 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={poPpnEnabled}
                         onChange={(e) => setPoPpnEnabled(e.target.checked)}
-                        className="accent-[#D4AF37]"
+                        className="accent-amber-600 dark:accent-[#f59e0b]"
                       />
                       PPN %
                     </label>
@@ -2295,7 +2284,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Nomor PA (opsional)</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Nomor PA (opsional)</label>
                     <input
                       type="text"
                       value={poNomorPa}
@@ -2308,7 +2297,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal PA (opsional)</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal PA (opsional)</label>
                     <input
                       type="date"
                       value={poTglPa}
@@ -2317,7 +2306,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan PO</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan PO</label>
                     <input
                       type="text"
                       value={poNotes}
@@ -2339,16 +2328,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
           <div className="space-y-2.5">
             {poSourcePrId && (
-              <div className="rounded-xl bg-[#141821] border border-[#D4AF37]/30 px-3.5 py-2.5 text-[11px] text-[#E4E4E7] flex items-start gap-2">
-                <FlaticonIcon name="lock" variant="sr" size="sm" className="text-[#E8C670] mt-0.5 shrink-0" />
+              <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 px-3.5 py-2.5 text-[11px] text-slate-700 dark:text-slate-200 flex items-start gap-2">
+                <FlaticonIcon name="lock" variant="sr" size="sm" className="text-amber-700 dark:text-amber-300 mt-0.5 shrink-0" />
                 <p className="leading-relaxed">
-                  <strong className="text-[#F3DC99]">Aturan Split PO / Multi-PO:</strong> Nama barang dari PR bersifat terkunci (read-only) agar sesuai PR yang disetujui. Anda dapat mengeluarkan baris item yang belum dipesan di PO ini — item tersebut tidak dibatalkan di PR dan tetap tersedia untuk nomor PO berikutnya.
+                  <strong className="text-amber-800 dark:text-amber-300">Aturan Split PO / Multi-PO:</strong> Nama barang dari PR bersifat terkunci (read-only) agar sesuai PR yang disetujui. Anda dapat mengeluarkan baris item yang belum dipesan di PO ini — item tersebut tidak dibatalkan di PR dan tetap tersedia untuk nomor PO berikutnya.
                 </p>
               </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Baris Item PO & Input Harga ({poLines.length})
               </h4>
               {!poSourcePrId && (
@@ -2383,8 +2372,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
             {/* Daftar item PR sisa yang sempat dikeluarkan dari draft PO (klik untuk kembalikan) */}
             {excludedPrItemsForDraftPo.length > 0 && (
-              <div className="rounded-xl bg-[#0B0D12] border border-white/[0.08] p-2.5 space-y-1.5">
-                <p className="text-[11px] text-[#A1A1AA]">
+              <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-1.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">
                   Item sisa PR yang dikeluarkan dari draft PO ini (tetap aktif di PR — klik untuk masukkan kembali):
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -2421,7 +2410,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             },
                           ]);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-[#141821] hover:border-[#D4AF37]/40 border border-white/[0.10] text-[11px] text-[#F3DC99] inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 border border-slate-200 dark:border-slate-700/60 text-[11px] text-amber-800 dark:text-amber-300 inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <FlaticonIcon name="plus" size="xs" />
                         <span>
@@ -2458,28 +2447,28 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
               );
               const lineTot = lineSub + (poPpnEnabled ? lineSub * (poPpnPct / 100) : 0);
               return (
-                <div key={line.key} className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 space-y-2">
+                <div key={line.key} className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[11px] font-mono text-[#E8C670]">
+                      <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
                         Baris #{idx + 1} {line.nomor_pr ? `• Ref ${line.nomor_pr}` : ''}
                       </span>
                       {isFromPr && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#141821] border border-[#D4AF37]/30 text-[10px] text-[#F3DC99]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] text-amber-800 dark:text-amber-300">
                           <FlaticonIcon name="lock" variant="sr" size="xs" />
                           Terkunci dari PR
                         </span>
                       )}
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-[#F8FAFC] tabular-nums">
+                      <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                         {formatRupiah(lineTot)}
                       </span>
                       {poLines.length > 1 && (
                         <button
                           type="button"
                           onClick={() => setPoLines((prev) => prev.filter((x) => x.key !== line.key))}
-                          className="text-xs text-[#FCA5A5] hover:underline cursor-pointer"
+                          className="text-xs text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                         >
                           {isFromPr ? 'Keluarkan dari PO' : 'Hapus'}
                         </button>
@@ -2488,15 +2477,15 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
 
                   {isFromPr ? (
-                    <div className="rounded-xl bg-[#0B0D12] border border-white/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-medium text-[#F8FAFC]">{line.nama_barang}</p>
-                        <p className="text-[10px] font-mono text-[#A1A1AA]">
+                        <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{line.nama_barang}</p>
+                        <p className="text-[10px] font-mono text-[#475569] dark:text-slate-400">
                           {line.part_code || 'Non-Master'} • {line.jenis} • Satuan PR: {line.pr_unit || line.satuan}
                         </p>
                       </div>
                       {effectiveMaxQty !== undefined && (
-                        <span className="text-[10px] font-mono text-[#FCD34D] tabular-nums shrink-0">
+                        <span className="text-[10px] font-mono text-amber-800 dark:text-amber-300 tabular-nums shrink-0">
                           Maks sisa PR: {formatQty(effectiveMaxQty)} {line.satuan}
                         </span>
                       )}
@@ -2551,7 +2540,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#71717A] block mb-0.5">Jenis</label>
+                      <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Jenis</label>
                       <select
                         value={line.jenis}
                         disabled={isFromPr}
@@ -2572,7 +2561,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#71717A] block mb-0.5">Qty</label>
+                      <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Qty</label>
                       <input
                         type="number"
                         min="0.01"
@@ -2588,7 +2577,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#71717A] block mb-0.5">Satuan</label>
+                      <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Satuan</label>
                       {selectedSp && skuUomOptions.length > 0 ? (
                         <select
                           value={activeOpt?.kode_satuan || line.satuan}
@@ -2642,7 +2631,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       )}
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#E8C670] block mb-0.5">Harga Satuan (Rp) *</label>
+                      <label className="text-[10px] text-amber-700 dark:text-amber-300 block mb-0.5">Harga Satuan (Rp) *</label>
                       <input
                         type="number"
                         min="0"
@@ -2655,11 +2644,11 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             )
                           )
                         }
-                        className="luxury-input w-full rounded-xl px-2.5 py-1.5 text-xs tabular-nums border-[#D4AF37]/30"
+                        className="luxury-input w-full rounded-xl px-2.5 py-1.5 text-xs tabular-nums border-amber-400/60 dark:border-[#f59e0b]/40"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#71717A] block mb-0.5">Diskon (Rp)</label>
+                      <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Diskon (Rp)</label>
                       <input
                         type="number"
                         min="0"
@@ -2675,7 +2664,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
                   </div>
                   {selectedSp && activeOpt && activeFactor !== 1 && qtyBaseEquiv !== null && (
-                    <p className="text-[11px] text-[#E8C670] tabular-nums">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
                       = <span className="font-semibold">{formatNumberId(qtyBaseEquiv, 2)} {selectedSp.unit}</span>{' '}
                       ({formatRupiah(Number(line.harga_satuan || 0) / activeFactor)} / {selectedSp.unit})
                     </p>
@@ -2685,16 +2674,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
             })}
           </div>
 
-          <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3.5 text-xs space-y-1 tabular-nums">
-            <div className="flex justify-between text-[#A1A1AA]">
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 text-xs space-y-1 tabular-nums">
+            <div className="flex justify-between text-[#475569] dark:text-slate-400">
               <span>Subtotal</span>
               <span>{formatRupiah(poTotals.sub)}</span>
             </div>
-            <div className="flex justify-between text-[#A1A1AA]">
+            <div className="flex justify-between text-[#475569] dark:text-slate-400">
               <span>PPN ({poPpnEnabled ? poPpnPct : 0}%)</span>
               <span>{formatRupiah(poTotals.ppn)}</span>
             </div>
-            <div className="flex justify-between font-semibold text-[#F3DC99] pt-1.5 border-t border-white/[0.08]">
+            <div className="flex justify-between font-semibold text-amber-800 dark:text-amber-300 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
               <span>Total PO</span>
               <span>{formatRupiah(poTotals.total)}</span>
             </div>
@@ -2722,28 +2711,28 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         {selectedPo && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <span className="text-[#71717A] block">Subtotal</span>
-                <span className="font-semibold text-[#F8FAFC]">{formatRupiah(selectedPo.subtotal)}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <span className="text-slate-500 dark:text-slate-400 block">Subtotal</span>
+                <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(selectedPo.subtotal)}</span>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <span className="text-[#71717A] block">PPN ({selectedPo.ppn_enabled ? selectedPo.ppn_pct : 0}%)</span>
-                <span className="font-semibold text-[#F8FAFC]">{formatRupiah(selectedPo.nilai_ppn)}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <span className="text-slate-500 dark:text-slate-400 block">PPN ({selectedPo.ppn_enabled ? selectedPo.ppn_pct : 0}%)</span>
+                <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(selectedPo.nilai_ppn)}</span>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/30 p-3">
-                <span className="text-[#71717A] block">Total PO</span>
-                <span className="font-semibold text-[#F3DC99]">{formatRupiah(selectedPo.total)}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-3">
+                <span className="text-slate-500 dark:text-slate-400 block">Total PO</span>
+                <span className="font-semibold text-amber-800 dark:text-amber-300">{formatRupiah(selectedPo.total)}</span>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <span className="text-[#71717A] block">No. PA</span>
-                <span className="font-medium text-[#F8FAFC]">{selectedPo.nomor_pa || '-'}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <span className="text-slate-500 dark:text-slate-400 block">No. PA</span>
+                <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{selectedPo.nomor_pa || '-'}</span>
               </div>
             </div>
 
             {/* Daftar Baris PO */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-[#F8FAFC]">Baris PO ({selectedPo.items.length})</h4>
+                <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">Baris PO ({selectedPo.items.length})</h4>
                 {canApprove && !selectedPo.ditutup && selectedPo.status !== 'Diterima' && (
                   <TactileButton
                     variant="gold"
@@ -2759,20 +2748,20 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
               {selectedPo.items.map((it) => (
                 <div
                   key={it.id}
-                  className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <p className="font-medium text-[#F8FAFC]">{it.nama_barang}</p>
-                    <p className="text-[11px] text-[#71717A] font-mono">
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{it.nama_barang}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                       {it.nomor_pr ? `${it.nomor_pr} • ` : ''}
                       {it.part_code || 'Non-Master'} • {it.jenis} • PR→PO: {it.durasi_pr_ke_po ?? '-'}h • PO→RO: {it.durasi_po_ke_ro ?? '-'}h
                     </p>
                   </div>
                   <div className="text-right tabular-nums space-y-0.5">
-                    <p className="font-semibold text-[#F8FAFC]">
+                    <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Terima {formatQty(it.qty_diterima)} / {formatQty(it.qty)} {it.satuan} (Sisa {formatQty(it.sisa_qty)})
                     </p>
-                    <p className="text-[11px] text-[#A1A1AA]">
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400">
                       {formatRupiah(it.harga_satuan)}/unit • Total {formatRupiah(it.total)}
                     </p>
                   </div>
@@ -2782,18 +2771,18 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
             {/* Form Input Penerimaan RO */}
             {roFormOpen && canApprove && (
-              <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/35 p-4 space-y-3">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-semibold text-[#F3DC99]">Form Receiving Order (RO)</h4>
-                    <p className="text-[11px] text-[#6EE7B7]">
+                    <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">Form Receiving Order (RO)</h4>
+                    <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                       Menyimpan RO otomatis menambah stok ke Master Sparepart & mencatat mutasi penyesuaian stok.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setRoFormOpen(false)}
-                    className="text-xs text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                    className="text-xs text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                   >
                     Tutup Form
                   </button>
@@ -2808,7 +2797,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal RO *</label>
+                      <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal RO *</label>
                       <input
                         type="date"
                         value={roDate}
@@ -2817,7 +2806,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan</label>
+                      <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan</label>
                       <input
                         type="text"
                         value={roNotes}
@@ -2857,15 +2846,15 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       return (
                         <div
                           key={it.id}
-                          className="flex flex-wrap items-center justify-between gap-3 bg-[#141821] rounded-lg px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-3 bg-slate-100 dark:bg-[#1e293b] rounded-lg px-3 py-2 text-xs"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-[#F8FAFC] font-medium truncate">{it.nama_barang}</p>
-                            <p className="text-[10px] text-[#71717A] tabular-nums">
+                            <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium truncate">{it.nama_barang}</p>
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                               {it.part_code || 'Non-Master'} • Sisa PO: {formatQty(it.sisa_qty)} {it.satuan}
                             </p>
                             {sp && addBaseQty !== null && roQtyVal > 0 && roFactor !== 1 && (
-                              <p className="text-[10px] text-[#6EE7B7] tabular-nums mt-0.5">
+                              <p className="text-[10px] text-emerald-700 dark:text-emerald-300 tabular-nums mt-0.5">
                                 Masuk stok: +{formatNumberId(addBaseQty, 2)} {sp.unit}
                               </p>
                             )}
@@ -2912,7 +2901,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 ))}
                               </select>
                             ) : (
-                              <span className="text-[11px] text-[#A1A1AA] min-w-[44px]">{it.satuan}</span>
+                              <span className="text-[11px] text-[#475569] dark:text-slate-400 min-w-[44px]">{it.satuan}</span>
                             )}
                           </div>
                         </div>
@@ -2936,41 +2925,41 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
             {/* Riwayat RO untuk PO ini + Koreksi RO */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Riwayat Penerimaan RO ({relatedRosForSelectedPo.length})
               </h4>
               {relatedRosForSelectedPo.length === 0 ? (
-                <p className="text-xs text-[#71717A] bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
                   Belum ada penerimaan barang (RO) untuk PO ini.
                 </p>
               ) : (
                 relatedRosForSelectedPo.map((ro) => (
                   <div
                     key={ro.id}
-                    className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 space-y-2 text-xs"
+                    className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2 text-xs"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-semibold text-[#6EE7B7]">{ro.nomor_ro}</span>
-                      <span className="text-[11px] text-[#A1A1AA]">
+                      <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{ro.nomor_ro}</span>
+                      <span className="text-[11px] text-[#475569] dark:text-slate-400">
                         {formatDateId(ro.tgl_ro)} • Oleh {ro.diterima_oleh_name}
                       </span>
                     </div>
                     {ro.items.map((roi) => (
                       <div
                         key={roi.id}
-                        className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]"
+                        className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-700/60"
                       >
                         <div>
-                          <span className="text-[#E4E4E7]">{roi.nama_barang}</span>
-                          <span className="text-[10px] text-[#71717A] ml-2 font-mono">{roi.ro_line_code}</span>
+                          <span className="text-slate-700 dark:text-slate-200">{roi.nama_barang}</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 ml-2 font-mono">{roi.ro_line_code}</span>
                           {roi.is_corrected && (
-                            <span className="ml-2 text-[10px] text-[#FCD34D]">
+                            <span className="ml-2 text-[10px] text-amber-800 dark:text-amber-300">
                               (Dikoreksi: {roi.corrected_reason})
                             </span>
                           )}
                         </div>
                         <div className="flex items-center gap-3 tabular-nums">
-                          <span className="font-semibold text-[#F8FAFC]">
+                          <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                             {formatQty(roi.qty_diterima)} {roi.satuan} ({formatRupiah(roi.nilai_ro)})
                           </span>
                           {canApprove && (
@@ -2981,7 +2970,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 setCorrectNewQty(Number(roi.qty_diterima));
                                 setCorrectReason('');
                               }}
-                              className="text-[11px] text-[#E8C670] hover:underline cursor-pointer"
+                              className="text-[11px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                             >
                               Koreksi
                             </button>
@@ -2996,8 +2985,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
             {/* Panel Koreksi RO */}
             {correctingRoItem && canApprove && (
-              <div className="bg-[#0E1117] rounded-xl border border-amber-500/35 p-4 space-y-2.5">
-                <h4 className="text-xs font-semibold text-[#FCD34D]">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-500/35 p-4 space-y-2.5">
+                <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                   Koreksi Baris RO {correctingRoItem.ro_line_code} ({correctingRoItem.nama_barang})
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -3039,8 +3028,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
 
             {/* Tutup PO */}
             {canApprove && !selectedPo.ditutup && selectedPo.status !== 'Diterima' && (
-              <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-4 space-y-2">
-                <h4 className="text-xs font-semibold text-[#FCA5A5]">Tutup PO Secara Manual</h4>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/25 p-4 space-y-2">
+                <h4 className="text-xs font-semibold text-red-700 dark:text-red-300">Tutup PO Secara Manual</h4>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
@@ -3081,7 +3070,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 left: `${Math.min(activeSuggest.left, window.innerWidth - activeSuggest.width - 12)}px`,
                 width: `${activeSuggest.width}px`,
               }}
-              className="z-[90] bg-[#181C26] border border-[#D4AF37]/35 rounded-xl shadow-[var(--shadow-luxury-popover)] max-h-56 overflow-y-auto py-1 lenis-scroller"
+              className="z-[90] bg-white dark:bg-[#182234] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-xl shadow-[var(--shadow-luxury-popover)] max-h-56 overflow-y-auto py-1 lenis-scroller"
             >
               {suggestions.map((sp) => {
                 const avail = Number(sp.current_stock || 0) - Number(sp.stok_reservasi || 0);
@@ -3093,16 +3082,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       ev.preventDefault();
                       selectSparepartForPrLine(activeSuggest.key, sp);
                     }}
-                    className="w-full px-3 py-1.5 text-left hover:bg-[#141821] flex items-center justify-between gap-2 cursor-pointer"
+                    className="w-full px-3 py-1.5 text-left hover:bg-slate-100 dark:hover:bg-[#1e293b] flex items-center justify-between gap-2 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-[#F8FAFC] truncate">{sp.part_name}</p>
-                      <p className="text-[10px] font-mono text-[#A1A1AA]">
+                      <p className="text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">{sp.part_name}</p>
+                      <p className="text-[10px] font-mono text-[#475569] dark:text-slate-400">
                         {sp.part_code}
                         {sp.kode_sku_accurate ? ` • SKU ${sp.kode_sku_accurate}` : ''} • {sp.category}
                       </p>
                     </div>
-                    <span className="text-[10px] font-mono text-[#E8C670] shrink-0 tabular-nums">
+                    <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300 shrink-0 tabular-nums">
                       Stok {formatQty(avail)} {sp.unit}
                     </span>
                   </button>

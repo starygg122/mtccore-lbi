@@ -34,15 +34,15 @@ export const MasterSettingsHubModule: React.FC<Props> = ({ parentTab }) => {
 
   return (
     <div className="w-full">
-      <div className="px-3 sm:px-5 lg:px-6 pt-4 flex flex-wrap items-center gap-2 border-b border-white/[0.08] bg-[#0E1117]">
+      <div className="px-3 sm:px-5 lg:px-6 pt-4 flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#152033]">
         {canSetting && (
           <button
             type="button"
             onClick={() => setActiveView('setting')}
             className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeView === 'setting'
-                ? 'border-[#D4AF37] text-[#F3DC99]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC]'
+                ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300'
+                : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
             }`}
           >
             <FlaticonIcon name="settings-sliders" variant={activeView === 'setting' ? 'sr' : 'rr'} size="sm" />
@@ -55,8 +55,8 @@ export const MasterSettingsHubModule: React.FC<Props> = ({ parentTab }) => {
             onClick={() => setActiveView('excel')}
             className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeView === 'excel'
-                ? 'border-[#D4AF37] text-[#F3DC99]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC]'
+                ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300'
+                : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
             }`}
           >
             <FlaticonIcon name="file-excel" variant={activeView === 'excel' ? 'sr' : 'rr'} size="sm" />
@@ -69,8 +69,8 @@ export const MasterSettingsHubModule: React.FC<Props> = ({ parentTab }) => {
             onClick={() => setActiveView('vendor')}
             className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeView === 'vendor'
-                ? 'border-[#D4AF37] text-[#F3DC99]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC]'
+                ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300'
+                : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
             }`}
           >
             <FlaticonIcon name="document" variant={activeView === 'vendor' ? 'sr' : 'rr'} size="sm" />

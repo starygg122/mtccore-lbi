@@ -526,7 +526,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
       {/* Banner Melanjutkan Outstanding Activity */}
       {pendingOutstandingContinue && (
-        <div className="bg-amber-500/12 border border-amber-500/40 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FCD34D]">
+        <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-center gap-2">
             <FlaticonIcon name="triangle-warning" variant="sr" size="md" />
             <span>
@@ -539,7 +539,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           <button
             type="button"
             onClick={() => setPendingOutstandingContinue(null)}
-            className="text-[11px] underline text-[#F3DC99] cursor-pointer"
+            className="text-[11px] underline text-amber-800 dark:text-amber-300 cursor-pointer"
           >
             Batalkan Tautan
           </button>
@@ -547,13 +547,13 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       )}
 
       {/* HEADER FORM (FR.PMT.43-00) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
           <div>
-            <span className="text-[11px] font-medium text-[#E8C670]">
+            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
               Form Baku FR.PMT.43-00 · Rev 00
             </span>
-            <h3 className="text-base font-semibold text-[#F8FAFC]">
+            <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Input Activity Maintenance Equipment
             </h3>
           </div>
@@ -562,7 +562,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Tanggal Aktivitas {isAdmin ? '' : '(Server WIB)'}
             </label>
             {isAdmin ? (
@@ -576,14 +576,14 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
             ) : (
-              <div className="luxury-input px-3 py-2 rounded-xl text-xs font-mono tabular-nums text-[#E8C670]">
+              <div className="luxury-input px-3 py-2 rounded-xl text-xs font-mono tabular-nums text-amber-700 dark:text-amber-300">
                 {formatDdmmyyyy(wibDate)}
               </div>
             )}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Shift</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
             {isAdmin ? (
               <select
                 value={overrideShift}
@@ -598,14 +598,14 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 <option value={3}>Shift 3</option>
               </select>
             ) : (
-              <div className="luxury-input px-3 py-2 rounded-xl text-xs font-semibold text-[#F8FAFC]">
+              <div className="luxury-input px-3 py-2 rounded-xl text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Shift {autoShift}
               </div>
             )}
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jam Mulai ({shiftStartStr} - {shiftEndStr})
             </label>
             <input
@@ -622,7 +622,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jam Selesai ({shiftStartStr} - {shiftEndStr})
             </label>
             <input
@@ -640,7 +640,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         </div>
 
         {!isAdmin && !isActivityWindowOpen && (
-          <div className="bg-red-500/12 border border-red-500/35 rounded-xl px-3.5 py-2.5 text-xs text-[#FCA5A5] flex items-center gap-2">
+          <div className="bg-red-50 dark:bg-red-500/15 border border-red-500/35 rounded-xl px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
             <FlaticonIcon name="lock" variant="sr" size="sm" />
             <span>
               Jendela pengisian Activity Shift {autoShift} ditutup ({activeShiftWin?.lockReason || 'di luar jam kerja + extend'}). Hubungi Admin untuk Extend di Database → Teknisi → Pengaturan Shift.
@@ -648,7 +648,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
         )}
         {!isAdmin && !isJamWithinShift && (
-          <div className="bg-amber-500/12 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-[#FCD34D] flex items-center gap-2">
+          <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
             <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
             <span>
               Jam Mulai &amp; Jam Selesai harus berada dalam jam kerja Shift {autoShift} ({shiftStartStr} - {shiftEndStr} WIB).
@@ -659,7 +659,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         {/* Bagian (Facility / Machine) & Cascading Lokasi */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Bagian (Jalur Approval) *
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -673,8 +673,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   }}
                   className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     bagianDept === b
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   {b === 'Machine' ? 'Machine (Mesin)' : 'Facility / Utility'}
@@ -684,7 +684,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Gedung</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Gedung</label>
             <select
               value={effectiveBuildingId}
               onChange={(e) => {
@@ -709,7 +709,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Ruangan / Area
             </label>
             <select
@@ -737,8 +737,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div className="md:col-span-2">
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-semibold text-[#A1A1AA]">Nama Mesin</label>
-              <label className="flex items-center gap-1.5 text-[11px] text-[#E8C670] cursor-pointer">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">Nama Mesin</label>
+              <label className="flex items-center gap-1.5 text-[11px] text-amber-700 dark:text-amber-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isNonMachine}
@@ -772,8 +772,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">ID Mesin (Otomatis)</label>
-            <div className="luxury-input px-3 py-2 rounded-xl text-xs font-mono text-[#E8C670]">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">ID Mesin (Otomatis)</label>
+            <div className="luxury-input px-3 py-2 rounded-xl text-xs font-mono text-amber-700 dark:text-amber-300">
               {isNonMachine ? 'NON-MESIN' : selectedAsset?.asset_code || '-'}
             </div>
           </div>
@@ -781,7 +781,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
         {/* Jenis Aktivitas Multi-Checkbox Besar */}
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
             Jenis Aktivitas (Multi-Checkbox)
           </label>
           <div className="flex flex-wrap gap-2">
@@ -802,8 +802,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   }}
                   className={`px-3.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-2 cursor-pointer ${
                     checked
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   <FlaticonIcon name={checked ? 'check-circle' : 'circle'} variant={checked ? 'sr' : 'rr'} size="xs" />
@@ -828,9 +828,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       </div>
 
       {/* BLOK A, B, C + FOTO (<200KB) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
         <div>
-          <label className="text-xs font-semibold text-[#E8C670] block mb-1">
+          <label className="text-xs font-semibold text-amber-700 dark:text-amber-300 block mb-1">
             a) Planning / Rencana Aktivitas
           </label>
           <textarea
@@ -846,9 +846,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         </div>
 
         {/* Blok b) Issue & Kondisi Sebelumnya (3 Slot Foto, Min 1 Wajib) */}
-        <div className="space-y-2.5 pt-2 border-t border-white/[0.08]">
+        <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-[#E8C670]">
+            <label className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               b) Issue &amp; Kondisi Sebelumnya *
             </label>
             <StatusBadge
@@ -872,14 +872,14 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               const photo = issuePhotos[idx];
               const busy = uploadingSlot === `issue-${idx}`;
               return (
-                <div key={lbl} className="bg-[#141821] rounded-xl border border-white/[0.08] p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
                     <span className="truncate">{photo?.label || lbl}</span>
                     {photo && (
                       <button
                         type="button"
                         onClick={() => setIssuePhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-400 cursor-pointer"
+                        className="text-red-600 dark:text-red-400 cursor-pointer"
                       >
                         <FlaticonIcon name="trash" size="xs" />
                       </button>
@@ -905,7 +905,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => triggerPhotoUpload('issue', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-white/[0.15] hover:border-[#D4AF37]/50 flex flex-col items-center justify-center gap-1 text-[11px] text-[#A1A1AA] cursor-pointer"
+                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
                       <span>{busy ? 'Mengompres <200KB...' : 'Unggah Foto'}</span>
@@ -918,9 +918,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         </div>
 
         {/* Blok c) Rincian Aktivitas & Kondisi Setelahnya (6 Slot Foto, Min 1 Wajib) */}
-        <div className="space-y-3 pt-2 border-t border-white/[0.08]">
+        <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700/60">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-[#E8C670]">
+            <label className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               c) Rincian Aktivitas &amp; Kondisi Setelahnya *
             </label>
             <StatusBadge
@@ -940,20 +940,20 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           />
 
-          <p className="text-[11px] font-semibold text-[#A1A1AA]">3 Foto Langkah Pengerjaan / Aksi</p>
+          <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">3 Foto Langkah Pengerjaan / Aksi</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {ACTION_SLOT_LABELS.map((lbl, idx) => {
               const photo = actionPhotos[idx];
               const busy = uploadingSlot === `action-${idx}`;
               return (
-                <div key={lbl} className="bg-[#141821] rounded-xl border border-white/[0.08] p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
                     <span className="truncate">{photo?.label || lbl}</span>
                     {photo && (
                       <button
                         type="button"
                         onClick={() => setActionPhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-400 cursor-pointer"
+                        className="text-red-600 dark:text-red-400 cursor-pointer"
                       >
                         <FlaticonIcon name="trash" size="xs" />
                       </button>
@@ -978,7 +978,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => triggerPhotoUpload('action', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-white/[0.15] hover:border-[#D4AF37]/50 flex flex-col items-center justify-center gap-1 text-[11px] text-[#A1A1AA] cursor-pointer"
+                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
                       <span>{busy ? 'Mengompres...' : 'Unggah Foto'}</span>
@@ -989,20 +989,20 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             })}
           </div>
 
-          <p className="text-[11px] font-semibold text-[#A1A1AA]">3 Foto Hasil Perbaikan / Aktivitas</p>
+          <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">3 Foto Hasil Perbaikan / Aktivitas</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {RESULT_SLOT_LABELS.map((lbl, idx) => {
               const photo = resultPhotos[idx];
               const busy = uploadingSlot === `result-${idx}`;
               return (
-                <div key={lbl} className="bg-[#141821] rounded-xl border border-white/[0.08] p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
                     <span className="truncate">{photo?.label || lbl}</span>
                     {photo && (
                       <button
                         type="button"
                         onClick={() => setResultPhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-400 cursor-pointer"
+                        className="text-red-600 dark:text-red-400 cursor-pointer"
                       >
                         <FlaticonIcon name="trash" size="xs" />
                       </button>
@@ -1027,7 +1027,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => triggerPhotoUpload('result', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-white/[0.15] hover:border-[#D4AF37]/50 flex flex-col items-center justify-center gap-1 text-[11px] text-[#A1A1AA] cursor-pointer"
+                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
                       <span>{busy ? 'Mengompres...' : 'Unggah Foto'}</span>
@@ -1042,12 +1042,12 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
       {/* PERALATAN KERJA (10+10 BARIS AUTO-FILL) & SPAREPART AUTO-STOCK SYNC */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold text-[#E8C670]">
+            <h4 className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Peralatan Kerja (10 Baris · Auto-Fill Kembali)
             </h4>
-            <span className="text-[11px] text-[#71717A] tabular-nums">{toolsOut.length}/10</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{toolsOut.length}/10</span>
           </div>
           <div className="flex gap-2">
             <select
@@ -1079,15 +1079,15 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               {toolsOut.map((row, idx) => (
                 <div
                   key={`${row.tool_id}-${idx}`}
-                  className="bg-[#141821] px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2"
+                  className="bg-slate-100 dark:bg-[#1e293b] px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2"
                 >
-                  <span className="truncate text-[#F8FAFC]">
-                    <span className="font-mono text-[#E8C670] mr-1">{idx + 1}.</span>
+                  <span className="truncate text-[#0f172a] dark:text-[#f8fafc]">
+                    <span className="font-mono text-amber-700 dark:text-amber-300 mr-1">{idx + 1}.</span>
                     {row.nama_alat}
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] text-[#A1A1AA]">Bawa: {row.qty}</span>
-                    <span className="text-[11px] text-[#6EE7B7]">Kembali:</span>
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400">Bawa: {row.qty}</span>
+                    <span className="text-[11px] text-emerald-700 dark:text-emerald-300">Kembali:</span>
                     <input
                       type="number"
                       min={0}
@@ -1108,7 +1108,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                         setToolsOut((p) => p.filter((_, i) => i !== idx));
                         setToolsIn((p) => p.filter((_, i) => i !== idx));
                       }}
-                      className="text-red-400 cursor-pointer"
+                      className="text-red-600 dark:text-red-400 cursor-pointer"
                     >
                       <FlaticonIcon name="trash" size="xs" />
                     </button>
@@ -1119,9 +1119,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           )}
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold text-[#E8C670]">Pemakaian Sparepart</h4>
+            <h4 className="text-xs font-semibold text-amber-700 dark:text-amber-300">Pemakaian Sparepart</h4>
             <StatusBadge tone="normal" dot label="Auto-Stock Sync" />
           </div>
           {(() => {
@@ -1270,7 +1270,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   </TactileButton>
                 </div>
                 {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
-                  <p className="text-[11px] text-[#E8C670] tabular-nums">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
                     Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
                   </p>
                 )}
@@ -1287,7 +1287,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 return (
                   <div
                     key={`${pu.sparepart_id}-${pu.satuan}-${idx}`}
-                    className="bg-[#141821] px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2"
+                    className="bg-slate-100 dark:bg-[#1e293b] px-3 py-2 rounded-xl text-xs flex items-center justify-between gap-2"
                   >
                     <span className="tabular-nums">
                       {sp?.part_code} · {sp?.part_name} ({formatNumberId(pu.qty, 2)}{' '}
@@ -1300,7 +1300,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     <button
                       type="button"
                       onClick={() => setPartsUsed((p) => p.filter((_, i) => i !== idx))}
-                      className="text-red-400 cursor-pointer"
+                      className="text-red-600 dark:text-red-400 cursor-pointer"
                     >
                       <FlaticonIcon name="trash" size="xs" />
                     </button>
@@ -1313,8 +1313,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       </div>
 
       {/* STATUS TEMPORARY (2 SUB-OPSI) / FINAL */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3 shadow-[var(--shadow-luxury-card)]">
-        <p className="text-xs font-semibold text-[#E8C670]">Status Penyelesaian (FR.PMT.43-00)</p>
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3 shadow-[var(--shadow-luxury-card)]">
+        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Status Penyelesaian (FR.PMT.43-00)</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button
             type="button"
@@ -1325,8 +1325,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             }}
             className={`p-3.5 rounded-xl border text-left cursor-pointer transition-colors ${
               completionStatus === 'Final'
-                ? 'bg-emerald-500/12 border-emerald-500/45 text-[#6EE7B7]'
-                : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
+                : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
             }`}
           >
             <p className="text-sm font-semibold">Final (Tuntas)</p>
@@ -1344,8 +1344,8 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             }}
             className={`p-3.5 rounded-xl border text-left cursor-pointer transition-colors ${
               completionStatus === 'Temporary'
-                ? 'bg-amber-500/14 border-amber-500/45 text-[#FCD34D]'
-                : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                ? 'bg-amber-500/14 border-amber-500/45 text-amber-800 dark:text-amber-300'
+                : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
             }`}
           >
             <p className="text-sm font-semibold">Temporary (Otomatis ke Shift Berikutnya)</p>
@@ -1370,19 +1370,19 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     ? sub === 'Not Done'
                       ? 'mieruka-pill-kritis'
                       : 'mieruka-pill-waspada'
-                    : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                    : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                 }`}
               >
                 {sub === 'Jalan dengan catatan'
-                  ? 'Opsi A: Jalan dengan catatan (PDF: ☑ Temporary)'
-                  : 'Opsi B: Not Done (PDF: ☑ Temporary + Label "Not Done")'}
+                  ? 'Opsi A: Jalan dengan catatan (PDF: Temporary)'
+                  : 'Opsi B: Not Done (PDF: Temporary + Not Done)'}
               </button>
             ))}
           </div>
         )}
 
         {validationError && (
-          <p className="text-xs text-[#FCA5A5] bg-red-500/12 border border-red-500/35 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 border border-red-500/35 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
             <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
             {validationError}
           </p>

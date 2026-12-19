@@ -179,45 +179,45 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
   const getCellBadgeClass = (code: PmGridCell['code']) => {
     switch (code) {
       case 'P':
-        return 'bg-sky-500/20 text-sky-200 border border-sky-400/40';
+        return 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/40';
       case 'D':
-        return 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40';
       case 'PD':
         return 'bg-emerald-600 text-white border border-emerald-400/70';
       case '!':
-        return 'bg-rose-500/25 text-rose-200 border border-rose-400/50';
+        return 'bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/50';
       default:
         return '';
     }
   };
 
   return (
-    <div className="min-h-dvh h-dvh w-full overflow-y-auto bg-[#07080B] text-[#F8FAFC] flex flex-col lenis-scroller">
+    <div className="min-h-dvh h-dvh w-full overflow-y-auto bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc] flex flex-col lenis-scroller">
       {/* Header Publik Read-Only */}
-      <header className="sticky top-0 z-30 bg-[#080A0E]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
             <FlaticonIcon name="qrcode" variant="sr" size="md" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-medium text-[#E8C670]">
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                 PT Laukita Bersama Indonesia · Monitoring PM
               </span>
               <StatusBadge tone="info" icon={false} label="Read-Only (Publik)" />
             </div>
-            <h1 className="text-sm sm:text-base font-semibold text-[#F8FAFC] truncate">
+            <h1 className="text-sm sm:text-base font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
               {monitor?.nama || `QR Monitoring (${qrCode})`}
             </h1>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#A1A1AA] tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
           <span>
-            Acuan WIB: <strong className="text-[#F8FAFC]">{formatShortDateId(serverWibDate)}</strong>
+            Acuan WIB: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{formatShortDateId(serverWibDate)}</strong>
           </span>
           {monitor && (
-            <span className="font-mono px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[#E8C670]">
+            <span className="font-mono px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300">
               {monitor.kode}
             </span>
           )}
@@ -228,44 +228,44 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
         {isLoading ? (
           <div className="space-y-3 max-w-6xl mx-auto">
             <SkeletonCard />
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
               <SkeletonTableRows rows={8} />
             </div>
           </div>
         ) : isError ? (
-          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-rose-500/35 p-6 text-center space-y-2">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-400 flex items-center justify-center">
+          <div className="max-w-lg mx-auto mt-10 bg-white dark:bg-[#152033] rounded-2xl border border-rose-500/35 p-6 text-center space-y-2">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-500/35 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <FlaticonIcon name="triangle-warning" variant="sr" size="lg" />
             </div>
-            <h2 className="text-base font-semibold text-[#F8FAFC]">Gagal Memuat QR Monitoring</h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <h2 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Gagal Memuat QR Monitoring</h2>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               {error instanceof Error ? error.message : 'Terjadi kesalahan saat mengambil data.'}
             </p>
           </div>
         ) : !data?.found ? (
-          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-white/[0.1] p-6 text-center space-y-2.5">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#141821] border border-white/[0.1] text-[#E8C670] flex items-center justify-center">
+          <div className="max-w-lg mx-auto mt-10 bg-white dark:bg-[#152033] rounded-2xl border border-white/[0.1] p-6 text-center space-y-2.5">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <FlaticonIcon name="qrcode" size="lg" />
             </div>
-            <h2 className="text-base font-semibold text-[#F8FAFC]">QR Monitoring Tidak Ditemukan</h2>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Kode QR <span className="font-mono text-[#F3DC99]">{qrCode}</span> tidak terdaftar atau telah diganti dengan kode baru oleh Admin Maintenance.
+            <h2 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">QR Monitoring Tidak Ditemukan</h2>
+            <p className="text-xs text-[#475569] dark:text-slate-400 leading-relaxed">
+              Kode QR <span className="font-mono text-amber-800 dark:text-amber-300">{qrCode}</span> tidak terdaftar atau telah diganti dengan kode baru oleh Admin Maintenance.
             </p>
           </div>
         ) : !data.is_active ? (
-          <div className="max-w-lg mx-auto mt-10 bg-[#0E1117] rounded-2xl border border-amber-500/40 p-6 text-center space-y-2.5">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-300 flex items-center justify-center">
+          <div className="max-w-lg mx-auto mt-10 bg-white dark:bg-[#152033] rounded-2xl border border-amber-500/40 p-6 text-center space-y-2.5">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-300 flex items-center justify-center">
               <FlaticonIcon name="lock" variant="sr" size="lg" />
             </div>
-            <h2 className="text-base font-semibold text-[#F8FAFC]">Akses QR Sedang Dinonaktifkan</h2>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Akses QR Monitoring <strong className="text-[#F8FAFC]">{monitor?.nama}</strong> saat ini berstatus <span className="text-rose-300 font-semibold">Nonaktif</span>. Hubungi tim Maintenance LBI untuk mengaktifkannya kembali.
+            <h2 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Akses QR Sedang Dinonaktifkan</h2>
+            <p className="text-xs text-[#475569] dark:text-slate-400 leading-relaxed">
+              Akses QR Monitoring <strong className="text-[#0f172a] dark:text-[#f8fafc]">{monitor?.nama}</strong> saat ini berstatus <span className="text-rose-700 dark:text-rose-300 font-semibold">Nonaktif</span>. Hubungi tim Maintenance LBI untuk mengaktifkannya kembali.
             </p>
           </div>
         ) : (
           <>
             {/* Filter & Info Bar (Read-Only sesuai konfigurasi QR) */}
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
               {/* Lokasi & Area/Ruangan Info + Category Tabs */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -324,8 +324,8 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                       <option value="rencana">Rencana saja (P)</option>
                     </select>
                   ) : (
-                    <span className="px-2.5 py-1.5 rounded-xl bg-[#141821] border border-white/[0.08] text-xs text-[#A1A1AA]">
-                      Mode: <strong className="text-[#F8FAFC]">{isPlanOnly ? 'Rencana saja (P)' : 'Lengkap (P/D/PD/!)'}</strong>
+                    <span className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs text-[#475569] dark:text-slate-400">
+                      Mode: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{isPlanOnly ? 'Rencana saja (P)' : 'Lengkap (P/D/PD/!)'}</strong>
                     </span>
                   )}
 
@@ -340,15 +340,15 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
 
               {/* Category Tabs jika ada > 1 grup */}
               {categoryTabs.length > 0 && (
-                <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-1.5">
+                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-1.5">
                   {!isUnrestrictedLocation && (
                     <button
                       type="button"
                       onClick={() => setSelectedTabId('ALL_FILTERED')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
                         effectiveTabId === 'ALL_FILTERED'
-                          ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-                          : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       Semua Mesin ({assets.length})
@@ -363,12 +363,12 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                         onClick={() => setSelectedTabId(tab.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors flex items-center gap-1.5 ${
                           active
-                            ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-                            : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                            : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                         }`}
                       >
                         <span>{tab.label}</span>
-                        <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#0B0D12] text-[#71717A] tabular-nums">
+                        <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400 tabular-nums">
                           {tab.count}
                         </span>
                       </button>
@@ -379,17 +379,17 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
             </div>
 
             {/* Grid Tabel Jadwal Bulanan (Read-Only) */}
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
-              <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[#F8FAFC]">
+                  <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Master Schedule PM · {matrix.monthLabel}
                   </h2>
-                  <span className="text-[11px] text-[#A1A1AA] tabular-nums">
+                  <span className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
                     ({filteredRows.length} mesin · {matrix.completedMachinesCount} selesai semua frek.)
                   </span>
                 </div>
-                <span className="text-[11px] text-[#71717A]">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   Shift + Scroll untuk geser tanggal ke kanan / kiri
                 </span>
               </div>
@@ -400,55 +400,55 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
               >
                 <table className="w-max min-w-full border-collapse text-xs">
                   <thead className="sticky top-0 z-30">
-                    <tr className="bg-[#141821] text-[#A1A1AA]">
-                      <th className="sticky left-0 z-40 bg-[#141821] border-b border-r border-white/[0.1] px-2 py-2 text-center font-semibold w-[42px] min-w-[42px]">
+                    <tr className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400">
+                      <th className="sticky left-0 z-40 bg-slate-100 dark:bg-[#1e293b] border-b border-r border-white/[0.1] px-2 py-2 text-center font-semibold w-[42px] min-w-[42px]">
                         No
                       </th>
-                      <th className="sticky left-[42px] z-40 bg-[#141821] border-b border-r border-white/[0.14] px-3 py-2 text-left font-semibold min-w-[230px] max-w-[280px]">
+                      <th className="sticky left-[42px] z-40 bg-slate-100 dark:bg-[#1e293b] border-b border-r border-slate-200 dark:border-slate-700/60 px-3 py-2 text-left font-semibold min-w-[230px] max-w-[280px]">
                         Nama Mesin ({filteredRows.length})
                       </th>
                       {matrix.days.map((d) => (
                         <th
                           key={d.day}
-                          className={`border-b border-r border-white/[0.08] px-0.5 py-1.5 text-center w-[34px] min-w-[34px] tabular-nums select-none ${
+                          className={`border-b border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-1.5 text-center w-[34px] min-w-[34px] tabular-nums select-none ${
                             d.isRefDate
-                              ? 'bg-sky-500/20 text-sky-200 border-x-2 border-x-sky-500'
+                              ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-x-2 border-x-sky-500'
                               : d.isWeekend
                                 ? 'bg-[#1A1F2B] text-[#FCD34D]/80'
-                                : 'bg-[#141821] text-[#E4E4E7]'
+                                : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="text-[11px] font-semibold leading-tight">{d.day}</div>
                           <div
                             className={`text-[10px] leading-tight mt-0.5 ${
                               d.isRefDate
-                                ? 'text-sky-300 font-semibold'
+                                ? 'text-sky-700 dark:text-sky-300 font-semibold'
                                 : d.isWeekend
-                                  ? 'text-[#F59E0B]'
-                                  : 'text-[#71717A]'
+                                  ? 'text-amber-700 dark:text-[#f59e0b]'
+                                  : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             {d.initial}
                           </div>
                         </th>
                       ))}
-                      <th className="border-b border-r border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#E8C670]">
+                      <th className="border-b border-r border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-amber-700 dark:text-amber-300">
                         Renc.
                       </th>
                       {!isPlanOnly && (
-                        <th className="border-b border-white/[0.08] bg-[#141821] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-[#6EE7B7]">
+                        <th className="border-b border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] px-2 py-2 text-center font-semibold w-[46px] min-w-[46px] text-emerald-700 dark:text-emerald-300">
                           Done
                         </th>
                       )}
                     </tr>
                   </thead>
 
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredRows.length === 0 ? (
                       <tr>
                         <td
                           colSpan={matrix.daysInMonth + (isPlanOnly ? 3 : 4)}
-                          className="p-10 text-center text-xs text-[#71717A]"
+                          className="p-10 text-center text-xs text-slate-500 dark:text-slate-400"
                         >
                           Tidak ada mesin pada filter ini.
                         </td>
@@ -456,17 +456,17 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                     ) : (
                       filteredRows.map((row, idx) => {
                         const showFullDone = !isPlanOnly && row.allTargetsDone;
-                        const stickyBg = showFullDone ? 'bg-[#0E241C]' : 'bg-[#0E1117]';
+                        const stickyBg = showFullDone ? 'bg-[#0E241C]' : 'bg-white dark:bg-[#152033]';
 
                         return (
                           <tr key={row.asset.id}>
                             <td
-                              className={`sticky left-0 z-20 border-r border-white/[0.08] px-2 py-1.5 text-center text-[11px] text-[#71717A] tabular-nums ${stickyBg}`}
+                              className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-2 py-1.5 text-center text-[11px] text-slate-500 dark:text-slate-400 tabular-nums ${stickyBg}`}
                             >
                               {idx + 1}
                             </td>
                             <td
-                              className={`sticky left-[42px] z-20 border-r border-white/[0.14] px-3 py-1.5 min-w-[230px] max-w-[280px] ${stickyBg} ${
+                              className={`sticky left-[42px] z-20 border-r border-slate-200 dark:border-slate-700/60 px-3 py-1.5 min-w-[230px] max-w-[280px] ${stickyBg} ${
                                 showFullDone ? 'shadow-[inset_3px_0_0_#10B981]' : ''
                               }`}
                             >
@@ -474,8 +474,8 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                                 <p
                                   className={`text-[11.5px] truncate min-w-0 flex-1 ${
                                     showFullDone
-                                      ? 'text-[#6EE7B7] font-semibold'
-                                      : 'text-[#F8FAFC] font-medium'
+                                      ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
+                                      : 'text-[#0f172a] dark:text-[#f8fafc] font-medium'
                                   }`}
                                 >
                                   {row.asset.asset_name}
@@ -484,10 +484,10 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                                   <span
                                     className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums border ${
                                       row.allTargetsDone
-                                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                         : row.monthOverdueCount > 0
-                                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
-                                          : 'bg-white/[0.04] text-[#71717A] border-white/[0.08]'
+                                          ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
+                                          : 'bg-slate-100/80 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
                                     }`}
                                   >
                                     {row.monthPlannedCompletedCount}/{row.monthPlanTargetsCount}
@@ -502,7 +502,7 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                               return (
                                 <td
                                   key={d.day}
-                                  className={`border-r border-white/[0.06] p-0.5 text-center align-middle w-[34px] min-w-[34px] h-[34px] ${
+                                  className={`border-r border-slate-200 dark:border-slate-700/60 p-0.5 text-center align-middle w-[34px] min-w-[34px] h-[34px] ${
                                     d.isRefDate
                                       ? 'border-x-2 border-x-sky-500/85 bg-sky-500/[0.06]'
                                       : d.isWeekend
@@ -523,11 +523,11 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                               );
                             })}
 
-                            <td className="border-r border-white/[0.08] px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#E8C670]">
+                            <td className="border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-1.5 text-center font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                               {row.monthPlanCount > 0 ? row.monthPlanCount : ''}
                             </td>
                             {!isPlanOnly && (
-                              <td className="px-1.5 py-1.5 text-center font-semibold tabular-nums text-[#6EE7B7]">
+                              <td className="px-1.5 py-1.5 text-center font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                                 {row.monthDoneCount > 0 ? row.monthDoneCount : ''}
                               </td>
                             )}
@@ -538,56 +538,56 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                   </tbody>
 
                   <tfoot className="sticky bottom-0 z-30">
-                    <tr className="bg-[#141821] border-t-2 border-white/[0.14] font-semibold">
+                    <tr className="bg-slate-100 dark:bg-[#1e293b] border-t-2 border-slate-200 dark:border-slate-700/60 font-semibold">
                       <td
                         colSpan={2}
-                        className="sticky left-0 z-40 bg-[#141821] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#F3DC99]"
+                        className="sticky left-0 z-40 bg-slate-100 dark:bg-[#1e293b] border-r border-slate-200 dark:border-slate-700/60 px-3 py-2 text-left text-xs text-amber-800 dark:text-amber-300"
                       >
                         Total Rencana (P + PD + !)
                       </td>
                       {footerTotals.dailyPlan.map((val, i) => (
                         <td
                           key={i}
-                          className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                          className={`border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-2 text-center text-[11px] tabular-nums ${
                             matrix.days[i]?.isRefDate
-                              ? 'border-x-2 border-x-sky-500 bg-sky-500/15 text-sky-200'
+                              ? 'border-x-2 border-x-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                               : val > 0
-                                ? 'text-[#E8C670]'
-                                : 'text-[#52525B]'
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-slate-400 dark:text-slate-500'
                           }`}
                         >
                           {val > 0 ? val : ''}
                         </td>
                       ))}
-                      <td className="border-r border-white/[0.08] px-1.5 py-2 text-center text-xs tabular-nums text-[#F3DC99]">
+                      <td className="border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-2 text-center text-xs tabular-nums text-amber-800 dark:text-amber-300">
                         {footerTotals.grandPlan}
                       </td>
                       {!isPlanOnly && <td className="px-1.5 py-2" />}
                     </tr>
                     {!isPlanOnly && (
-                      <tr className="bg-[#0F1B17] border-t border-white/[0.08] text-[#6EE7B7] font-semibold">
+                      <tr className="bg-[#0F1B17] border-t border-slate-200 dark:border-slate-700/60 text-emerald-700 dark:text-emerald-300 font-semibold">
                         <td
                           colSpan={2}
-                          className="sticky left-0 z-40 bg-[#0F1B17] border-r border-white/[0.14] px-3 py-2 text-left text-xs text-[#6EE7B7]"
+                          className="sticky left-0 z-40 bg-[#0F1B17] border-r border-slate-200 dark:border-slate-700/60 px-3 py-2 text-left text-xs text-emerald-700 dark:text-emerald-300"
                         >
                           Total Dikerjakan (D + PD)
                         </td>
                         {footerTotals.dailyDone.map((val, i) => (
                           <td
                             key={i}
-                            className={`border-r border-white/[0.08] px-0.5 py-2 text-center text-[11px] tabular-nums ${
+                            className={`border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-2 text-center text-[11px] tabular-nums ${
                               matrix.days[i]?.isRefDate
-                                ? 'border-x-2 border-x-sky-500 bg-sky-500/10'
+                                ? 'border-x-2 border-x-sky-500 bg-sky-50 dark:bg-sky-500/15'
                                 : val > 0
-                                  ? 'text-[#6EE7B7]'
-                                  : 'text-[#52525B]'
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
                             {val > 0 ? val : ''}
                           </td>
                         ))}
-                        <td className="border-r border-white/[0.08] px-1.5 py-2" />
-                        <td className="px-1.5 py-2 text-center text-xs tabular-nums text-[#6EE7B7]">
+                        <td className="border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-2" />
+                        <td className="px-1.5 py-2 text-center text-xs tabular-nums text-emerald-700 dark:text-emerald-300">
                           {footerTotals.grandDone}
                         </td>
                       </tr>
@@ -597,9 +597,9 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
               </div>
 
               {/* Legenda */}
-              <div className="px-4 py-3 border-t border-white/[0.08] bg-[#0B0D12] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#A1A1AA]">
+              <div className="px-4 py-3 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#475569] dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40">
+                  <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/40">
                     P
                   </span>
                   Rencana / Plan
@@ -607,7 +607,7 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                 {!isPlanOnly && (
                   <>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40">
                         D
                       </span>
                       Dikerjakan di luar tgl rencana
@@ -619,7 +619,7 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                       Plan &amp; Done di hari sama
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/50">
+                      <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/50">
                         !
                       </span>
                       Overdue (lewat tgl acuan)

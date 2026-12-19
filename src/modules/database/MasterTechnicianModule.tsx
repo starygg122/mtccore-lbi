@@ -227,7 +227,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       header: 'ID Teknisi',
       width: '115px',
       render: (row) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {row.tech_code || '-'}
         </span>
       ),
@@ -237,12 +237,12 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Teknisi',
       render: (row) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/14 border border-[#D4AF37]/35 text-[#F3DC99] font-semibold text-[11px] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 font-semibold text-[11px] flex items-center justify-center shrink-0">
             {row.inisial || row.nama.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <p className="font-semibold text-[#F8FAFC]">{row.nama}</p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.nama}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               {row.jabatan} · {row.divisi}
             </p>
           </div>
@@ -255,8 +255,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       width: '165px',
       render: (row) => (
         <div>
-          <p className="font-mono text-xs text-[#E4E4E7]">{row.nik || '-'}</p>
-          <p className="text-[11px] text-[#71717A]">{row.no_hp || '-'}</p>
+          <p className="font-mono text-xs text-slate-700 dark:text-slate-200">{row.nik || '-'}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">{row.no_hp || '-'}</p>
         </div>
       ),
     },
@@ -269,7 +269,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         row.shift_default ? (
           <StatusBadge tone="gold" icon={false} label={`Shift ${row.shift_default}`} />
         ) : (
-          <span className="text-[#71717A]">Fleksibel</span>
+          <span className="text-slate-500 dark:text-slate-400">Fleksibel</span>
         ),
     },
     {
@@ -279,13 +279,13 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
       render: (row) =>
         row.linked_user ? (
           <div>
-            <p className="font-mono text-xs font-bold text-[#E8C670]">
+            <p className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300">
               @{row.linked_user.username}
             </p>
-            <p className="text-[10px] text-[#A1A1AA] uppercase">{row.linked_user.role}</p>
+            <p className="text-[10px] text-[#475569] dark:text-slate-400 uppercase">{row.linked_user.role}</p>
           </div>
         ) : (
-          <span className="text-[11px] text-[#71717A]">Belum tertaut akun</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Belum tertaut akun</span>
         ),
     },
     {
@@ -312,7 +312,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
             e.stopPropagation();
             openEditDrawer(row);
           }}
-          className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+          className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
         >
           {canEdit ? 'Edit' : 'Lihat'}
         </button>
@@ -321,11 +321,10 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
       <div className="flex flex-col lg:flex-row gap-4 items-start">
         <SecondarySidebar
           title="Master Teknisi"
-          subtitle="RBAC Anti-Super-Admin"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as TechSecView)}
@@ -334,19 +333,10 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span className="text-[11px] font-medium text-[#E8C670]">
-                RBAC terproteksi
-              </span>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                Master Teknisi Pelaksana Lapangan
-              </h2>
-              <p className="text-xs text-[#A1A1AA]">
-                Akun ber-role <code className="text-[#E8C670]">super_admin</code> dan{' '}
-                <code className="text-[#E8C670]">viewer</code> dikecualikan otomatis dari database teknisi &amp; dropdown penugasan WO/PM.
-              </p>
-            </div>
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Master Teknisi
+            </h2>
 
             {canEdit && (
               <TactileButton
@@ -361,12 +351,12 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
             )}
           </div>
 
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
               <FlaticonIcon
                 name="search"
                 size="sm"
-                className="text-[#71717A] absolute left-3 top-2.5"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
               />
               <input
                 type="text"
@@ -376,8 +366,8 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                 className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
               />
             </div>
-            <span className="text-xs text-[#A1A1AA] tabular-nums">
-              Menampilkan <strong className="text-[#F3DC99]">{filtered.length}</strong> teknisi
+            <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+              Menampilkan <strong className="text-amber-800 dark:text-amber-300">{filtered.length}</strong> teknisi
             </span>
           </div>
 
@@ -458,7 +448,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                 />
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Tautkan ke Akun Login (Kecuali Super Admin)
                   </label>
                   <select
@@ -492,7 +482,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-2">
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Nama Lengkap Teknisi *
                     </label>
                     <input
@@ -508,7 +498,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Inisial
                     </label>
                     <input
@@ -528,7 +518,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Jabatan</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Jabatan</label>
                     <input
                       disabled={!canEdit}
                       type="text"
@@ -541,7 +531,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Divisi</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Divisi</label>
                     <input
                       disabled={!canEdit}
                       type="text"
@@ -555,7 +545,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer pt-1">
+                <label className="flex items-center gap-2 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer pt-1">
                   <input
                     disabled={!canEdit}
                     type="checkbox"
@@ -564,7 +554,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                       setFormState((s) => ({ ...s, is_active: e.target.checked }));
                       setFormDirty(true);
                     }}
-                    className="rounded accent-[#D4AF37]"
+                    className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                   />
                   Status Aktif (muncul di daftar penugasan WO &amp; PM)
                 </label>
@@ -579,7 +569,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
               <form onSubmit={handleSave} className="space-y-3.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">NIK</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">NIK</label>
                     <input
                       disabled={!canEdit}
                       type="text"
@@ -592,7 +582,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       No HP / WA
                     </label>
                     <input
@@ -610,7 +600,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Shift Default
                     </label>
                     <select
@@ -629,7 +619,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Status Kepegawaian
                     </label>
                     <select
@@ -650,7 +640,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tanggal Masuk
                     </label>
                     <input
@@ -665,7 +655,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tanggal Akhir (Opsional)
                     </label>
                     <input
@@ -682,7 +672,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Catatan</label>
                   <textarea
                     disabled={!canEdit}
                     rows={3}

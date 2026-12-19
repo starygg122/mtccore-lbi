@@ -154,8 +154,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Vendor / Penyedia',
       render: (r) => (
         <div>
-          <p className="font-medium text-[#F8FAFC]">{r.nama_vendor}</p>
-          <p className="text-[11px] text-[#71717A] font-mono">
+          <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama_vendor}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
             {r.vendor_code} · {r.jumlah_part} part ({r.jumlah_part_terbanding} terbanding)
           </p>
         </div>
@@ -166,14 +166,14 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Baris PO',
       width: '90px',
       align: 'right',
-      render: (r) => <span className="text-[#E4E4E7] tabular-nums">{r.total_po_baris}</span>,
+      render: (r) => <span className="text-slate-700 dark:text-slate-200 tabular-nums">{r.total_po_baris}</span>,
     },
     {
       key: 'nilai',
       header: 'Total Nilai PO',
       width: '140px',
       align: 'right',
-      render: (r) => <span className="text-[#F8FAFC] tabular-nums">{formatRupiah(r.total_nilai_po)}</span>,
+      render: (r) => <span className="text-[#0f172a] dark:text-[#f8fafc] tabular-nums">{formatRupiah(r.total_nilai_po)}</span>,
     },
     {
       key: 'deviasi',
@@ -184,18 +184,18 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         const pct = Number(r.avg_deviasi_persen || 0);
         const cls =
           pct >= 10
-            ? 'text-[#FCA5A5]'
+            ? 'text-red-700 dark:text-red-300'
             : pct > 2
-            ? 'text-[#FCD34D]'
+            ? 'text-amber-800 dark:text-amber-300'
             : pct <= -5
-            ? 'text-[#6EE7B7]'
-            : 'text-[#F3DC99]';
+            ? 'text-emerald-700 dark:text-emerald-300'
+            : 'text-amber-800 dark:text-amber-300';
         return (
           <div className="text-right tabular-nums">
             <span className={`font-semibold ${cls}`}>
               {pct > 0 ? `+${pct.toFixed(1)}%` : `${pct.toFixed(1)}%`}
             </span>
-            <p className="text-[10px] text-[#71717A]">{formatRupiah(r.avg_selisih_rupiah)}/unit</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatRupiah(r.avg_selisih_rupiah)}/unit</p>
           </div>
         );
       },
@@ -215,14 +215,14 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
             ? 'bg-amber-500'
             : r.kategori_harga === 'Termurah'
             ? 'bg-emerald-500'
-            : 'bg-[#D4AF37]';
+            : 'bg-[#f59e0b]';
         return (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px] tabular-nums">
-              <span className="font-mono font-semibold text-[#F8FAFC]">{score.toFixed(2)}</span>
-              <span className="text-[10px] text-[#71717A]">/ 5.0</span>
+              <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">{score.toFixed(2)}</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">/ 5.0</span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
               <div className={`h-full rounded-full ${barColor}`} style={{ width: `${pctWidth}%` }} />
             </div>
           </div>
@@ -235,7 +235,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       width: '100px',
       align: 'right',
       render: (r) => (
-        <span className="text-[#A1A1AA] tabular-nums">
+        <span className="text-[#475569] dark:text-slate-400 tabular-nums">
           {r.avg_lead_days !== null ? `${r.avg_lead_days} hr` : '-'}
         </span>
       ),
@@ -265,8 +265,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       header: 'Sparepart',
       render: (r) => (
         <div>
-          <p className="font-medium text-[#F8FAFC]">{r.nama_barang}</p>
-          <p className="text-[11px] text-[#71717A] font-mono">
+          <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama_barang}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
             {r.part_code} · {r.jenis} · {r.vendor_count} vendor
           </p>
         </div>
@@ -278,8 +278,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       width: '170px',
       render: (r) => (
         <div>
-          <p className="text-[#E4E4E7] font-medium truncate">{r.nama_vendor}</p>
-          <p className="text-[10px] text-[#71717A] tabular-nums">
+          <p className="text-slate-700 dark:text-slate-200 font-medium truncate">{r.nama_vendor}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
             {r.jumlah_po} PO · {formatQty(r.total_qty)} {r.satuan}
           </p>
         </div>
@@ -291,7 +291,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       width: '150px',
       align: 'right',
       render: (r) => (
-        <span className="font-semibold text-[#F8FAFC] tabular-nums">
+        <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
           {formatRupiah(r.avg_unit_price_vendor)}
         </span>
       ),
@@ -302,7 +302,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       width: '150px',
       align: 'right',
       render: (r) => (
-        <span className="text-[#A1A1AA] tabular-nums">{formatRupiah(r.part_avg_unit_price)}</span>
+        <span className="text-[#475569] dark:text-slate-400 tabular-nums">{formatRupiah(r.part_avg_unit_price)}</span>
       ),
     },
     {
@@ -312,13 +312,13 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       align: 'right',
       render: (r) => {
         const dev = Number(r.deviasi_persen || 0);
-        const cls = dev > 5 ? 'text-[#FCA5A5]' : dev < -5 ? 'text-[#6EE7B7]' : 'text-[#F3DC99]';
+        const cls = dev > 5 ? 'text-red-700 dark:text-red-300' : dev < -5 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-800 dark:text-amber-300';
         return (
           <div className="tabular-nums">
             <span className={`font-semibold ${cls}`}>
               {dev > 0 ? `+${dev.toFixed(1)}%` : `${dev.toFixed(1)}%`}
             </span>
-            <p className="text-[10px] text-[#71717A]">{formatRupiah(r.selisih_harga_unit)}</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatRupiah(r.selisih_harga_unit)}</p>
           </div>
         );
       },
@@ -346,10 +346,9 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
   };
 
   return (
-    <div className="w-full p-4 lg:p-5 flex flex-col lg:flex-row gap-4 items-start">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 flex flex-col lg:flex-row gap-4 items-start">
       <SecondarySidebar
-        title="Dashboard Ringkasan"
-        subtitle="Money Expense & Gudangku"
+        title="Gudangku"
         items={secItems}
         activeItemId={section}
         onSelect={(id) => setSection(id as SummarySection)}
@@ -358,31 +357,16 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
       />
 
       <div className="flex-1 min-w-0 w-full space-y-4 @container">
-        {/* Header Modul + Navigasi Tab Atas */}
-        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
+        <header className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-semibold text-[#F8FAFC]">
-                  {section === 'money_expense'
-                    ? 'Money Expense — Belanja MTC'
-                    : section === 'gudangku'
-                    ? 'Gudangku — Stok & Pemakaian Part MTC'
-                    : 'Rating Harga Vendor Otomatis (Per Unit / Qty)'}
-                </h1>
-                {section === 'money_expense' && (
-                  <span className="px-2 py-0.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[11px] font-semibold text-[#F3DC99]">
-                    Belanja MTC
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#A1A1AA]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {section === 'money_expense'
-                  ? 'Analitik pengeluaran Belanja MTC dengan Stacked Bar kategori, filter real-time, dan ranking dinamis.'
+                  ? 'Money Expense — Belanja MTC'
                   : section === 'gudangku'
-                  ? 'Ringkasan angka stok gudang, Top 5 Consumable kritis perlu order, kesehatan stok tipis, dan tren pemakaian part.'
-                  : 'Rata-rata harga per unit tiap part dihitung dinamis dari seluruh PO aktif tanpa input manual.'}
-              </p>
+                    ? 'Gudangku — Stok & Pemakaian Part'
+                    : 'Rating Harga Vendor'}
+              </h1>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -415,7 +399,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
           <div
             role="tablist"
             aria-label="Navigasi Money Expense dan Gudangku"
-            className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-white/[0.06]"
+            className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-200 dark:border-slate-700/60"
           >
             {secItems.map((tab) => {
               const isActive = section === tab.id;
@@ -428,8 +412,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                   onClick={() => setSection(tab.id as SummarySection)}
                   className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                     isActive
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   {tab.icon && (
@@ -437,15 +421,15 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                       name={tab.icon}
                       variant={isActive ? 'sr' : 'rr'}
                       size="sm"
-                      className={isActive ? 'text-[#E8C670]' : 'text-[#71717A]'}
+                      className={isActive ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'}
                     />
                   )}
                   <span>{tab.label}</span>
                   {tab.id === 'money_expense' && (
-                    <span className="text-[10px] font-medium text-[#A1A1AA]">· Belanja MTC</span>
+                    <span className="text-[10px] font-medium text-[#475569] dark:text-slate-400">· Belanja MTC</span>
                   )}
                   {tab.badge !== undefined && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/20 text-[#FCA5A5] border border-red-500/35 tabular-nums">
+                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/35 tabular-nums">
                       {tab.badge}
                     </span>
                   )}
@@ -474,27 +458,27 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         {/* SECTION 3: RATING VENDOR */}
         {section === 'vendor_rating' && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-3.5 text-xs text-[#E4E4E7] flex items-start gap-3">
-              <FlaticonIcon name="chart-histogram" variant="sr" size="md" className="text-[#E8C670] mt-0.5" />
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-3.5 text-xs text-slate-700 dark:text-slate-200 flex items-start gap-3">
+              <FlaticonIcon name="chart-histogram" variant="sr" size="md" className="text-amber-700 dark:text-amber-300 mt-0.5" />
               <div className="space-y-0.5">
-                <p className="font-medium text-[#F3DC99]">
+                <p className="font-medium text-amber-800 dark:text-amber-300">
                   Kalkulasi Dinamis Per Unit / Qty Tanpa Input Manual
                 </p>
-                <p className="text-[#A1A1AA] leading-relaxed">
+                <p className="text-[#475569] dark:text-slate-400 leading-relaxed">
                   Sistem menghitung rata-rata harga per unit efektif (Total PO / Qty) setiap part di masing-masing vendor dari seluruh data PO aktif. Vendor dengan selisih positif terbesar terhadap rata-rata part memperoleh Skor Kemahalan tertinggi (maks 5.00). Klik baris vendor untuk melihat rincian harga per part.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 bg-[#0E1117] p-1 rounded-xl border border-white/[0.08]">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#152033] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"
                   onClick={() => setVendorViewMode('vendors')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     vendorViewMode === 'vendors'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Peringkat Vendor ({filteredVendorRatings.length})
@@ -504,8 +488,8 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                   onClick={() => setVendorViewMode('parts')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     vendorViewMode === 'parts'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Matriks Per Part ({filteredPartMatrix.length})
@@ -514,12 +498,12 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
 
               <div className="flex flex-wrap items-center gap-2">
                 {vendorViewMode === 'parts' && (
-                  <label className="flex items-center gap-2 text-xs text-[#A1A1AA] bg-[#0E1117] px-3 py-2 rounded-xl border border-white/[0.08] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400 bg-white dark:bg-[#152033] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700/60 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={onlyMultiVendor}
                       onChange={(e) => setOnlyMultiVendor(e.target.checked)}
-                      className="accent-[#D4AF37]"
+                      className="accent-amber-600 dark:accent-[#f59e0b]"
                     />
                     Hanya part ≥ 2 vendor
                   </label>
@@ -528,7 +512,7 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                   <FlaticonIcon
                     name="search"
                     size="sm"
-                    className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   />
                   <input
                     type="text"
@@ -585,36 +569,36 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
         {selectedVendor && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <p className="text-[11px] text-[#71717A]">Total Nilai PO</p>
-                <p className="text-sm font-semibold text-[#F3DC99] tabular-nums mt-0.5">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Total Nilai PO</p>
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 tabular-nums mt-0.5">
                   {formatRupiah(selectedVendor.total_nilai_po)}
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <p className="text-[11px] text-[#71717A]">Avg Deviasi</p>
-                <p className="text-sm font-semibold text-[#F8FAFC] tabular-nums mt-0.5">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Avg Deviasi</p>
+                <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums mt-0.5">
                   {selectedVendor.avg_deviasi_persen > 0
                     ? `+${selectedVendor.avg_deviasi_persen}%`
                     : `${selectedVendor.avg_deviasi_persen}%`}
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <p className="text-[11px] text-[#71717A]">Part Terbanding</p>
-                <p className="text-sm font-semibold text-[#F8FAFC] tabular-nums mt-0.5">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Part Terbanding</p>
+                <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums mt-0.5">
                   {selectedVendor.jumlah_part_terbanding} / {selectedVendor.jumlah_part}
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3">
-                <p className="text-[11px] text-[#71717A]">Avg Lead RO</p>
-                <p className="text-sm font-semibold text-[#F8FAFC] tabular-nums mt-0.5">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Avg Lead RO</p>
+                <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums mt-0.5">
                   {selectedVendor.avg_lead_days !== null ? `${selectedVendor.avg_lead_days} hari` : '-'}
                 </p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Rincian Harga Rata-rata Per Unit ({selectedVendorParts.length} part)
               </h4>
               <div className="space-y-2">
@@ -625,20 +609,20 @@ export const GudangkuSummaryModule: React.FC<Props> = () => {
                   return (
                     <div
                       key={`${item.part_key}-${item.vendor_code}`}
-                      className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                      className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-[#F8FAFC]">{item.nama_barang}</p>
-                        <p className="text-[11px] text-[#71717A] font-mono">
+                        <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{item.nama_barang}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                           {item.part_code} · {item.jumlah_po} PO · {formatQty(item.total_qty)} {item.satuan} ·{' '}
                           {item.vendor_count} vendor pembanding
                         </p>
                       </div>
                       <div className="text-right space-y-0.5 tabular-nums">
-                        <p className="font-semibold text-[#F8FAFC]">
+                        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                           {formatRupiah(item.avg_unit_price_vendor)}/{item.satuan}
                         </p>
-                        <p className="text-[11px] text-[#71717A]">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           Rata-rata pasar: {formatRupiah(item.part_avg_unit_price)}
                         </p>
                         <StatusBadge

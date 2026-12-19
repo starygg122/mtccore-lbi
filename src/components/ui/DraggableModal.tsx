@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { FlaticonIcon, type FlaticonName } from './FlaticonIcon';
 
 export type DraggableModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -58,7 +57,7 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
   activeTabId,
   onTabChange,
   isDirty = false,
-  dirtyConfirmText = 'Ada perubahan yang belum disimpan. Yakin ingin menutup modal ini?',
+  dirtyConfirmText = 'Ada perubahan yang belum disimpan. Tutup modal ini?',
   footerLeft,
   footer,
   children,
@@ -98,31 +97,36 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [attemptClose]);
 
-  // Clamp offset whenever viewport resizes so the modal never escapes the screen
-  useEffect(() => {
-    const handleResize = () => {
-      const el = modalRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setOffset((prev) => {
-        const baseLeft = rect.left - prev.x;
-        const baseTop = rect.top - prev.y;
-        const minX = VIEWPORT_MARGIN - baseLeft;
-        const maxX = Math.max(minX, window.innerWidth - VIEWPORT_MARGIN - rect.width - baseLeft);
-        const minY = VIEWPORT_MARGIN - baseTop;
-        const maxY = Math.max(minY, window.innerHeight - VIEWPORT_MARGIN - rect.height - baseTop);
-        const nx = Math.min(Math.max(prev.x, minX), maxX);
-        const ny = Math.min(Math.max(prev.y, minY), maxY);
-        if (nx === prev.x && ny === prev.y) return prev;
-        return { x: nx, y: ny };
-      });
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+  const clampOffsetToViewport = useCallback(() => {
+    const el = modalRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    setOffset((prev) => {
+      const baseLeft = rect.left - prev.x;
+      const baseTop = rect.top - prev.y;
+      const minX = VIEWPORT_MARGIN - baseLeft;
+      const maxX = Math.max(minX, window.innerWidth - VIEWPORT_MARGIN - rect.width - baseLeft);
+      const minY = VIEWPORT_MARGIN - baseTop;
+      const maxY = Math.max(minY, window.innerHeight - VIEWPORT_MARGIN - rect.height - baseTop);
+      const nx = Math.min(Math.max(prev.x, minX), maxX);
+      const ny = Math.min(Math.max(prev.y, minY), maxY);
+      if (nx === prev.x && ny === prev.y) return prev;
+      return { x: nx, y: ny };
+    });
   }, []);
 
+  useEffect(() => {
+    window.addEventListener('resize', clampOffsetToViewport);
+    const el = modalRef.current;
+    const ro = el ? new ResizeObserver(clampOffsetToViewport) : null;
+    if (el && ro) ro.observe(el);
+    return () => {
+      window.removeEventListener('resize', clampOffsetToViewport);
+      ro?.disconnect();
+    };
+  }, [clampOffsetToViewport]);
+
   const handleHeaderPointerDown = (e: React.PointerEvent<HTMLElement>) => {
-    // Only primary mouse button or touch/pen
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('button, a, input, select, textarea, [data-no-drag="true"]')) {
@@ -186,12 +190,8 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
       aria-modal="true"
       aria-label={title}
     >
-      {/* Backdrop Blur */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      {/* Backdrop */}
+      <div
         onPointerDown={(e) => {
           backdropDownRef.current = e.target === e.currentTarget;
         }}
@@ -201,64 +201,56 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
           }
           backdropDownRef.current = false;
         }}
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
       />
 
       {/* Draggable Floating Modal Box */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.97 }}
-        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      <div
         className={`relative z-10 w-full ${SIZE_CLASSES[size]} pointer-events-none flex justify-center`}
       >
         <section
           ref={modalRef}
           style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
-          className={`pointer-events-auto w-full ${maxHeightClass} bg-[#0E1117] border border-white/[0.14] rounded-2xl shadow-[0_24px_60px_-12px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden will-change-transform ${
-            isDragging ? 'ring-1 ring-[#D4AF37]/50' : ''
+          className={`pointer-events-auto w-full ${maxHeightClass} bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-[0_20px_50px_-12px_rgba(15,23,42,0.3)] dark:shadow-[0_24px_60px_-12px_rgba(2,6,23,0.85)] flex flex-col overflow-hidden will-change-transform ${
+            isDragging ? 'ring-1 ring-amber-500/60' : ''
           }`}
         >
-          {/* Dark Navy Drag Handle Header */}
+          {/* Navy Drag Handle Header */}
           <header
             onPointerDown={handleHeaderPointerDown}
-            className="px-4 sm:px-5 py-3 bg-[#1e3a5f] text-white border-b border-white/[0.12] flex items-center justify-between gap-3 shrink-0 cursor-move select-none touch-none"
+            className="px-4 sm:px-5 py-2.5 bg-[#1e3a5f] text-white border-b border-white/15 flex items-center justify-between gap-3 shrink-0 cursor-move select-none touch-none"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-white/12 border border-white/20 text-white flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-white/15 border border-white/20 text-white flex items-center justify-center shrink-0">
                 <FlaticonIcon name={icon} variant="sr" size="sm" />
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
-                  {isDirty && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-200">
-                      Belum Disimpan
-                    </span>
-                  )}
-                  {badge}
-                </div>
+              <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
+                {isDirty && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400/20 border border-amber-300/40 text-amber-100">
+                    Belum Disimpan
+                  </span>
+                )}
+                {badge}
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={attemptClose}
-                aria-label="Tutup modal"
-                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors"
-              >
-                <FlaticonIcon name="cross-small" size="md" />
-              </button>
-            </div>
+            <button
+              type="button"
+              data-no-drag="true"
+              onClick={attemptClose}
+              aria-label="Tutup modal"
+              className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white flex items-center justify-center cursor-pointer transition-colors shrink-0"
+            >
+              <FlaticonIcon name="cross-small" size="md" />
+            </button>
           </header>
 
-          {/* Horizontal Accurate Online-style Tabs (hanya tampil jika tabs > 1) */}
+          {/* Horizontal Tabs */}
           {hasMultipleTabs && tabs && (
             <nav
               aria-label="Tab modal"
-              className="bg-[#0E1117] border-b border-white/[0.08] px-3 sm:px-4 flex items-center gap-1 overflow-x-auto shrink-0"
+              className="bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/70 px-3 sm:px-4 flex items-center gap-1 overflow-x-auto shrink-0"
             >
               {tabs.map((t) => {
                 const isActive = t.id === resolvedTabId;
@@ -268,10 +260,10 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
                     type="button"
                     disabled={t.disabled}
                     onClick={() => handleSelectTab(t.id)}
-                    className={`px-3 sm:px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                    className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                       isActive
-                        ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/[0.08]'
-                        : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                        ? 'border-amber-600 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-500/10'
+                        : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100/70 dark:hover:bg-white/[0.04]'
                     }`}
                   >
                     {t.icon && (
@@ -279,7 +271,7 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
                         name={t.icon}
                         variant={isActive ? 'sr' : 'rr'}
                         size="xs"
-                        className={isActive ? 'text-[#E8C670]' : ''}
+                        className={isActive ? 'text-amber-700 dark:text-[#f59e0b]' : ''}
                       />
                     )}
                     <span>{t.label}</span>
@@ -292,33 +284,27 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
 
           {/* Scrollable Body */}
           <div
-            className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-[#0B0D12]/95 lenis-scroller ${bodyClassName}`}
+            className={`flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5 bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc] lenis-scroller ${bodyClassName}`}
           >
             {tabs && tabs.length > 0 ? activeTabItem?.content ?? null : children}
           </div>
 
           {/* Sticky Footer Slot */}
           {(footerLeft || footer) && (
-            <footer className="px-4 sm:px-5 py-3 border-t border-white/[0.08] bg-[#0E1117] flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <footer className="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#152033] flex flex-wrap items-center justify-end gap-2 shrink-0">
               {footerLeft && <div className="mr-auto flex items-center gap-2">{footerLeft}</div>}
               {footer}
             </footer>
           )}
         </section>
-      </motion.div>
+      </div>
     </div>
   );
 };
 
-/**
- * Global Reusable Draggable Floating Modal (`z-[999]`, React Portal -> `document.body`).
- * - Header `#1e3a5f` berfungsi sebagai drag handle dengan viewport clamping (`translate3d`).
- * - Mendukung `tabs` bergaya Accurate Online (tampil jika `tabs.length > 1`).
- * - Mendukung `footer` & `footerLeft` (Hapus di kiri, Batal & Simpan/Lanjut di kanan).
- */
 export const DraggableModal: React.FC<DraggableModalProps> = ({ open, ...props }) => {
-  const content = <AnimatePresence>{open && <DraggableModalPanel {...props} />}</AnimatePresence>;
-
+  if (!open) return null;
+  const content = <DraggableModalPanel {...props} />;
   if (typeof document === 'undefined') return content;
   return createPortal(content, document.body);
 };

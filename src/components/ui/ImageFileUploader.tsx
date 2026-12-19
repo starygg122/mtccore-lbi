@@ -126,7 +126,7 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
           <button
             type="button"
             onClick={onClear}
-            className="luxury-tactile px-3 py-2 rounded-xl bg-red-500/12 border border-red-500/30 text-xs font-semibold text-[#FCA5A5] hover:bg-red-500/20 cursor-pointer flex items-center gap-1"
+            className="luxury-tactile px-3 py-2 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/30 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/20 cursor-pointer flex items-center gap-1"
           >
             <FlaticonIcon name="trash" size="xs" /> Hapus Foto
           </button>
@@ -134,7 +134,7 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
       </div>
 
       {errorMsg && (
-        <p className="text-[11px] font-medium text-[#FCA5A5] flex items-center gap-1">
+        <p className="text-[11px] font-medium text-red-700 dark:text-red-300 flex items-center gap-1">
           <FlaticonIcon name="triangle-warning" variant="sr" size="xs" /> {errorMsg}
         </p>
       )}
@@ -143,10 +143,10 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
         <img
           src={currentUrl}
           alt="Lampiran gambar"
-          className="max-h-52 rounded-xl border border-white/[0.10] object-contain bg-black"
+          className="max-h-52 rounded-xl border border-slate-200 dark:border-slate-700/60 object-contain bg-black"
         />
       ) : (
-        <p className="text-[11px] text-[#71717A]">Belum ada foto terlampir.</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">Belum ada foto terlampir.</p>
       )}
     </div>
   );

@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { usernameToAuthEmail } from '../../lib/rbac';
 import { fetchVerifiedUserProfile } from '../../lib/authProfile';
 import { useTabStore, CurrentUser } from '../../stores/useTabStore';
+import { useQueryCacheStore } from '../../stores/useQueryCacheStore';
 import { saveAccountSessionTokens } from '../../lib/multiSessionVault';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
+import { ThemeSwitcher } from '../ui/ThemeSwitcher';
 
 interface Props {
   isModalMode?: boolean;
@@ -15,19 +18,27 @@ interface Props {
 
 export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal }) => {
   const queryClient = useQueryClient();
-  const {
-    currentUser,
-    loginSuccess,
-    savedAccounts,
-    pendingLoginUsername,
-    setPendingLoginUsername,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const loginSuccess = useTabStore((s) => s.loginSuccess);
+  const savedAccounts = useTabStore((s) => s.savedAccounts);
+  const pendingLoginUsername = useTabStore((s) => s.pendingLoginUsername);
+  const setPendingLoginUsername = useTabStore((s) => s.setPendingLoginUsername);
+
   const [username, setUsername] = useState(pendingLoginUsername || '');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!isModalMode || !onCloseModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isModalMode, onCloseModal]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,7 +52,6 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
 
     setLoading(true);
     try {
-      // Sebelum login akun tambahan di mode modal, simpan token sesi akun aktif agar bisa switch balik tanpa logout
       if (isModalMode && currentUser) {
         const { data: prevData } = await supabase.auth.getSession();
         if (prevData.session?.access_token && prevData.session?.refresh_token) {
@@ -61,9 +71,7 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
 
       if (authErr || !authData.user) {
         console.error('[Auth] signInWithPassword gagal:', authErr);
-        setErrorMsg(
-          `Login gagal (${authEmail}): ${authErr?.message || 'Sesi tidak terbentuk'}`
-        );
+        setErrorMsg(`Login gagal (${authEmail}): ${authErr?.message || 'Sesi tidak terbentuk'}`);
         return;
       }
 
@@ -78,14 +86,14 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
         setErrorMsg(
           errorMessage
             ? `Gagal memuat profil user: ${errorMessage}`
-            : 'Profil pengguna tidak ditemukan di tabel users. Hubungi Super Admin.'
+            : 'Profil pengguna tidak ditemukan. Hubungi Super Admin.'
         );
         return;
       }
 
       if (profile.is_active === false) {
         await supabase.auth.signOut();
-        setErrorMsg('Akun ini dinonaktifkan. Hubungi Super Admin.');
+        setErrorMsg('Akun dinonaktifkan. Hubungi Super Admin.');
         return;
       }
 
@@ -107,6 +115,7 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
       }
 
       setPendingLoginUsername(null);
+      useQueryCacheStore.getState().clearAll();
       queryClient.clear();
       loginSuccess(sessionUser, remember);
       if (onCloseModal) onCloseModal();
@@ -119,84 +128,100 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
   };
 
   const cardContent = (
-    <div className="bg-[#0E1117] w-full max-w-md rounded-2xl border border-white/[0.10] shadow-[var(--shadow-luxury-popover)] p-6 sm:p-8 space-y-6 relative overflow-hidden">
+    <div className="bg-white dark:bg-[#152033] w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-[var(--shadow-luxury-popover)] p-6 space-y-5 relative overflow-hidden">
       {isModalMode && onCloseModal && (
         <button
           type="button"
           onClick={onCloseModal}
-          className="luxury-tactile absolute right-5 top-5 w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer z-10"
+          aria-label="Tutup"
+          className="absolute right-4 top-4 w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white cursor-pointer z-10"
         >
           <FlaticonIcon name="cross" size="sm" />
         </button>
       )}
 
-      <div className="space-y-1.5 relative">
-        <div className="inline-flex items-center gap-2 text-xs font-medium text-[#E8C670]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
+      <div className="space-y-1">
+        <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-[#f59e0b]">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-600 dark:bg-[#f59e0b]" />
           PT Laukita Bersama Indonesia
         </div>
-        <h1 className="text-2xl font-semibold text-[#F8FAFC] tracking-tight pt-0.5">
-          {isModalMode ? 'Tambah Akun ke Perangkat' : 'Masuk ke MTCCore LBI'}
+        <h1 className="text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] tracking-tight">
+          {isModalMode ? 'Tambah Akun' : 'MTCCore LBI'}
         </h1>
-        <p className="text-xs text-[#A1A1AA]">
-          Sistem Terpadu Maintenance, Monitoring Suhu, Preventive &amp; Gudangku
-        </p>
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded-xl mieruka-pill-kritis text-xs font-medium flex items-start gap-2 relative">
-          <FlaticonIcon name="shield-exclamation" variant="sr" size="md" className="text-red-400 mt-0.5" />
+        <div className="p-3 rounded-lg mieruka-pill-kritis text-xs font-medium flex items-start gap-2">
+          <FlaticonIcon
+            name="shield-exclamation"
+            variant="sr"
+            size="md"
+            className="text-red-600 dark:text-red-400 mt-0.5 shrink-0"
+          />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <form onSubmit={handleLogin} className="space-y-4 relative">
+      <form onSubmit={handleLogin} className="space-y-4">
         <div>
-          <label className="text-xs font-semibold text-[#A1A1AA] block mb-1.5">Username</label>
+          <label className="text-xs font-medium text-[#475569] dark:text-slate-300 block mb-1.5">
+            Username
+          </label>
           <div className="relative">
-            <FlaticonIcon name="user" size="md" className="text-[#71717A] absolute left-3.5 top-3" />
+            <FlaticonIcon
+              name="user"
+              size="md"
+              className="text-slate-400 dark:text-slate-500 absolute left-3.5 top-2.5"
+            />
             <input
               type="text"
               autoCapitalize="none"
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="bintang.sa"
-              className="luxury-input w-full pl-10 pr-4 py-2.5 rounded-xl text-sm font-medium"
+              placeholder="Username"
+              className="luxury-input w-full pl-10 pr-4 py-2 rounded-lg text-sm font-medium"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#A1A1AA] block mb-1.5">Password</label>
+          <label className="text-xs font-medium text-[#475569] dark:text-slate-300 block mb-1.5">
+            Password
+          </label>
           <div className="relative">
-            <FlaticonIcon name="lock" size="md" className="text-[#71717A] absolute left-3.5 top-3" />
+            <FlaticonIcon
+              name="lock"
+              size="md"
+              className="text-slate-400 dark:text-slate-500 absolute left-3.5 top-2.5"
+            />
             <input
               type={showPass ? 'text' : 'password'}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan password"
-              className="luxury-input w-full pl-10 pr-10 py-2.5 rounded-xl text-sm font-medium"
+              placeholder="Password"
+              className="luxury-input w-full pl-10 pr-10 py-2 rounded-lg text-sm font-medium"
             />
             <button
               type="button"
               onClick={() => setShowPass((p) => !p)}
-              className="luxury-tactile absolute right-3 top-2.5 text-[#71717A] hover:text-[#E8C670] cursor-pointer"
+              aria-label={showPass ? 'Sembunyikan password' : 'Lihat password'}
+              className="absolute right-3 top-2.5 text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 cursor-pointer"
             >
               <FlaticonIcon name={showPass ? 'eye-crossed' : 'eye'} size="md" />
             </button>
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-[#A1A1AA] cursor-pointer select-none">
+        <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
-            className="rounded accent-[#D4AF37]"
+            className="rounded accent-amber-600 dark:accent-[#f59e0b]"
           />
-          Simpan akun di perangkat ini (untuk fitur ganti akun cepat)
+          Simpan akun di perangkat ini
         </label>
 
         <TactileButton
@@ -206,17 +231,16 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
           icon="arrow-right"
           iconPosition="right"
           iconSize="md"
-          className="w-full py-3 text-sm font-bold"
+          className="w-full py-2.5 text-sm font-semibold"
         >
-          {loading ? 'Memverifikasi...' : 'Masuk ke Workspace'}
+          {loading ? 'Memverifikasi' : 'Masuk'}
         </TactileButton>
       </form>
 
-      {/* Daftar Akun Tersimpan di Perangkat Ini */}
       {!isModalMode && savedAccounts.length > 0 && (
-        <div className="pt-4 border-t border-white/[0.08] space-y-2 relative">
-          <span className="text-[11px] font-semibold text-[#71717A] block">
-            Login cepat dari akun tersimpan:
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-700/70 space-y-2">
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">
+            Akun tersimpan
           </span>
           <div className="grid grid-cols-1 gap-1.5">
             {savedAccounts.map((acc) => (
@@ -229,15 +253,19 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
                   setPassword('');
                   setErrorMsg('');
                 }}
-                className="luxury-tactile flex items-center justify-between p-2.5 rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/40 hover:bg-[#181C26] text-left transition cursor-pointer"
+                className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 hover:border-amber-400/70 text-left transition-colors cursor-pointer"
               >
                 <div>
-                  <p className="text-xs font-bold text-[#F8FAFC]">{acc.full_name}</p>
-                  <p className="text-[11px] text-[#A1A1AA]">
-                    @{acc.username} • {acc.role.toUpperCase()}
+                  <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                    {acc.full_name}
+                  </p>
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                    @{acc.username} · {acc.role.replace('_', ' ')}
                   </p>
                 </div>
-                <span className="text-[11px] font-semibold text-[#E8C670]">Pilih Akun →</span>
+                <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  Pilih →
+                </span>
               </button>
             ))}
           </div>
@@ -247,19 +275,25 @@ export const LoginScreen: React.FC<Props> = ({ isModalMode = false, onCloseModal
   );
 
   if (isModalMode) {
-    return (
-      <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    const modal = (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tambah Akun"
+        className="fixed inset-0 bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-[110]"
+      >
         {cardContent}
       </div>
     );
+    return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
   }
 
   return (
-    <div className="min-h-screen w-screen bg-[#07080B] relative flex flex-col items-center justify-center p-4 overflow-hidden">
+    <div className="min-h-screen w-screen bg-[#f8fafc] dark:bg-[#0f172a] relative flex flex-col items-center justify-center p-4 overflow-hidden">
+      <div className="absolute top-4 right-4">
+        <ThemeSwitcher />
+      </div>
       {cardContent}
-      <p className="mt-6 text-xs text-[#71717A] relative">
-        Hubungi Super Admin jika Anda lupa password atau akun terkunci.
-      </p>
     </div>
   );
 };

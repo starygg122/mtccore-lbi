@@ -209,7 +209,7 @@ export const NotificationCenterModule: React.FC = () => {
             <span
               title={read ? 'Sudah dibaca' : 'Belum dibaca'}
               className={`w-2 h-2 rounded-full shrink-0 ${
-                read ? 'bg-white/[0.15]' : 'bg-[#D4AF37]'
+                read ? 'bg-white/[0.15]' : 'bg-[#f59e0b]'
               }`}
             />
             <StatusBadge tone={tone} label={n.tipe} />
@@ -222,7 +222,7 @@ export const NotificationCenterModule: React.FC = () => {
       header: 'Sumber',
       width: '128px',
       render: (n) => (
-        <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[11px] text-[#E4E4E7] whitespace-nowrap">
+        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200 whitespace-nowrap">
           {SOURCE_LABELS[classifyNotificationSource(n)]}
         </span>
       ),
@@ -235,16 +235,16 @@ export const NotificationCenterModule: React.FC = () => {
         return (
           <div className="space-y-0.5 min-w-60">
             <div className="flex items-center gap-2">
-              <p className={`text-xs ${read ? 'font-medium text-[#CBD5E1]' : 'font-semibold text-[#F8FAFC]'}`}>
+              <p className={`text-xs ${read ? 'font-medium text-slate-700 dark:text-slate-300' : 'font-semibold text-[#0f172a] dark:text-[#f8fafc]'}`}>
                 {n.judul}
               </p>
               {n.ref_id && (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.05] text-[#E8C670]">
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-amber-700 dark:text-amber-300">
                   {n.ref_id}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[#A1A1AA] line-clamp-2">{n.pesan}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 line-clamp-2">{n.pesan}</p>
           </div>
         );
       },
@@ -254,7 +254,7 @@ export const NotificationCenterModule: React.FC = () => {
       header: 'Waktu',
       width: '150px',
       render: (n) => (
-        <span className="text-[11px] text-[#A1A1AA] whitespace-nowrap tabular-nums">
+        <span className="text-[11px] text-[#475569] dark:text-slate-400 whitespace-nowrap tabular-nums">
           {formatDateTime(n.created_at)}
         </span>
       ),
@@ -273,7 +273,7 @@ export const NotificationCenterModule: React.FC = () => {
                 type="button"
                 title="Tandai dibaca"
                 onClick={() => markReadMut.mutate({ ids: [n.id] })}
-                className="luxury-tactile px-2 py-1 rounded-lg bg-[#141821] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                className="luxury-tactile px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
               >
                 <FlaticonIcon name="check" size="xs" />
               </button>
@@ -281,7 +281,7 @@ export const NotificationCenterModule: React.FC = () => {
             <button
               type="button"
               onClick={() => handleOpenNotification(n)}
-              className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] hover:border-[#D4AF37]/40 border border-white/[0.10] text-[11px] font-medium text-[#F3DC99] cursor-pointer whitespace-nowrap"
+              className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 border border-slate-200 dark:border-slate-700/60 text-[11px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer whitespace-nowrap"
             >
               Buka Modul
             </button>
@@ -292,38 +292,26 @@ export const NotificationCenterModule: React.FC = () => {
   ];
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
-          title="Sumber Notifikasi"
-          subtitle="Filter lintas modul"
+          title="Notifikasi"
           items={secItems}
           activeItemId={sourceFilter}
           onSelect={(id) => setSourceFilter(id as NotificationSourceKey)}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="notif-center-secbar"
-          className="w-full lg:w-auto"
-          footer={
-            <div className="flex items-center justify-between">
-              <span>Realtime Sync</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-medium mieruka-pill-normal">
-                Aktif
-              </span>
-            </div>
-          }
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 shadow-[var(--shadow-luxury-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-[#E8C670]">Pusat Notifikasi Real-Time</p>
-              <h1 className="text-xl font-semibold text-[#F8FAFC]">
+          <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-baseline gap-2.5 flex-wrap">
+              <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {SOURCE_LABELS[sourceFilter]}
               </h1>
-              <p className="text-xs text-[#A1A1AA] tabular-nums">
-                {sourceCounts.all.unread} belum dibaca dari {notifications.length} notifikasi terbaru. Klik baris untuk langsung membuka modul terkait.
-              </p>
+              <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+                {sourceCounts.all.unread} belum dibaca · {notifications.length} total
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <TactileButton
@@ -363,8 +351,8 @@ export const NotificationCenterModule: React.FC = () => {
                   onClick={() => setReadFilter(f.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                     readFilter === f.id
-                      ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                      : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   {f.label}
@@ -376,7 +364,7 @@ export const NotificationCenterModule: React.FC = () => {
               <FlaticonIcon
                 name="search"
                 size="sm"
-                className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
               />
               <input
                 type="text"
@@ -397,7 +385,7 @@ export const NotificationCenterModule: React.FC = () => {
             maxHeightClass="max-h-[600px]"
             onRowClick={handleOpenNotification}
             emptyTitle="Tidak ada notifikasi"
-            emptyDescription="Notifikasi baru dari WO, PM, Gudangku, Laporan QR, Suhu, dan Layout LBI akan muncul otomatis secara real-time."
+            emptyDescription="Belum ada notifikasi"
             emptyIcon="bell"
           />
         </div>

@@ -30,8 +30,11 @@ function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function buildCalendarDays(year: number, month: number): Array<{ iso: string; day: number; inMonth: boolean }> {
-  const firstDow = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7; // Senin = 0
+function buildCalendarDays(
+  year: number,
+  month: number
+): Array<{ iso: string; day: number; inMonth: boolean }> {
+  const firstDow = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7;
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const prevMonthDate = new Date(Date.UTC(year, month - 1, 0));
   const prevYear = prevMonthDate.getUTCFullYear();
@@ -58,7 +61,11 @@ function buildCalendarDays(year: number, month: number): Array<{ iso: string; da
   return cells;
 }
 
-function shiftMonthTuple(year: number, month: number, delta: number): { year: number; month: number } {
+function shiftMonthTuple(
+  year: number,
+  month: number,
+  delta: number
+): { year: number; month: number } {
   const dt = new Date(Date.UTC(year, month - 1 + delta, 1));
   return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1 };
 }
@@ -69,10 +76,6 @@ function formatShortCompactDate(iso: string): string {
   return `${String(p.day).padStart(2, '0')} ${SHORT_MONTHS_ID[p.month - 1]} ${p.year}`;
 }
 
-/**
- * Interactive Custom Date Range Picker (Dark Luxury + Portal z-[100]).
- * Mendukung pemilihan rentang antar-bulan & antar-tahun via popup kalender 2-panel.
- */
 export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   from,
   to,
@@ -243,7 +246,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           <button
             type="button"
             onClick={() => setView((v) => shiftMonthTuple(v.year, v.month, -1))}
-            className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:border-amber-400/60 flex items-center justify-center cursor-pointer transition-colors"
             title="Bulan sebelumnya"
             aria-label={`Bulan sebelumnya (${panelLabel})`}
           >
@@ -255,7 +258,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
               value={view.month}
               onChange={(e) => setView((v) => ({ ...v, month: Number(e.target.value) }))}
               aria-label={`Pilih bulan (${panelLabel})`}
-              className="bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-medium text-[#F8FAFC] focus:outline-none focus:border-[#D4AF37]/60 cursor-pointer"
+              className="bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               {SHORT_MONTHS_ID.map((m, idx) => (
                 <option key={m} value={idx + 1}>
@@ -267,7 +270,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
               value={String(view.year)}
               onChange={(e) => setView((v) => ({ ...v, year: Number(e.target.value) }))}
               aria-label={`Pilih tahun (${panelLabel})`}
-              className="bg-[#0B0D12] border border-white/[0.10] rounded-lg px-2 py-1 text-xs font-medium text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#D4AF37]/60 cursor-pointer"
+              className="bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               {yearChoices.map((yr) => (
                 <option key={yr} value={yr}>
@@ -280,7 +283,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           <button
             type="button"
             onClick={() => setView((v) => shiftMonthTuple(v.year, v.month, 1))}
-            className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer transition-colors"
+            className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:border-amber-400/60 flex items-center justify-center cursor-pointer transition-colors"
             title="Bulan berikutnya"
             aria-label={`Bulan berikutnya (${panelLabel})`}
           >
@@ -290,7 +293,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
 
         <div className="grid grid-cols-7 gap-0.5 text-center">
           {WEEKDAY_LABELS.map((wd) => (
-            <span key={wd} className="text-[10px] font-medium text-[#71717A] py-1">
+            <span key={wd} className="text-[10px] font-medium text-slate-500 dark:text-slate-400 py-1">
               {wd}
             </span>
           ))}
@@ -312,12 +315,12 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                 }}
                 className={`h-7 text-[11px] tabular-nums cursor-pointer transition-colors ${
                   isEdge
-                    ? 'bg-[#D4AF37] text-[#0B0D12] font-semibold rounded-lg'
+                    ? 'bg-[#f59e0b] text-[#0f172a] font-semibold rounded-md'
                     : isInRange
-                    ? 'bg-[#D4AF37]/18 text-[#F3DC99] font-medium rounded-md'
-                    : cell.inMonth
-                    ? 'text-[#E4E4E7] hover:bg-white/[0.08] rounded-lg'
-                    : 'text-[#52525B] hover:bg-white/[0.04] rounded-lg'
+                      ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 font-medium rounded-md'
+                      : cell.inMonth
+                        ? 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08] rounded-md'
+                        : 'text-slate-400 dark:text-slate-600 hover:bg-slate-100/60 dark:hover:bg-white/[0.04] rounded-md'
                 }`}
               >
                 {cell.day}
@@ -332,7 +335,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   const triggerText =
     active && from && to
       ? `${formatShortCompactDate(from)} – ${formatShortCompactDate(to)}`
-      : 'Pilih Rentang Tanggal';
+      : 'Rentang Tanggal';
 
   return (
     <div className={`inline-flex ${className}`}>
@@ -340,24 +343,26 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
         ref={triggerRef}
         type="button"
         onClick={handleOpenToggle}
-        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
           active || open
-            ? 'bg-[#141821] border-[#D4AF37]/60 text-[#F3DC99]'
-            : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.22] hover:text-white'
+            ? 'bg-amber-50 dark:bg-[#1e293b] border-amber-400 dark:border-amber-500/60 text-amber-900 dark:text-amber-300'
+            : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:text-[#0f172a] dark:hover:text-white'
         }`}
-        title="Pilih rentang tanggal mulai hingga tanggal akhir (mendukung antar-bulan & antar-tahun)"
+        title="Pilih rentang tanggal"
       >
         <FlaticonIcon
           name="calendar-check"
           variant={active ? 'sr' : 'rr'}
           size="sm"
-          className={active ? 'text-[#E8C670]' : 'text-[#94A3B8]'}
+          className={
+            active ? 'text-amber-700 dark:text-[#f59e0b]' : 'text-slate-500 dark:text-slate-400'
+          }
         />
         <span className="tabular-nums whitespace-nowrap">{triggerText}</span>
         <FlaticonIcon
           name="angle-small-down"
           size="xs"
-          className={`text-[#71717A] transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          className={`text-slate-400 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -369,28 +374,31 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
             role="dialog"
             aria-label="Pemilih rentang tanggal"
             style={{ top: coords.top, left: coords.left, width: coords.width }}
-            className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-2xl bg-[#141821] border border-[#D4AF37]/30 shadow-[var(--shadow-luxury-popover)] p-4 space-y-3 text-[#F8FAFC]"
+            className="fixed z-[100] max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700 shadow-[var(--shadow-luxury-popover)] p-4 space-y-3 text-[#0f172a] dark:text-[#f8fafc]"
           >
-            {/* Header Info Rentang Terpilih */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700/70">
               <div className="flex items-center gap-2 text-xs">
-                <span className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] tabular-nums">
-                  <span className="text-[10px] text-[#71717A] mr-1.5">Mulai:</span>
-                  <span className="font-medium text-[#F3DC99]">
+                <span className="px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 tabular-nums">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mr-1.5">
+                    Mulai:
+                  </span>
+                  <span className="font-medium text-amber-800 dark:text-amber-300">
                     {draftFrom ? formatDateIdStandard(draftFrom) : 'Pilih tanggal'}
                   </span>
                 </span>
-                <span className="text-[#71717A]">→</span>
-                <span className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] tabular-nums">
-                  <span className="text-[10px] text-[#71717A] mr-1.5">Akhir:</span>
-                  <span className="font-medium text-[#F3DC99]">
+                <span className="text-slate-400">→</span>
+                <span className="px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 tabular-nums">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mr-1.5">
+                    Akhir:
+                  </span>
+                  <span className="font-medium text-amber-800 dark:text-amber-300">
                     {draftTo
                       ? formatDateIdStandard(draftTo)
                       : pickingStage === 'end'
-                      ? 'Klik tanggal akhir'
-                      : draftFrom
-                      ? formatDateIdStandard(draftFrom)
-                      : 'Pilih tanggal'}
+                        ? 'Pilih tanggal akhir'
+                        : draftFrom
+                          ? formatDateIdStandard(draftFrom)
+                          : 'Pilih tanggal'}
                   </span>
                 </span>
               </div>
@@ -398,28 +406,26 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="w-7 h-7 rounded-lg text-[#A1A1AA] hover:text-white hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
+                className="w-7 h-7 rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer"
                 aria-label="Tutup kalender"
               >
                 <FlaticonIcon name="cross-small" size="sm" />
               </button>
             </div>
 
-            {/* Dual Month Calendar (bisa pilih tahun berbeda di kiri & kanan untuk rentang antar-tahun) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {renderMonthGrid(leftView, setLeftView, 'Panel Kiri')}
               {renderMonthGrid(rightView, setRightView, 'Panel Kanan')}
             </div>
 
-            {/* Footer Shortcuts + Apply */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.08]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-700/70">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(['2024', '2025', '2026'] as const).map((yr) => (
                   <button
                     key={yr}
                     type="button"
                     onClick={() => handleQuickShortcut(`${yr}-01-01`, `${yr}-12-31`)}
-                    className="px-2 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 cursor-pointer transition-colors tabular-nums"
+                    className="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-[#475569] dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-300 hover:border-amber-400/60 cursor-pointer transition-colors tabular-nums"
                   >
                     Tahun {yr}
                   </button>
@@ -427,7 +433,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => handleQuickShortcut('2025-01-01', '2026-12-31')}
-                  className="px-2 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F3DC99] hover:border-[#D4AF37]/40 cursor-pointer transition-colors tabular-nums"
+                  className="px-2 py-1 rounded-md text-[11px] font-medium bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-[#475569] dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-300 hover:border-amber-400/60 cursor-pointer transition-colors tabular-nums"
                 >
                   2025 – 2026
                 </button>
@@ -437,7 +443,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A1AA] hover:text-white bg-[#0B0D12] border border-white/[0.08] cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#475569] dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white bg-slate-100 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 cursor-pointer"
                 >
                   Batal
                 </button>
@@ -445,9 +451,9 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   type="button"
                   disabled={!draftFrom}
                   onClick={handleApplyRange}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#D4AF37] text-[#0B0D12] hover:bg-[#E8C670] disabled:opacity-40 cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#f59e0b] text-[#0f172a] hover:bg-[#d97706] hover:text-white dark:hover:bg-[#fbbf24] dark:hover:text-[#0f172a] disabled:opacity-40 cursor-pointer transition-colors"
                 >
-                  Terapkan Rentang
+                  Terapkan
                 </button>
               </div>
             </div>

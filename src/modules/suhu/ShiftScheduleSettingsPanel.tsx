@@ -253,12 +253,12 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <StatusBadge tone="gold" label="Database Global • Admin & Super Admin" icon="clock" />
           </div>
-          <h2 className="text-xl font-bold text-[#F8FAFC]">
+          <h2 className="text-xl font-bold text-[#0f172a] dark:text-[#f8fafc]">
             Atur Shift MTC &amp; Jendela Pengisian per Modul
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Berlaku global (berdasarkan jam server WIB). Rumus otomatis:{' '}
-            <strong className="text-[#F3DC99]">
+            <strong className="text-amber-800 dark:text-amber-300">
               Deadline Isi = Jam Selesai + Waktu Edit (menit) + Extend Waktu
             </strong>
             .
@@ -277,7 +277,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
       </div>
 
       {feedback && (
-        <div className="px-4 py-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex items-center gap-2">
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-2">
           <FlaticonIcon name="check-circle" variant="sr" size="md" />
           <span>{feedback}</span>
         </div>
@@ -297,20 +297,20 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
           return (
             <div
               key={sc.shift}
-              className="bg-[#0E1117] p-5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] space-y-3.5 flex flex-col justify-between"
+              className="bg-white dark:bg-[#152033] p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] space-y-3.5 flex flex-col justify-between"
             >
               <div className="space-y-3.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30 shrink-0">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40 shrink-0">
                     SHIFT {sc.shift}
                   </span>
-                  <span className="text-[11px] font-mono text-[#A1A1AA]">
+                  <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400">
                     {sc.start_time} - {sc.end_time}
                   </span>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Label Shift
                   </label>
                   <input
@@ -323,7 +323,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
 
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Jam Mulai
                     </label>
                     <input
@@ -334,7 +334,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Jam Selesai
                     </label>
                     <input
@@ -348,7 +348,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
 
                 <div className="grid grid-cols-2 gap-2.5 items-start">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Waktu Edit (Mnt)
                     </label>
                     <input
@@ -365,20 +365,20 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
 
                   {/* Read-Only Auto-Calculated Deadline Isi */}
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] flex items-center gap-1 mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 flex items-center gap-1 mb-1">
                       Deadline Isi
-                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-[#D4AF37]/15 text-[#F3DC99] font-bold">
+                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 font-bold">
                         AUTO
                       </span>
                     </label>
-                    <div className="w-full px-2.5 py-2 rounded-xl bg-[#0B0D12] border border-[#D4AF37]/35 text-xs font-extrabold font-mono text-[#F3DC99] flex items-center justify-between">
+                    <div className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs font-extrabold font-mono text-amber-800 dark:text-amber-300 flex items-center justify-between">
                       <span>{effectiveDeadline}</span>
                       <FlaticonIcon name="lock" size="xs" className="text-[#D4AF37]/70" />
                     </div>
                   </div>
                 </div>
 
-                <p className="text-[10px] text-[#71717A] leading-snug bg-[#141821]/70 px-2.5 py-1.5 rounded-lg border border-white/[0.05]">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug bg-slate-100/70 dark:bg-[#1e293b]/70 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
                   {sc.end_time} + {sc.edit_window_minutes} mnt edit
                   {todayExt > 0
                     ? ` + ${todayExt} mnt extend hari ini = ${effectiveDeadline}`
@@ -403,19 +403,19 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
       </div>
 
       {/* Checklist Modul Terhubung & Pengaturan Jendela Pengisian Spesifik per Shift & Modul */}
-      <div className="bg-[#0E1117] p-5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] space-y-4">
+      <div className="bg-white dark:bg-[#152033] p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
               <FlaticonIcon
                 name="clipboard-list-check"
                 variant="sr"
                 size="md"
-                className="text-[#E8C670]"
+                className="text-amber-700 dark:text-amber-300"
               />
               Modul Terhubung &amp; Jendela Jam Pengisian per Shift
             </h3>
-            <p className="text-xs text-[#A1A1AA] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
               Centang modul aktif dan tentukan <strong>Jam Mulai Isi</strong> &amp;{' '}
               <strong>Jam Selesai Isi</strong> secara spesifik untuk tiap shift (berlaku dengan jam
               server WIB).
@@ -444,8 +444,8 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                 key={mod.key}
                 className={`p-4 rounded-2xl border transition-colors space-y-3 ${
                   anyEnabled
-                    ? 'bg-[#141821] border-[#D4AF37]/30'
-                    : 'bg-[#0B0D12] border-white/[0.06] opacity-75'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 opacity-75'
                 }`}
               >
                 <label className="flex items-start gap-3 cursor-pointer">
@@ -453,20 +453,20 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                     type="checkbox"
                     checked={anyEnabled}
                     onChange={(e) => updateModuleEnabledGlobally(mod.key, e.target.checked)}
-                    className="mt-1 accent-[#D4AF37] w-4 h-4 shrink-0 cursor-pointer"
+                    className="mt-1 accent-amber-600 dark:accent-[#f59e0b] w-4 h-4 shrink-0 cursor-pointer"
                   />
-                  <span className="w-8 h-8 rounded-lg bg-[#D4AF37]/12 border border-[#D4AF37]/25 text-[#E8C670] flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
                     <FlaticonIcon name={mod.icon} variant={anyEnabled ? 'sr' : 'rr'} size="sm" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-[#F8FAFC]">{mod.label}</span>
+                      <span className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">{mod.label}</span>
                       <StatusBadge
                         tone={anyEnabled ? 'normal' : 'neutral'}
                         label={anyEnabled ? 'Aktif' : 'Nonaktif'}
                       />
                     </div>
-                    <p className="text-[11px] text-[#A1A1AA] mt-0.5 leading-snug">{mod.detail}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 leading-snug">{mod.detail}</p>
                     {mod.hint && (
                       <p className="text-[10px] text-[#E8C670]/90 mt-1 leading-snug">{mod.hint}</p>
                     )}
@@ -475,7 +475,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
 
                 {/* Jendela Jam Isi Spesifik per Shift untuk Modul Ini */}
                 {anyEnabled && (
-                  <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+                  <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                     {drafts.map((sc) => {
                       const win = sc.module_windows?.[mod.key] || {
                         enabled: true,
@@ -489,9 +489,9 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                       return (
                         <div
                           key={`${mod.key}-s${sc.shift}`}
-                          className="grid grid-cols-12 items-center gap-2 bg-[#0B0D12]/90 px-2.5 py-2 rounded-xl border border-white/[0.05]"
+                          className="grid grid-cols-12 items-center gap-2 bg-slate-50/90 dark:bg-[#0b1220]/90 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/60"
                         >
-                          <label className="col-span-4 flex items-center gap-1.5 text-[11px] font-semibold text-[#F8FAFC] cursor-pointer">
+                          <label className="col-span-4 flex items-center gap-1.5 text-[11px] font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={win.enabled}
@@ -500,7 +500,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                                   enabled: e.target.checked,
                                 })
                               }
-                              className="accent-[#D4AF37] cursor-pointer"
+                              className="accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
                             />
                             <span>Shift {sc.shift}</span>
                           </label>
@@ -518,7 +518,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                               aria-label={`Jam Mulai Isi ${mod.label} Shift ${sc.shift}`}
                               className="luxury-input flex-1 min-w-[92px] px-2 py-1 rounded-lg text-[11px] font-mono font-semibold"
                             />
-                            <span className="text-[10px] text-[#71717A] font-bold">-</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold">-</span>
                             <input
                               type="time"
                               disabled={!win.enabled}
@@ -534,7 +534,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                             {extEndLabel && win.enabled && (
                               <span
                                 title={`Extend aktif hari ini +${todayExt} mnt`}
-                                className="text-[10px] font-mono text-[#6EE7B7] shrink-0"
+                                className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 shrink-0"
                               >
                                 → {extEndLabel}
                               </span>
@@ -552,13 +552,13 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
       </div>
 
       {/* Extend Override Harian */}
-      <div className="bg-[#0E1117] p-5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] space-y-4">
+      <div className="bg-white dark:bg-[#152033] p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] space-y-4">
         <div>
-          <h3 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
-            <FlaticonIcon name="clock" variant="sr" size="md" className="text-[#E8C670]" />
+          <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+            <FlaticonIcon name="clock" variant="sr" size="md" className="text-amber-700 dark:text-amber-300" />
             Extend Waktu Harian (Extend_Override)
           </h3>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Tambahan menit otomatis memperpanjang batas pengisian &amp; rumus Deadline Isi pada
             tanggal dan shift terpilih.
           </p>
@@ -569,7 +569,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
           className="grid grid-cols-1 @md:grid-cols-2 @2xl:grid-cols-12 gap-3 items-end"
         >
           <div className="@2xl:col-span-3">
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Tanggal</label>
             <input
               type="date"
               required
@@ -579,7 +579,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
             />
           </div>
           <div className="@2xl:col-span-2">
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Shift</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
             <select
               value={ovrShift}
               onChange={(e) => setOvrShift(Number(e.target.value))}
@@ -591,7 +591,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
             </select>
           </div>
           <div className="@2xl:col-span-2">
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Extend (Mnt)
             </label>
             <input
@@ -601,11 +601,11 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
               required
               value={ovrMinutes}
               onChange={(e) => setOvrMinutes(Number(e.target.value))}
-              className="luxury-input w-full p-2 rounded-xl text-xs font-bold text-[#F3DC99]"
+              className="luxury-input w-full p-2 rounded-xl text-xs font-bold text-amber-800 dark:text-amber-300"
             />
           </div>
           <div className="@md:col-span-2 @2xl:col-span-3">
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Alasan Extend
             </label>
             <input
@@ -632,9 +632,9 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
         </form>
 
         {overrides.length > 0 && (
-          <div className="overflow-x-auto border border-white/[0.06] rounded-xl">
+          <div className="overflow-x-auto border border-slate-200 dark:border-slate-700/60 rounded-xl">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#141821] text-[#A1A1AA] uppercase border-b border-white/[0.06]">
+              <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700/60">
                 <tr>
                   <th className="py-2.5 px-3">Tanggal</th>
                   <th className="py-2.5 px-3">Shift</th>
@@ -643,14 +643,14 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                   <th className="py-2.5 px-3">Oleh</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {overrides.map((ov) => (
                   <tr key={ov.id} className="hover:bg-white/[0.02]">
-                    <td className="py-2 px-3 font-mono text-[#F8FAFC]">{ov.tanggal}</td>
-                    <td className="py-2 px-3 font-semibold text-[#F3DC99]">Shift {ov.shift}</td>
-                    <td className="py-2 px-3 font-bold text-[#6EE7B7]">+{ov.extend_menit} mnt</td>
-                    <td className="py-2 px-3 text-[#E4E4E7]">{ov.alasan}</td>
-                    <td className="py-2 px-3 text-[#A1A1AA]">{ov.created_by_name || '-'}</td>
+                    <td className="py-2 px-3 font-mono text-[#0f172a] dark:text-[#f8fafc]">{ov.tanggal}</td>
+                    <td className="py-2 px-3 font-semibold text-amber-800 dark:text-amber-300">Shift {ov.shift}</td>
+                    <td className="py-2 px-3 font-bold text-emerald-700 dark:text-emerald-300">+{ov.extend_menit} mnt</td>
+                    <td className="py-2 px-3 text-slate-700 dark:text-slate-200">{ov.alasan}</td>
+                    <td className="py-2 px-3 text-[#475569] dark:text-slate-400">{ov.created_by_name || '-'}</td>
                   </tr>
                 ))}
               </tbody>

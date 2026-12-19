@@ -250,7 +250,7 @@ export const UserManagementModule: React.FC = () => {
   if (!isAuthorized) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Modul Manajemen Pengguna &amp; Matriks Role hanya untuk Super Admin.
         </div>
       </div>
@@ -288,38 +288,29 @@ export const UserManagementModule: React.FC = () => {
   ];
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Pengguna & Role"
-          subtitle="RBAC & Otorisasi"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as 'users' | 'matrix')}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="sys-users-secbar"
-          className="w-full lg:w-auto"
         />
 
-        <div className="flex-1 min-w-0 w-full space-y-5">
+        <div className="flex-1 min-w-0 w-full space-y-4">
           {secView === 'users' && (
             <>
-              <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-[#E8C670]">Sistem Administrasi</p>
-                  <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                    List Pengguna &amp; Role (12 Peran RBAC)
-                  </h1>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    Akun ber-role Super Admin memiliki kontrol sistem penuh dan otomatis dikecualikan dari seluruh daftar teknisi lapangan.
-                  </p>
-                </div>
+              <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                  Pengguna &amp; Role
+                </h1>
                 <div className="relative w-full sm:w-64">
                   <FlaticonIcon
                     name="search"
                     size="sm"
-                    className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+                    className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
                   />
                   <input
                     type="text"
@@ -334,10 +325,10 @@ export const UserManagementModule: React.FC = () => {
               {/* Form Tambah User Baru */}
               <form
                 onSubmit={handleCreateUser}
-                className="bg-[#0E1117] p-5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-end"
+                className="bg-white dark:bg-[#152033] p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-7 gap-3 items-end"
               >
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Username</label>
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Username</label>
                   <input
                     required
                     type="text"
@@ -348,7 +339,7 @@ export const UserManagementModule: React.FC = () => {
                   />
                 </div>
                 <div className="xl:col-span-2">
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Nama Lengkap</label>
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Nama Lengkap</label>
                   <input
                     required
                     type="text"
@@ -359,7 +350,7 @@ export const UserManagementModule: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Role</label>
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Role</label>
                   <select
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
@@ -373,7 +364,7 @@ export const UserManagementModule: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Dept / Approval</label>
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Dept / Approval</label>
                   <div className="grid grid-cols-2 gap-1.5">
                     <input
                       type="text"
@@ -396,7 +387,7 @@ export const UserManagementModule: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">Password Awal</label>
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Password Awal</label>
                   <input
                     required
                     type="text"
@@ -420,9 +411,9 @@ export const UserManagementModule: React.FC = () => {
               </form>
 
               {/* Tabel Daftar User */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)]">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA]">
+                  <thead className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Username</th>
                       <th className="py-3 px-4 font-semibold">Nama Lengkap</th>
@@ -432,18 +423,18 @@ export const UserManagementModule: React.FC = () => {
                       <th className="py-3 px-4 font-semibold text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {loading ? (
                       <SkeletonTableRows rows={5} columns={6} />
                     ) : (
                       filteredUsers.map((u) => {
                         const isLocked = u.locked_until && new Date(u.locked_until) > new Date();
                         return (
-                          <tr key={u.id} className="hover:bg-white/[0.03] transition-colors">
-                            <td className="py-3 px-4 font-mono font-semibold text-[#E8C670]">
+                          <tr key={u.id} className="hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors">
+                            <td className="py-3 px-4 font-mono font-semibold text-amber-700 dark:text-amber-300">
                               {u.username}
                             </td>
-                            <td className="py-3 px-4 font-medium text-[#F8FAFC]">{u.full_name}</td>
+                            <td className="py-3 px-4 font-medium text-[#0f172a] dark:text-[#f8fafc]">{u.full_name}</td>
                             <td className="py-3 px-4">
                               <select
                                 value={u.role}
@@ -461,7 +452,7 @@ export const UserManagementModule: React.FC = () => {
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
-                                <span className="text-[#CBD5E1]">{u.department}</span>
+                                <span className="text-slate-700 dark:text-slate-300">{u.department}</span>
                                 <select
                                   value={u.approval_department}
                                   onChange={(e) =>
@@ -487,7 +478,7 @@ export const UserManagementModule: React.FC = () => {
                                 className={`px-2.5 py-0.5 rounded-full font-medium cursor-pointer ${
                                   u.is_active
                                     ? 'mieruka-pill-normal'
-                                    : 'bg-white/[0.06] text-[#A1A1AA] border border-white/[0.10]'
+                                    : 'bg-slate-100/80 dark:bg-white/[0.05] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60'
                                 }`}
                               >
                                 {u.is_active ? 'Aktif' : 'Nonaktif'}
@@ -511,14 +502,14 @@ export const UserManagementModule: React.FC = () => {
                                     setEditingUserAccess(u);
                                     setUserAccessDraft(u.menu_access || {});
                                   }}
-                                  className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/[0.10] bg-[#141821] hover:border-[#D4AF37]/40 text-[#E8C670] text-[11px] font-medium cursor-pointer"
+                                  className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-amber-700 dark:text-amber-300 text-[11px] font-medium cursor-pointer"
                                 >
                                   <FlaticonIcon name="shield-check" size="xs" /> Menu
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleResetPassword(u)}
-                                  className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-white/[0.10] bg-[#141821] hover:border-[#D4AF37]/40 hover:text-[#F3DC99] text-[#E4E4E7] text-[11px] font-medium cursor-pointer"
+                                  className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 text-slate-700 dark:text-slate-200 text-[11px] font-medium cursor-pointer"
                                 >
                                   <FlaticonIcon name="key" size="xs" /> Reset PW
                                 </button>
@@ -536,13 +527,13 @@ export const UserManagementModule: React.FC = () => {
 
           {secView === 'matrix' && (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-medium text-[#E8C670]">Matriks Otorisasi Granular</p>
-                  <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Matriks Otorisasi Granular</p>
+                  <h1 className="text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                     Hak Akses Role (L = Lihat · T = Tambah · E = Edit · H = Hapus)
                   </h1>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                     Pilih role di bawah untuk menyesuaikan matriks default `app_roles.default_menu_access`.
                   </p>
                 </div>
@@ -566,7 +557,7 @@ export const UserManagementModule: React.FC = () => {
               {/* Pill pemilih Role */}
               <div className="flex flex-wrap gap-2">
                 {loadingRoles ? (
-                  <span className="text-xs text-[#71717A]">Memuat role</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Memuat role</span>
                 ) : (
                   appRoles.map((role) => {
                     const active = selectedRole?.id === role.id;
@@ -581,8 +572,8 @@ export const UserManagementModule: React.FC = () => {
                         }}
                         className={`luxury-tactile px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                           active
-                            ? 'bg-[#141821] border-[#D4AF37]/50 text-[#F3DC99]'
-                            : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                            ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                            : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                         }`}
                       >
                         {role.nama_role}
@@ -593,13 +584,13 @@ export const UserManagementModule: React.FC = () => {
               </div>
 
               {selectedRole && (
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.08]">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-700/60">
                     <div>
-                      <p className="text-sm font-semibold text-[#F8FAFC]">{selectedRole.nama_role}</p>
-                      <p className="text-xs text-[#A1A1AA]">{selectedRole.deskripsi}</p>
+                      <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">{selectedRole.nama_role}</p>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">{selectedRole.deskripsi}</p>
                     </div>
-                    <span className="font-mono text-xs text-[#E8C670]">{selectedRole.role_key}</span>
+                    <span className="font-mono text-xs text-amber-700 dark:text-amber-300">{selectedRole.role_key}</span>
                   </div>
 
                   <GranularRbacTreeEditor
@@ -645,15 +636,15 @@ export const UserManagementModule: React.FC = () => {
         }
       >
         <div className="space-y-3 text-xs">
-          <p className="text-[#A1A1AA]">
+          <p className="text-[#475569] dark:text-slate-400">
             Override opsional di level individu (`users.menu_access`). Kosongkan flag untuk mengikuti matriks default role.
           </p>
-          <div className="divide-y divide-white/[0.06] rounded-2xl bg-[#0E1117] border border-white/[0.08] overflow-hidden">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/60 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 overflow-hidden">
             {MATRIX_MODULES.map((mod) => {
               const perm = userAccessDraft[mod.key] || '';
               return (
                 <div key={mod.key} className="px-4 py-2.5 flex items-center justify-between gap-2">
-                  <span className="font-medium text-[#F8FAFC]">{mod.label}</span>
+                  <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{mod.label}</span>
                   <div className="flex items-center gap-1">
                     {PERM_FLAGS.map((flag) => {
                       const enabled = perm.includes(flag);
@@ -669,8 +660,8 @@ export const UserManagementModule: React.FC = () => {
                           }
                           className={`w-7 h-7 rounded-md font-mono text-[11px] font-semibold border cursor-pointer ${
                             enabled
-                              ? 'bg-[#D4AF37]/20 border-[#D4AF37]/60 text-[#F3DC99]'
-                              : 'bg-[#0B0D12] border-white/[0.08] text-[#71717A]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {flag}

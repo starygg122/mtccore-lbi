@@ -88,19 +88,19 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
       size="md"
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <div className="rounded-xl bg-[#07080B] border border-white/[0.08] p-3.5 space-y-1.5">
+        <div className="rounded-xl bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-mono font-semibold text-[#F3DC99]">{itemCode}</span>
+            <span className="text-xs font-mono font-semibold text-amber-800 dark:text-amber-300">{itemCode}</span>
             <StatusBadge
               tone="gold"
               icon={false}
               label={`Shift Dilaporkan: Shift ${effectiveShift}`}
             />
           </div>
-          <p className="text-xs text-[#E4E4E7] font-medium leading-snug">{itemTitle}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-200 font-medium leading-snug">{itemTitle}</p>
         </div>
 
-        <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 flex items-start gap-2.5 text-[11px] text-[#A7F3D0]">
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 p-3 flex items-start gap-2.5 text-[11px] text-[#A7F3D0]">
           <FlaticonIcon name="shield-check" size="sm" className="shrink-0 mt-0.5 text-[#34D399]" />
           <p className="leading-relaxed">
             Melaporkan kendala secara resmi disertai <strong>Alasan</strong> dan tindakan Oper Shift / Reschedule Admin akan mencatat status <strong>Excused</strong> sehingga <strong>TIDAK mengurangi skor KPI teknisi</strong> shift berjalan.
@@ -108,8 +108,8 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#F8FAFC] block mb-1.5">
-            Alasan Tidak Bisa Dikerjakan <span className="text-rose-400">*</span>
+          <label className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] block mb-1.5">
+            Alasan Tidak Bisa Dikerjakan <span className="text-rose-600 dark:text-rose-400">*</span>
           </label>
           <textarea
             required
@@ -126,15 +126,15 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-[#F8FAFC] block">
-            Pilih Tindakan Lanjutan <span className="text-rose-400">*</span>
+          <label className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] block">
+            Pilih Tindakan Lanjutan <span className="text-rose-600 dark:text-rose-400">*</span>
           </label>
 
           <label
             className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
               action === 'OPER_NEXT_SHIFT'
-                ? 'bg-[#D4AF37]/10 border-[#D4AF37]/50'
-                : 'bg-[#07080B] border-white/[0.08] hover:border-white/[0.18]'
+                ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40'
+                : 'bg-[#f8fafc] dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
           >
             <input
@@ -142,13 +142,13 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
               name="escalation_action"
               checked={action === 'OPER_NEXT_SHIFT'}
               onChange={() => setAction('OPER_NEXT_SHIFT')}
-              className="mt-1 accent-[#D4AF37] cursor-pointer"
+              className="mt-1 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
             />
             <div className="text-xs">
-              <p className="font-semibold text-[#F3DC99]">
+              <p className="font-semibold text-amber-800 dark:text-amber-300">
                 Oper ke Shift Berikutnya (Shift {nextShift})
               </p>
-              <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                 Otomatis memindahkan Target Shift ke Shift {nextShift} dan mencatat log serah terima shift secara resmi.
               </p>
             </div>
@@ -157,8 +157,8 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
           <label
             className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
               action === 'RESCHEDULE_ADMIN'
-                ? 'bg-amber-500/12 border-amber-500/50'
-                : 'bg-[#07080B] border-white/[0.08] hover:border-white/[0.18]'
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/50'
+                : 'bg-[#f8fafc] dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
             }`}
           >
             <input
@@ -169,10 +169,10 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
               className="mt-1 accent-[#F59E0B] cursor-pointer"
             />
             <div className="text-xs">
-              <p className="font-semibold text-[#FCD34D]">
+              <p className="font-semibold text-amber-800 dark:text-amber-300">
                 Kirim ke Admin untuk Reschedule
               </p>
-              <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                 Mengubah status menjadi Menunggu Reschedule Admin agar Admin/Super Admin dapat menjadwalkan ulang tanggal &amp; shift.
               </p>
             </div>
@@ -180,12 +180,12 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
         </div>
 
         {errMsg && (
-          <div className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-3 py-2 text-xs text-rose-200">
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-500/35 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
             {errMsg}
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
           <TactileButton variant="secondary" onClick={onClose} className="px-4 py-2 text-xs">
             Batal
           </TactileButton>

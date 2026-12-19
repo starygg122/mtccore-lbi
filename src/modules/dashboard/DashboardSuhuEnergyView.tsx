@@ -613,10 +613,10 @@ export const DashboardSuhuEnergyView: React.FC<{
   return (
     <div className="space-y-4">
       {/* TOP FILTER BAR TERPADU (KATEGORI + RENTANG + STATUS COUNTER INLINE + SELECTOR) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center p-1 rounded-xl bg-[#0B0D12] border border-white/[0.08]">
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
               {(['suhu', 'energi'] as const).map((cat) => (
                 <button
                   key={cat}
@@ -629,8 +629,8 @@ export const DashboardSuhuEnergyView: React.FC<{
                   }}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 ${
                     category === cat
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/45'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC] border border-transparent'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] border border-transparent'
                   }`}
                 >
                   <FlaticonIcon
@@ -656,8 +656,8 @@ export const DashboardSuhuEnergyView: React.FC<{
                 }}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-medium border cursor-pointer transition-colors ${
                   intervalKey === tr.key
-                    ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                    : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 {tr.label}
@@ -674,7 +674,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                   }}
                   ariaLabel="Tanggal mulai suhu"
                 />
-                <span className="text-[10px] text-[#71717A]">s/d</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">s/d</span>
                 <DateNavigator
                   value={customEnd}
                   onChange={(next) => {
@@ -700,11 +700,11 @@ export const DashboardSuhuEnergyView: React.FC<{
         </div>
 
         {/* Baris 2: Filter Status dengan Live Counter + Search & Dropdown */}
-        <div className="pt-2.5 border-t border-white/[0.06] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
             {(
               [
-                { id: 'all', label: 'Semua', count: statusCounts.total, dot: 'bg-[#D4AF37]' },
+                { id: 'all', label: 'Semua', count: statusCounts.total, dot: 'bg-[#f59e0b]' },
                 { id: 'Bahaya', label: 'Bahaya', count: statusCounts.bahaya, dot: 'bg-red-400' },
                 { id: 'Waspada', label: 'Waspada', count: statusCounts.waspada, dot: 'bg-amber-400' },
                 { id: 'Normal', label: 'Normal', count: statusCounts.normal, dot: 'bg-emerald-400' },
@@ -720,13 +720,13 @@ export const DashboardSuhuEnergyView: React.FC<{
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
                   statusFilter === st.id
-                    ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
-                    : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                 <span>{st.label}</span>
-                <span className="font-mono text-[10px] text-[#E4E4E7] bg-white/[0.06] px-1.5 py-0.2 rounded">
+                <span className="font-mono text-[10px] text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-white/[0.05] px-1.5 py-0.2 rounded">
                   {st.count}
                 </span>
               </button>
@@ -738,7 +738,7 @@ export const DashboardSuhuEnergyView: React.FC<{
               <FlaticonIcon
                 name="search"
                 size="xs"
-                className="text-[#71717A] absolute left-2.5 top-2.5 pointer-events-none"
+                className="text-slate-500 dark:text-slate-400 absolute left-2.5 top-2.5 pointer-events-none"
               />
               <input
                 type="text"
@@ -755,7 +755,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                 setSelectedPointIdx(null);
               }}
               aria-label="Pilih ruangan atau titik pengecekan"
-              className="luxury-input flex-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#F8FAFC]"
+              className="luxury-input flex-1 px-3 py-1.5 rounded-lg text-xs font-medium text-[#0f172a] dark:text-[#f8fafc]"
             >
               {filteredTiles.length === 0 ? (
                 <option value="">Tidak ada titik ditemukan</option>
@@ -773,7 +773,7 @@ export const DashboardSuhuEnergyView: React.FC<{
 
       {/* Peringatan Error Query (Anti-Silent-Failure) */}
       {allTelemetryError && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
           <span>
             Gagal memuat histori telemetri:{' '}
@@ -795,19 +795,19 @@ export const DashboardSuhuEnergyView: React.FC<{
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
           {/* Grafik Area/Line Utama */}
-          <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+          <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold text-[#E8C670]">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Kurva Suhu: {activeItem?.name || 'Pilih Ruangan'}
                 </p>
-                <p className="text-[11px] text-[#A1A1AA] tabular-nums mt-0.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums mt-0.5">
                   Kode {activeItem?.code || '-'} · Periode {rangeLabel} · Klik titik pada kurva atau kotak di bawah untuk inspeksi detail.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {itemPeriodStats.avg !== null && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[11px] font-mono text-[#F3DC99] tabular-nums">
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono text-amber-800 dark:text-amber-300 tabular-nums">
                     Avg {itemPeriodStats.avg.toLocaleString('id-ID', { maximumFractionDigits: 1 })} {activeUnit}
                     {itemPeriodStats.min !== null && itemPeriodStats.max !== null
                       ? ` (${itemPeriodStats.min}..${itemPeriodStats.max})`
@@ -818,15 +818,15 @@ export const DashboardSuhuEnergyView: React.FC<{
                   <span
                     className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono tabular-nums ${
                       itemPeriodStats.violations > 0
-                        ? 'bg-red-500/12 border-red-500/35 text-[#FCA5A5]'
-                        : 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
+                        ? 'bg-red-50 dark:bg-red-500/15 border-red-500/35 text-red-700 dark:text-red-300'
+                        : 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     {itemPeriodStats.violations} pelanggaran batas
                   </span>
                 )}
                 {activeItem && activeItem.min_val !== null && activeItem.max_val !== null && (
-                  <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[11px] font-mono text-[#CBD5E1] tabular-nums">
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                     Batas: {activeItem.min_val} – {activeItem.max_val} {activeUnit}
                   </span>
                 )}
@@ -861,10 +861,10 @@ export const DashboardSuhuEnergyView: React.FC<{
           </div>
 
           {/* Panel Detail Titik Kurva Terpilih */}
-          <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3">
+          <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#E8C670]">Detail Titik Terpilih</p>
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Detail Titik Terpilih</p>
                 {(inspectedDatum || activeTile?.status) && (
                   <StatusBadge
                     tone={statusToTone(inspectedDatum?.status ?? activeTile?.status)}
@@ -878,11 +878,11 @@ export const DashboardSuhuEnergyView: React.FC<{
 
               {inspectedDatum ? (
                 <>
-                  <div className="p-3 rounded-xl bg-[#141821] border border-white/[0.08]">
-                    <p className="text-[11px] text-[#A1A1AA] truncate">
+                  <div className="p-3 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60">
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                       {inspectedDatum.sample.item_name}
                     </p>
-                    <p className="text-2xl font-semibold tabular-nums text-[#F8FAFC] mt-0.5">
+                    <p className="text-2xl font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                       {formatMeasurement(
                         inspectedDatum.value,
                         inspectedDatum.sample.value_text,
@@ -891,7 +891,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                       )}
                     </p>
                     {inspectedDatum.deltaFromPrev !== null && (
-                      <p className="text-[11px] font-mono text-[#E8C670] mt-1 tabular-nums">
+                      <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300 mt-1 tabular-nums">
                         Selisih vs sebelumnya:{' '}
                         {inspectedDatum.deltaFromPrev >= 0 ? '+' : ''}
                         {inspectedDatum.deltaFromPrev.toLocaleString('id-ID', {
@@ -903,30 +903,30 @@ export const DashboardSuhuEnergyView: React.FC<{
                   </div>
 
                   <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between gap-2 py-1 border-b border-white/[0.06]">
-                      <span className="text-[#A1A1AA]">Waktu / Shift</span>
-                      <span className="font-mono text-[#F8FAFC] tabular-nums">
+                    <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-200 dark:border-slate-700/60">
+                      <span className="text-[#475569] dark:text-slate-400">Waktu / Shift</span>
+                      <span className="font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                         {inspectedDatum.sample.log_date} · Shift {inspectedDatum.sample.shift}
                       </span>
                     </div>
                     {inspectedDatum.minVal !== null && inspectedDatum.maxVal !== null && (
-                      <div className="flex items-center justify-between gap-2 py-1 border-b border-white/[0.06]">
-                        <span className="text-[#A1A1AA]">Batas Min – Max</span>
-                        <span className="font-mono text-[#CBD5E1] tabular-nums">
+                      <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-200 dark:border-slate-700/60">
+                        <span className="text-[#475569] dark:text-slate-400">Batas Min – Max</span>
+                        <span className="font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                           {inspectedDatum.minVal} – {inspectedDatum.maxVal} {inspectedDatum.unit}
                         </span>
                       </div>
                     )}
-                    <div className="flex items-center justify-between gap-2 py-1 border-b border-white/[0.06]">
-                      <span className="text-[#A1A1AA]">Petugas</span>
-                      <span className="font-medium text-[#F8FAFC] truncate">
+                    <div className="flex items-center justify-between gap-2 py-1 border-b border-slate-200 dark:border-slate-700/60">
+                      <span className="text-[#475569] dark:text-slate-400">Petugas</span>
+                      <span className="font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">
                         {inspectedDatum.sample.submitted_by}
                       </span>
                     </div>
                     {inspectedDatum.sample.catatan && (
                       <div className="pt-1">
-                        <p className="text-[11px] text-[#A1A1AA]">Catatan</p>
-                        <p className="text-xs text-[#E4E4E7] mt-0.5">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">Catatan</p>
+                        <p className="text-xs text-slate-700 dark:text-slate-200 mt-0.5">
                           {inspectedDatum.sample.catatan}
                         </p>
                       </div>
@@ -937,25 +937,25 @@ export const DashboardSuhuEnergyView: React.FC<{
                     <button
                       type="button"
                       onClick={() => setPhotoPreviewPoint(inspectedDatum.sample)}
-                      className="group relative w-full h-28 rounded-xl overflow-hidden border border-white/[0.10] hover:border-[#D4AF37]/50 bg-[#0B0D12] cursor-pointer block"
+                      className="group relative w-full h-28 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 bg-slate-50 dark:bg-[#0b1220] cursor-pointer block"
                     >
                       <img
                         src={inspectedDatum.sample.photo_url}
                         alt={`Bukti ${inspectedDatum.sample.item_name}`}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-[10px] font-medium text-[#F3DC99] inline-flex items-center gap-1">
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/45 dark:bg-black/75 text-[10px] font-medium text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
                         <FlaticonIcon name="eye" size="xs" /> Perbesar
                       </span>
                     </button>
                   ) : (
-                    <p className="text-[11px] text-[#71717A] pt-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                       Tanpa lampiran foto pada catatan ini.
                     </p>
                   )}
                 </>
               ) : (
-                <div className="py-8 text-center text-xs text-[#71717A]">
+                <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Pilih titik pada grid kotak di bawah atau perluas rentang waktu untuk melihat detail pengukuran.
                 </div>
               )}
@@ -965,25 +965,25 @@ export const DashboardSuhuEnergyView: React.FC<{
       )}
 
       {/* GRID BOX KOMPAK SEMUA ITEM — DATA TERUPDATE SHIFT TERAKHIR (SUHU & ENERGI) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Semua Titik Suhu · Update Terakhir ({rangeLabel})
             </p>
             {statusCounts.latestDate && (
-              <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[10px] font-mono tabular-nums text-[#CBD5E1]">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[10px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
                 {statusCounts.latestDate} · Shift {statusCounts.latestShift ?? '-'}
               </span>
             )}
           </div>
-          <span className="text-[11px] text-[#71717A] tabular-nums">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
             {filteredTiles.length} dari {liveTiles.length} titik · Klik kotak untuk tampilkan kurva
           </span>
         </div>
 
         {filteredTiles.length === 0 ? (
-          <div className="py-6 text-center text-xs text-[#71717A]">
+          <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
             Tidak ada titik yang cocok dengan filter status/pencarian.{' '}
             <button
               type="button"
@@ -991,7 +991,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                 setStatusFilter('all');
                 setItemSearch('');
               }}
-              className="text-[#E8C670] hover:underline cursor-pointer"
+              className="text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
             >
               Reset filter
             </button>
@@ -1019,18 +1019,18 @@ export const DashboardSuhuEnergyView: React.FC<{
                   }}
                   className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer flex flex-col justify-between gap-1.5 min-w-0 ${
                     isSelected
-                      ? 'bg-[#141821] border-[#D4AF37]/65'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] border-[#D4AF37]/65'
                       : isAlert
                       ? 'bg-red-500/[0.06] border-red-500/30 hover:border-red-400/55'
                       : isWarn
                       ? 'bg-amber-500/[0.06] border-amber-500/30 hover:border-amber-400/55'
-                      : 'bg-[#0B0D12] border-white/[0.07] hover:border-white/[0.18]'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5 min-w-0">
                     <span
                       title={tile.item.name}
-                      className="text-[11px] font-medium text-[#E4E4E7] truncate"
+                      className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate"
                     >
                       {tile.item.name}
                     </span>
@@ -1046,18 +1046,18 @@ export const DashboardSuhuEnergyView: React.FC<{
                   <p
                     className={`text-sm font-semibold font-mono tabular-nums truncate ${
                       isAlert
-                        ? 'text-[#FCA5A5]'
+                        ? 'text-red-700 dark:text-red-300'
                         : isWarn
-                        ? 'text-[#FCD34D]'
+                        ? 'text-amber-800 dark:text-amber-300'
                         : tile.isOff || tile.valueText === 'Kosong' || tile.value === null
-                        ? 'text-[#A1A1AA]'
-                        : 'text-[#F3DC99]'
+                        ? 'text-[#475569] dark:text-slate-400'
+                        : 'text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {valDisplay}
                   </p>
 
-                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-[#71717A]">
+                  <div className="flex items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                     <span className="truncate">
                       {tile.logDate ? `S${tile.shift ?? '-'} · ${formatShortDate(tile.logDate)}` : 'Belum ada'}
                     </span>
@@ -1075,13 +1075,13 @@ export const DashboardSuhuEnergyView: React.FC<{
       </div>
 
       {/* RIWAYAT PER TANGGAL (KIRI) + RINCIAN DETAIL SESI TERPILIH (KANAN) — ZERO EMPTY COLUMNS */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
-        <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
+        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Riwayat Monitoring ({historyBatches.length} sesi · {rangeLabel})
             </p>
-            <p className="text-[11px] text-[#71717A]">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Pilih tanggal &amp; shift di sebelah kiri untuk membuka rincian seluruh titik di sebelah kanan.
             </p>
           </div>
@@ -1092,13 +1092,13 @@ export const DashboardSuhuEnergyView: React.FC<{
             <SkeletonCard lines={4} />
           </div>
         ) : historyBatches.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#71717A]">
+          <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
             Belum ada riwayat pada rentang {rangeLabel} untuk filter saat ini.
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/60">
             {/* KIRI: DAFTAR TANGGAL & SHIFT SAJA */}
-            <div className="lg:col-span-4 max-h-[380px] overflow-y-auto divide-y divide-white/[0.06] bg-[#0B0D12]/60">
+            <div className="lg:col-span-4 max-h-[380px] overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700/60 bg-slate-50/60 dark:bg-[#0b1220]/60">
               {historyBatches.map((batch) => {
                 const isActive = activeHistoryBatch?.key === batch.key;
                 const timeStr = formatWibTimeFromIso(batch.submittedAt);
@@ -1110,55 +1110,55 @@ export const DashboardSuhuEnergyView: React.FC<{
                     onClick={() => setSelectedHistoryKey(batch.key)}
                     className={`w-full text-left px-4 py-3 transition-colors cursor-pointer space-y-1.5 ${
                       isActive
-                        ? 'bg-[#141821] border-l-2 border-l-[#D4AF37]'
-                        : 'hover:bg-white/[0.03] border-l-2 border-l-transparent'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] border-l-2 border-l-[#D4AF37]'
+                        : 'hover:bg-slate-100 dark:hover:bg-white/[0.08] border-l-2 border-l-transparent'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-xs font-semibold font-mono tabular-nums text-[#F8FAFC]">
+                        <span className="text-xs font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                           {batch.logDate}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#F3DC99] text-[10px] font-semibold">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
                           Shift {batch.shift}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                             batch.sourceType === 'Data Grup WA'
-                              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
-                              : 'bg-sky-500/12 border-sky-500/35 text-sky-300'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
                           }`}
                         >
                           {batch.sourceType}
                         </span>
                       </div>
                       {timeStr && (
-                        <span className="text-[10px] font-mono tabular-nums text-[#71717A]">
+                        <span className="text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                           {timeStr} WIB
                         </span>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] tabular-nums">
-                      <span className="text-[#A1A1AA] truncate max-w-[140px]">
+                      <span className="text-[#475569] dark:text-slate-400 truncate max-w-[140px]">
                         {batch.submittedBy}
                       </span>
                       <div className="flex items-center gap-1">
-                        <span className="px-1.5 py-0.5 rounded bg-white/[0.05] text-[#CBD5E1]">
+                        <span className="px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-300">
                           {batch.rows.length} titik
                         </span>
                         {batch.bahaya > 0 && (
-                          <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-[#FCA5A5] font-medium">
+                          <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 font-medium">
                             {batch.bahaya} Bahaya
                           </span>
                         )}
                         {batch.waspada > 0 && (
-                          <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-[#FCD34D] font-medium">
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-medium">
                             {batch.waspada} Waspada
                           </span>
                         )}
                         {batch.off > 0 && (
-                          <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[#A1A1AA]">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-[#475569] dark:text-slate-400">
                             {batch.off} OFF
                           </span>
                         )}
@@ -1173,32 +1173,32 @@ export const DashboardSuhuEnergyView: React.FC<{
             <div className="lg:col-span-8 flex flex-col min-w-0">
               {activeHistoryBatch && (
                 <>
-                  <div className="px-4 py-2.5 bg-[#141821]/60 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="px-4 py-2.5 bg-slate-100/60 dark:bg-[#1e293b]/60 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-[#F8FAFC] font-mono tabular-nums">
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] font-mono tabular-nums">
                         {activeHistoryBatch.logDate} · Shift {activeHistoryBatch.shift}
                       </span>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
                           activeHistoryBatch.sourceType === 'Data Grup WA'
-                            ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
-                            : 'bg-sky-500/12 border-sky-500/35 text-sky-300'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
                         }`}
                       >
                         {activeHistoryBatch.sourceType}
                       </span>
-                      <span className="text-[#71717A]">·</span>
-                      <span className="text-[#A1A1AA]">{activeHistoryBatch.submittedBy}</span>
+                      <span className="text-slate-500 dark:text-slate-400">·</span>
+                      <span className="text-[#475569] dark:text-slate-400">{activeHistoryBatch.submittedBy}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono tabular-nums text-[#E8C670]">
+                      <span className="text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
                         {activeHistoryBatch.rows.length} titik tercatat
                       </span>
                       {canEditHistory && (
                         <button
                           type="button"
                           onClick={() => setAddSuhuModalOpen(true)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 hover:bg-[#D4AF37]/25 text-[11px] font-semibold text-[#F3DC99] cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer transition-colors"
                         >
                           <FlaticonIcon name="plus-small" size="xs" />
                           Tambah Item
@@ -1209,7 +1209,7 @@ export const DashboardSuhuEnergyView: React.FC<{
 
                   <div className="max-h-[335px] overflow-y-auto overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
-                      <thead className="sticky top-0 z-10 bg-[#0B0D12] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                      <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                         <tr>
                           <th className="px-3.5 py-2 font-medium">Titik / Area</th>
                           <th className="px-3.5 py-2 font-medium text-right">Hasil Ukur</th>
@@ -1225,7 +1225,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                           )}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.05]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                         {activeHistoryBatch.rows.map((r) => {
                           const isSelected = activeItem?.item_id === r.item_id;
                           return (
@@ -1236,14 +1236,14 @@ export const DashboardSuhuEnergyView: React.FC<{
                                 setSelectedPointIdx(null);
                               }}
                               className={`cursor-pointer transition-colors ${
-                                isSelected ? 'bg-[#141821]' : 'hover:bg-white/[0.02]'
+                                isSelected ? 'bg-slate-100 dark:bg-[#1e293b]' : 'hover:bg-white/[0.02]'
                               }`}
                             >
                               <td className="px-3.5 py-2">
-                                <p className="font-medium text-[#F8FAFC] leading-snug">
+                                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] leading-snug">
                                   {r.item_name}
                                 </p>
-                                <p className="text-[10px] text-[#71717A]">
+                                <p className="text-[10px] text-slate-500 dark:text-slate-400">
                                   {r.group_name}
                                   {r.unit ? ` · ${r.unit}` : ''}
                                   {' · '}
@@ -1251,12 +1251,12 @@ export const DashboardSuhuEnergyView: React.FC<{
                                 </p>
                               </td>
 
-                              <td className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap text-[#F3DC99]">
+                              <td className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums whitespace-nowrap text-amber-800 dark:text-amber-300">
                                 {formatMeasurement(r.value, r.value_text, r.is_off, r.unit)}
                               </td>
 
                               {detailHasLimits && (
-                                <td className="px-3.5 py-2 text-center font-mono text-[11px] tabular-nums whitespace-nowrap text-[#A1A1AA]">
+                                <td className="px-3.5 py-2 text-center font-mono text-[11px] tabular-nums whitespace-nowrap text-[#475569] dark:text-slate-400">
                                   {r.min_val !== null && r.max_val !== null
                                     ? `${r.min_val} – ${r.max_val}`
                                     : '—'}
@@ -1271,7 +1271,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                               </td>
 
                               {detailHasNotesOrPhotos && (
-                                <td className="px-3.5 py-2 text-[11px] text-[#CBD5E1]">
+                                <td className="px-3.5 py-2 text-[11px] text-slate-700 dark:text-slate-300">
                                   <div className="flex items-center gap-2">
                                     {r.catatan && (
                                       <span className="truncate max-w-[160px]" title={r.catatan}>
@@ -1285,7 +1285,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                                           e.stopPropagation();
                                           setPhotoPreviewPoint(r);
                                         }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/45 text-[10px] text-[#E8C670] cursor-pointer shrink-0"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[10px] text-amber-700 dark:text-amber-300 cursor-pointer shrink-0"
                                       >
                                         <FlaticonIcon name="camera" size="xs" /> Foto
                                       </button>
@@ -1322,7 +1322,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                                         tipeInput: tipeInputByItemId.get(r.item_id) ?? 'angka',
                                       });
                                     }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 hover:border-[#D4AF37]/70 text-[11px] font-medium text-[#F3DC99] cursor-pointer transition-colors"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer transition-colors"
                                   >
                                     <FlaticonIcon name="edit" size="xs" />
                                     Edit Nilai
@@ -1362,7 +1362,7 @@ export const DashboardSuhuEnergyView: React.FC<{
         {photoPreviewPoint && (
           <div className="space-y-4 text-xs">
             {photoPreviewPoint.photo_url && (
-              <div className="rounded-2xl overflow-hidden border border-white/[0.10] bg-[#0B0D12]">
+              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220]">
                 <img
                   src={photoPreviewPoint.photo_url}
                   alt={photoPreviewPoint.item_name}
@@ -1370,10 +1370,10 @@ export const DashboardSuhuEnergyView: React.FC<{
                 />
               </div>
             )}
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2">
               <div className="flex justify-between">
-                <span className="text-[#A1A1AA]">Hasil Pengukuran</span>
-                <span className="font-mono font-semibold text-[#F3DC99]">
+                <span className="text-[#475569] dark:text-slate-400">Hasil Pengukuran</span>
+                <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
                   {formatMeasurement(
                     photoPreviewPoint.value,
                     photoPreviewPoint.value_text,
@@ -1383,7 +1383,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A1A1AA]">Status</span>
+                <span className="text-[#475569] dark:text-slate-400">Status</span>
                 <StatusBadge
                   tone={statusToTone(photoPreviewPoint.status_isian)}
                   label={displayStatusLabel(
@@ -1394,22 +1394,22 @@ export const DashboardSuhuEnergyView: React.FC<{
               </div>
               {photoPreviewPoint.min_val !== null && photoPreviewPoint.max_val !== null && (
                 <div className="flex justify-between">
-                  <span className="text-[#A1A1AA]">Batas Min – Max</span>
-                  <span className="font-mono text-[#CBD5E1]">
+                  <span className="text-[#475569] dark:text-slate-400">Batas Min – Max</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300">
                     {photoPreviewPoint.min_val} – {photoPreviewPoint.max_val}{' '}
                     {photoPreviewPoint.unit}
                   </span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-[#A1A1AA]">Tanggal / Shift</span>
-                <span className="font-mono text-[#CBD5E1]">
+                <span className="text-[#475569] dark:text-slate-400">Tanggal / Shift</span>
+                <span className="font-mono text-slate-700 dark:text-slate-300">
                   {photoPreviewPoint.log_date} · Shift {photoPreviewPoint.shift}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#A1A1AA]">Petugas</span>
-                <span className="text-[#F8FAFC]">{photoPreviewPoint.submitted_by}</span>
+                <span className="text-[#475569] dark:text-slate-400">Petugas</span>
+                <span className="text-[#0f172a] dark:text-[#f8fafc]">{photoPreviewPoint.submitted_by}</span>
               </div>
             </div>
           </div>

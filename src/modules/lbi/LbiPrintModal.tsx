@@ -168,31 +168,31 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
       : '@page { size: A4 portrait; margin: 8mm; background: #ffffff; }';
 
   const modal = (
-    <div className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden">
+    <div className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden">
       <style>{dynamicPageCss}</style>
 
       {/* Toolbar Kontrol (disembunyikan saat print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.10] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="no-print bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 flex items-center justify-center text-[#E8C670]">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center text-amber-700 dark:text-amber-300">
             <FlaticonIcon name="print" variant="sr" size="sm" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Cetak Denah Kondisi &amp; QR Monitoring Layout LBI
             </h3>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-[#0B0D12] border border-white/[0.08] rounded-xl p-0.5 text-xs">
+          <div className="flex items-center bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 rounded-xl p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setPrintTab('blueprint')}
               className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
                 printTab === 'blueprint'
-                  ? 'bg-[#181C26] text-[#F3DC99]'
-                  : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               Denah Kondisi (A4 Landscape)
@@ -202,8 +202,8 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
               onClick={() => setPrintTab('qr')}
               className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer ${
                 printTab === 'qr'
-                  ? 'bg-[#181C26] text-[#F3DC99]'
-                  : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               QR Monitoring LBI
@@ -232,10 +232,10 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
       </div>
 
       {/* Bar Filter Cetak (non-print) */}
-      <div className="no-print bg-[#141821] border-b border-white/[0.08] px-4 py-2.5 space-y-2 text-xs shrink-0">
+      <div className="no-print bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 px-4 py-2.5 space-y-2 text-xs shrink-0">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="text-[#A1A1AA]">Cakupan:</span>
+            <span className="text-[#475569] dark:text-slate-400">Cakupan:</span>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as 'single' | 'all')}
@@ -251,19 +251,19 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
           {printTab === 'blueprint' ? (
             <>
               <div className="flex items-center gap-1.5">
-                <span className="text-[#A1A1AA]">Mode Warna:</span>
+                <span className="text-[#475569] dark:text-slate-400">Mode Warna:</span>
                 <select
                   value={printColorMode}
                   onChange={(e) => setPrintColorMode(e.target.value as 'color' | 'mono')}
                   className="luxury-input rounded-lg px-2.5 py-1 text-xs"
                 >
                   <option value="color">Berwarna Asli (Sesuai Layar)</option>
-                  <option value="mono">Monokrom Laser (Hitam + Tanda X/⚠)</option>
+                  <option value="mono">Monokrom Laser (Hitam + Tanda X/Peringatan)</option>
                 </select>
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[#A1A1AA]">Kondisi:</span>
+                <span className="text-[#475569] dark:text-slate-400">Kondisi:</span>
                 <select
                   value={conditionFilter}
                   onChange={(e) => setConditionFilter(e.target.value as LbiConditionFilter)}
@@ -277,7 +277,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-[#A1A1AA]">Luar Filter:</span>
+                <span className="text-[#475569] dark:text-slate-400">Luar Filter:</span>
                 <select
                   value={outOfFilterMode}
                   onChange={(e) => setOutOfFilterMode(e.target.value as 'hide' | 'dim')}
@@ -288,59 +288,59 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
                 </select>
               </div>
 
-              <label className="inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showItemLabels}
                   onChange={(e) => setShowItemLabels(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>ID Titik</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showRoomLabels}
                   onChange={(e) => setShowRoomLabels(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Nama Ruang</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showGridInPrint}
                   onChange={(e) => setShowGridInPrint(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Grid</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={showLegend}
                   onChange={(e) => setShowLegend(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Legenda</span>
               </label>
 
-              <label className="inline-flex items-center gap-1.5 text-[#CBD5E1] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeTable}
                   onChange={(e) => setIncludeTable(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Lampiran Tabel</span>
               </label>
             </>
           ) : (
             <div className="flex items-center gap-1.5">
-              <span className="text-[#A1A1AA]">Target Layer QR:</span>
+              <span className="text-[#475569] dark:text-slate-400">Target Layer QR:</span>
               <select
                 value={qrLayer}
                 onChange={(e) => setQrLayer(e.target.value as LbiLayerKey)}
@@ -358,8 +358,8 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
 
         {/* Pilihan Layer yang Dicetak (khusus Denah Kondisi) */}
         {printTab === 'blueprint' && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/[0.06]">
-            <span className="text-[11px] text-[#A1A1AA] mr-1">Layer Cetak:</span>
+          <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
+            <span className="text-[11px] text-[#475569] dark:text-slate-400 mr-1">Layer Cetak:</span>
             {LBI_LAYERS.map((ly) => {
               const on = selectedPrintLayers.has(ly.key);
               return (
@@ -369,8 +369,8 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
                   onClick={() => togglePrintLayer(ly.key)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer ${
                     on
-                      ? 'bg-[#1D283A] border-[#D4AF37]/60 text-[#F8FAFC]'
-                      : 'bg-[#0E1117] border-white/[0.08] text-[#71717A]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                      : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   <span style={{ color: ly.accentHex }}>
@@ -383,7 +383,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
             <button
               type="button"
               onClick={() => setSelectedPrintLayers(new Set(LBI_LAYERS.map((l) => l.key)))}
-              className="px-2 py-0.5 rounded-full text-[11px] bg-[#181C26] border border-white/[0.10] text-[#CBD5E1] cursor-pointer"
+              className="px-2 py-0.5 rounded-full text-[11px] bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               Semua Layer
             </button>
@@ -392,7 +392,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
       </div>
 
       {/* Area Pratinjau & Cetak Kertas Putih */}
-      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-4 sm:p-6 bg-[#07080B]">
+      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-4 sm:p-6 bg-[#f8fafc] dark:bg-[#0f172a]">
         <div className="print-sheet-white print-sheet-fluid max-w-[1160px] mx-auto space-y-6 print:space-y-0 bg-white text-slate-900 rounded-2xl p-5 shadow-xl">
           {printTab === 'blueprint' ? (
             targetAreas.map((area, areaIdx) => {
@@ -607,7 +607,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
                   <h3 className="text-base font-bold text-slate-900">
                     QR MONITORING LAYOUT LBI
                   </h3>
-                  <div className="px-3 py-1 rounded-md border border-slate-800 text-xs font-bold">
+                  <div className="px-3 py-1 rounded-md border border-slate-200 dark:border-slate-700/70 text-xs font-bold">
                     {formatCleanAreaName(area.title)} · {getLayerLabel(qrLayer)}
                   </div>
                   {qrDataUrls[area.area_key] ? (

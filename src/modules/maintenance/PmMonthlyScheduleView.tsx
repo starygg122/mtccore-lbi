@@ -641,13 +641,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const getCellBadgeClass = (code: PmGridCell['code']) => {
     switch (code) {
       case 'P':
-        return 'bg-sky-500/20 text-sky-200 border border-sky-400/40';
+        return 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/40';
       case 'D':
-        return 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+        return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40';
       case 'PD':
         return 'bg-emerald-600 text-white border border-emerald-400/70 shadow-xs';
       case '!':
-        return 'bg-rose-500/25 text-rose-200 border border-rose-400/50';
+        return 'bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/50';
       default:
         return '';
     }
@@ -661,11 +661,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   return (
     <div className="space-y-2">
       {/* 1. Compact Unified Header: Kategori (Mesin / Fac & Util) + Filter Periode + Aksi */}
-      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] px-3 py-2 space-y-2 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3 py-2 space-y-2 shadow-[var(--shadow-luxury-card)]">
         {/* Baris 1: Tab Pemisah Kategori & Gedung (Ramping) */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
           <div className="flex flex-wrap items-center gap-1">
-            <span className="text-[10px] font-medium text-[#71717A] mr-0.5">Mesin:</span>
+            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">Mesin:</span>
             {mesinTabs.map((tab) => {
               const active = activeTabId === tab.id;
               return (
@@ -675,14 +675,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   onClick={() => handleSwitchCategoryTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
                     active
-                      ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-                      : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`px-1 py-0 rounded text-[10px] tabular-nums ${
-                      active ? 'bg-[#D4AF37]/25 text-[#F3DC99]' : 'bg-[#0B0D12] text-[#71717A]'
+                      active ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300' : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {tab.count}
@@ -692,10 +692,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             })}
           </div>
 
-          <div className="hidden sm:block h-4 w-px bg-white/[0.08]" />
+          <div className="hidden sm:block h-4 w-px bg-slate-100/80 dark:bg-white/[0.05]" />
 
           <div className="flex flex-wrap items-center gap-1">
-            <span className="text-[10px] font-medium text-[#71717A] mr-0.5">Fac &amp; Util:</span>
+            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mr-0.5">Fac &amp; Util:</span>
             {facTabs.map((tab) => {
               const active = activeTabId === tab.id;
               return (
@@ -705,14 +705,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   onClick={() => handleSwitchCategoryTab(tab.id)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
                     active
-                      ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-                      : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.16]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
                     className={`px-1 py-0 rounded text-[10px] tabular-nums ${
-                      active ? 'bg-[#D4AF37]/25 text-[#F3DC99]' : 'bg-[#0B0D12] text-[#71717A]'
+                      active ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300' : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {tab.count}
@@ -724,7 +724,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         </div>
 
         {/* Baris 2: Filter Periode, Acuan, Mode, Search Instan & Aksi Kanan (Compact Single-Row) */}
-        <div className="pt-1.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <select
               aria-label="Tahun"
@@ -761,7 +761,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             </select>
 
             <div className="inline-flex items-center gap-1">
-              <span className="text-[10px] text-[#71717A] hidden xl:inline">Acuan:</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden xl:inline">Acuan:</span>
               <input
                 type="date"
                 aria-label="Tanggal Acuan"
@@ -813,7 +813,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             <button
               type="button"
               onClick={() => setExportModalOpen(true)}
-              className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold bg-gradient-to-br from-[#F3DC99] via-[#D4AF37] to-[#A67C2E] text-[#0B0D12] border border-[#F3DC99]/40 shadow-[0_2px_10px_rgba(212,175,55,0.22)] hover:brightness-105 active:scale-[0.97] transition-all cursor-pointer"
+              className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-bold bg-[#f59e0b] hover:bg-[#d97706] dark:hover:bg-[#fbbf24] text-[#0B0D12] border border-[#F3DC99]/40 shadow-xs hover:brightness-105 active:scale-[0.97] transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 stroke-[2.3]" />
               <span>Unduh / Cetak</span>
@@ -824,7 +824,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
       {/* Feedback Banner */}
       {reorderFeedback && (
-        <div className="bg-[#141821] border border-[#D4AF37]/35 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#F3DC99]">
+        <div className="bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300">
           <span className="flex items-center gap-2">
             <FlaticonIcon name="check-circle" variant="sr" size="sm" />
             {reorderFeedback}
@@ -851,7 +851,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 setReorderFeedback(null);
                 setLastCreatedQrCode(null);
               }}
-              className="text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+              className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
             >
               <FlaticonIcon name="cross-small" size="sm" />
             </button>
@@ -861,15 +861,15 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
       {/* 3. Toolbar Mode Atur Urutan (Super Admin & Admin Only) */}
       {reorderMode && canManage && (
-        <div className="bg-[#141821] border border-[#D4AF37]/45 rounded-2xl p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
+        <div className="bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-2xl p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusBadge tone="gold" dot label="Mode Atur Urutan Aktif" />
-              <span className="text-xs text-[#E4E4E7]">
-                Seret handle <strong className="font-mono text-[#E8C670]">⋮⋮</strong> pada baris (atau centang beberapa mesin lalu seret / pindahkan grup bersama).
+              <span className="text-xs text-slate-700 dark:text-slate-200">
+                Seret handle <strong className="font-mono text-amber-700 dark:text-amber-300">⋮⋮</strong> pada baris (atau centang beberapa mesin lalu seret / pindahkan grup bersama).
               </span>
               {reorderDirty && (
-                <span className="text-[11px] font-semibold text-[#FCD34D]">
+                <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                   · Perubahan belum disimpan
                 </span>
               )}
@@ -895,18 +895,18 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-2.5 border-t border-white/[0.08] flex flex-wrap items-center gap-2 text-xs">
+          <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               onClick={toggleSelectAll}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
             >
               {selectedCount === draftOrderIds.length && draftOrderIds.length > 0
                 ? 'Batal Pilih Semua'
                 : 'Pilih Semua'}
             </button>
-            <span className="text-[#A1A1AA] tabular-nums">
-              Terpilih: <strong className="text-[#F8FAFC]">{selectedCount}</strong> mesin
+            <span className="text-[#475569] dark:text-slate-400 tabular-nums">
+              Terpilih: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{selectedCount}</strong> mesin
             </span>
 
             <div className="h-4 w-px bg-white/[0.1] mx-1 hidden sm:block" />
@@ -915,7 +915,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               type="button"
               disabled={selectedCount === 0}
               onClick={() => handleBulkMoveDirection('top')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#F8FAFC] disabled:opacity-40 hover:border-[#D4AF37]/45 cursor-pointer disabled:cursor-not-allowed"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
             >
               ⤒ Paling Atas
             </button>
@@ -923,7 +923,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               type="button"
               disabled={selectedCount === 0}
               onClick={() => handleBulkMoveDirection('up')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#F8FAFC] disabled:opacity-40 hover:border-[#D4AF37]/45 cursor-pointer disabled:cursor-not-allowed"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
             >
               ▲ Naik
             </button>
@@ -931,7 +931,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               type="button"
               disabled={selectedCount === 0}
               onClick={() => handleBulkMoveDirection('down')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#F8FAFC] disabled:opacity-40 hover:border-[#D4AF37]/45 cursor-pointer disabled:cursor-not-allowed"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
             >
               ▼ Turun
             </button>
@@ -939,7 +939,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               type="button"
               disabled={selectedCount === 0}
               onClick={() => handleBulkMoveDirection('bottom')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#F8FAFC] disabled:opacity-40 hover:border-[#D4AF37]/45 cursor-pointer disabled:cursor-not-allowed"
+              className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
             >
               ⤓ Paling Bawah
             </button>
@@ -949,7 +949,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               <>
                 <div className="h-4 w-px bg-white/[0.1] mx-1 hidden sm:block" />
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[#A1A1AA]">Pindah grup ke:</span>
+                  <span className="text-[#475569] dark:text-slate-400">Pindah grup ke:</span>
                   <select
                     value={movePositionMode}
                     onChange={(e) => setMovePositionMode(e.target.value as 'before' | 'after')}
@@ -974,7 +974,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     type="button"
                     disabled={!effectiveMoveTargetId}
                     onClick={handleMoveToSelectedTarget}
-                    className="px-2.5 py-1.5 rounded-lg bg-[#D4AF37] text-[#0B0D12] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#f59e0b] text-[#0B0D12] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                   >
                     Pindahkan ({selectedCount})
                   </button>
@@ -986,25 +986,25 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       )}
 
       {/* 4. Kontainer Grid Tabel Jadwal Bulanan (Minimalis 100% Zoom: 15+ baris langsung terlihat) */}
-      <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
         {/* Header Ringkas Tabel + Kontrol Pagination */}
-        <div className="px-3 py-1.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3 py-1.5 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-xs font-semibold text-[#F8FAFC]">
+            <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Master Schedule PM · {activeCategoryTab?.label || activeTabId}
             </h3>
-            <span className="text-[11px] font-medium text-[#E8C670]">{fullMatrix.monthLabel}</span>
-            <span className="text-[11px] text-[#A1A1AA] tabular-nums">
+            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">{fullMatrix.monthLabel}</span>
+            <span className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
               ({filteredRows.length} mesin · {fullMatrix.completedMachinesCount} selesai semua frek.)
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-[10px] text-[#71717A] hidden md:inline">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 hidden md:inline">
               Shift + Scroll geser horizontal
             </span>
             <div className="flex items-center gap-1">
-              <span className="text-[10px] text-[#A1A1AA]">Baris:</span>
+              <span className="text-[10px] text-[#475569] dark:text-slate-400">Baris:</span>
               <select
                 value={reorderMode ? 'all' : pageSizeOpt}
                 disabled={reorderMode}
@@ -1035,10 +1035,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           >
             <table className="w-max min-w-full border-collapse text-xs">
               <thead className="sticky top-0 z-30">
-                <tr className="bg-[#141821] text-[#A1A1AA]">
+                <tr className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400">
                   {/* Sticky Left: No */}
                   <th
-                    className={`sticky left-0 z-40 bg-[#141821] border-b border-r border-white/[0.1] px-1.5 py-1.5 text-center font-semibold text-[11px] ${
+                    className={`sticky left-0 z-40 bg-slate-100 dark:bg-[#1e293b] border-b border-r border-white/[0.1] px-1.5 py-1.5 text-center font-semibold text-[11px] ${
                       reorderMode ? 'w-[84px] min-w-[84px]' : 'w-[36px] min-w-[36px]'
                     }`}
                   >
@@ -1047,7 +1047,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
                   {/* Sticky Left: Nama Mesin */}
                   <th
-                    className={`sticky z-40 bg-[#141821] border-b border-r border-white/[0.14] px-2.5 py-1.5 text-left font-semibold text-[11px] min-w-[205px] max-w-[250px] ${
+                    className={`sticky z-40 bg-slate-100 dark:bg-[#1e293b] border-b border-r border-slate-200 dark:border-slate-700/60 px-2.5 py-1.5 text-left font-semibold text-[11px] min-w-[205px] max-w-[250px] ${
                       reorderMode ? 'left-[84px]' : 'left-[36px]'
                     }`}
                   >
@@ -1061,22 +1061,22 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       title={`${d.dayName}, ${formatShortDateId(d.iso)}${
                         d.isRefDate ? ' (Tanggal Acuan)' : ''
                       }`}
-                      className={`border-b border-r border-white/[0.08] px-0.5 py-1 text-center w-[31px] min-w-[31px] tabular-nums select-none ${
+                      className={`border-b border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-1 text-center w-[31px] min-w-[31px] tabular-nums select-none ${
                         d.isRefDate
-                          ? 'bg-sky-500/20 text-sky-200 border-x-2 border-x-sky-500'
+                          ? 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-x-2 border-x-sky-500'
                           : d.isWeekend
                             ? 'bg-[#1A1F2B] text-[#FCD34D]/80'
-                            : 'bg-[#141821] text-[#E4E4E7]'
+                            : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <div className="text-[10px] font-semibold leading-none">{d.day}</div>
                       <div
                         className={`text-[9px] leading-none mt-0.5 ${
                           d.isRefDate
-                            ? 'text-sky-300 font-semibold'
+                            ? 'text-sky-700 dark:text-sky-300 font-semibold'
                             : d.isWeekend
-                              ? 'text-[#F59E0B]'
-                              : 'text-[#71717A]'
+                              ? 'text-amber-700 dark:text-[#f59e0b]'
+                              : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
                         {d.initial}
@@ -1085,30 +1085,30 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   ))}
 
                   {/* Summary Columns Right */}
-                  <th className="border-b border-r border-white/[0.08] bg-[#141821] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-[#E8C670]">
+                  <th className="border-b border-r border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-amber-700 dark:text-amber-300">
                     Renc.
                   </th>
                   {!isPlanOnly && (
-                    <th className="border-b border-white/[0.08] bg-[#141821] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-[#6EE7B7]">
+                    <th className="border-b border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] px-1.5 py-1.5 text-center font-semibold text-[11px] w-[42px] min-w-[42px] text-emerald-700 dark:text-emerald-300">
                       Done
                     </th>
                   )}
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {visibleRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={fullMatrix.daysInMonth + (isPlanOnly ? 3 : 4)}
                       className="p-10 text-center"
                     >
-                      <p className="text-sm font-medium text-[#F8FAFC]">
+                      <p className="text-sm font-medium text-[#0f172a] dark:text-[#f8fafc]">
                         {searchQuery.trim()
                           ? `Tidak ditemukan mesin yang cocok dengan "${searchQuery}"`
                           : 'Belum ada mesin pada kategori & filter ini'}
                       </p>
-                      <p className="text-xs text-[#71717A] mt-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                         Data mesin tersinkron otomatis dari Master Aset (`Database &gt; 6. Alat / Mesin`).
                       </p>
                     </td>
@@ -1129,7 +1129,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     ? 'bg-[#1D2432]'
                     : showFullDoneHighlight
                       ? 'bg-[#0E241C]'
-                      : 'bg-[#0E1117] group-hover:bg-[#131720]';
+                      : 'bg-white dark:bg-[#152033] group-hover:bg-[#131720]';
 
                   const freqTooltip =
                     row.frequencyProgress.length > 0
@@ -1160,7 +1160,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     >
                       {/* Sticky Left Col 1: No (+ Checkbox & Drag Handle in Reorder Mode) */}
                       <td
-                        className={`sticky left-0 z-20 border-r border-white/[0.08] px-1.5 py-1 text-center tabular-nums select-none ${stickyBg}`}
+                        className={`sticky left-0 z-20 border-r border-slate-200 dark:border-slate-700/60 px-1.5 py-1 text-center tabular-nums select-none ${stickyBg}`}
                       >
                         {reorderMode ? (
                           <div className="flex items-center justify-center gap-1">
@@ -1169,26 +1169,26 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                               checked={isChecked}
                               onChange={() => toggleRowSelection(row.asset.id)}
                               aria-label={`Pilih ${row.asset.asset_name}`}
-                              className="w-3.5 h-3.5 accent-[#D4AF37] cursor-pointer"
+                              className="w-3.5 h-3.5 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
                             />
                             <span
                               title="Seret untuk memindah baris (semua baris dicentang ikut berpindah)"
-                              className="inline-flex items-center justify-center w-5 h-5 rounded-md text-[#A1A1AA] hover:text-[#E8C670] hover:bg-white/[0.06] cursor-grab active:cursor-grabbing text-sm leading-none tracking-tighter"
+                              className="inline-flex items-center justify-center w-5 h-5 rounded-md text-[#475569] dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-grab active:cursor-grabbing text-sm leading-none tracking-tighter"
                             >
                               ⋮⋮
                             </span>
-                            <span className="text-[11px] font-semibold text-[#A1A1AA] min-w-[16px] text-right">
+                            <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 min-w-[16px] text-right">
                               {rowNo}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-[#71717A] font-medium">{rowNo}</span>
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{rowNo}</span>
                         )}
                       </td>
 
                       {/* Sticky Left Col 2: Nama Mesin saja (1 baris ramping tanpa sub-kode PM-001) */}
                       <td
-                        className={`sticky z-20 border-r border-white/[0.14] px-2.5 py-1 min-w-[205px] max-w-[250px] ${
+                        className={`sticky z-20 border-r border-slate-200 dark:border-slate-700/60 px-2.5 py-1 min-w-[205px] max-w-[250px] ${
                           reorderMode ? 'left-[84px]' : 'left-[36px]'
                         } ${stickyBg} ${
                           showFullDoneHighlight
@@ -1205,8 +1205,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             title={`Klik untuk membuka Kartu PM · ${freqTooltip}`}
                             className={`text-left text-[11.5px] font-medium truncate flex-1 min-w-0 leading-tight hover:underline cursor-pointer ${
                               showFullDoneHighlight
-                                ? 'text-[#6EE7B7] font-semibold'
-                                : 'text-[#F8FAFC] hover:text-[#F3DC99]'
+                                ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
+                                : 'text-[#0f172a] dark:text-[#f8fafc] hover:text-amber-900 dark:hover:text-amber-200'
                             }`}
                           >
                             {row.asset.asset_name}
@@ -1218,12 +1218,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                               title={freqTooltip}
                               className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tabular-nums leading-none border ${
                                 row.allTargetsDone
-                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                  ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
                                   : row.monthOverdueCount > 0
-                                    ? 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                                    ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35'
                                     : row.partialTargetsDone
-                                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                                      : 'bg-white/[0.04] text-[#71717A] border-white/[0.08]'
+                                      ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35'
+                                      : 'bg-slate-100/80 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
                               }`}
                             >
                               {row.allTargetsDone && (
@@ -1287,13 +1287,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                     }`
                                   : undefined
                             }
-                            className={`border-r border-white/[0.06] p-0.5 text-center align-middle w-[31px] min-w-[31px] h-[30px] ${
+                            className={`border-r border-slate-200 dark:border-slate-700/60 p-0.5 text-center align-middle w-[31px] min-w-[31px] h-[30px] ${
                               d.isRefDate
                                 ? 'border-x-2 border-x-sky-500/85 bg-sky-500/[0.06]'
                                 : d.isWeekend
                                   ? 'bg-white/[0.025]'
                                   : ''
-                            } ${clickable ? 'cursor-pointer hover:bg-white/[0.06]' : ''}`}
+                            } ${clickable ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-white/[0.08]' : ''}`}
                           >
                             {code && (
                               <span
@@ -1309,13 +1309,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       })}
 
                       {/* Row Total Rencana */}
-                      <td className="border-r border-white/[0.08] px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-[#E8C670]">
+                      <td className="border-r border-slate-200 dark:border-slate-700/60 px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
                         {row.monthPlanCount > 0 ? row.monthPlanCount : ''}
                       </td>
 
                       {/* Row Total Done */}
                       {!isPlanOnly && (
-                        <td className="px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-[#6EE7B7]">
+                        <td className="px-1 py-1 text-center text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                           {row.monthDoneCount > 0 ? row.monthDoneCount : ''}
                         </td>
                       )}
@@ -1328,28 +1328,28 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               {/* Sticky Footer Rekap Harian */}
               <tfoot className="sticky bottom-0 z-30">
                 {/* Baris 1: Total Rencana (P + PD + !) */}
-                <tr className="bg-[#141821] border-t-2 border-white/[0.14] text-[#F8FAFC] font-semibold">
+                <tr className="bg-slate-100 dark:bg-[#1e293b] border-t-2 border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] font-semibold">
                   <td
                     colSpan={2}
-                    className="sticky left-0 z-40 bg-[#141821] border-r border-white/[0.14] px-2.5 py-1 text-left text-[11px] text-[#F3DC99]"
+                    className="sticky left-0 z-40 bg-slate-100 dark:bg-[#1e293b] border-r border-slate-200 dark:border-slate-700/60 px-2.5 py-1 text-left text-[11px] text-amber-800 dark:text-amber-300"
                   >
                     Total Rencana (P + PD + !)
                   </td>
                   {footerTotals.dailyPlan.map((val, i) => (
                     <td
                       key={i}
-                      className={`border-r border-white/[0.08] px-0.5 py-1 text-center text-[10px] tabular-nums ${
+                      className={`border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-1 text-center text-[10px] tabular-nums ${
                         fullMatrix.days[i]?.isRefDate
-                          ? 'border-x-2 border-x-sky-500 bg-sky-500/15 text-sky-200'
+                          ? 'border-x-2 border-x-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
                           : val > 0
-                            ? 'text-[#E8C670]'
-                            : 'text-[#52525B]'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-slate-400 dark:text-slate-500'
                       }`}
                     >
                       {val > 0 ? val : ''}
                     </td>
                   ))}
-                  <td className="border-r border-white/[0.08] px-1 py-1 text-center text-[11px] tabular-nums text-[#F3DC99]">
+                  <td className="border-r border-slate-200 dark:border-slate-700/60 px-1 py-1 text-center text-[11px] tabular-nums text-amber-800 dark:text-amber-300">
                     {footerTotals.grandPlan}
                   </td>
                   {!isPlanOnly && <td className="px-1 py-1" />}
@@ -1357,29 +1357,29 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
                 {/* Baris 2: Total Dikerjakan (D + PD) */}
                 {!isPlanOnly && (
-                  <tr className="bg-[#0F1B17] border-t border-white/[0.08] text-[#6EE7B7] font-semibold">
+                  <tr className="bg-[#0F1B17] border-t border-slate-200 dark:border-slate-700/60 text-emerald-700 dark:text-emerald-300 font-semibold">
                     <td
                       colSpan={2}
-                      className="sticky left-0 z-40 bg-[#0F1B17] border-r border-white/[0.14] px-2.5 py-1 text-left text-[11px] text-[#6EE7B7]"
+                      className="sticky left-0 z-40 bg-[#0F1B17] border-r border-slate-200 dark:border-slate-700/60 px-2.5 py-1 text-left text-[11px] text-emerald-700 dark:text-emerald-300"
                     >
                       Total Dikerjakan (D + PD)
                     </td>
                     {footerTotals.dailyDone.map((val, i) => (
                       <td
                         key={i}
-                        className={`border-r border-white/[0.08] px-0.5 py-1 text-center text-[10px] tabular-nums ${
+                        className={`border-r border-slate-200 dark:border-slate-700/60 px-0.5 py-1 text-center text-[10px] tabular-nums ${
                           fullMatrix.days[i]?.isRefDate
-                            ? 'border-x-2 border-x-sky-500 bg-sky-500/10'
+                            ? 'border-x-2 border-x-sky-500 bg-sky-50 dark:bg-sky-500/15'
                             : val > 0
-                              ? 'text-[#6EE7B7]'
-                              : 'text-[#52525B]'
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {val > 0 ? val : ''}
                       </td>
                     ))}
-                    <td className="border-r border-white/[0.08] px-1 py-1" />
-                    <td className="px-1 py-1 text-center text-[11px] tabular-nums text-[#6EE7B7]">
+                    <td className="border-r border-slate-200 dark:border-slate-700/60 px-1 py-1" />
+                    <td className="px-1 py-1 text-center text-[11px] tabular-nums text-emerald-700 dark:text-emerald-300">
                       {footerTotals.grandDone}
                     </td>
                   </tr>
@@ -1390,35 +1390,35 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         )}
 
         {/* Footer Pagination + Legenda Lengkap (Compact) */}
-        <div className="px-3 py-2 border-t border-white/[0.08] bg-[#0B0D12] space-y-1.5">
+        <div className="px-3 py-2 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] space-y-1.5">
           {/* Pagination Bar */}
           {!isScrollAllMode && filteredRows.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06] text-xs">
-              <span className="text-[#A1A1AA] tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700/60 text-xs">
+              <span className="text-[#475569] dark:text-slate-400 tabular-nums">
                 Menampilkan{' '}
-                <strong className="text-[#F8FAFC]">
+                <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                   {(safePage - 1) * numericPageSize + 1}–
                   {Math.min(safePage * numericPageSize, filteredRows.length)}
                 </strong>{' '}
-                dari <strong className="text-[#F8FAFC]">{filteredRows.length}</strong> mesin
+                dari <strong className="text-[#0f172a] dark:text-[#f8fafc]">{filteredRows.length}</strong> mesin
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#E4E4E7] disabled:opacity-40 hover:border-[#D4AF37]/40 cursor-pointer disabled:cursor-not-allowed"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
                 >
                   ‹ Sebelumnya
                 </button>
-                <span className="px-2.5 py-1 text-[#A1A1AA] tabular-nums">
+                <span className="px-2.5 py-1 text-[#475569] dark:text-slate-400 tabular-nums">
                   Hal {safePage} / {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#E4E4E7] disabled:opacity-40 hover:border-[#D4AF37]/40 cursor-pointer disabled:cursor-not-allowed"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 disabled:opacity-40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer disabled:cursor-not-allowed"
                 >
                   Berikutnya ›
                 </button>
@@ -1427,10 +1427,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           )}
 
           {/* Legenda Status & Catatan Interaksi */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#A1A1AA]">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-[#475569] dark:text-slate-400">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40">
+                <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/40">
                   P
                 </span>
                 Rencana / Plan
@@ -1438,7 +1438,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               {!isPlanOnly && (
                 <>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                    <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/40">
                       D
                     </span>
                     Dikerjakan di luar tgl rencana
@@ -1450,7 +1450,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     Plan &amp; Done di hari sama
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-rose-500/25 text-rose-200 border border-rose-400/50">
+                    <span className="inline-flex items-center justify-center w-6 h-5 rounded-md text-[10px] font-semibold bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/50">
                       !
                     </span>
                     Overdue (lewat tgl acuan)
@@ -1462,12 +1462,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 </>
               )}
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs border-x-2 border-sky-500 bg-sky-500/15 inline-block" />
+                <span className="w-3 h-3 rounded-xs border-x-2 border-sky-500 bg-sky-50 dark:bg-sky-500/15 inline-block" />
                 Tanggal Acuan
               </span>
             </div>
 
-            <span className="text-[#71717A]">
+            <span className="text-slate-500 dark:text-slate-400">
               Klik nama mesin untuk buka Kartu PM · Klik sel tanggal untuk lihat rincian
             </span>
           </div>
@@ -1479,27 +1479,27 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[104] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-[104] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             onClick={(e) => {
               if (e.target === e.currentTarget) setCellDetail(null);
             }}
           >
-            <div className="bg-[#0E1117] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-md overflow-hidden">
-              <div className="px-4 py-3 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-md overflow-hidden">
+              <div className="px-4 py-3 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#E8C670] font-medium">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
                     Detail Tanggal · {formatShortDateId(cellDetail.cell.iso)}
                   </p>
-                  <h4 className="text-sm font-semibold text-[#F8FAFC] truncate">
+                  <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                     {cellDetail.row.asset.asset_name}
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCellDetail(null)}
-                  className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center justify-center cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="sm" />
                 </button>
@@ -1508,22 +1508,22 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               <div className="p-4 space-y-3 text-xs">
                 {cellDetail.cell.planRows.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-[#A1A1AA]">
+                    <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                       Rencana PM pada tanggal ini ({cellDetail.cell.planRows.length})
                     </p>
                     {cellDetail.cell.planRows.map((pr) => (
                       <div
                         key={pr.planKey}
-                        className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2"
+                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2"
                       >
                         <div>
-                          <p className="font-semibold text-[#F8FAFC]">{pr.frekuensi}</p>
-                          <p className="text-[11px] text-[#71717A]">
+                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{pr.frekuensi}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Jendela: {formatShortDateId(pr.windowStartIso)} –{' '}
                             {formatShortDateId(pr.windowEndIso)}
                           </p>
                           {pr.actualDateIso && (
-                            <p className="text-[11px] text-[#6EE7B7]">
+                            <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
                               Aktual: {formatShortDateId(pr.actualDateIso)}
                             </p>
                           )}
@@ -1546,16 +1546,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
                 {!isPlanOnly && cellDetail.cell.histories.length > 0 && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-semibold text-[#A1A1AA]">
+                    <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                       Realisasi PM tercatat ({cellDetail.cell.histories.length})
                     </p>
                     {cellDetail.cell.histories.map((h) => (
                       <div
                         key={h.id}
-                        className="bg-[#141821] rounded-xl border border-emerald-500/25 p-3 space-y-1"
+                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-emerald-500/25 p-3 space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[#E8C670] font-semibold">
+                          <span className="font-mono text-amber-700 dark:text-amber-300 font-semibold">
                             {h.history_code} · {resolveEffectiveFrequency(h.frekuensi, h.catatan)}
                           </span>
                           <StatusBadge
@@ -1563,12 +1563,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             label={h.hasil === 'Normal' ? 'OK' : 'NG'}
                           />
                         </div>
-                        <p className="text-[11px] text-[#A1A1AA]">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           Shift {h.shift} ·{' '}
                           {[h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') ||
                             'Teknisi belum tercatat'}
                         </p>
-                        {h.catatan && <p className="text-[11px] text-[#E4E4E7]">{h.catatan}</p>}
+                        {h.catatan && <p className="text-[11px] text-slate-700 dark:text-slate-200">{h.catatan}</p>}
                         {h.status !== 'DRAFT' && (
                           <div className="pt-1 flex justify-end">
                             <button
@@ -1577,7 +1577,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                 setCellDetail(null);
                                 setReportModalPayload(buildPmReportPayloadFromHistory(h, assets));
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] hover:border-[#D4AF37]/70 cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
                             >
                               <FlaticonIcon name="print" variant="sr" size="xs" />
                               <span>Print / PDF / Share WA</span>
@@ -1589,7 +1589,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {canOperate && (
                       <TactileButton
@@ -1632,7 +1632,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setCellDetail(null)}
-                    className="text-xs text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                    className="text-xs text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                   >
                     Tutup
                   </button>
@@ -1712,11 +1712,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           <div className="space-y-4 text-xs">
             {/* Daftar Plan Aktif Mesin Ini */}
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Program Plan PM Aktif ({editAssetPlans.length})
               </h4>
               {editAssetPlans.length === 0 ? (
-                <p className="text-xs text-[#71717A] bg-[#141821] rounded-xl border border-white/[0.08] p-3">
+                <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
                   Belum ada program PM aktif untuk mesin ini. Tambahkan plan di bawah.
                 </p>
               ) : (
@@ -1724,24 +1724,24 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   {editAssetPlans.map((p) => (
                     <div
                       key={p.id}
-                      className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex items-start justify-between gap-2"
+                      className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-start justify-between gap-2"
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#E8C670]">
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">
                             {resolveEffectiveFrequency(p.frekuensi, p.catatan)}
                           </span>
-                          <span className="font-mono text-[10px] text-[#71717A]">
+                          <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
                             {p.plan_code}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#A1A1AA]">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           Hari: {p.hari_pelaksanaan || 'Bebas'} ·{' '}
                           {p.mulai_plan ? formatShortDateId(p.mulai_plan) : 'Sejak awal'} –{' '}
                           {p.akhir_plan ? formatShortDateId(p.akhir_plan) : 'Berjalan'}
                         </p>
                         {p.catatan && (
-                          <p className="text-[11px] text-[#CBD5E1]">{p.catatan}</p>
+                          <p className="text-[11px] text-slate-700 dark:text-slate-300">{p.catatan}</p>
                         )}
                       </div>
                       <button
@@ -1749,7 +1749,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         onClick={() => handleDeletePlan(p.id)}
                         disabled={deletePlanMutation.isPending}
                         title="Hapus plan ini"
-                        className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
+                        className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
                       >
                         <FlaticonIcon name="trash" size="xs" />
                       </button>
@@ -1762,12 +1762,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             {/* Form Tambah Plan PM Baru untuk Mesin Ini */}
             <form
               onSubmit={handleAddPlanForAsset}
-              className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-3"
+              className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3"
             >
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">+ Tambah Frekuensi Plan PM</h4>
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">+ Tambah Frekuensi Plan PM</h4>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-[#A1A1AA] mb-1">Frekuensi</label>
+                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">Frekuensi</label>
                   <select
                     value={newPlanFreq}
                     onChange={(e) => setNewPlanFreq(e.target.value as PmFrequency)}
@@ -1781,7 +1781,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#A1A1AA] mb-1">
+                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
                     Aturan Hari Pelaksanaan
                   </label>
                   <select
@@ -1799,7 +1799,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-[11px] text-[#A1A1AA] mb-1">
+                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
                     Mulai Plan (Opsional)
                   </label>
                   <input
@@ -1810,7 +1810,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#A1A1AA] mb-1">
+                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
                     Akhir Plan (Opsional)
                   </label>
                   <input
@@ -1822,7 +1822,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] text-[#A1A1AA] mb-1">Catatan (Opsional)</label>
+                <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">Catatan (Opsional)</label>
                 <input
                   type="text"
                   value={newPlanCatatan}
@@ -1905,21 +1905,21 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 }}
                 className="fixed z-[125] pointer-events-none select-none"
               >
-                <div className="relative bg-slate-900/98 text-white border border-[#D4AF37]/40 rounded-lg px-2.5 py-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.7)] text-[11px] leading-snug min-w-[110px] max-w-[240px]">
-                  <div className="divide-y divide-white/[0.1] space-y-1">
+                <div className="relative bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-lg px-2.5 py-1.5 shadow-[var(--shadow-luxury-popover)] text-[11px] leading-snug min-w-[110px] max-w-[240px]">
+                  <div className="divide-y divide-slate-200 dark:divide-slate-700/70 space-y-1">
                     {cellTooltip.entries.map((entry, idx) => (
                       <div key={idx} className={idx > 0 ? 'pt-1' : ''}>
-                        <div className="font-semibold text-[#F3DC99] whitespace-nowrap">
+                        <div className="font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                           {entry.shiftLabel}
                         </div>
-                        <div className="text-[#F8FAFC] break-words">
+                        <div className="text-[#0f172a] dark:text-[#f8fafc] break-words">
                           {entry.technicians}
                         </div>
                       </div>
                     ))}
                   </div>
                   <span
-                    className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-slate-900 border-[#D4AF37]/40 ${
+                    className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-white dark:bg-[#182234] border-amber-400/60 dark:border-[#f59e0b]/40 ${
                       placeBelow
                         ? '-top-[5px] border-t border-l'
                         : '-bottom-[5px] border-b border-r'

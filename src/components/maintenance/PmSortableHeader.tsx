@@ -54,8 +54,8 @@ export function PmSortableTh<K extends string>({
           type="button"
           onClick={() => onSort(sortKey)}
           title={title || `Urutkan berdasarkan ${label}`}
-          className={`inline-flex items-center gap-1 cursor-pointer transition-colors hover:text-[#F3DC99] ${
-            isActive ? 'text-[#F3DC99]' : 'text-[#A1A1AA]'
+          className={`inline-flex items-center gap-1 cursor-pointer transition-colors hover:text-amber-900 dark:hover:text-amber-200 ${
+            isActive ? 'text-amber-800 dark:text-amber-300' : 'text-[#475569] dark:text-slate-400'
           }`}
         >
           <span className="truncate">{label}</span>
@@ -71,7 +71,7 @@ export function PmSortableTh<K extends string>({
               onSort(sortKey, 'asc');
             }}
             className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
-              isAsc ? 'text-[#E8C670]' : 'text-[#52525B] hover:text-[#CBD5E1]'
+              isAsc ? 'text-amber-700 dark:text-amber-300' : 'text-slate-400 dark:text-slate-500 hover:text-[#0f172a] dark:hover:text-slate-100'
             }`}
           >
             ▲
@@ -85,7 +85,7 @@ export function PmSortableTh<K extends string>({
               onSort(sortKey, 'desc');
             }}
             className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
-              isDesc ? 'text-[#E8C670]' : 'text-[#52525B] hover:text-[#CBD5E1]'
+              isDesc ? 'text-amber-700 dark:text-amber-300' : 'text-slate-400 dark:text-slate-500 hover:text-[#0f172a] dark:hover:text-slate-100'
             }`}
           >
             ▼

@@ -137,11 +137,11 @@ export const WoFormTemplateSettings: React.FC = () => {
     slots: WoSignatureSlotTemplate[],
     setSlots: React.Dispatch<React.SetStateAction<WoSignatureSlotTemplate[]>>
   ) => (
-    <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
+    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-[#F8FAFC]">{titleLabel}</h3>
-          <p className="text-[11px] text-[#A1A1AA]">
+          <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">{titleLabel}</h3>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">
             Atur urutan, label cetak, kategori Master TTD, serta aturan Wajib/Skip &amp; Multi-TTD.
           </p>
         </div>
@@ -161,7 +161,7 @@ export const WoFormTemplateSettings: React.FC = () => {
               },
             ])
           }
-          className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-semibold hover:bg-[#D4AF37]/25 cursor-pointer"
+          className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 cursor-pointer"
         >
           + Tambah Slot TTD
         </button>
@@ -171,10 +171,10 @@ export const WoFormTemplateSettings: React.FC = () => {
         {slots.map((slot, idx) => (
           <div
             key={slot.key}
-            className="rounded-xl bg-[#141821] border border-white/[0.08] p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center"
+            className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center"
           >
             <div className="md:col-span-3">
-              <label className="block text-[10px] text-[#A1A1AA] mb-0.5">Label Cetak PDF</label>
+              <label className="block text-[10px] text-[#475569] dark:text-slate-400 mb-0.5">Label Cetak PDF</label>
               <input
                 type="text"
                 value={slot.label}
@@ -188,7 +188,7 @@ export const WoFormTemplateSettings: React.FC = () => {
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-[10px] text-[#A1A1AA] mb-0.5">Kategori Master TTD</label>
+              <label className="block text-[10px] text-[#475569] dark:text-slate-400 mb-0.5">Kategori Master TTD</label>
               <select
                 value={slot.role_category}
                 onChange={(e) =>
@@ -210,7 +210,7 @@ export const WoFormTemplateSettings: React.FC = () => {
               </select>
             </div>
 
-            <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-[11px] text-[#F8FAFC] pt-3">
+            <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-[11px] text-[#0f172a] dark:text-[#f8fafc] pt-3">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -224,7 +224,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                       )
                     )
                   }
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 Wajib
               </label>
@@ -237,7 +237,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                       prev.map((s, i) => (i === idx ? { ...s, allow_skip: e.target.checked } : s))
                     )
                   }
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 Boleh Skip
               </label>
@@ -254,7 +254,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                       )
                     )
                   }
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 Multi-TTD (2-3)
               </label>
@@ -265,7 +265,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                 type="button"
                 disabled={idx === 0}
                 onClick={() => setSlots((prev) => moveItem(prev, idx, idx - 1))}
-                className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-30 cursor-pointer"
                 title="Geser Naik"
               >
                 <FlaticonIcon name="angle-up" size="xs" />
@@ -274,7 +274,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                 type="button"
                 disabled={idx === slots.length - 1}
                 onClick={() => setSlots((prev) => moveItem(prev, idx, idx + 1))}
-                className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-30 cursor-pointer"
                 title="Geser Turun"
               >
                 <FlaticonIcon name="angle-down" size="xs" />
@@ -283,7 +283,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSlots((prev) => prev.filter((_, i) => i !== idx))}
-                  className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                   title="Hapus Slot"
                 >
                   <FlaticonIcon name="trash" size="xs" />
@@ -299,16 +299,16 @@ export const WoFormTemplateSettings: React.FC = () => {
   return (
     <div className="w-full space-y-4">
       {/* Header */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] flex items-center gap-2">
-            <FlaticonIcon name="settings-sliders" size="md" className="text-[#E8C670]" />
+          <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+            <FlaticonIcon name="settings-sliders" size="md" className="text-amber-700 dark:text-amber-300" />
             Pengaturan Format &amp; Susunan Form WO (FR.PMT.13)
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
               v{template?.version || 1}
             </span>
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Snapshot Versioning aktif: setiap WO menyimpan salinan template saat dibuat sehingga
             perubahan di masa depan tidak merusak layout PDF WO lama.
           </p>
@@ -341,8 +341,8 @@ export const WoFormTemplateSettings: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-2.5 text-xs border ${
             notice.type === 'ok'
-              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
-              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
           }`}
         >
           {notice.text}
@@ -350,11 +350,11 @@ export const WoFormTemplateSettings: React.FC = () => {
       )}
 
       {/* 1. Metadata Header Dokumen */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-[#F8FAFC]">1. Metadata Header Dokumen PDF</h3>
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3">
+        <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">1. Metadata Header Dokumen PDF</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">No. Dokumen</label>
+            <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">No. Dokumen</label>
             <input
               type="text"
               value={docNumber}
@@ -363,7 +363,7 @@ export const WoFormTemplateSettings: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">Revisi</label>
+            <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">Revisi</label>
             <input
               type="text"
               value={revision}
@@ -372,7 +372,7 @@ export const WoFormTemplateSettings: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">Judul Dokumen</label>
+            <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">Judul Dokumen</label>
             <input
               type="text"
               value={title}
@@ -384,20 +384,20 @@ export const WoFormTemplateSettings: React.FC = () => {
       </div>
 
       {/* 2. Item Hygiene Clearance Checklist (Drag / Reorder) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               2. Item Hygiene Clearance Checklist (Seret atau Gunakan Panah untuk Urutkan)
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Tentukan pertanyaan pemeriksaan dan nilai default (Yes/Good = V, No = X).
             </p>
           </div>
           <button
             type="button"
             onClick={handleAddHygiene}
-            className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-semibold hover:bg-[#D4AF37]/25 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 cursor-pointer"
           >
             + Tambah Item Checklist
           </button>
@@ -416,9 +416,9 @@ export const WoFormTemplateSettings: React.FC = () => {
                 }
                 setDragHygieneIdx(null);
               }}
-              className="rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/30 p-2.5 flex flex-wrap items-center gap-2.5 cursor-grab active:cursor-grabbing"
+              className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 p-2.5 flex flex-wrap items-center gap-2.5 cursor-grab active:cursor-grabbing"
             >
-              <span className="w-6 h-6 rounded-lg bg-[#0E1117] text-[11px] font-mono text-[#E8C670] flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-lg bg-white dark:bg-[#152033] text-[11px] font-mono text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 {idx + 1}
               </span>
 
@@ -450,7 +450,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                 <option value="no">Default: No (X)</option>
               </select>
 
-              <label className="flex items-center gap-1 text-[11px] text-[#A1A1AA] cursor-pointer">
+              <label className="flex items-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(item.separated)}
@@ -461,7 +461,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                       )
                     )
                   }
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 Baris Terpisah
               </label>
@@ -471,7 +471,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                   type="button"
                   disabled={idx === 0}
                   onClick={() => setHygieneItems((prev) => moveItem(prev, idx, idx - 1))}
-                  className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-30 cursor-pointer"
                 >
                   <FlaticonIcon name="angle-up" size="xs" />
                 </button>
@@ -479,14 +479,14 @@ export const WoFormTemplateSettings: React.FC = () => {
                   type="button"
                   disabled={idx === hygieneItems.length - 1}
                   onClick={() => setHygieneItems((prev) => moveItem(prev, idx, idx + 1))}
-                  className="p-1.5 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA] hover:text-white disabled:opacity-30 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white disabled:opacity-30 cursor-pointer"
                 >
                   <FlaticonIcon name="angle-down" size="xs" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setHygieneItems((prev) => prev.filter((_, i) => i !== idx))}
-                  className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                 >
                   <FlaticonIcon name="trash" size="xs" />
                 </button>

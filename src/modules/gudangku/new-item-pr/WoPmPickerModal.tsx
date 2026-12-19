@@ -160,7 +160,7 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#0E1117] p-1 rounded-xl border border-white/[0.08]">
+          <div className="flex items-center gap-1 bg-white dark:bg-[#152033] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
             {(['ALL', 'WO', 'PM'] as const).map((t) => (
               <button
                 key={t}
@@ -168,8 +168,8 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
                 onClick={() => setTypeFilter(t)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                   typeFilter === t
-                    ? 'bg-[#D4AF37] text-[#0B0D12]'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-[#f59e0b] text-[#0B0D12]'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 {t === 'ALL' ? 'Semua' : t === 'WO' ? 'Work Order (WO)' : 'Preventive (PM)'}
@@ -181,7 +181,7 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
             <FlaticonIcon
               name="search"
               size="xs"
-              className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
             />
             <input
               type="text"
@@ -206,10 +206,10 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
           </select>
         </div>
 
-        <div className="rounded-xl border border-white/[0.08] overflow-hidden bg-[#0E1117]">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden bg-white dark:bg-[#152033]">
           <div className="max-h-[420px] overflow-y-auto lenis-scroller">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="sticky top-0 bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+              <thead className="sticky top-0 bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                 <tr>
                   <th className="px-3 py-2 font-semibold w-16">Tipe</th>
                   <th className="px-3 py-2 font-semibold w-40">No. WO / PM</th>
@@ -219,16 +219,16 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
                   <th className="px-3 py-2 font-semibold w-28">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[#71717A]">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                       Memuat data WO &amp; PM...
                     </td>
                   </tr>
                 ) : filteredRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[#71717A]">
+                    <td colSpan={6} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                       Data WO / PM tidak ditemukan.
                     </td>
                   </tr>
@@ -256,24 +256,24 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
                           label={row.refType}
                         />
                       </td>
-                      <td className="px-3 py-2 font-mono font-semibold text-[#F3DC99] whitespace-nowrap">
+                      <td className="px-3 py-2 font-mono font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
                         {row.code}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="font-medium text-[#F8FAFC] truncate max-w-[240px]">
+                        <div className="font-medium text-[#0f172a] dark:text-[#f8fafc] truncate max-w-[240px]">
                           {row.machineName}
                         </div>
-                        <div className="text-[10px] text-[#71717A] truncate max-w-[240px]">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
                           {row.subtitle}
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-[#A1A1AA] truncate max-w-[140px]">
+                      <td className="px-3 py-2 text-[#475569] dark:text-slate-400 truncate max-w-[140px]">
                         {row.location}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                      <td className="px-3 py-2 font-mono text-[#475569] dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {row.dateLabel}
                       </td>
-                      <td className="px-3 py-2 text-[11px] text-[#E4E4E7] whitespace-nowrap">
+                      <td className="px-3 py-2 text-[11px] text-slate-700 dark:text-slate-200 whitespace-nowrap">
                         {row.status}
                       </td>
                     </tr>

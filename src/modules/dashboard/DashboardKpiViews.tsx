@@ -141,12 +141,12 @@ export const DashboardWoView: React.FC<{
     <div className="space-y-4">
       {/* Kurva Tren Bulanan WO + Detail Bulan Terpilih */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Kurva Tren Work Order 6 Bulan Terakhir (Masuk vs Selesai)
             </p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Klik titik bulan pada grafik untuk melihat rasio penyelesaian &amp; rata-rata downtime.
             </p>
           </div>
@@ -174,58 +174,58 @@ export const DashboardWoView: React.FC<{
           />
         </div>
 
-        <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between gap-3">
+        <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between gap-3">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#E8C670]">Detail Periode Terpilih</p>
-              <span className="font-mono text-xs text-[#F3DC99]">{activeMonth?.label || '-'}</span>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Detail Periode Terpilih</p>
+              <span className="font-mono text-xs text-amber-800 dark:text-amber-300">{activeMonth?.label || '-'}</span>
             </div>
             {activeMonth && (
               <div className="space-y-2.5 text-xs">
-                <div className="p-3.5 rounded-xl bg-[#141821] border border-white/[0.08] flex items-baseline justify-between">
-                  <span className="text-[#A1A1AA]">Rasio Closing WO</span>
-                  <span className="text-2xl font-semibold tabular-nums text-[#6EE7B7]">
+                <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-baseline justify-between">
+                  <span className="text-[#475569] dark:text-slate-400">Rasio Closing WO</span>
+                  <span className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {activeMonth.rate}%
                   </span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                  <span className="text-[#A1A1AA]">WO Masuk</span>
-                  <span className="font-mono font-semibold text-[#F8FAFC]">{activeMonth.total}</span>
+                <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                  <span className="text-[#475569] dark:text-slate-400">WO Masuk</span>
+                  <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">{activeMonth.total}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                  <span className="text-[#A1A1AA]">Selesai / Verified</span>
-                  <span className="font-mono font-semibold text-[#6EE7B7]">{activeMonth.completed}</span>
+                <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                  <span className="text-[#475569] dark:text-slate-400">Selesai / Verified</span>
+                  <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{activeMonth.completed}</span>
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                  <span className="text-[#A1A1AA]">Masih Aktif</span>
-                  <span className="font-mono font-semibold text-[#FCD34D]">{activeMonth.open}</span>
+                <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                  <span className="text-[#475569] dark:text-slate-400">Masih Aktif</span>
+                  <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">{activeMonth.open}</span>
                 </div>
                 <div className="flex justify-between py-1.5">
-                  <span className="text-[#A1A1AA]">Rata-rata Downtime</span>
-                  <span className="font-mono font-semibold text-[#E8C670]">
+                  <span className="text-[#475569] dark:text-slate-400">Rata-rata Downtime</span>
+                  <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
                     {activeMonth.avgDowntime} mnt
                   </span>
                 </div>
               </div>
             )}
           </div>
-          <p className="text-[11px] text-[#71717A] tabular-nums">Total kumulatif: {total} Work Order</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Total kumulatif: {total} Work Order</p>
         </div>
       </div>
 
       {/* Donut Distribusi 8 Status + Bar Departemen */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-6 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4">
+        <div className="xl:col-span-6 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Distribusi 8 Status Work Order</p>
-              <p className="text-[11px] text-[#71717A]">Klik segmen status untuk menyaring sampel WO.</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Distribusi 8 Status Work Order</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Klik segmen status untuk menyaring sampel WO.</p>
             </div>
             {selectedStatusKey && (
               <button
                 type="button"
                 onClick={() => setSelectedStatusKey(null)}
-                className="text-[11px] text-[#E8C670] hover:underline cursor-pointer"
+                className="text-[11px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
               >
                 Reset filter
               </button>
@@ -240,22 +240,22 @@ export const DashboardWoView: React.FC<{
           />
 
           {/* Sampel WO sesuai segmen klik */}
-          <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
-            <p className="text-[11px] font-medium text-[#A1A1AA]">
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5">
+            <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
               {selectedStatusKey ? `Daftar WO Status "${selectedStatusKey}"` : 'Work Order Terbaru'}
             </p>
             <div className="space-y-1.5 max-h-40 overflow-y-auto lenis-scroller pr-1">
               {inspectedStatusWos.length === 0 ? (
-                <p className="text-[11px] text-[#71717A]">Tidak ada WO dengan status ini.</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Tidak ada WO dengan status ini.</p>
               ) : (
                 inspectedStatusWos.map((w) => (
                   <div
                     key={w.id}
-                    className="px-3 py-2 rounded-lg bg-[#141821] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
+                    className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <span className="font-mono text-[#E8C670] mr-2">{w.wo_number}</span>
-                      <span className="text-[#F8FAFC] truncate">
+                      <span className="font-mono text-amber-700 dark:text-amber-300 mr-2">{w.wo_number}</span>
+                      <span className="text-[#0f172a] dark:text-[#f8fafc] truncate">
                         {w.master_assets?.asset_name || w.objek_non_mesin || 'Umum'}
                       </span>
                     </div>
@@ -276,14 +276,14 @@ export const DashboardWoView: React.FC<{
           </div>
         </div>
 
-        <div className="xl:col-span-6 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4">
+        <div className="xl:col-span-6 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Perbandingan WO per Departemen</p>
-              <p className="text-[11px] text-[#71717A]">Klik batang departemen untuk melihat detail performa.</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Perbandingan WO per Departemen</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Klik batang departemen untuk melihat detail performa.</p>
             </div>
             {activeDept && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-mono text-amber-800 dark:text-amber-300 tabular-nums">
                 {activeDept.dept}: {activeDept.pctDone}% selesai
               </span>
             )}
@@ -394,12 +394,12 @@ export const DashboardPmView: React.FC<{
     <div className="space-y-4">
       {/* Kurva Tren Eksekusi PM 6 Bulan (OK vs Temuan NG) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Kurva Eksekusi Preventive Maintenance 6 Bulan (OK vs Temuan NG)
             </p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Klik titik bulan untuk melihat rincian hasil eksekusi PM dan jumlah temuan NG.
             </p>
           </div>
@@ -427,30 +427,30 @@ export const DashboardPmView: React.FC<{
           />
         </div>
 
-        <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#E8C670]">Detail Bulan PM</p>
-            <span className="font-mono text-xs text-[#F3DC99]">{activeTrend?.label || currentMonth}</span>
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Detail Bulan PM</p>
+            <span className="font-mono text-xs text-amber-800 dark:text-amber-300">{activeTrend?.label || currentMonth}</span>
           </div>
           {activeTrend && (
             <div className="space-y-2.5 text-xs">
-              <div className="p-3.5 rounded-xl bg-[#141821] border border-white/[0.08] flex items-baseline justify-between">
-                <span className="text-[#A1A1AA]">Total Eksekusi</span>
-                <span className="text-2xl font-semibold tabular-nums text-[#F8FAFC]">
+              <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-baseline justify-between">
+                <span className="text-[#475569] dark:text-slate-400">Total Eksekusi</span>
+                <span className="text-2xl font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                   {activeTrend.total}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Hasil Normal / OK</span>
-                <span className="font-mono font-semibold text-[#6EE7B7]">{activeTrend.ok}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Hasil Normal / OK</span>
+                <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{activeTrend.ok}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Temuan NG (Auto-WO)</span>
-                <span className="font-mono font-semibold text-[#FCA5A5]">{activeTrend.ng}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Temuan NG (Auto-WO)</span>
+                <span className="font-mono font-semibold text-red-700 dark:text-red-300">{activeTrend.ng}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#A1A1AA]">Jadwal Aktif Bulan Ini</span>
-                <span className="font-mono font-semibold text-[#E8C670]">{activePlans.length}</span>
+                <span className="text-[#475569] dark:text-slate-400">Jadwal Aktif Bulan Ini</span>
+                <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{activePlans.length}</span>
               </div>
             </div>
           )}
@@ -459,14 +459,14 @@ export const DashboardPmView: React.FC<{
 
       {/* Grafik Batang Area & Frekuensi */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Pencapaian PM per Area ({currentMonth})</p>
-              <p className="text-[11px] text-[#71717A]">Klik area untuk menyaring daftar PM belum terealisasi.</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Pencapaian PM per Area ({currentMonth})</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Klik area untuk menyaring daftar PM belum terealisasi.</p>
             </div>
             {activeArea && (
-              <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-mono text-amber-800 dark:text-amber-300 tabular-nums">
                 {activeArea.lokasi}: {activeArea.pct}%
               </span>
             )}
@@ -484,14 +484,14 @@ export const DashboardPmView: React.FC<{
           />
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Pencapaian PM per Frekuensi</p>
-              <p className="text-[11px] text-[#71717A]">Perbandingan target vs realisasi per siklus.</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Pencapaian PM per Frekuensi</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Perbandingan target vs realisasi per siklus.</p>
             </div>
             {activeFreq && (
-              <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-mono text-amber-800 dark:text-amber-300 tabular-nums">
                 {activeFreq.frekuensi}: {activeFreq.done}/{activeFreq.total} ({activeFreq.pct}%)
               </span>
             )}
@@ -512,18 +512,18 @@ export const DashboardPmView: React.FC<{
 
       {/* Daftar Ringkas Overdue pada Area Terpilih */}
       {activeArea && activeArea.overdue.length > 0 && (
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
-          <p className="text-xs font-semibold text-[#FCD34D]">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
+          <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
             Antrean Belum PM — {activeArea.lokasi} ({activeArea.overdue.length} jadwal)
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 max-h-48 overflow-y-auto lenis-scroller pr-1">
             {activeArea.overdue.slice(0, 24).map((p) => (
               <div
                 key={p.id}
-                className="px-3 py-2 rounded-xl bg-[#141821] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
+                className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs"
               >
-                <span className="text-[#F8FAFC] truncate">{p.mesin}</span>
-                <span className="text-[11px] font-mono text-[#A1A1AA] shrink-0">{p.frekuensi}</span>
+                <span className="text-[#0f172a] dark:text-[#f8fafc] truncate">{p.mesin}</span>
+                <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 shrink-0">{p.frekuensi}</span>
               </div>
             ))}
           </div>
@@ -667,8 +667,8 @@ export const DashboardTeknisiView: React.FC<{
       header: 'Teknisi',
       render: (r) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">{r.full_name}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.full_name}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             @{r.username} · {r.department}
           </p>
         </div>
@@ -679,7 +679,7 @@ export const DashboardTeknisiView: React.FC<{
       header: 'WO Selesai / Total',
       align: 'right',
       render: (r) => (
-        <span className="font-mono text-[#F8FAFC]">
+        <span className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
           {r.woDone} / {r.woAssigned}
         </span>
       ),
@@ -699,19 +699,19 @@ export const DashboardTeknisiView: React.FC<{
       key: 'avg',
       header: 'Rata-rata Kerja',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#A1A1AA]">{r.avgWoMinutes} mnt</span>,
+      render: (r) => <span className="font-mono text-[#475569] dark:text-slate-400">{r.avgWoMinutes} mnt</span>,
     },
     {
       key: 'pm',
       header: 'Eksekusi PM',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#E8C670]">{r.pmDone}</span>,
+      render: (r) => <span className="font-mono text-amber-700 dark:text-amber-300">{r.pmDone}</span>,
     },
     {
       key: 'act',
       header: 'Activity Shift',
       align: 'right',
-      render: (r) => <span className="font-mono text-[#CBD5E1]">{r.activityCount}</span>,
+      render: (r) => <span className="font-mono text-slate-700 dark:text-slate-300">{r.activityCount}</span>,
     },
     {
       key: 'missed',
@@ -722,7 +722,7 @@ export const DashboardTeknisiView: React.FC<{
         r.missedCount > 0 ? (
           <StatusBadge tone="kritis" icon={false} label={`${r.missedCount} Missed`} />
         ) : (
-          <span className="text-xs font-mono text-[#71717A]">0</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">0</span>
         ),
     },
     {
@@ -734,7 +734,7 @@ export const DashboardTeknisiView: React.FC<{
         r.excusedCount > 0 ? (
           <StatusBadge tone="normal" icon={false} label={`${r.excusedCount} Oper/Resch`} />
         ) : (
-          <span className="text-xs font-mono text-[#71717A]">0</span>
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">0</span>
         ),
     },
     {
@@ -754,12 +754,12 @@ export const DashboardTeknisiView: React.FC<{
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Grafik Beban &amp; Produktivitas Teknisi (WO · PM · Activity)
             </p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Klik batang teknisi untuk menampilkan rincian metrik kinerja (Super Admin dikecualikan otomatis).
             </p>
           </div>
@@ -788,51 +788,51 @@ export const DashboardTeknisiView: React.FC<{
           />
         </div>
 
-        <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
-          <p className="text-xs font-semibold text-[#E8C670]">Inspektor Kinerja Teknisi</p>
+        <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
+          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Inspektor Kinerja Teknisi</p>
           {activeTech ? (
             <div className="space-y-2.5 text-xs">
-              <div className="p-3.5 rounded-xl bg-[#141821] border border-white/[0.08]">
-                <p className="text-sm font-semibold text-[#F8FAFC]">{activeTech.full_name}</p>
-                <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+              <div className="p-3.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60">
+                <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">{activeTech.full_name}</p>
+                <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                   @{activeTech.username} · {activeTech.department}
                 </p>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">WO Selesai / Ditugaskan</span>
-                <span className="font-mono font-semibold text-[#F8FAFC]">
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">WO Selesai / Ditugaskan</span>
+                <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   {activeTech.woDone} / {activeTech.woAssigned} ({activeTech.completionRate}%)
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Rata-rata Durasi WO</span>
-                <span className="font-mono font-semibold text-[#E8C670]">
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Rata-rata Durasi WO</span>
+                <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
                   {activeTech.avgWoMinutes} menit
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Preventive PM Selesai</span>
-                <span className="font-mono font-semibold text-[#6EE7B7]">{activeTech.pmDone}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Preventive PM Selesai</span>
+                <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{activeTech.pmDone}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Activity Logbook Shift</span>
-                <span className="font-mono font-semibold text-sky-300">{activeTech.activityCount}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Activity Logbook Shift</span>
+                <span className="font-mono font-semibold text-sky-700 dark:text-sky-300">{activeTech.activityCount}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Missed / Tidak Dikerjakan</span>
-                <span className="font-mono font-semibold text-[#FCA5A5]">{activeTech.missedCount}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Missed / Tidak Dikerjakan</span>
+                <span className="font-mono font-semibold text-red-700 dark:text-red-300">{activeTech.missedCount}</span>
               </div>
-              <div className="flex justify-between py-1.5 border-b border-white/[0.06]">
-                <span className="text-[#A1A1AA]">Oper Shift / Reschedule (Excused)</span>
-                <span className="font-mono font-semibold text-[#6EE7B7]">{activeTech.excusedCount}</span>
+              <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                <span className="text-[#475569] dark:text-slate-400">Oper Shift / Reschedule (Excused)</span>
+                <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">{activeTech.excusedCount}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-[#A1A1AA]">Skor KPI Teknisi</span>
-                <span className="font-mono font-bold text-[#F3DC99]">{activeTech.kpiScore}%</span>
+                <span className="text-[#475569] dark:text-slate-400">Skor KPI Teknisi</span>
+                <span className="font-mono font-bold text-amber-800 dark:text-amber-300">{activeTech.kpiScore}%</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[#71717A]">Belum ada data personel teknisi aktif.</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada data personel teknisi aktif.</p>
           )}
         </div>
       </div>
@@ -866,12 +866,12 @@ export const DashboardMoneyExpenseView: React.FC<{
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-xs font-semibold text-[#F3DC99]">
+          <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs font-semibold text-amber-800 dark:text-amber-300">
             Belanja MTC
           </span>
-          <span className="text-[11px] text-[#94A3B8]">
+          <span className="text-[11px] text-[#475569] dark:text-slate-400">
             Analitik pengeluaran pembelian MTC per kategori &amp; tren real-time
           </span>
         </div>
@@ -977,10 +977,10 @@ export const DashboardLayoutLbiView: React.FC<{
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-5 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Komposisi Kondisi Layout LBI</p>
-            <p className="text-[11px] text-[#71717A]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Komposisi Kondisi Layout LBI</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Klik segmen untuk memfilter daftar titik di panel inspeksi.
             </p>
           </div>
@@ -999,16 +999,16 @@ export const DashboardLayoutLbiView: React.FC<{
           />
         </div>
 
-        <div className="xl:col-span-7 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-7 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Kondisi 6 Layer Komponen</p>
-              <p className="text-[11px] text-[#71717A]">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Kondisi 6 Layer Komponen</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Klik batang layer untuk melihat detail titik rusak / wear &ge; 80%.
               </p>
             </div>
             {activeLayer && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono text-[#F3DC99] tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-mono text-amber-800 dark:text-amber-300 tabular-nums">
                 {activeLayer.label}: {activeLayer.healthPct}% sehat ({activeLayer.total} titik)
               </span>
             )}
@@ -1033,10 +1033,10 @@ export const DashboardLayoutLbiView: React.FC<{
 
       {/* Stacked Bar 3 Area + Daftar Titik Waspada/Rusak */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-6 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-6 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div>
-            <p className="text-xs font-semibold text-[#E8C670]">Perbandingan Kesehatan 3 Area Fasilitas</p>
-            <p className="text-[11px] text-[#71717A]">LBI 1, LBI 2 - Mandu, dan LBI 2 - Seaweed.</p>
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Perbandingan Kesehatan 3 Area Fasilitas</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">LBI 1, LBI 2 - Mandu, dan LBI 2 - Seaweed.</p>
           </div>
           <InteractiveBarChart
             categories={byArea.map((a) => a.title)}
@@ -1052,17 +1052,17 @@ export const DashboardLayoutLbiView: React.FC<{
           />
         </div>
 
-        <div className="xl:col-span-6 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-6 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#E8C670]">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Titik Perlu Perhatian ({alertItemsPreview.length})
             </p>
-            <span className="text-[11px] text-[#71717A]">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {selectedCondKey ? `Filter: ${selectedCondKey}` : activeLayer?.label || 'Semua layer'}
             </span>
           </div>
           {alertItemsPreview.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#6EE7B7]">
+            <div className="py-10 text-center text-xs text-emerald-700 dark:text-emerald-300">
               Seluruh titik pada kategori ini dalam kondisi normal.
             </div>
           ) : (
@@ -1070,12 +1070,12 @@ export const DashboardLayoutLbiView: React.FC<{
               {alertItemsPreview.map((it) => (
                 <div
                   key={it.id}
-                  className="px-3 py-2 rounded-xl bg-[#141821] border border-white/[0.06] flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
-                    <span className="font-mono text-[#E8C670] mr-2">{it.item_code}</span>
-                    <span className="text-[#F8FAFC] truncate">{it.room_name || it.area_title}</span>
-                    <span className="text-[11px] text-[#71717A] ml-2 tabular-nums">
+                    <span className="font-mono text-amber-700 dark:text-amber-300 mr-2">{it.item_code}</span>
+                    <span className="text-[#0f172a] dark:text-[#f8fafc] truncate">{it.room_name || it.area_title}</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-2 tabular-nums">
                       Wear {Math.round(it.wear_pct)}%
                     </span>
                   </div>

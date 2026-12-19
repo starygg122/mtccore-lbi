@@ -43,7 +43,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
 
   if (!allowed) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Pengaturan WiFi Kantor &amp; Peta Geofencing hanya dapat diakses oleh Super Admin.
       </div>
     );
@@ -164,15 +164,15 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
             Sub-Menu 4 · Kontrol Jaringan &amp; Lokasi Pabrik
           </span>
-          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             WiFi Kantor &amp; Peta Geofencing
           </h2>
-          <p className="text-xs text-[#94a3b8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Atur 3 saklar pengaman independen untuk Teknisi, IP Public WiFi Gateway, dan Radius Peta LBI 1 &amp; LBI 2.
           </p>
         </div>
@@ -180,10 +180,10 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
       </div>
 
       {anyLockDisabled && (
-        <div className="rounded-xl bg-[#f59e0b]/15 border border-[#f59e0b]/50 px-4 py-3 text-xs text-amber-100 flex items-start gap-2.5">
-          <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-[#f59e0b] shrink-0 mt-0.5" />
+        <div className="rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/70 dark:border-[#f59e0b]/50 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
+          <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-amber-700 dark:text-[#f59e0b] shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold text-[#f59e0b]">
+            <p className="font-bold text-amber-700 dark:text-[#f59e0b]">
               Peringatan Mode Testing / Longgar Aktif
             </p>
             <p className="mt-0.5 text-amber-100/90">
@@ -194,7 +194,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
       )}
 
       {feedback && (
-        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-2">
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
           <span>{feedback}</span>
           <button
             type="button"
@@ -232,13 +232,13 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
             key={sw.key}
             className={`rounded-2xl border p-4 flex items-start justify-between gap-3 ${
               sw.value
-                ? 'bg-[#0E1117] border-emerald-500/35'
-                : 'bg-[#0E1117] border-[#f59e0b]/45'
+                ? 'bg-white dark:bg-[#152033] border-emerald-500/35'
+                : 'bg-white dark:bg-[#152033] border-amber-400/70 dark:border-[#f59e0b]/50'
             }`}
           >
             <div className="space-y-1">
-              <p className="text-xs font-bold text-[#F8FAFC]">{sw.title}</p>
-              <p className="text-[11px] text-[#94a3b8]">{sw.desc}</p>
+              <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">{sw.title}</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">{sw.desc}</p>
               <StatusBadge
                 tone={sw.value ? 'normal' : 'waspada'}
                 dot
@@ -251,7 +251,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
               onClick={() => void handleToggleSwitch(sw.key, !sw.value)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0 border transition-colors ${
                 sw.value
-                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 hover:bg-emerald-500/30'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/30'
                   : 'bg-[#f59e0b] border-[#f59e0b] text-[#0f172a] hover:bg-amber-400'
               }`}
             >
@@ -262,13 +262,13 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
       </div>
 
       {/* IP PUBLIC GATEWAY WIFI PABRIK */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC]">
+            <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
               Daftar IP Public Gateway WiFi Pabrik
             </h3>
-            <p className="text-xs text-[#94a3b8]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Hanya koneksi dari IP Public berikut yang diizinkan jika Kunci IP WiFi Pabrik ON.
             </p>
           </div>
@@ -286,7 +286,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
                 : 'Ambil & Tambahkan IP Saya Saat Ini'}
             </TactileButton>
             <p className="text-[11px] text-[#f59e0b]/90 max-w-md sm:text-right leading-snug flex items-start gap-1.5">
-              <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0 mt-0.5 text-[#f59e0b]" />
+              <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0 mt-0.5 text-amber-700 dark:text-[#f59e0b]" />
               <span>
                 Pastikan perangkat sedang terhubung ke WiFi Pabrik LBI (bukan Data Seluler/Hotspot, karena IP Data Seluler bersifat dinamis dan selalu berubah-ubah).
               </span>
@@ -309,21 +309,21 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
 
         <div className="flex flex-wrap gap-2">
           {ips.length === 0 ? (
-            <p className="text-xs text-[#94a3b8]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Belum ada IP Public WiFi Pabrik terdaftar.
             </p>
           ) : (
             ips.map((ip) => (
               <div
                 key={ip}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0f172a] border border-[#38bdf8]/40 text-xs font-mono text-[#38bdf8]"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-sky-300 dark:border-[#38bdf8]/45 text-xs font-mono text-sky-700 dark:text-[#38bdf8]"
               >
                 <span>{ip}</span>
                 <button
                   type="button"
                   onClick={() => void handleRemoveIp(ip)}
                   aria-label={`Hapus IP ${ip}`}
-                  className="text-red-400 hover:text-red-300 cursor-pointer"
+                  className="text-red-600 dark:text-red-400 hover:text-red-300 cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="xs" />
                 </button>
@@ -334,13 +334,13 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
       </div>
 
       {/* KOORDINAT & RADIUS GEOFENCING LBI 1 & LBI 2 */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC]">
+            <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
               Koordinat &amp; Radius Peta Geofencing (LBI 1 &amp; LBI 2)
             </h3>
-            <p className="text-xs text-[#94a3b8]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Tentukan titik tengah koordinat pabrik dan batas radius toleransi dalam satuan meter.
             </p>
           </div>
@@ -360,7 +360,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
           {zones.map((z) => (
             <div
               key={z.id}
-              className="rounded-xl bg-[#0f172a] border border-white/[0.08] p-4 space-y-3"
+              className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-4 space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <input
@@ -373,7 +373,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
                   type="button"
                   disabled={detectingGpsZoneId === z.id}
                   onClick={() => handleCaptureZoneGps(z.id)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] text-[11px] font-semibold cursor-pointer shrink-0"
+                  className="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-[#38bdf8]/15 border border-sky-300 dark:border-[#38bdf8]/45 text-sky-700 dark:text-[#38bdf8] text-[11px] font-semibold cursor-pointer shrink-0"
                 >
                   {detectingGpsZoneId === z.id ? 'Membaca GPS...' : 'Ambil GPS Saya'}
                 </button>
@@ -381,7 +381,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[10px] text-[#94a3b8] block mb-1">Latitude</label>
+                  <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Latitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -393,7 +393,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-[#94a3b8] block mb-1">Longitude</label>
+                  <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Longitude</label>
                   <input
                     type="number"
                     step="0.000001"
@@ -405,7 +405,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="text-[10px] text-[#94a3b8] block mb-1">Radius (m)</label>
+                  <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Radius (m)</label>
                   <input
                     type="number"
                     min={20}

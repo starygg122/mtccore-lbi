@@ -167,7 +167,7 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
                 left: `${-RING_SIZE / 2}px`,
                 top: `${-RING_SIZE / 2}px`,
               }}
-              className="pointer-events-none absolute rounded-full bg-[#0E1117]/92 border border-[#D4AF37]/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] backdrop-blur-md"
+              className="pointer-events-none absolute rounded-full bg-white/92 dark:bg-[#152033]/92 border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[0_14px_40px_rgba(0,0,0,0.75)] backdrop-blur-md"
             />
 
             {items.map((item, idx) => {
@@ -185,12 +185,12 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
 
               const toneClass =
                 item.tone === 'danger'
-                  ? 'bg-[#1D1116] border-rose-500/45 text-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-400'
+                  ? 'bg-[#1D1116] border-rose-500/45 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-[#0f172a] dark:hover:text-white hover:border-rose-400'
                   : item.tone === 'gold'
-                    ? 'bg-[#1B1810] border-[#D4AF37]/50 text-[#F3DC99] hover:bg-[#D4AF37] hover:text-[#0B0D12] hover:border-[#F3DC99]'
+                    ? 'bg-[#1B1810] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-[#D4AF37] hover:text-[#0B0D12] hover:border-[#F3DC99]'
                     : item.tone === 'emerald'
-                      ? 'bg-[#0F1E1A] border-emerald-500/45 text-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-400'
-                      : 'bg-[#141821] border-white/[0.14] text-[#E4E4E7] hover:bg-[#1E2534] hover:text-[#F3DC99] hover:border-[#D4AF37]/50';
+                      ? 'bg-[#0F1E1A] border-emerald-500/45 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-[#0f172a] dark:hover:text-white hover:border-emerald-400'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-[#1E2534] hover:text-amber-900 dark:hover:text-amber-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55';
 
               return (
                 <motion.div
@@ -244,7 +244,7 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
                       }}
                       className={`w-9 h-9 rounded-full border shadow-md flex items-center justify-center transition-colors ${
                         item.disabled
-                          ? 'opacity-35 cursor-not-allowed bg-[#141821] border-white/[0.08] text-[#71717A]'
+                          ? 'opacity-35 cursor-not-allowed bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400'
                           : `cursor-pointer ${toneClass}`
                       }`}
                     >
@@ -267,7 +267,7 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
                             transition={{ duration: 0.13 }}
                             className={`block px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shadow-lg border ${
                               item.tone === 'danger'
-                                ? 'bg-rose-950/95 text-rose-100 border-rose-500/50'
+                                ? 'bg-rose-950/95 text-rose-700 dark:text-rose-300 border-rose-500/50'
                                 : 'bg-slate-900/95 text-white border-white/15'
                             }`}
                           >
@@ -298,7 +298,7 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.94 }}
               onClick={handleClose}
-              className="absolute z-20 rounded-full bg-[#D4AF37] text-[#0B0D12] border border-[#F3DC99] shadow-lg flex items-center justify-center cursor-pointer"
+              className="absolute z-20 rounded-full bg-[#f59e0b] text-[#0B0D12] border border-[#F3DC99] shadow-lg flex items-center justify-center cursor-pointer"
             >
               <FlaticonIcon name="cross-small" variant="sr" size="md" />
             </motion.button>

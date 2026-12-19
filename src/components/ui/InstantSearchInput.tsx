@@ -52,7 +52,7 @@ export const InstantSearchInput: React.FC<InstantSearchInputProps> = ({
 
   return (
     <div className={`relative ${className}`}>
-      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none flex items-center">
+      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none flex items-center">
         <FlaticonIcon name="search" size="xs" />
       </span>
       <input
@@ -70,7 +70,7 @@ export const InstantSearchInput: React.FC<InstantSearchInputProps> = ({
           onClick={handleClear}
           aria-label="Hapus pencarian"
           title="Bersihkan pencarian"
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
+          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-colors"
         >
           <FlaticonIcon name="cross-small" size="xs" />
         </button>

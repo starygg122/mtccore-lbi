@@ -932,9 +932,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
   if (!canOperate) {
     return (
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-6 text-center space-y-2">
-        <h2 className="text-base font-semibold text-[#F8FAFC]">Mode Hanya Baca</h2>
-        <p className="text-xs text-[#A1A1AA]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-6 text-center space-y-2">
+        <h2 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Mode Hanya Baca</h2>
+        <p className="text-xs text-[#475569] dark:text-slate-400">
           Role akun Anda ({currentUser?.role}) tidak memiliki izin mengisi Input Preventive Maintenance.
         </p>
       </div>
@@ -962,40 +962,40 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         {/* =================================================================== */}
         {/* 1. HEADER INFORMASI MESIN, FREKUENSI TERDETEKSI & TIM TEKNISI       */}
         {/* =================================================================== */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-3.5 shadow-[var(--shadow-luxury-card)]">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3.5 shadow-[var(--shadow-luxury-card)]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E8C670]">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                   <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
                   Input Preventive Maintenance (PM)
                 </span>
                 {(resolvedAsset?.asset_code || assetCode) && (
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[#CBD5E1]">
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
                     {resolvedAsset?.asset_code || assetCode}
                   </span>
                 )}
                 <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
               </div>
 
-              <h2 className="text-base sm:text-lg font-semibold text-[#F8FAFC] break-words">
+              <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] break-words">
                 {execMesin || 'Mesin / Equipment'}
               </h2>
 
-              <p className="text-xs text-[#A1A1AA] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <p className="text-xs text-[#475569] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                 <span>{execLokasi}</span>
                 {roomDisplay && (
                   <>
-                    <span className="text-[#52525B]">·</span>
-                    <span className="text-[#E4E4E7]">Ruangan: {roomDisplay}</span>
+                    <span className="text-slate-400 dark:text-slate-500">·</span>
+                    <span className="text-slate-700 dark:text-slate-200">Ruangan: {roomDisplay}</span>
                   </>
                 )}
                 {targetDate && (
                   <>
-                    <span className="text-[#52525B]">·</span>
+                    <span className="text-slate-400 dark:text-slate-500">·</span>
                     <span>
                       Target Jadwal:{' '}
-                      <strong className="text-[#F3DC99] font-mono tabular-nums">
+                      <strong className="text-amber-800 dark:text-amber-300 font-mono tabular-nums">
                         {formatShortDateId(targetDate)}
                       </strong>
                     </span>
@@ -1015,8 +1015,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     title="Toggle aturan wajib foto Teknisi untuk jadwal ini"
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                       photoPolicy.globalWajibFoto
-                        ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
-                        : 'bg-amber-500/12 border-amber-500/40 text-amber-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     <FlaticonIcon name="camera" size="xs" />
@@ -1034,7 +1034,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 </>
               )}
 
-              <label className="flex items-center gap-2 text-xs font-medium text-[#FCD34D] bg-[#141821] px-3 py-1.5 rounded-xl border border-white/[0.08] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-300 bg-slate-100 dark:bg-[#1e293b] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoWoOnNg}
@@ -1042,7 +1042,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     setAutoWoOnNg(e.target.checked);
                     setFormDirty(true);
                   }}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Auto-WO jika ada Temuan</span>
               </label>
@@ -1050,20 +1050,20 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           </div>
 
           {draftNotice && (
-            <div className="bg-amber-500/10 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
               <span>{draftNotice}</span>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={handleResetLocalDraft}
-                  className="text-[11px] font-semibold text-[#FCA5A5] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                 >
                   Reset Draft
                 </button>
                 <button
                   type="button"
                   onClick={() => setDraftNotice(null)}
-                  className="text-amber-300 hover:text-white cursor-pointer"
+                  className="text-amber-800 dark:text-amber-300 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="xs" />
                 </button>
@@ -1072,9 +1072,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           )}
 
           {/* Parameter Pelaksanaan */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2.5 border-t border-white/[0.07]">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2.5 border-t border-slate-200 dark:border-slate-700/60">
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Mesin / Aset *
               </label>
               <input
@@ -1091,7 +1091,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Frekuensi Jadwal PM
               </label>
               <select
@@ -1115,7 +1115,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Tanggal Pelaksanaan
               </label>
               <input
@@ -1134,7 +1134,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
           {!activeShiftCode && (
             <div className="max-w-xs">
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Shift Pelaksanaan
               </label>
               <select
@@ -1172,7 +1172,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               }}
             />
             {techSelectorError && (
-              <p className="mt-2 text-[11px] font-semibold text-[#FCA5A5] flex items-center gap-1.5">
+              <p className="mt-2 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
                 <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
                 <span>{techSelectorError}</span>
               </p>
@@ -1183,10 +1183,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         {/* =================================================================== */}
         {/* 2. STICKY PROGRESS INDICATOR BAR & ALERT VALIDASI                   */}
         {/* =================================================================== */}
-        <div className="sticky top-0 z-20 bg-[#0E1117]/95 backdrop-blur-md rounded-2xl border border-white/[0.1] px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#152033]/95 backdrop-blur-md rounded-2xl border border-white/[0.1] px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2 font-semibold text-[#F8FAFC] tabular-nums">
-              <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" className="text-[#E8C670]" />
+            <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
+              <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
               <span>
                 Progres: {progressStats.filledItems}/{progressStats.totalItems} Item •{' '}
                 {progressStats.uploadedPhotos}/
@@ -1205,32 +1205,32 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 </span>
               )}
               {lastLocalSavedHHMM && (
-                <span className="text-[#A1A1AA]">
+                <span className="text-[#475569] dark:text-slate-400">
                   Draft tersimpan {lastLocalSavedHHMM}
                 </span>
               )}
-              <span className="font-mono font-semibold text-[#F3DC99]">
+              <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">
                 {progressStats.pct}%
               </span>
             </div>
           </div>
 
-          <div className="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
             <div
-              className={`h-full transition-all duration-200 ${
-                progressStats.pct >= 100 ? 'bg-emerald-500' : 'bg-[#D4AF37]'
+              className={`h-full transition-colors duration-200 ${
+                progressStats.pct >= 100 ? 'bg-emerald-500' : 'bg-[#f59e0b]'
               }`}
               style={{ width: `${progressStats.pct}%` }}
             />
           </div>
 
           {validationAlert && (
-            <div className="pt-1 text-xs font-medium text-[#FCA5A5] flex items-start gap-2">
+            <div className="pt-1 text-xs font-medium text-red-700 dark:text-red-300 flex items-start gap-2">
               <FlaticonIcon
                 name="triangle-warning"
                 variant="sr"
                 size="sm"
-                className="text-red-400 mt-0.5 shrink-0"
+                className="text-red-600 dark:text-red-400 mt-0.5 shrink-0"
               />
               <span>{validationAlert}</span>
             </div>
@@ -1242,16 +1242,16 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         {/* =================================================================== */}
         <div className="space-y-3">
           {matchedTemplates.length === 0 && (
-            <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA]">
+            <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-slate-400">
               <span>
                 Menampilkan checklist standar untuk frekuensi{' '}
-                <strong className="text-[#F3DC99]">{execFreq}</strong> (belum ada master item kustom pada frekuensi ini).
+                <strong className="text-amber-800 dark:text-amber-300">{execFreq}</strong> (belum ada master item kustom pada frekuensi ini).
               </span>
               {isAdminLevel && (
                 <button
                   type="button"
                   onClick={() => setMasterModalOpen(true)}
-                  className="text-[#E8C670] font-semibold hover:underline cursor-pointer"
+                  className="text-amber-700 dark:text-amber-300 font-semibold hover:underline cursor-pointer"
                 >
                   + Buat Master Item {execFreq}
                 </button>
@@ -1279,10 +1279,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   hasError
                     ? 'bg-red-500/[0.08] border-red-500/75 ring-2 ring-red-500/25'
                     : ans.ada_temuan || ans.status === 'NG'
-                      ? 'bg-[#0E1117] border-amber-500/40'
+                      ? 'bg-white dark:bg-[#152033] border-amber-500/40'
                       : isItemComplete
-                        ? 'bg-[#0E1117] border-emerald-500/30'
-                        : 'bg-[#0E1117] border-white/[0.08]'
+                        ? 'bg-white dark:bg-[#152033] border-emerald-500/30'
+                        : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60'
                 }`}
               >
                 {/* Baris Utama Card: Kiri (Item Cek + Standar + Aktual + Checkbox Temuan) | Kanan (Foto 1:1) */}
@@ -1295,24 +1295,24 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                         <span
                           className={`w-6 h-6 rounded-lg text-xs font-mono font-semibold tabular-nums flex items-center justify-center shrink-0 border ${
                             hasError
-                              ? 'bg-red-500/20 border-red-500/60 text-red-200'
+                              ? 'bg-red-50 dark:bg-red-500/15 border-red-500/60 text-red-700 dark:text-red-300'
                               : isItemComplete
-                                ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
-                                : 'bg-[#141821] border-[#D4AF37]/35 text-[#F3DC99]'
+                                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
                           }`}
                         >
                           {idx + 1}
                         </span>
-                        <h3 className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-snug break-words pt-0.5">
+                        <h3 className="text-xs sm:text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug break-words pt-0.5">
                           {ans.pertanyaan}
                         </h3>
                       </div>
 
-                      <div className="ml-8 rounded-lg bg-[#141821] border border-white/[0.06] px-2.5 py-1.5 text-[11px] leading-relaxed">
-                        <span className="text-[#71717A] font-medium">
+                      <div className="ml-8 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 px-2.5 py-1.5 text-[11px] leading-relaxed">
+                        <span className="text-slate-500 dark:text-slate-400 font-medium">
                           Standar / Kriteria OK:{' '}
                         </span>
-                        <span className="text-[#CBD5E1]">
+                        <span className="text-slate-700 dark:text-slate-300">
                           {ans.parameter_standar || 'Kondisi baik & berfungsi normal'}
                         </span>
                       </div>
@@ -1320,8 +1320,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
                     {/* 2. Input Aktual */}
                     <div className="ml-0 sm:ml-8 space-y-2">
-                      <label className="block text-[11px] font-semibold text-[#A1A1AA]">
-                        Hasil Aktual Pemeriksaan <span className="text-red-400">*</span>
+                      <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+                        Hasil Aktual Pemeriksaan <span className="text-red-600 dark:text-red-400">*</span>
                       </label>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -1336,7 +1336,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                               className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
                                 ans.status === 'OK'
                                   ? 'mieruka-pill-normal'
-                                  : 'bg-[#0B0D12] border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                               }`}
                             >
                               <FlaticonIcon
@@ -1361,7 +1361,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                               className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
                                 ans.status === 'NG'
                                   ? 'mieruka-pill-kritis'
-                                  : 'bg-[#0B0D12] border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                               }`}
                             >
                               <FlaticonIcon
@@ -1390,7 +1390,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                               className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
                             />
                             {ans.satuan && (
-                              <span className="px-2 py-1.5 rounded-lg bg-[#141821] border border-white/[0.08] text-[11px] font-mono text-[#E8C670] shrink-0">
+                              <span className="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono text-amber-700 dark:text-amber-300 shrink-0">
                                 {ans.satuan}
                               </span>
                             )}
@@ -1431,17 +1431,17 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             }));
                             setFormDirty(true);
                           }}
-                          className="w-4 h-4 accent-[#D4AF37] cursor-pointer"
+                          className="w-4 h-4 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
                         />
                         <span
                           className={
-                            ans.ada_temuan ? 'text-[#FCD34D] font-semibold' : 'text-[#A1A1AA]'
+                            ans.ada_temuan ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-[#475569] dark:text-slate-400'
                           }
                         >
                           Ada Temuan
                         </span>
                         {!ans.ada_temuan && (
-                          <span className="text-[11px] text-[#71717A]">
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
                             (otomatis tersimpan &ldquo;-&rdquo;)
                           </span>
                         )}
@@ -1485,15 +1485,15 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     />
 
                     {isUploading ? (
-                      <div className="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-[#141821] border border-[#D4AF37]/40 flex flex-col items-center justify-center gap-1.5 text-center p-2">
+                      <div className="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 flex flex-col items-center justify-center gap-1.5 text-center p-2">
                         <FlaticonIcon
                           name="refresh"
                           variant="sr"
                           size="md"
                           spin
-                          className="text-[#E8C670]"
+                          className="text-amber-700 dark:text-amber-300"
                         />
-                        <span className="text-[10px] font-medium text-[#F3DC99] leading-tight">
+                        <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300 leading-tight">
                           Kompres 1:1...
                         </span>
                       </div>
@@ -1514,7 +1514,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             alt={`Foto item ${idx + 1}`}
                             className="w-full h-full object-cover aspect-square"
                           />
-                          <div className="absolute inset-x-0 bottom-0 bg-black/65 px-1.5 py-0.5 text-[9.5px] font-medium text-white flex items-center justify-center gap-1 opacity-90 group-hover:opacity-100">
+                          <div className="absolute inset-x-0 bottom-0 bg-slate-900/45 dark:bg-black/75 px-1.5 py-0.5 text-[9.5px] font-medium text-white flex items-center justify-center gap-1 opacity-90 group-hover:opacity-100">
                             <FlaticonIcon name="zoom-in" size="xs" />
                             <span>Zoom</span>
                           </div>
@@ -1525,7 +1525,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             type="button"
                             onClick={() => cameraInputsRef.current[idx]?.click()}
                             title="Ganti via Kamera"
-                            className="py-1 rounded-md bg-[#141821] border border-white/[0.08] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer flex items-center justify-center"
+                            className="py-1 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer flex items-center justify-center"
                           >
                             <FlaticonIcon name="camera" size="xs" />
                           </button>
@@ -1533,7 +1533,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             type="button"
                             onClick={() => galleryInputsRef.current[idx]?.click()}
                             title="Ganti dari Galeri / File"
-                            className="py-1 rounded-md bg-[#141821] border border-white/[0.08] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer flex items-center justify-center"
+                            className="py-1 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer flex items-center justify-center"
                           >
                             <FlaticonIcon name="picture" size="xs" />
                           </button>
@@ -1541,7 +1541,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             type="button"
                             onClick={() => handleRemovePhoto(idx)}
                             title="Hapus Foto"
-                            className="py-1 rounded-md bg-rose-500/12 border border-rose-500/30 text-rose-300 hover:bg-rose-500/25 cursor-pointer flex items-center justify-center"
+                            className="py-1 rounded-md bg-rose-50 dark:bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/25 cursor-pointer flex items-center justify-center"
                           >
                             <FlaticonIcon name="trash" size="xs" />
                           </button>
@@ -1554,10 +1554,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                           onClick={() => cameraInputsRef.current[idx]?.click()}
                           className={`luxury-tactile w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl border border-dashed flex flex-col items-center justify-center gap-1 p-2 cursor-pointer text-center ${
                             hasError && photoRequired
-                              ? 'bg-red-500/10 border-red-400 text-red-200'
+                              ? 'bg-red-50 dark:bg-red-500/15 border-red-400 text-red-700 dark:text-red-300'
                               : photoRequired
-                                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99] hover:bg-[#181D28]'
-                                : 'bg-[#141821] border-white/[0.14] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-[#181D28]'
+                                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                           }`}
                         >
                           <FlaticonIcon name="camera" variant="sr" size="md" />
@@ -1572,7 +1572,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                         <button
                           type="button"
                           onClick={() => galleryInputsRef.current[idx]?.click()}
-                          className="w-full py-1 px-1.5 rounded-lg bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/35 text-[10px] font-medium text-[#CBD5E1] cursor-pointer inline-flex items-center justify-center gap-1"
+                          className="w-full py-1 px-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[10px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer inline-flex items-center justify-center gap-1"
                         >
                           <FlaticonIcon name="picture" size="xs" />
                           <span>File / Galeri</span>
@@ -1584,9 +1584,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
                 {/* Textarea Keterangan Temuan (HANYA tampil jika checkbox "Ada Temuan" dicentang) */}
                 {ans.ada_temuan && (
-                  <div className="pt-2 border-t border-white/[0.07] space-y-1">
-                    <label className="block text-[11px] font-semibold text-[#FCD34D]">
-                      Keterangan Temuan (Item #{idx + 1}) <span className="text-red-400">*</span>
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 space-y-1">
+                    <label className="block text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                      Keterangan Temuan (Item #{idx + 1}) <span className="text-red-600 dark:text-red-400">*</span>
                     </label>
                     <textarea
                       rows={2}
@@ -1604,12 +1604,12 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
                 {/* Indikator Error Spesifik pada Card Item yang Kurang */}
                 {hasError && cardErrors && (
-                  <div className="rounded-xl bg-red-500/15 border border-red-500/45 px-3 py-2 text-[11px] font-semibold text-red-200 flex items-start gap-2">
+                  <div className="rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 px-3 py-2 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-start gap-2">
                     <FlaticonIcon
                       name="triangle-warning"
                       variant="sr"
                       size="xs"
-                      className="text-red-300 mt-0.5 shrink-0"
+                      className="text-red-700 dark:text-red-300 mt-0.5 shrink-0"
                     />
                     <span>{cardErrors.join(' • ')}</span>
                   </div>
@@ -1622,9 +1622,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         {/* =================================================================== */}
         {/* 4. CATATAN UMUM & TOMBOL AKSI SIMPAN PM                             */}
         {/* =================================================================== */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
           <div>
-            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Catatan Umum PM (Opsional)
             </label>
             <textarea
@@ -1639,7 +1639,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             />
           </div>
 
-          <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
             <TactileButton
               variant="secondary"
               disabled={savingDraft || submitPm.isPending || anyUploading}
@@ -1675,27 +1675,27 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[125] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-[125] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             onClick={(e) => {
               if (e.target === e.currentTarget) setLightboxIndex(null);
             }}
           >
-            <div className="bg-[#0E1117] border border-white/[0.12] rounded-2xl max-w-md w-full overflow-hidden shadow-[var(--shadow-luxury-popover)]">
-              <div className="px-4 py-3 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-2xl max-w-md w-full overflow-hidden shadow-[var(--shadow-luxury-popover)]">
+              <div className="px-4 py-3 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-mono text-[#E8C670]">
+                  <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
                     Foto Item #{lightboxIndex + 1} (Rasio 1:1)
                   </p>
-                  <h4 className="text-xs font-semibold text-[#F8FAFC] truncate">
+                  <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                     {lightboxItem.pertanyaan}
                   </h4>
                 </div>
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(null)}
-                  className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center justify-center cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="sm" />
                 </button>
@@ -1709,7 +1709,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 />
               </div>
 
-              <div className="px-4 py-3 bg-[#141821] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
+              <div className="px-4 py-3 bg-slate-100 dark:bg-[#1e293b] border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <TactileButton
                     variant="obsidian"

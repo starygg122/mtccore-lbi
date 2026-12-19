@@ -589,12 +589,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
 
   if (!canAdminManage) {
     return (
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-6 text-center space-y-2">
-        <FlaticonIcon name="lock" variant="sr" size="xl" className="text-[#E8C670] mx-auto" />
-        <h3 className="text-sm font-semibold text-[#F8FAFC]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-6 text-center space-y-2">
+        <FlaticonIcon name="lock" variant="sr" size="xl" className="text-amber-700 dark:text-amber-300 mx-auto" />
+        <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
           Pengaturan Master Item Checklist Khusus Admin &amp; Super Admin
         </h3>
-        <p className="text-xs text-[#A1A1AA]">
+        <p className="text-xs text-[#475569] dark:text-slate-400">
           Hanya role Admin dan Super Admin yang dapat menambah, mengubah, mengurutkan, atau mematikan aturan wajib foto item checklist PM.
         </p>
       </div>
@@ -610,20 +610,20 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
       >
         {/* PANEL KIRI: Daftar Mesin / Aset (Disembunyikan bila dibuka dari modal 1 mesin spesifik) */}
         {!compactModalMode && (
-          <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
+          <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-xs font-semibold text-[#F8FAFC]">Pilih Mesin / Aset</h3>
-                <p className="text-[11px] text-[#71717A]">
+                <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">Pilih Mesin / Aset</h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {filteredMachines.length} mesin ditampilkan
                 </p>
               </div>
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={onlyWithChecklist}
                   onChange={(e) => setOnlyWithChecklist(e.target.checked)}
-                  className="accent-[#D4AF37]"
+                  className="accent-amber-600 dark:accent-[#f59e0b]"
                 />
                 <span>Sudah ada item</span>
               </label>
@@ -651,7 +651,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
 
             <div className="max-h-[58vh] overflow-y-auto space-y-1.5 pr-1 lenis-scroller">
               {filteredMachines.length === 0 ? (
-                <p className="text-xs text-[#71717A] text-center py-6">
+                <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-6">
                   Tidak ada mesin yang cocok dengan pencarian.
                 </p>
               ) : (
@@ -667,23 +667,23 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                       }}
                       className={`w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-start justify-between gap-2 ${
                         selected
-                          ? 'bg-[#D4AF37]/14 border-[#D4AF37]/45 text-[#F8FAFC]'
-                          : 'bg-[#141821] border-white/[0.06] text-[#CBD5E1] hover:border-white/[0.16]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="text-xs font-semibold truncate text-[#F8FAFC]">
+                        <p className="text-xs font-semibold truncate text-[#0f172a] dark:text-[#f8fafc]">
                           {g.machineName}
                         </p>
-                        <p className="text-[10px] text-[#71717A] truncate font-mono">
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate font-mono">
                           {g.lokasi} · {g.assetCode}
                         </p>
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tabular-nums shrink-0 ${
                           g.totalItems > 0
-                            ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/35'
-                            : 'bg-[#0B0D12] text-[#71717A] border border-white/[0.06]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                            : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60'
                         }`}
                       >
                         {g.totalItems} item
@@ -700,28 +700,28 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         <div
           className={`${
             compactModalMode ? 'lg:col-span-1' : 'xl:col-span-8'
-          } bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-4 shadow-[var(--shadow-luxury-card)]`}
+          } bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-4 shadow-[var(--shadow-luxury-card)]`}
         >
           {!activeGroup ? (
-            <div className="py-10 text-center text-xs text-[#71717A]">
+            <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
               Pilih salah satu Mesin / Aset untuk mengelola Master Item Checklist PM.
             </div>
           ) : (
             <>
               {/* Header Mesin Terpilih & Kontrol Global Wajib Foto */}
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-white/[0.08]">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700/60">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold text-[#E8C670] inline-flex items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 inline-flex items-center gap-1.5">
                       <FlaticonIcon name="settings-sliders" variant="sr" size="xs" />
                       Master Checklist Mesin
                     </span>
-                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-[#141821] border border-white/[0.08] text-[#CBD5E1]">
+                    <span className="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
                       {activeGroup.assetCode}
                     </span>
-                    <span className="text-[11px] text-[#A1A1AA]">{activeGroup.lokasi}</span>
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400">{activeGroup.lokasi}</span>
                   </div>
-                  <h3 className="text-base font-semibold text-[#F8FAFC] leading-snug">
+                  <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">
                     {activeGroup.machineName}
                   </h3>
                 </div>
@@ -756,7 +756,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
 
               {/* Filter Tab Frekuensi Jadwal */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-[#A1A1AA]">
+                <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
                   <span>Pilih Frekuensi Jadwal PM:</span>
                   <span>
                     Titik hijau menandakan frekuensi jadwal aktif di Plan PM mesin ini
@@ -774,8 +774,8 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                         onClick={() => setSelectedFreqState(freq)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                           isSelected
-                            ? 'bg-[#D4AF37]/18 border-[#D4AF37]/50 text-[#F3DC99] font-semibold'
-                            : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.18]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 font-semibold'
+                            : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600'
                         }`}
                       >
                         {hasPlan && (
@@ -788,10 +788,10 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                         <span
                           className={`px-1.5 py-0.2 rounded text-[10px] font-mono tabular-nums ${
                             isSelected
-                              ? 'bg-[#D4AF37]/25 text-[#F3DC99]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300'
                               : count > 0
-                                ? 'bg-white/[0.08] text-[#E4E4E7]'
-                                : 'bg-[#0B0D12] text-[#71717A]'
+                                ? 'bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200'
+                                : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400'
                           }`}
                         >
                           {count}
@@ -803,11 +803,11 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               </div>
 
               {/* Bar Pengaturan Global Wajib Foto (Per Mesin & Per Jadwal Frekuensi) */}
-              <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <FlaticonIcon name="camera" variant="sr" size="xs" className="text-[#E8C670]" />
-                    <span className="font-semibold text-[#F8FAFC]">
+                    <FlaticonIcon name="camera" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
+                    <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Aturan Wajib Foto Teknisi ({activeFreq})
                     </span>
                     <StatusBadge
@@ -820,7 +820,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                       }
                     />
                   </div>
-                  <p className="text-[11px] text-[#A1A1AA]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">
                     Jika toggle global Mesin atau Jadwal dimatikan, Teknisi dapat menyelesaikan PM tanpa wajib foto. Admin &amp; Super Admin selalu bebas menyimpan dengan/tanpa foto.
                   </p>
                 </div>
@@ -833,8 +833,8 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                       onClick={() => void handleToggleGlobalAssetPhoto()}
                       className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                         photoPolicy.assetWajibFoto
-                          ? 'bg-emerald-500/14 border-emerald-500/40 text-emerald-300'
-                          : 'bg-amber-500/14 border-amber-500/40 text-amber-200'
+                          ? 'bg-emerald-500/14 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/14 border-amber-500/40 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       <FlaticonIcon name="camera" size="xs" />
@@ -849,8 +849,8 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                       onClick={() => void handleToggleSchedulePhoto()}
                       className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                         photoPolicy.planWajibFoto
-                          ? 'bg-emerald-500/14 border-emerald-500/40 text-emerald-300'
-                          : 'bg-amber-500/14 border-amber-500/40 text-amber-200'
+                          ? 'bg-emerald-500/14 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-500/14 border-amber-500/40 text-amber-800 dark:text-amber-300'
                       }`}
                     >
                       <span>Jadwal {activeFreq}: {photoPolicy.planWajibFoto ? 'ON' : 'OFF'}</span>
@@ -858,12 +858,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                   )}
 
                   {currentItems.length > 0 && (
-                    <div className="inline-flex items-center rounded-lg bg-[#0B0D12] border border-white/[0.08] p-0.5 text-[11px]">
+                    <div className="inline-flex items-center rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-[11px]">
                       <button
                         type="button"
                         disabled={setPhotoPolicy.isPending}
                         onClick={() => void handleBulkItemsPhoto(true)}
-                        className="px-2 py-1 rounded text-[#6EE7B7] hover:bg-white/[0.05] cursor-pointer font-medium"
+                        className="px-2 py-1 rounded text-emerald-700 dark:text-emerald-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer font-medium"
                         title="Aktifkan wajib foto pada seluruh item di frekuensi ini"
                       >
                         Semua Item ON
@@ -872,7 +872,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                         type="button"
                         disabled={setPhotoPolicy.isPending}
                         onClick={() => void handleBulkItemsPhoto(false)}
-                        className="px-2 py-1 rounded text-[#FCD34D] hover:bg-white/[0.05] cursor-pointer font-medium"
+                        className="px-2 py-1 rounded text-amber-800 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer font-medium"
                         title="Matikan wajib foto pada seluruh item di frekuensi ini"
                       >
                         Semua Item OFF
@@ -885,23 +885,23 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               {/* Daftar Item Checklist pada Frekuensi Terpilih */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F8FAFC]">
+                  <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Daftar Item Checklist · Frekuensi {activeFreq} ({currentItems.length} Item)
                   </span>
                   {currentItems.length > 1 && (
-                    <span className="text-[11px] text-[#71717A]">
-                      Seret baris <strong className="text-[#E8C670] font-mono">⋮⋮</strong> atau klik ▲ / ▼ untuk mengurutkan
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Seret baris <strong className="text-amber-700 dark:text-amber-300 font-mono">⋮⋮</strong> atau klik ▲ / ▼ untuk mengurutkan
                     </span>
                   )}
                 </div>
 
                 {currentItems.length === 0 ? (
-                  <div className="bg-[#141821] rounded-xl border border-dashed border-white/[0.12] p-8 text-center space-y-2.5">
-                    <p className="text-xs font-medium text-[#E4E4E7]">
+                  <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-dashed border-slate-200 dark:border-slate-700/60 p-8 text-center space-y-2.5">
+                    <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
                       Belum ada master item checklist khusus untuk frekuensi{' '}
-                      <strong className="text-[#F3DC99]">{activeFreq}</strong> pada mesin ini.
+                      <strong className="text-amber-800 dark:text-amber-300">{activeFreq}</strong> pada mesin ini.
                     </p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Tambahkan poin pemeriksaan agar saat jadwal {activeFreq} dibuka, formulir menampilkan item sesuai standar mesin ini.
                     </p>
                     <div className="pt-1 flex justify-center gap-2">
@@ -938,10 +938,10 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                             setDraggedItemId(null);
                             setDragOverItemId(null);
                           }}
-                          className={`bg-[#141821] rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                          className={`bg-slate-100 dark:bg-[#1e293b] rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                             isDragOver
-                              ? 'border-[#D4AF37] bg-[#D4AF37]/10'
-                              : 'border-white/[0.08] hover:border-white/[0.16]'
+                              ? 'border-amber-500 dark:border-[#f59e0b] bg-amber-50 dark:bg-[#f59e0b]/15'
+                              : 'border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                           }`}
                         >
                           <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -949,11 +949,11 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                             <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
                               <span
                                 title="Seret untuk mengubah urutan"
-                                className="text-[#71717A] hover:text-[#E8C670] cursor-grab active:cursor-grabbing font-mono text-sm select-none px-1"
+                                className="text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 cursor-grab active:cursor-grabbing font-mono text-sm select-none px-1"
                               >
                                 ⋮⋮
                               </span>
-                              <span className="w-7 h-7 rounded-lg bg-[#0B0D12] border border-[#D4AF37]/35 text-[#F3DC99] font-mono text-xs font-semibold tabular-nums flex items-center justify-center">
+                              <span className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 font-mono text-xs font-semibold tabular-nums flex items-center justify-center">
                                 {idx + 1}
                               </span>
                             </div>
@@ -961,25 +961,25 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                             {/* Detail Item Cek & Parameter Standar */}
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-semibold text-[#F8FAFC]">
+                                <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                                   {tpl.pertanyaan}
                                 </span>
-                                <span className="font-mono text-[10px] text-[#71717A]">
+                                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
                                   ({tpl.kode})
                                 </span>
                               </div>
-                              <p className="text-[11px] text-[#A1A1AA]">
-                                <span className="text-[#71717A]">Standar / Kriteria OK:</span>{' '}
-                                <span className="text-[#E4E4E7]">
+                              <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                                <span className="text-slate-500 dark:text-slate-400">Standar / Kriteria OK:</span>{' '}
+                                <span className="text-slate-700 dark:text-slate-200">
                                   {tpl.parameter_standar || 'Kondisi baik & berfungsi normal'}
                                 </span>
                               </p>
                               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                <span className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] text-[10px] font-medium text-[#CBD5E1]">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[10px] font-medium text-slate-700 dark:text-slate-300">
                                   Input: {PM_INPUT_TYPE_LABELS[tpl.tipe] || tpl.tipe}
                                   {tpl.satuan ? ` (${tpl.satuan})` : ''}
                                 </span>
-                                <span className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-[#D4AF37]/25 text-[10px] font-medium text-[#E8C670]">
+                                <span className="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] font-medium text-amber-700 dark:text-amber-300">
                                   {normalizePmFrequencyLabel(tpl.frekuensi)}
                                 </span>
                               </div>
@@ -999,8 +999,8 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                               }
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1 ${
                                 effectiveItemPhoto
-                                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                                  : 'bg-[#0B0D12] border-white/[0.1] text-[#A1A1AA]'
+                                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400'
                               }`}
                             >
                               <FlaticonIcon name="camera" size="xs" />
@@ -1010,13 +1010,13 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                               </span>
                             </button>
 
-                            <div className="inline-flex items-center rounded-lg bg-[#0B0D12] border border-white/[0.08]">
+                            <div className="inline-flex items-center rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
                               <button
                                 type="button"
                                 disabled={idx === 0 || reorderTpl.isPending}
                                 onClick={() => void handleMoveUpDown(idx, -1)}
                                 title="Geser Naik"
-                                className="p-1.5 text-[#A1A1AA] hover:text-[#F8FAFC] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+                                className="p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                               >
                                 <FlaticonIcon name="angle-small-up" size="sm" />
                               </button>
@@ -1025,7 +1025,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                                 disabled={idx === currentItems.length - 1 || reorderTpl.isPending}
                                 onClick={() => void handleMoveUpDown(idx, 1)}
                                 title="Geser Turun"
-                                className="p-1.5 text-[#A1A1AA] hover:text-[#F8FAFC] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed border-l border-white/[0.06]"
+                                className="p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed border-l border-slate-200 dark:border-slate-700/60"
                               >
                                 <FlaticonIcon name="angle-small-down" size="sm" />
                               </button>
@@ -1035,7 +1035,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                               type="button"
                               onClick={() => openEditModal(tpl)}
                               title="Edit Item"
-                              className="p-1.5 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#E4E4E7] hover:border-[#D4AF37]/45 cursor-pointer"
+                              className="p-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
                             >
                               <FlaticonIcon name="edit" size="xs" />
                             </button>
@@ -1045,7 +1045,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                               onClick={() => void handleDeleteItem(tpl)}
                               disabled={deleteTpl.isPending}
                               title="Hapus Item"
-                              className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                             >
                               <FlaticonIcon name="trash" size="xs" />
                             </button>
@@ -1091,15 +1091,15 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         }
       >
         <form onSubmit={handleSaveItem} className="space-y-3 text-xs">
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] px-3 py-2 text-[11px] text-[#A1A1AA]">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3 py-2 text-[11px] text-[#475569] dark:text-slate-400">
             Mesin / Aset:{' '}
-            <strong className="text-[#F8FAFC]">{activeGroup?.machineName || '-'}</strong> (
+            <strong className="text-[#0f172a] dark:text-[#f8fafc]">{activeGroup?.machineName || '-'}</strong> (
             {activeGroup?.lokasi || '-'})
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 1. Urutan / No *
               </label>
               <input
@@ -1115,7 +1115,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 2. Frekuensi Jadwal *
               </label>
               <select
@@ -1135,7 +1135,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               3. Item Cek (Nama Poin Pemeriksaan) *
             </label>
             <input
@@ -1149,7 +1149,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               4. Parameter Standar / Kriteria OK *
             </label>
             <textarea
@@ -1166,7 +1166,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 5. Tipe Input Aktual *
               </label>
               <select
@@ -1187,7 +1187,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Satuan Ukur (Opsional)
               </label>
               <input
@@ -1201,12 +1201,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             </div>
           </div>
 
-          <label className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-3 cursor-pointer">
+          <label className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-3 cursor-pointer">
             <div className="space-y-0.5">
-              <span className="text-xs font-semibold text-[#F8FAFC] block">
+              <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] block">
                 6. Pengaturan Wajib Foto (Teknisi)
               </span>
-              <span className="text-[11px] text-[#A1A1AA] block">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 block">
                 Default ON. Jika ON, Teknisi wajib melampirkan foto pada poin pemeriksaan ini.
               </span>
             </div>
@@ -1214,7 +1214,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               type="checkbox"
               checked={itemForm.wajib_foto}
               onChange={(e) => setItemForm((s) => ({ ...s, wajib_foto: e.target.checked }))}
-              className="w-4 h-4 accent-[#D4AF37] cursor-pointer shrink-0"
+              className="w-4 h-4 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer shrink-0"
             />
           </label>
         </form>
@@ -1249,13 +1249,13 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         }
       >
         <div className="space-y-3 text-xs">
-          <p className="text-[#A1A1AA]">
+          <p className="text-[#475569] dark:text-slate-400">
             Menyalin seluruh item aktif dari sumber di bawah ke{' '}
-            <strong className="text-[#F8FAFC]">{activeGroup?.machineName}</strong> pada frekuensi{' '}
-            <strong className="text-[#F3DC99]">{activeFreq}</strong>.
+            <strong className="text-[#0f172a] dark:text-[#f8fafc]">{activeGroup?.machineName}</strong> pada frekuensi{' '}
+            <strong className="text-amber-800 dark:text-amber-300">{activeFreq}</strong>.
           </p>
           <div>
-            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Sumber Mesin / Aset
             </label>
             <select
@@ -1273,7 +1273,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Sumber Frekuensi
             </label>
             <select

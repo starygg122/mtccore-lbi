@@ -123,7 +123,7 @@ export const MasterInitialModule: React.FC = () => {
       width: '130px',
       align: 'center',
       render: (row) => (
-        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/35 font-mono text-xs font-bold text-[#F3DC99] tracking-wider">
+        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono text-xs font-bold text-amber-800 dark:text-amber-300 tracking-wider">
           {row.inisial}
         </span>
       ),
@@ -133,14 +133,14 @@ export const MasterInitialModule: React.FC = () => {
       header: 'Kata Kunci Nama Mesin',
       width: '240px',
       render: (row) => (
-        <span className="font-semibold text-[#F8FAFC]">{row.keyword_nama_mesin}</span>
+        <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.keyword_nama_mesin}</span>
       ),
     },
     {
       key: 'keterangan',
       header: 'Keterangan',
       render: (row) => (
-        <span className="text-xs text-[#A1A1AA]">{row.keterangan || '-'}</span>
+        <span className="text-xs text-[#475569] dark:text-slate-400">{row.keterangan || '-'}</span>
       ),
     },
     {
@@ -170,7 +170,7 @@ export const MasterInitialModule: React.FC = () => {
             <button
               type="button"
               onClick={() => openEdit(row)}
-              className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/45 text-[#F8FAFC] text-[11px] font-semibold cursor-pointer"
+              className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[#0f172a] dark:text-[#f8fafc] text-[11px] font-semibold cursor-pointer"
             >
               Edit
             </button>
@@ -178,28 +178,28 @@ export const MasterInitialModule: React.FC = () => {
               type="button"
               onClick={() => void handleDelete(row)}
               title="Hapus inisial"
-              className="luxury-tactile px-2 py-1.5 rounded-lg bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 text-red-300 cursor-pointer"
+              className="luxury-tactile px-2 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-500/30 hover:bg-red-500/20 text-red-700 dark:text-red-300 cursor-pointer"
             >
               <FlaticonIcon name="trash" size="xs" />
             </button>
           </div>
         ) : (
-          <span className="text-[11px] text-[#71717A]">Read-only</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Read-only</span>
         ),
     },
   ];
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Standar ID Equipment · Segmen AAA-XX
           </span>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-1">
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1">
             Master Inisial Mesin (3 Huruf Kapital)
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Daftar kata kunci nama mesin untuk auto-lookup kode 3 huruf (mis. Kompresor → CMP, Boiler → BOI, AC Indoor → ACU).
           </p>
         </div>
@@ -218,12 +218,12 @@ export const MasterInitialModule: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
         <div className="relative sm:col-span-2">
           <FlaticonIcon
             name="search"
             size="sm"
-            className="text-[#71717A] absolute left-3 top-2.5"
+            className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
           />
           <input
             type="text"
@@ -289,7 +289,7 @@ export const MasterInitialModule: React.FC = () => {
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 text-xs">
           <div>
-            <label className="text-[11px] font-semibold text-[#E8C670] block mb-1">
+            <label className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 block mb-1">
               Kata Kunci Nama Mesin *
             </label>
             <input
@@ -304,7 +304,7 @@ export const MasterInitialModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#E8C670] block mb-1">
+            <label className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 block mb-1">
               Inisial (Wajib 3 Huruf Kapital) *
             </label>
             <input
@@ -322,13 +322,13 @@ export const MasterInitialModule: React.FC = () => {
               placeholder="CMP"
               className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono font-bold uppercase tracking-widest"
             />
-            <p className="text-[10px] text-[#71717A] mt-1">
-              Contoh hasil ID: <span className="font-mono text-[#E8C670]">EQP/001/202707/RM01/{(form.inisial || 'CMP').padEnd(3, 'X')}-01/ME/LBI1</span>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+              Contoh hasil ID: <span className="font-mono text-amber-700 dark:text-amber-300">EQP/001/202707/RM01/{(form.inisial || 'CMP').padEnd(3, 'X')}-01/ME/LBI1</span>
             </p>
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Keterangan (Opsional)
             </label>
             <textarea
@@ -341,13 +341,13 @@ export const MasterInitialModule: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
             <input
               disabled={!canEdit}
               type="checkbox"
               checked={form.is_active}
               onChange={(e) => setForm((s) => ({ ...s, is_active: e.target.checked }))}
-              className="rounded accent-[#D4AF37]"
+              className="rounded accent-amber-600 dark:accent-[#f59e0b]"
             />
             Aktif (dipakai untuk auto-lookup saat membuat Kartu Mesin)
           </label>

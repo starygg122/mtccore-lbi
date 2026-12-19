@@ -827,22 +827,19 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
   );
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Barang Baru"
-          subtitle="Permintaan Pembelian"
           items={secItems}
           activeItemId={section}
           onSelect={(id) => setSection(id as SectionKey)}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="new-item-pr-secbar"
-          className="w-full lg:w-auto"
           footer={
             <div className="flex items-center justify-between">
               <span>Server WIB</span>
-              <span className="font-mono font-semibold text-[#F3DC99] tabular-nums">
+              <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                 {wibTimeShort}
               </span>
             </div>
@@ -851,7 +848,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
         <div className="flex-1 min-w-0 w-full space-y-4">
           {/* Accurate Online-style 2-Tab Workspace Bar ("Input Permintaan" | "History Permintaan") */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2">
             <nav aria-label="Tab Permintaan Barang Baru" className="flex items-center gap-1">
               {canCreate && (
                 <button
@@ -859,8 +856,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                   onClick={() => setSection('input')}
                   className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
                     section === 'input'
-                      ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/[0.08]'
-                      : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                      ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-[#f59e0b]/12'
+                      : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                   }`}
                 >
                   <FlaticonIcon
@@ -882,8 +879,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 onClick={() => setSection('history')}
                 className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
                   section === 'history'
-                    ? 'border-[#D4AF37] text-[#F3DC99] bg-[#D4AF37]/[0.08]'
-                    : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+                    ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-[#f59e0b]/12'
+                    : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                 }`}
               >
                 <FlaticonIcon
@@ -897,15 +894,15 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     {waitingVerifyCount}
                   </span>
                 ) : (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-white/[0.06] text-[#A1A1AA]">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-slate-100/80 dark:bg-white/[0.05] text-[#475569] dark:text-slate-400">
                     {requests.length}
                   </span>
                 )}
               </button>
             </nav>
 
-            <div className="py-1.5 flex items-center gap-2 text-[11px] text-[#A1A1AA]">
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 text-[#6EE7B7] border border-emerald-500/30">
+            <div className="py-1.5 flex items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {isSynced ? `WIB ${wibTimeShort}` : 'Sinkronisasi...'}
               </span>
@@ -914,7 +911,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           </div>
 
           {banner && (
-            <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] flex flex-wrap items-center justify-between gap-2">
+            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-medium">
                 <FlaticonIcon name="check-circle" variant="sr" size="md" />
                 <span>{banner.text}</span>
@@ -934,7 +931,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 <button
                   type="button"
                   onClick={() => setBanner(null)}
-                  className="text-[11px] text-[#A1A1AA] hover:text-white px-2 py-1 cursor-pointer"
+                  className="text-[11px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white px-2 py-1 cursor-pointer"
                 >
                   Tutup
                 </button>
@@ -948,7 +945,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           {section === 'input' && canCreate && (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold text-[#F8FAFC]">
+                <h1 className="text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Form Permintaan Pembelian Barang Baru
                 </h1>
 
@@ -976,7 +973,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
               </div>
 
               {/* Header Form 4 Field */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 <div>
                   <ShiftTechnicianSelector
                     mode="single"
@@ -992,7 +989,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block">
                     Shift / Jam
                   </label>
                   {isAdmin ? (
@@ -1005,7 +1002,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                           className={`flex-1 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                             effectiveShift === s
                               ? 'luxury-btn-gold border-[#F3DC99]/40'
-                              : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                              : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                           }`}
                         >
                           Shift {s}
@@ -1013,15 +1010,15 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       ))}
                     </div>
                   ) : (
-                    <div className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono text-[#F3DC99] flex items-center justify-between">
+                    <div className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono text-amber-800 dark:text-amber-300 flex items-center justify-between">
                       <span>{shiftLabel}</span>
-                      <FlaticonIcon name="lock" size="xs" className="text-[#71717A]" />
+                      <FlaticonIcon name="lock" size="xs" className="text-slate-500 dark:text-slate-400" />
                     </div>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block">
                     Tanggal Pengajuan
                   </label>
                   {isAdmin ? (
@@ -1032,19 +1029,19 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono tabular-nums"
                     />
                   ) : (
-                    <div className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono tabular-nums text-[#F8FAFC] flex items-center justify-between">
+                    <div className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] flex items-center justify-between">
                       <span>{effectiveDate}</span>
-                      <FlaticonIcon name="calendar-check" size="xs" className="text-[#71717A]" />
+                      <FlaticonIcon name="calendar-check" size="xs" className="text-slate-500 dark:text-slate-400" />
                     </div>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                       No. WO / PM (jika ada)
                     </label>
-                    <div className="inline-flex rounded-lg bg-[#0B0D12] p-0.5 border border-white/[0.08]">
+                    <div className="inline-flex rounded-lg bg-slate-50 dark:bg-[#0b1220] p-0.5 border border-slate-200 dark:border-slate-700/60">
                       <button
                         type="button"
                         onClick={() => {
@@ -1056,8 +1053,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         }}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-semibold cursor-pointer ${
                           refMode === 'manual'
-                            ? 'bg-[#D4AF37] text-[#0B0D12]'
-                            : 'text-[#A1A1AA] hover:text-white'
+                            ? 'bg-[#f59e0b] text-[#0B0D12]'
+                            : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                         }`}
                       >
                         Manual
@@ -1070,8 +1067,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         }}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-semibold cursor-pointer ${
                           refMode === 'auto'
-                            ? 'bg-[#D4AF37] text-[#0B0D12]'
-                            : 'text-[#A1A1AA] hover:text-white'
+                            ? 'bg-[#f59e0b] text-[#0B0D12]'
+                            : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                         }`}
                       >
                         Pilih WO/PM
@@ -1097,7 +1094,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                           : 'Ketik No. WO / PM (opsional)'
                       }
                       className={`luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono ${
-                        refMode === 'auto' ? 'cursor-pointer border-[#D4AF37]/35 text-[#F3DC99]' : ''
+                        refMode === 'auto' ? 'cursor-pointer border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300' : ''
                       }`}
                     />
                     {refMode === 'auto' && (
@@ -1105,7 +1102,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         type="button"
                         onClick={() => setWoPickerOpen(true)}
                         aria-label="Buka daftar WO / PM"
-                        className="luxury-tactile px-2.5 py-2 rounded-xl bg-[#141821] border border-[#D4AF37]/35 text-[#F3DC99] cursor-pointer shrink-0"
+                        className="luxury-tactile px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 cursor-pointer shrink-0"
                       >
                         <FlaticonIcon name="search" size="xs" />
                       </button>
@@ -1115,9 +1112,9 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
               </div>
 
               {/* Tabel Item Barang 11 Kolom + Cek Cepat Anti-Duplikat Master Gudang */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#141821]/60">
-                  <span className="text-xs font-semibold text-[#F8FAFC] tabular-nums">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 bg-slate-100/60 dark:bg-[#1e293b]/60">
+                  <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                     Item Permintaan ({lines.length} baris)
                   </span>
                   <TactileButton
@@ -1132,7 +1129,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
                 <div className="overflow-x-auto lenis-scroller">
                   <table className="w-full min-w-[1260px] text-xs border-collapse">
-                    <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                    <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <tr>
                         <th className="px-2 py-2.5 text-center w-9 font-semibold">No</th>
                         <th className="px-2 py-2.5 text-left min-w-[260px] font-semibold">
@@ -1152,12 +1149,12 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         <th className="px-2 py-2.5 text-center w-10" />
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                       {lines.map((line, idx) => {
                         const similarMatches = similarMatchesMap.get(line.key) ?? [];
                         return (
                           <tr key={line.key} className="align-top hover:bg-white/[0.015]">
-                            <td className="px-2 py-2.5 text-center font-mono text-[#A1A1AA] tabular-nums">
+                            <td className="px-2 py-2.5 text-center font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                               {idx + 1}
                             </td>
                             <td className="px-1.5 py-2 space-y-1">
@@ -1171,21 +1168,21 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                               {similarMatches.map((m) => (
                                 <div
                                   key={m.sparepart.id}
-                                  className="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-md px-2 py-1 flex items-start gap-1.5 leading-snug"
+                                  className="text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 border border-amber-500/25 rounded-md px-2 py-1 flex items-start gap-1.5 leading-snug"
                                 >
                                   <FlaticonIcon
                                     name="triangle-warning"
                                     variant="sr"
                                     size="xs"
-                                    className="text-amber-400 mt-0.5 shrink-0"
+                                    className="text-amber-700 dark:text-amber-400 mt-0.5 shrink-0"
                                   />
                                   <span>
                                     Item serupa sudah terdaftar di Gudang:{' '}
-                                    <strong className="font-mono text-[#F3DC99]">
+                                    <strong className="font-mono text-amber-800 dark:text-amber-300">
                                       {m.sparepart.part_code}
                                     </strong>{' '}
                                     - {m.sparepart.part_name}, Stok:{' '}
-                                    <strong className="tabular-nums text-white">
+                                    <strong className="tabular-nums text-[#0f172a] dark:text-white">
                                       {m.sparepart.current_stock} {m.sparepart.unit}
                                     </strong>
                                   </span>
@@ -1267,7 +1264,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                               </select>
                             </td>
                             <td className="px-1.5 py-2">
-                              <div className="flex items-center justify-center gap-1 bg-[#0B0D12] p-0.5 rounded-lg border border-white/[0.08]">
+                              <div className="flex items-center justify-center gap-1 bg-slate-50 dark:bg-[#0b1220] p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
                                 {(['Sudah', 'Belum'] as const).map((opt) => (
                                   <button
                                     key={opt}
@@ -1276,9 +1273,9 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                     className={`flex-1 px-1.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition-colors ${
                                       line.foto_info_grup === opt
                                         ? opt === 'Sudah'
-                                          ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                        : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                          ? 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                                          : 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                                        : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                                     }`}
                                   >
                                     {opt}
@@ -1315,7 +1312,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                 disabled={lines.length <= 1}
                                 onClick={() => removeLine(line.key)}
                                 aria-label="Hapus baris"
-                                className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/20 text-[#71717A] hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                               >
                                 <FlaticonIcon name="trash" size="xs" />
                               </button>
@@ -1345,12 +1342,12 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                   onStateChange={handleTechSigStateChange}
                 />
 
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3 min-h-[196px]">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3 min-h-[196px]">
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Diperiksa &amp; Diajukan oleh — Koordinator
                     </p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       Jika belum selesai hingga batas akhir shift, pengisian tersimpan otomatis sebagai DRAFT milik shift aktif.
                     </p>
                   </div>
@@ -1362,7 +1359,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                  <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                     <TactileButton
                       variant="secondary"
                       onClick={resetForm}
@@ -1393,15 +1390,15 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
           {section === 'history' && (
             <div className="space-y-4">
               {/* Header & Multi-Filter Bar */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-[#F8FAFC]">
+                    <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       History Permintaan Barang Baru
                     </h2>
-                    <p className="text-xs text-[#A1A1AA] tabular-nums">
+                    <p className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                       Menampilkan {filteredRequests.length} dari {requests.length} dokumen ·{' '}
-                      <span className="text-[#FCD34D]">{waitingVerifyCount} Menunggu Verifikasi</span>
+                      <span className="text-amber-800 dark:text-amber-300">{waitingVerifyCount} Menunggu Verifikasi</span>
                     </p>
                   </div>
 
@@ -1424,7 +1421,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     <FlaticonIcon
                       name="search"
                       size="xs"
-                      className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+                      className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
                     />
                     <input
                       type="text"
@@ -1498,10 +1495,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
               </div>
 
               {/* Tabel History Permintaan */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
                 <div className="overflow-x-auto lenis-scroller">
                   <table className="w-full min-w-[1100px] text-xs text-left border-collapse">
-                    <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                    <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <tr>
                         <th className="px-3.5 py-2.5 font-semibold w-44">Tanggal &amp; Jam Input</th>
                         <th className="px-3 py-2.5 font-semibold w-24">Shift</th>
@@ -1515,7 +1512,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         <th className="px-3 py-2.5 font-semibold text-center w-20">Aksi</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                       {loadingRequests ? (
                         <tr>
                           <td colSpan={8} className="p-4">
@@ -1524,7 +1521,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         </tr>
                       ) : filteredRequests.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="px-4 py-10 text-center text-[#71717A]">
+                          <td colSpan={8} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400">
                             Tidak ada data permintaan barang baru yang sesuai filter.
                           </td>
                         </tr>
@@ -1544,43 +1541,43 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                             <React.Fragment key={rec.id}>
                               <tr className="hover:bg-white/[0.02] transition-colors align-top">
                                 <td className="px-3.5 py-3">
-                                  <div className="font-mono font-medium text-[#F8FAFC] tabular-nums">
+                                  <div className="font-mono font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                                     {formatWibDateTimeFromIso(rec.created_at)}
                                   </div>
-                                  <div className="text-[10px] font-mono text-[#E8C670] mt-0.5">
+                                  <div className="text-[10px] font-mono text-amber-700 dark:text-amber-300 mt-0.5">
                                     {rec.request_code}
                                   </div>
                                 </td>
 
                                 <td className="px-3 py-3">
-                                  <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] font-mono font-semibold text-[#E4E4E7] whitespace-nowrap">
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 font-mono font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">
                                     Shift {rec.shift}
                                   </span>
                                 </td>
 
                                 <td className="px-3 py-3">
-                                  <div className="font-medium text-[#F8FAFC]">
+                                  <div className="font-medium text-[#0f172a] dark:text-[#f8fafc]">
                                     {rec.technician_name}
                                   </div>
                                   {rec.coordinator_name && (
-                                    <div className="text-[10px] text-[#71717A] truncate max-w-[150px]">
+                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[150px]">
                                       Koord: {rec.coordinator_name}
                                     </div>
                                   )}
                                 </td>
 
-                                <td className="px-3 py-3 font-mono text-[#E4E4E7]">
+                                <td className="px-3 py-3 font-mono text-slate-700 dark:text-slate-200">
                                   {rec.wo_pm_number ? (
                                     <span className="inline-flex items-center gap-1">
                                       {rec.ref_type && (
-                                        <span className="px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] text-[#E8C670]">
+                                        <span className="px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-[10px] text-amber-700 dark:text-amber-300">
                                           {rec.ref_type}
                                         </span>
                                       )}
                                       <span>{rec.wo_pm_number}</span>
                                     </span>
                                   ) : (
-                                    <span className="text-[#52525B]">-</span>
+                                    <span className="text-slate-400 dark:text-slate-500">-</span>
                                   )}
                                 </td>
 
@@ -1592,7 +1589,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                     className="w-full text-left group cursor-pointer space-y-1"
                                   >
                                     {rec.items.length === 0 ? (
-                                      <span className="text-[#71717A] italic">
+                                      <span className="text-slate-500 dark:text-slate-400 italic">
                                         (Draft tanpa baris barang)
                                       </span>
                                     ) : (
@@ -1602,23 +1599,23 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                             key={it.id}
                                             className="flex items-center justify-between gap-2 text-xs"
                                           >
-                                            <span className="text-[#F8FAFC] group-hover:text-[#F3DC99] truncate max-w-[230px]">
+                                            <span className="text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] truncate max-w-[230px]">
                                               • {it.nama_spek}
                                             </span>
-                                            <span className="font-mono tabular-nums text-[#A1A1AA] shrink-0">
+                                            <span className="font-mono tabular-nums text-[#475569] dark:text-slate-400 shrink-0">
                                               {it.qty_diminta} {it.satuan}
                                             </span>
                                           </div>
                                         ))}
                                         {rec.items.length > 3 && (
-                                          <div className="text-[10px] text-[#E8C670]">
+                                          <div className="text-[10px] text-amber-700 dark:text-amber-300">
                                             +{rec.items.length - 3} item lainnya...
                                           </div>
                                         )}
                                       </div>
                                     )}
 
-                                    <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#E8C670] pt-0.5">
+                                    <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300 pt-0.5">
                                       <FlaticonIcon
                                         name={isExpanded ? 'angle-small-down' : 'angle-small-right'}
                                         size="xs"
@@ -1649,14 +1646,14 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                       <button
                                         type="button"
                                         onClick={() => handleResumeDraftRow(rec)}
-                                        className="mt-1 px-2 py-0.5 rounded-md bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#F3DC99] text-[10px] font-semibold hover:bg-[#D4AF37] hover:text-[#0B0D12] cursor-pointer transition-colors"
+                                        className="mt-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-[10px] font-semibold hover:bg-[#D4AF37] hover:text-[#0B0D12] cursor-pointer transition-colors"
                                       >
                                         Lanjutkan Draft
                                       </button>
                                     </div>
                                   )}
                                   {!isAdmin && rec.status !== 'DRAFT' && (
-                                    <div className="text-[10px] text-[#71717A] tabular-nums">
+                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                                       {editPerm.canEdit
                                         ? `Edit ${rec.edit_count}/1`
                                         : 'Terkunci (Read-Only)'}
@@ -1678,8 +1675,8 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                     }}
                                     className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
                                       isRadialOpenForRow
-                                        ? 'bg-[#D4AF37] border-[#F3DC99] text-[#0B0D12]'
-                                        : 'bg-[#141821] border-white/[0.12] text-[#E8C670] hover:border-[#D4AF37]/50'
+                                        ? 'bg-[#f59e0b] border-[#F3DC99] text-[#0B0D12]'
+                                        : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
                                     }`}
                                   >
                                     <FlaticonIcon name="apps" size="sm" />
@@ -1690,10 +1687,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                               {/* Expandable Detail Row: seluruh item beserta Status Nomor PR & Master Gudang */}
                               {isExpanded && (
                                 <tr className="bg-[#090B0F]">
-                                  <td colSpan={8} className="px-4 py-3 border-t border-white/[0.06]">
-                                    <div className="rounded-xl border border-white/[0.08] overflow-x-auto bg-[#0E1117]">
+                                  <td colSpan={8} className="px-4 py-3 border-t border-slate-200 dark:border-slate-700/60">
+                                    <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto bg-white dark:bg-[#152033]">
                                       <table className="w-full min-w-[900px] text-xs border-collapse">
-                                        <thead className="bg-[#141821] text-[#A1A1AA] border-b border-white/[0.08]">
+                                        <thead className="bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                                           <tr>
                                             <th className="px-2.5 py-2 text-center w-9">No</th>
                                             <th className="px-2.5 py-2 text-left">
@@ -1710,19 +1707,19 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                             <th className="px-2.5 py-2 text-center w-24">
                                               Foto Grup
                                             </th>
-                                            <th className="px-2.5 py-2 text-left w-44 text-[#F3DC99]">
+                                            <th className="px-2.5 py-2 text-left w-44 text-amber-800 dark:text-amber-300">
                                               Status Nomor PR (Admin)
                                             </th>
                                             <th className="px-2.5 py-2 text-left">Keterangan</th>
                                           </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-white/[0.06]">
+                                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                                           {rec.items.map((it) => (
                                             <tr key={it.id}>
-                                              <td className="px-2.5 py-2 text-center font-mono text-[#A1A1AA]">
+                                              <td className="px-2.5 py-2 text-center font-mono text-[#475569] dark:text-slate-400">
                                                 {it.line_no}
                                               </td>
-                                              <td className="px-2.5 py-2 text-[#F8FAFC] font-medium">
+                                              <td className="px-2.5 py-2 text-[#0f172a] dark:text-[#f8fafc] font-medium">
                                                 <div>{it.nama_spek}</div>
                                                 {it.registered_part_code && (
                                                   <span className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono mieruka-pill-normal">
@@ -1730,13 +1727,13 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                                   </span>
                                                 )}
                                               </td>
-                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                              <td className="px-2.5 py-2 text-[#475569] dark:text-slate-400">
                                                 {it.part_no_merk || '-'}
                                               </td>
-                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                              <td className="px-2.5 py-2 text-[#475569] dark:text-slate-400">
                                                 {it.mesin_unit || '-'}
                                               </td>
-                                              <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#F8FAFC]">
+                                              <td className="px-2.5 py-2 text-center font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                                                 {it.qty_diminta} {it.satuan}
                                               </td>
                                               <td className="px-2.5 py-2 text-center">
@@ -1755,14 +1752,14 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                                   label={it.foto_info_grup}
                                                 />
                                               </td>
-                                              <td className="px-2.5 py-2 font-mono font-semibold text-[#F3DC99]">
+                                              <td className="px-2.5 py-2 font-mono font-semibold text-amber-800 dark:text-amber-300">
                                                 {it.admin_pr_status || (
-                                                  <span className="text-[#52525B] font-normal">
+                                                  <span className="text-slate-400 dark:text-slate-500 font-normal">
                                                     Belum diisi
                                                   </span>
                                                 )}
                                               </td>
-                                              <td className="px-2.5 py-2 text-[#A1A1AA]">
+                                              <td className="px-2.5 py-2 text-[#475569] dark:text-slate-400">
                                                 {it.keterangan || '-'}
                                               </td>
                                             </tr>

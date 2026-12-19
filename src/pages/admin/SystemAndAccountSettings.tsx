@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
 import { usePendingDevicesCount } from '../../hooks/useShiftSecurityQueries';
@@ -34,18 +34,33 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
       ? 'accounts'
       : initialSection;
 
-  const [activeSection, setActiveSection] = useState<SystemSettingsSectionId>(resolvedDefault);
+  const [activeSectionState, setActiveSectionState] = useState<{
+    sourceDefault: SystemSettingsSectionId;
+    section: SystemSettingsSectionId;
+  }>({ sourceDefault: resolvedDefault, section: resolvedDefault });
+  const activeSection =
+    activeSectionState.sourceDefault === resolvedDefault
+      ? activeSectionState.section
+      : resolvedDefault;
+
+  const [visitedSections, setVisitedSections] = useState<Record<SystemSettingsSectionId, boolean>>({
+    devices: resolvedDefault === 'devices',
+    accounts: resolvedDefault === 'accounts',
+    security: resolvedDefault === 'security',
+    logs_utils: resolvedDefault === 'logs_utils',
+  });
   const [secCollapsed, setSecCollapsed] = useState(false);
 
-  useEffect(() => {
-    setActiveSection(resolvedDefault);
-  }, [resolvedDefault]);
+  const handleSelectSection = (id: SystemSettingsSectionId) => {
+    setActiveSectionState({ sourceDefault: resolvedDefault, section: id });
+    setVisitedSections((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   if (!isAdmin) {
     return (
-      <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-red-200 font-medium">
-          Akses ditolak. Pengaturan Sistem &amp; Akun hanya dapat diakses oleh Admin &amp; Super Admin.
+      <div className="p-5">
+        <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/35 p-5 text-xs text-red-700 dark:text-red-300 font-medium">
+          Akses ditolak. Khusus Admin dan Super Admin.
         </div>
       </div>
     );
@@ -57,7 +72,6 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
           {
             id: 'devices',
             label: 'Perangkat & Token Teknisi',
-            description: 'Antrean PENDING & Device Label',
             icon: 'microchip' as const,
             badge: pendingCount > 0 ? pendingCount : undefined,
             badgeTone: 'kritis' as const,
@@ -67,7 +81,6 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
     {
       id: 'accounts',
       label: 'Manajemen Akun & Device',
-      description: 'User, Role, Password & Binding',
       icon: 'users',
     },
     ...(isSA
@@ -75,7 +88,6 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
           {
             id: 'security',
             label: 'WiFi Kantor & Geofencing',
-            description: '3 Saklar Lock, IP & Radius LBI',
             icon: 'shield-check' as const,
           },
         ]
@@ -83,31 +95,42 @@ export const SystemAndAccountSettings: React.FC<SystemAndAccountSettingsProps> =
     {
       id: 'logs_utils',
       label: 'Log Akses & Utilitas Sistem',
-      description: 'Audit IP/GPS, UOM, Backup & Health',
       icon: 'settings-sliders',
     },
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Sistem & Akun"
-          subtitle="5 Sub-Menu Terpusat"
           items={secItems}
           activeItemId={activeSection}
-          onSelect={(id) => setActiveSection(id as SystemSettingsSectionId)}
+          onSelect={(id) => handleSelectSection(id as SystemSettingsSectionId)}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="sys-account-settings-secbar"
         />
 
         <div className="flex-1 min-w-0 w-full">
-          {activeSection === 'devices' && isSA && <DeviceAndTokenPanel />}
-          {activeSection === 'accounts' && <AccountAndDeviceAssignPanel />}
-          {activeSection === 'security' && isSA && <WifiGeofenceSecurityPanel />}
-          {activeSection === 'logs_utils' && (
-            <AccessLogsAndUtilitiesPanel parentTab={parentTab} />
+          {(visitedSections.devices || activeSection === 'devices') && isSA && (
+            <div className={activeSection === 'devices' ? 'block' : 'hidden'}>
+              <DeviceAndTokenPanel />
+            </div>
+          )}
+          {(visitedSections.accounts || activeSection === 'accounts') && (
+            <div className={activeSection === 'accounts' ? 'block' : 'hidden'}>
+              <AccountAndDeviceAssignPanel />
+            </div>
+          )}
+          {(visitedSections.security || activeSection === 'security') && isSA && (
+            <div className={activeSection === 'security' ? 'block' : 'hidden'}>
+              <WifiGeofenceSecurityPanel />
+            </div>
+          )}
+          {(visitedSections.logs_utils || activeSection === 'logs_utils') && (
+            <div className={activeSection === 'logs_utils' ? 'block' : 'hidden'}>
+              <AccessLogsAndUtilitiesPanel parentTab={parentTab} />
+            </div>
           )}
         </div>
       </div>

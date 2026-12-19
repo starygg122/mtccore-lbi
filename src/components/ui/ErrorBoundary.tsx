@@ -49,8 +49,8 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
   render() {
     if (this.state.hasError) {
       return (
-        <div className="rounded-2xl bg-[#0E1117] border border-red-500/30 p-6 space-y-3">
-          <div className="flex items-center gap-2.5 text-red-400">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/30 p-6 space-y-3">
+          <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
             <FlaticonIcon name="shield-exclamation" variant="sr" size="md" />
             <h2 className="text-sm font-semibold">
               {this.state.isChunkError
@@ -59,18 +59,18 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </h2>
           </div>
           {this.state.isChunkError ? (
-            <p className="text-xs text-[#CBD5E1] leading-relaxed">
+            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
               Versi terbaru MTCCore LBI baru saja diterapkan di server sehingga modul lama perlu dimuat ulang. Klik tombol di bawah untuk menyegarkan halaman.
             </p>
           ) : null}
-          <p className="text-xs text-[#A1A1AA] font-mono break-all">
+          <p className="text-xs text-[#475569] dark:text-slate-400 font-mono break-all">
             {this.state.errorMessage}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={this.handleRetry}
-              className="px-3.5 py-1.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-xs font-semibold text-[#F3DC99] hover:bg-[#D4AF37]/25 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 transition-colors cursor-pointer"
             >
               {this.state.isChunkError ? 'Muat Ulang Versi Terbaru' : 'Coba Muat Ulang'}
             </button>
@@ -78,7 +78,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-3.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.10] text-xs font-semibold text-[#CBD5E1] hover:bg-white/[0.08] transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 Hard Reload Halaman
               </button>

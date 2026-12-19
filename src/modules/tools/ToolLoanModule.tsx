@@ -164,15 +164,15 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'kode',
       header: 'Kode Alat',
       width: '120px',
-      render: (t) => <span className="font-mono font-semibold text-[#E8C670]">{t.kode_alat}</span>,
+      render: (t) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{t.kode_alat}</span>,
     },
     {
       key: 'nama',
       header: 'Nama Alat Kerja',
       render: (t) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">{t.nama_alat}</p>
-          <p className="text-[11px] text-[#A1A1AA]">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{t.nama_alat}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">
             {t.kategori} · {t.lokasi_simpan}
           </p>
         </div>
@@ -184,7 +184,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       width: '110px',
       align: 'center',
       render: (t) => (
-        <span className="font-mono font-semibold tabular-nums text-[#F3DC99]">
+        <span className="font-mono font-semibold tabular-nums text-amber-800 dark:text-amber-300">
           {t.jumlah_tersedia} / {t.jumlah_total}
         </span>
       ),
@@ -228,17 +228,17 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'code',
       header: 'Kode Pinjam',
       width: '125px',
-      render: (l) => <span className="font-mono font-semibold text-[#E8C670]">{l.loan_code}</span>,
+      render: (l) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{l.loan_code}</span>,
     },
     {
       key: 'alat',
       header: 'Alat & Keperluan',
       render: (l) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
             {l.kode_alat} — {l.nama_alat} ({l.qty}x)
           </p>
-          <p className="text-[11px] text-[#A1A1AA]">
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">
             {l.no_wo ? `WO: ${l.no_wo} · ` : ''}
             {l.keperluan || '-'}
           </p>
@@ -249,7 +249,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       key: 'peminjam',
       header: 'Peminjam',
       width: '140px',
-      render: (l) => <span className="text-[#E4E4E7]">{l.peminjam_nama}</span>,
+      render: (l) => <span className="text-slate-700 dark:text-slate-200">{l.peminjam_nama}</span>,
     },
     {
       key: 'status',
@@ -283,19 +283,18 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             Kembalikan
           </TactileButton>
         ) : (
-          <span className="text-[11px] text-[#71717A]">{l.kondisi_kembali || '-'}</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">{l.kondisi_kembali || '-'}</span>
         ),
     },
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4" data-tab={parentTab.id}>
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4" data-tab={parentTab.id}>
       <AnnouncementsBanner />
 
       <div className="flex flex-col lg:flex-row gap-4 items-start">
         <SecondarySidebar
           title="Inventaris Alat"
-          subtitle="Sinkron Master Alat"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as ToolLoanSecView)}
@@ -304,13 +303,10 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-[#F8FAFC]">Peminjaman Alat Kerja Maintenance</h2>
-              <p className="text-xs text-[#A1A1AA]">
-                Alat baru yang ditambahkan di sini otomatis masuk ke Database → Master Alat.
-              </p>
-            </div>
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Peminjaman Alat
+            </h2>
             {canOperate && (
               <TactileButton
                 variant="obsidian"
@@ -394,7 +390,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         {borrowTool && (
           <form onSubmit={handleBorrowSubmit} className="space-y-3 text-xs">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Teknisi Peminjam (Super Admin dikecualikan)
               </label>
               <select
@@ -411,7 +407,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Jumlah Pinjam (Tersedia: {borrowTool.jumlah_tersedia})
               </label>
               <input
@@ -424,7 +420,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Tautkan ke Work Order (Opsional)
               </label>
               <select
@@ -443,7 +439,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Keperluan</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Keperluan</label>
               <input
                 type="text"
                 value={borrowKeperluan}
@@ -453,7 +449,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Rencana Kembali</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Rencana Kembali</label>
               <input
                 type="datetime-local"
                 value={borrowDue}
@@ -493,7 +489,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         {returnLoan && (
           <form onSubmit={handleReturnSubmit} className="space-y-3 text-xs">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Kondisi Saat Kembali</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Kondisi Saat Kembali</label>
               <select
                 value={returnKondisi}
                 onChange={(e) =>
@@ -556,7 +552,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               Kategori Alat
             </label>
             <select
@@ -575,7 +571,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               Nama Alat Kerja *
             </label>
             <input

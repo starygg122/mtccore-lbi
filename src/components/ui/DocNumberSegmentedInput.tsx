@@ -63,17 +63,17 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
     <div className="space-y-1">
       {label && (
         <div className="flex items-center justify-between gap-2">
-          <label className="text-[11px] font-medium text-[#A1A1AA]">
+          <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
             {label} {required ? '*' : ''}
           </label>
           {formatted && (
-            <span className="text-[10px] font-mono text-[#E8C670] tabular-nums">{formatted}</span>
+            <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300 tabular-nums">{formatted}</span>
           )}
         </div>
       )}
       <div className="flex items-center gap-1">
         <span
-          className={`px-2 ${py} rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-mono font-semibold text-[#F3DC99] shrink-0`}
+          className={`px-2 ${py} rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-mono font-semibold text-amber-800 dark:text-amber-300 shrink-0`}
         >
           {prefix}-
         </span>
@@ -89,7 +89,7 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
             </option>
           ))}
         </select>
-        <span className="text-xs text-[#71717A] font-mono">/</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">/</span>
         <select
           aria-label={`Bulan ${prefix}`}
           value={value.month}
@@ -102,7 +102,7 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
             </option>
           ))}
         </select>
-        <span className="text-xs text-[#71717A] font-mono">/</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">/</span>
         <input
           type="text"
           inputMode="numeric"

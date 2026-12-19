@@ -83,7 +83,7 @@ export const MasterAreaModule: React.FC = () => {
       header: 'Kode Gedung',
       width: '130px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.building_code}
         </span>
       ),
@@ -93,8 +93,8 @@ export const MasterAreaModule: React.FC = () => {
       header: 'Nama Gedung',
       render: (r) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">{r.building_name}</p>
-          {r.description && <p className="text-[11px] text-[#A1A1AA]">{r.description}</p>}
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.building_name}</p>
+          {r.description && <p className="text-[11px] text-[#475569] dark:text-slate-400">{r.description}</p>}
         </div>
       ),
     },
@@ -104,7 +104,7 @@ export const MasterAreaModule: React.FC = () => {
       width: '175px',
       align: 'center',
       render: (r) => (
-        <span className="font-mono text-xs font-semibold text-[#F3DC99] tabular-nums">
+        <span className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
           {roomCountByBuilding[r.id] || 0} lokasi
         </span>
       ),
@@ -135,7 +135,7 @@ export const MasterAreaModule: React.FC = () => {
               setForm({ ...r });
               setDrawerOpen(true);
             }}
-            className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+            className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
           >
             Edit
           </button>
@@ -145,13 +145,13 @@ export const MasterAreaModule: React.FC = () => {
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Lokasi &amp; Aset · Kode Otomatis `GDG-01`, `GDG-02`, dst.
           </span>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">Master Gedung</h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">Master Gedung</h2>
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Daftar gedung pabrik induk (`LBI 1`, `LBI 2 - Mandu`, `LBI 2 - Seaweed`, `Non-Gedung / Outdoor`). Ruangan dan Area di dalamnya dikelola di menu 5. Ruangan / Area.
           </p>
         </div>
@@ -179,9 +179,9 @@ export const MasterAreaModule: React.FC = () => {
         )}
       </div>
 
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
         <div className="relative w-full sm:w-80">
-          <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+          <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
             value={search}
@@ -280,7 +280,7 @@ export const MasterAreaModule: React.FC = () => {
           />
 
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               Nama Gedung *
             </label>
             <input
@@ -293,7 +293,7 @@ export const MasterAreaModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               Keterangan (Opsional)
             </label>
             <input
@@ -305,12 +305,12 @@ export const MasterAreaModule: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] pt-1 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] pt-1 cursor-pointer">
             <input
               type="checkbox"
               checked={form.is_active ?? true}
               onChange={(e) => setForm((s) => ({ ...s, is_active: e.target.checked }))}
-              className="rounded accent-[#D4AF37]"
+              className="rounded accent-amber-600 dark:accent-[#f59e0b]"
             />
             Status Gedung Aktif
           </label>

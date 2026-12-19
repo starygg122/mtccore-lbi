@@ -49,7 +49,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
 
   if (!allowed) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Pengelolaan Perangkat &amp; Token Teknisi hanya dapat diakses oleh Super Admin.
       </div>
     );
@@ -153,15 +153,15 @@ export const DeviceAndTokenPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
             Sub-Menu 1 · Keamanan Perangkat Lapangan
           </span>
-          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Perangkat &amp; Token Teknisi
           </h2>
-          <p className="text-xs text-[#94a3b8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Setujui permintaan perangkat HP/Tablet baru, beri nama label operasional, dan kelola status aktif sewaktu-waktu.
           </p>
         </div>
@@ -179,7 +179,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
       </div>
 
       {feedback && (
-        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-2">
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/40 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
           <span>{feedback}</span>
           <button
             type="button"
@@ -192,24 +192,24 @@ export const DeviceAndTokenPanel: React.FC = () => {
       )}
 
       {/* BAGIAN A: ANTREAN REQUEST PERANGKAT BARU (PENDING) */}
-      <div className="rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-[#f59e0b] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-amber-700 dark:text-[#f59e0b] flex items-center gap-2">
               <FlaticonIcon name="clock" variant="sr" size="sm" />
               Bagian A — Antrean Request Perangkat Baru (PENDING)
             </h3>
-            <p className="text-xs text-[#94a3b8] mt-0.5">
+            <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
               Beri nama label perangkat secara inline sebelum klik Approve &amp; Simpan.
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-200 text-xs font-mono font-bold tabular-nums">
+          <span className="px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-500/15 border border-red-500/40 text-red-700 dark:text-red-300 text-xs font-mono font-bold tabular-nums">
             {pendingDevices.length}
           </span>
         </div>
 
         {pendingDevices.length === 0 ? (
-          <div className="rounded-xl bg-[#0f172a] border border-white/[0.06] p-6 text-center text-xs text-[#94a3b8]">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-6 text-center text-xs text-[#475569] dark:text-slate-400">
             Tidak ada antrean permintaan perangkat baru saat ini.
           </div>
         ) : (
@@ -217,34 +217,34 @@ export const DeviceAndTokenPanel: React.FC = () => {
             {pendingDevices.map((dev) => (
               <div
                 key={dev.id}
-                className="rounded-xl bg-[#0f172a] border border-[#f59e0b]/35 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
+                className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-amber-400/70 dark:border-[#f59e0b]/50 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#38bdf8]">
+                    <span className="font-mono text-xs font-bold text-sky-700 dark:text-[#38bdf8]">
                       {dev.device_token}
                     </span>
                     <StatusBadge tone="waspada" dot label="PENDING" />
-                    <span className="text-[11px] text-[#94a3b8] tabular-nums">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
                       {formatWibDateTimeLabel(dev.created_at)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#cbd5e1]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-700 dark:text-slate-300">
                     <p className="truncate">
-                      <span className="text-[#64748b]">Email:</span>{' '}
+                      <span className="text-slate-500 dark:text-slate-400">Email:</span>{' '}
                       <strong>{dev.requested_by_email || '-'}</strong>
                     </p>
                     <p className="font-mono truncate">
-                      <span className="text-[#64748b]">IP Public:</span> {dev.last_ip || '-'}
+                      <span className="text-slate-500 dark:text-slate-400">IP Public:</span> {dev.last_ip || '-'}
                     </p>
                     <p className="font-mono truncate">
-                      <span className="text-[#64748b]">GPS:</span>{' '}
+                      <span className="text-slate-500 dark:text-slate-400">GPS:</span>{' '}
                       {dev.last_gps
                         ? `${dev.last_gps.lat}, ${dev.last_gps.lng}`
                         : 'Tidak tersedia'}
                     </p>
                   </div>
-                  <p className="text-[11px] text-[#94a3b8] truncate">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                     Perangkat/Browser: {dev.user_agent || '-'}
                   </p>
                 </div>
@@ -286,13 +286,13 @@ export const DeviceAndTokenPanel: React.FC = () => {
       </div>
 
       {/* BAGIAN B: DAFTAR PERANGKAT & TOKEN TERSIMPAN */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC]">
+            <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
               Bagian B — Daftar Perangkat &amp; Token Tersimpan
             </h3>
-            <p className="text-xs text-[#94a3b8]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Edit label perangkat kapan saja atau ubah status Aktif / Nonaktifkan (SUSPENDED).
             </p>
           </div>
@@ -300,7 +300,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
             <FlaticonIcon
               name="search"
               size="sm"
-              className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
             />
             <input
               type="text"
@@ -312,10 +312,10 @@ export const DeviceAndTokenPanel: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase text-[11px]">
+              <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
                 <th className="py-3 px-4">Label &amp; Token Perangkat</th>
                 <th className="py-3 px-4">Request Terakhir / IP</th>
                 <th className="py-3 px-4">Tanggal Terdaftar</th>
@@ -323,12 +323,12 @@ export const DeviceAndTokenPanel: React.FC = () => {
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {isLoading ? (
                 <SkeletonTableRows rows={4} columns={5} />
               ) : savedDevices.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-6 text-center text-[#94a3b8]">
+                  <td colSpan={5} className="p-6 text-center text-[#475569] dark:text-slate-400">
                     Belum ada perangkat tersimpan.
                   </td>
                 </tr>
@@ -356,7 +356,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setEditingId(null)}
-                              className="px-2 py-1 rounded-lg bg-white/[0.08] text-[#cbd5e1] text-[11px] cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-300 text-[11px] cursor-pointer"
                             >
                               Batal
                             </button>
@@ -364,10 +364,10 @@ export const DeviceAndTokenPanel: React.FC = () => {
                         ) : (
                           <div className="flex items-center gap-2">
                             <div>
-                              <p className="font-bold text-[#F8FAFC]">
+                              <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">
                                 {dev.device_label || '(Tanpa Label)'}
                               </p>
-                              <p className="font-mono text-[10px] text-[#38bdf8]">
+                              <p className="font-mono text-[10px] text-sky-700 dark:text-[#38bdf8]">
                                 {dev.device_token}
                               </p>
                             </div>
@@ -378,7 +378,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
                                 setEditLabelVal(dev.device_label || '');
                               }}
                               title="Edit Nama Label"
-                              className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-[#94a3b8] hover:text-white cursor-pointer"
+                              className="p-1.5 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                             >
                               <FlaticonIcon name="edit" size="xs" />
                             </button>
@@ -386,12 +386,12 @@ export const DeviceAndTokenPanel: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <p className="text-[#cbd5e1]">{dev.requested_by_email || '-'}</p>
-                        <p className="font-mono text-[10px] text-[#94a3b8]">
+                        <p className="text-slate-700 dark:text-slate-300">{dev.requested_by_email || '-'}</p>
+                        <p className="font-mono text-[10px] text-[#475569] dark:text-slate-400">
                           IP: {dev.last_ip || '-'}
                         </p>
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#cbd5e1] tabular-nums">
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 tabular-nums">
                         {dev.approved_at ? formatWibDateTimeLabel(dev.approved_at) : '-'}
                       </td>
                       <td className="py-3 px-4">
@@ -436,7 +436,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
                             onClick={() => void handleDeleteDevice(dev)}
                             icon="trash"
                             title="Hapus Perangkat Permanen"
-                            className="px-2.5 py-1.5 text-[11px] border-red-500/35 text-red-300 hover:bg-red-500/20"
+                            className="px-2.5 py-1.5 text-[11px] border-red-500/35 text-red-700 dark:text-red-300 hover:bg-red-500/20"
                           >
                             Hapus
                           </TactileButton>

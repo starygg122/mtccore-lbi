@@ -115,20 +115,20 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[440px] rounded-2xl bg-[#11151E] border border-white/[0.12] shadow-2xl overflow-hidden text-[#F8FAFC]">
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-white/[0.08]">
+      <div className="w-full max-w-[440px] rounded-2xl bg-slate-50 dark:bg-[#182336] border border-slate-200 dark:border-slate-700/60 shadow-2xl overflow-hidden text-[#0f172a] dark:text-[#f8fafc]">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-700/60">
           <div>
-            <h3 className="text-base font-semibold text-[#F8FAFC]">Mulai Mode Monitoring</h3>
+            <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Mulai Mode Monitoring</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.06] cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
             aria-label="Tutup"
           >
             <FlaticonIcon name="cross-small" size="md" />
@@ -137,7 +137,7 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
 
         <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
           <div>
-            <p className="text-xs font-medium text-[#CBD5E1] mb-2">Area</p>
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">Area</p>
             <div className="grid grid-cols-3 gap-2">
               {areas.map((ar) => {
                 const active = ar.area_key === areaKey;
@@ -149,7 +149,7 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
                     className={`px-2.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
                       active
                         ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                        : 'bg-[#181C26] text-[#CBD5E1] border-white/[0.10] hover:border-white/[0.22]'
+                        : 'bg-white dark:bg-[#182234] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     {ar.title}
@@ -160,7 +160,7 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
           </div>
 
           <div>
-            <p className="text-xs font-medium text-[#CBD5E1] mb-2">Layer yang dicek</p>
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">Layer yang dicek</p>
             <div className="space-y-2">
               {LBI_LAYERS.map((ly) => {
                 const isOn = checkedMap[ly.key];
@@ -186,10 +186,10 @@ const StartMonitoringModalInner: React.FC<Omit<StartMonitoringModalProps, 'open'
                     >
                       <FlaticonIcon name={ly.icon} variant="sr" size="md" />
                     </span>
-                    <span className="flex-1 text-sm font-semibold text-[#F8FAFC]">
+                    <span className="flex-1 text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       {ly.label}
                     </span>
-                    <span className="text-xs text-[#A1A1AA] tabular-nums">
+                    <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                       {cnt} titik · {ly.checklist.length} ceklist
                     </span>
                   </label>
@@ -425,29 +425,29 @@ const MasterSpecPopulationModalInner: React.FC<
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[1000px] max-h-[88vh] flex flex-col rounded-2xl bg-[#11151E] border border-white/[0.12] shadow-2xl overflow-hidden text-[#F8FAFC]">
+      <div className="w-full max-w-[1000px] max-h-[88vh] flex flex-col rounded-2xl bg-slate-50 dark:bg-[#182336] border border-slate-200 dark:border-slate-700/60 shadow-2xl overflow-hidden text-[#0f172a] dark:text-[#f8fafc]">
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-white/[0.08] shrink-0">
+        <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-700/60 shrink-0">
           <div>
-            <h3 className="text-base font-semibold text-[#F8FAFC]">
+            <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Master Data Jenis Lampu &amp; Rekapitulasi Populasi Stok
             </h3>
           </div>
           <div className="flex items-center gap-2">
             {canEdit && onImportJson && (
-              <div className="flex items-center bg-[#0A0D13] border border-white/[0.08] rounded-xl p-0.5 text-xs">
+              <div className="flex items-center bg-[#0A0D13] border border-slate-200 dark:border-slate-700/60 rounded-xl p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setActiveTab('master')}
                   className={`px-3 py-1 rounded-lg font-medium cursor-pointer ${
                     activeTab === 'master'
-                      ? 'bg-[#181C26] text-[#F3DC99]'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Master &amp; Populasi
@@ -457,8 +457,8 @@ const MasterSpecPopulationModalInner: React.FC<
                   onClick={() => setActiveTab('import')}
                   className={`px-3 py-1 rounded-lg font-medium cursor-pointer ${
                     activeTab === 'import'
-                      ? 'bg-[#181C26] text-[#F3DC99]'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Impor JSON Denah
@@ -468,7 +468,7 @@ const MasterSpecPopulationModalInner: React.FC<
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.06] cursor-pointer"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
               aria-label="Tutup"
             >
               <FlaticonIcon name="cross-small" size="md" />
@@ -489,8 +489,8 @@ const MasterSpecPopulationModalInner: React.FC<
                     onClick={() => setLayerTab(ly.key)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                       layerTab === ly.key
-                        ? 'bg-[#181C26] text-[#F3DC99] border-[#D4AF37]/40'
-                        : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                        ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     <FlaticonIcon name={ly.icon} variant={layerTab === ly.key ? 'sr' : 'rr'} size="xs" />
@@ -502,7 +502,7 @@ const MasterSpecPopulationModalInner: React.FC<
               {/* POPULASI AKTIF */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-semibold tracking-wide uppercase text-[#F8FAFC]">
+                  <h4 className="text-xs font-semibold tracking-wide uppercase text-[#0f172a] dark:text-[#f8fafc]">
                     Populasi {LBI_LAYER_MAP[layerTab].label} Aktif
                   </h4>
                   <div className="flex items-center gap-1.5">
@@ -512,7 +512,7 @@ const MasterSpecPopulationModalInner: React.FC<
                       className={`px-3 py-1 rounded-full text-xs font-semibold border cursor-pointer ${
                         popScope === 'area'
                           ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                          : 'bg-[#181C26] text-[#CBD5E1] border-white/[0.10]'
+                          : 'bg-white dark:bg-[#182234] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                       }`}
                     >
                       {activeArea?.title || 'Area Aktif'}
@@ -523,7 +523,7 @@ const MasterSpecPopulationModalInner: React.FC<
                       className={`px-3 py-1 rounded-full text-xs font-semibold border cursor-pointer ${
                         popScope === 'all'
                           ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                          : 'bg-[#181C26] text-[#CBD5E1] border-white/[0.10]'
+                          : 'bg-white dark:bg-[#182234] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                       }`}
                     >
                       Semua 3 Area
@@ -532,7 +532,7 @@ const MasterSpecPopulationModalInner: React.FC<
                 </div>
 
                 {populationCards.length === 0 ? (
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0B0E14] px-4 py-5 text-center text-xs text-[#71717A]">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] px-4 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
                     Belum ada titik pada layer {LBI_LAYER_MAP[layerTab].label} di cakupan ini.
                   </div>
                 ) : (
@@ -540,17 +540,17 @@ const MasterSpecPopulationModalInner: React.FC<
                     {populationCards.map((card) => (
                       <div
                         key={`${card.brand}-${card.watt}`}
-                        className="rounded-xl border border-white/[0.10] bg-[#0E1117] px-3.5 py-2.5 flex items-center justify-between gap-2"
+                        className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#152033] px-3.5 py-2.5 flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#F8FAFC] truncate">
+                          <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                             {card.brand}
                           </p>
-                          <p className="text-xs font-mono font-semibold text-[#60A5FA] truncate">
+                          <p className="text-xs font-mono font-semibold text-blue-700 dark:text-blue-300 truncate">
                             {card.watt}
                           </p>
                         </div>
-                        <span className="shrink-0 text-base font-bold font-mono tabular-nums px-2.5 py-1 rounded-lg bg-[#181C26] border border-white/[0.10] text-[#F8FAFC]">
+                        <span className="shrink-0 text-base font-bold font-mono tabular-nums px-2.5 py-1 rounded-lg bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc]">
                           {formatNumberId(card.count)}
                         </span>
                       </div>
@@ -562,7 +562,7 @@ const MasterSpecPopulationModalInner: React.FC<
               {/* KATALOG MASTER SPESIFIKASI */}
               <section className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-semibold tracking-wide uppercase text-[#F8FAFC]">
+                  <h4 className="text-xs font-semibold tracking-wide uppercase text-[#0f172a] dark:text-[#f8fafc]">
                     Katalog Master Spesifikasi {LBI_LAYER_MAP[layerTab].label}
                   </h4>
                   {canEdit && (
@@ -570,7 +570,7 @@ const MasterSpecPopulationModalInner: React.FC<
                       <button
                         type="button"
                         onClick={handleAddRow}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#181C26] hover:bg-[#222836] border border-white/[0.12] text-[#F8FAFC] cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#182234] hover:bg-[#222836] border border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                       >
                         + Spesifikasi
                       </button>
@@ -596,10 +596,10 @@ const MasterSpecPopulationModalInner: React.FC<
                   ))}
                 </datalist>
 
-                <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#0B0E14]">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220]">
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-white/[0.08] text-[10.5px] uppercase tracking-wider text-[#A1A1AA] bg-[#0E1117]">
+                      <tr className="border-b border-slate-200 dark:border-slate-700/60 text-[10.5px] uppercase tracking-wider text-[#475569] dark:text-slate-400 bg-white dark:bg-[#152033]">
                         <th className="px-2.5 py-2 text-left">Nama / Tipe</th>
                         <th className="px-2.5 py-2 text-left">Merk</th>
                         <th className="px-2.5 py-2 text-left">Watt / Kapasitas</th>
@@ -609,12 +609,12 @@ const MasterSpecPopulationModalInner: React.FC<
                         {canEdit && <th className="px-2 py-2 w-10" />}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/[0.06]">
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                       {filteredRows.length === 0 ? (
                         <tr>
                           <td
                             colSpan={canEdit ? 7 : 6}
-                            className="px-4 py-6 text-center text-xs text-[#71717A]"
+                            className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400"
                           >
                             Belum ada master spesifikasi untuk layer ini.
                           </td>
@@ -710,7 +710,7 @@ const MasterSpecPopulationModalInner: React.FC<
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveRow(row)}
-                                    className="w-7 h-7 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/15 inline-flex items-center justify-center cursor-pointer"
+                                    className="w-7 h-7 rounded-lg border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 inline-flex items-center justify-center cursor-pointer"
                                     title="Hapus baris"
                                   >
                                     <FlaticonIcon name="trash" size="xs" />
@@ -719,10 +719,10 @@ const MasterSpecPopulationModalInner: React.FC<
                               </>
                             ) : (
                               <>
-                                <td className="px-2.5 py-2 font-medium text-[#F8FAFC]">
+                                <td className="px-2.5 py-2 font-medium text-[#0f172a] dark:text-[#f8fafc]">
                                   {row.name}
                                 </td>
-                                <td className="px-2.5 py-2 font-semibold text-[#60A5FA]">
+                                <td className="px-2.5 py-2 font-semibold text-blue-700 dark:text-blue-300">
                                   {row.brand || '-'}
                                 </td>
                                 <td className="px-2.5 py-2 font-mono">{row.watt || '-'}</td>
@@ -741,7 +741,7 @@ const MasterSpecPopulationModalInner: React.FC<
                                 <td className="px-2.5 py-2 font-mono tabular-nums">
                                   {formatNumberId(row.target_hours)} jam
                                 </td>
-                                <td className="px-2.5 py-2 font-mono text-[#A1A1AA]">
+                                <td className="px-2.5 py-2 font-mono text-[#475569] dark:text-slate-400">
                                   {row.kode_part || '-'}
                                 </td>
                               </>
@@ -756,9 +756,9 @@ const MasterSpecPopulationModalInner: React.FC<
             </>
           ) : (
             <div className="space-y-4">
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-3">
-                <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                  Unggah file <code className="text-[#F3DC99]">lbi_layout_lighting_db.json</code>{' '}
+              <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
+                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                  Unggah file <code className="text-amber-800 dark:text-amber-300">lbi_layout_lighting_db.json</code>{' '}
                   untuk menyinkronkan geometri dinding, label ruangan, master lampu, dan seluruh
                   koordinat titik langsung ke Supabase.
                 </p>
@@ -766,37 +766,37 @@ const MasterSpecPopulationModalInner: React.FC<
                   type="file"
                   accept=".json,application/json"
                   onChange={handleFileImport}
-                  className="block w-full text-xs text-[#CBD5E1] file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:bg-[#D4AF37]/20 file:text-[#F3DC99] file:font-semibold hover:file:bg-[#D4AF37]/30 cursor-pointer"
+                  className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:bg-[#D4AF37]/20 file:text-[#F3DC99] file:font-semibold hover:file:bg-[#D4AF37]/30 cursor-pointer"
                 />
-                {importError && <p className="text-xs text-rose-400">{importError}</p>}
+                {importError && <p className="text-xs text-rose-600 dark:text-rose-400">{importError}</p>}
 
                 {parsedJson && (
-                  <div className="rounded-xl bg-[#141821] border border-emerald-500/25 p-3.5 space-y-3">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-emerald-500/25 p-3.5 space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs tabular-nums">
                       <div>
-                        <span className="text-[#71717A] block">Master Spek</span>
-                        <strong className="text-[#F8FAFC]">{parsedJson.specsCount}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Master Spek</span>
+                        <strong className="text-[#0f172a] dark:text-[#f8fafc]">{parsedJson.specsCount}</strong>
                       </div>
                       <div>
-                        <span className="text-[#71717A] block">Partisi CAD</span>
-                        <strong className="text-[#F8FAFC]">{parsedJson.shapesCount}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Partisi CAD</span>
+                        <strong className="text-[#0f172a] dark:text-[#f8fafc]">{parsedJson.shapesCount}</strong>
                       </div>
                       <div>
-                        <span className="text-[#71717A] block">Label Ruang</span>
-                        <strong className="text-[#F8FAFC]">{parsedJson.roomsCount}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Label Ruang</span>
+                        <strong className="text-[#0f172a] dark:text-[#f8fafc]">{parsedJson.roomsCount}</strong>
                       </div>
                       <div>
-                        <span className="text-[#71717A] block">Titik Komponen</span>
-                        <strong className="text-[#F3DC99]">{parsedJson.itemsCount}</strong>
+                        <span className="text-slate-500 dark:text-slate-400 block">Titik Komponen</span>
+                        <strong className="text-amber-800 dark:text-amber-300">{parsedJson.itemsCount}</strong>
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={replaceExisting}
                         onChange={(e) => setReplaceExisting(e.target.checked)}
-                        className="accent-[#D4AF37]"
+                        className="accent-amber-600 dark:accent-[#f59e0b]"
                       />
                       <span>Ganti seluruh geometri &amp; titik lama sebelum impor (Replace)</span>
                     </label>
@@ -853,18 +853,18 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[460px] rounded-2xl bg-[#11151E] border border-white/[0.12] shadow-2xl overflow-hidden text-[#F8FAFC]">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+      <div className="w-full max-w-[460px] rounded-2xl bg-slate-50 dark:bg-[#182336] border border-slate-200 dark:border-slate-700/60 shadow-2xl overflow-hidden text-[#0f172a] dark:text-[#f8fafc]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/60">
           <h3 className="text-sm font-semibold">Tipografi &amp; Ukuran Teks Global</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.06] cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="md" />
           </button>
@@ -872,7 +872,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
 
         <div className="p-5 space-y-4 text-xs">
           <div className="space-y-1.5">
-            <label className="text-[#CBD5E1] font-medium block">
+            <label className="text-slate-700 dark:text-slate-300 font-medium block">
               Font &amp; ukuran kode titik (global, semua layer)
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -904,7 +904,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-[#CBD5E1] font-medium block">
+            <label className="text-slate-700 dark:text-slate-300 font-medium block">
               Font &amp; ukuran nama ruangan (global)
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -937,10 +937,10 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
 
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[#CBD5E1] font-medium">
+              <label className="text-slate-700 dark:text-slate-300 font-medium">
                 Ukuran simbol default (semua titik tanpa ukuran khusus)
               </label>
-              <span className="font-mono font-semibold text-[#F3DC99] tabular-nums">
+              <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                 {Math.round(typography.symbolScale * 100)}%
               </span>
             </div>
@@ -953,7 +953,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
               onChange={(e) =>
                 onChange({ ...typography, symbolScale: Number(e.target.value) / 100 })
               }
-              className="w-full accent-[#D4AF37]"
+              className="w-full accent-amber-600 dark:accent-[#f59e0b]"
             />
           </div>
 
@@ -961,7 +961,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
             <button
               type="button"
               onClick={onUniformRoomFontSizes}
-              className="w-full py-2 rounded-xl border border-white/[0.12] bg-[#181C26] hover:bg-[#222836] text-[#F8FAFC] font-medium cursor-pointer"
+              className="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#182234] hover:bg-[#222836] text-[#0f172a] dark:text-[#f8fafc] font-medium cursor-pointer"
             >
               Seragamkan Semua Teks Ruangan ke Ukuran Global
             </button>
@@ -1155,16 +1155,16 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-[480px] rounded-2xl bg-[#11151E] border border-white/[0.12] shadow-2xl overflow-hidden text-[#F8FAFC]"
+        className="w-full max-w-[480px] rounded-2xl bg-slate-50 dark:bg-[#182336] border border-slate-200 dark:border-slate-700/60 shadow-2xl overflow-hidden text-[#0f172a] dark:text-[#f8fafc]"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/60">
           <div className="flex items-center gap-2">
             <span style={{ color: layerMeta.accentHex }}>
               <FlaticonIcon name={layerMeta.icon} variant="sr" size="md" />
@@ -1174,7 +1174,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.06] cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="md" />
           </button>
@@ -1182,7 +1182,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
         <div className="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
           <div>
-            <label className="text-[#CBD5E1] font-medium block mb-1">Layer Komponen</label>
+            <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Layer Komponen</label>
             <select
               value={layerKey}
               onChange={(e) => handleLayerChange(e.target.value as LbiLayerKey)}
@@ -1198,7 +1198,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">ID / Kode</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">ID / Kode</label>
               <input
                 type="text"
                 required
@@ -1208,7 +1208,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
               />
             </div>
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Ruangan</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Ruangan</label>
               <input
                 type="text"
                 list="lbi-add-room-opts"
@@ -1227,7 +1227,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
           {layerMasterSpecs.length > 0 && (
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                 Spesifikasi dari master (opsional)
               </label>
               <select
@@ -1247,7 +1247,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
           <div className="grid grid-cols-3 gap-2">
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Simbol</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Simbol</label>
               <select
                 value={itemType}
                 onChange={(e) => setItemType(e.target.value)}
@@ -1261,7 +1261,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
               </select>
             </div>
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Merk</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Merk</label>
               <input
                 type="text"
                 value={brand}
@@ -1271,7 +1271,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
               />
             </div>
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Watt / Spek</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Watt / Spek</label>
               <input
                 type="text"
                 value={watt}
@@ -1283,9 +1283,9 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
           </div>
 
           {(layerKey === 'ac_unit' || layerKey === 'air_curtain') && (
-            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#0E1117] border border-[#D4AF37]/25 p-2.5">
+            <div className="grid grid-cols-3 gap-2 rounded-xl bg-white dark:bg-[#152033] border border-amber-400/60 dark:border-[#f59e0b]/40 p-2.5">
               <div>
-                <label className="text-[11px] text-[#A1A1AA] block mb-1">Kapasitas</label>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Kapasitas</label>
                 <input
                   type="text"
                   value={kapasitas}
@@ -1294,7 +1294,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] text-[#A1A1AA] block mb-1">Freon</label>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Freon</label>
                 <input
                   type="text"
                   value={freon}
@@ -1303,7 +1303,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                 />
               </div>
               <div>
-                <label className="text-[11px] text-[#A1A1AA] block mb-1">Jadwal PM</label>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Jadwal PM</label>
                 <input
                   type="text"
                   value={jadwalPm}
@@ -1316,8 +1316,8 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[#CBD5E1] font-medium">Ukuran simbol</label>
-              <span className="font-mono font-semibold text-[#F3DC99] tabular-nums">
+              <label className="text-slate-700 dark:text-slate-300 font-medium">Ukuran simbol</label>
+              <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                 {scalePct}%
               </span>
             </div>
@@ -1329,7 +1329,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                 step={10}
                 value={scalePct}
                 onChange={(e) => setScalePct(Number(e.target.value))}
-                className="flex-1 accent-[#D4AF37]"
+                className="flex-1 accent-amber-600 dark:accent-[#f59e0b]"
               />
               <div className="w-16 h-11 rounded-lg bg-white border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
                 <LbiItemSymbol
@@ -1342,7 +1342,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
           </div>
 
           {initialPos && (
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Posisi titik: ({initialPos.x_pct}%, {initialPos.y_pct}%) pada denah.
             </p>
           )}
@@ -1393,28 +1393,28 @@ export const AddRoomModal: React.FC<AddRoomModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-[400px] rounded-2xl bg-[#11151E] border border-white/[0.12] shadow-2xl overflow-hidden text-[#F8FAFC]"
+        className="w-full max-w-[400px] rounded-2xl bg-slate-50 dark:bg-[#182336] border border-slate-200 dark:border-slate-700/60 shadow-2xl overflow-hidden text-[#0f172a] dark:text-[#f8fafc]"
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.08]">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700/60">
           <h3 className="text-sm font-semibold">Tambah Teks / Nama Ruang</h3>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.06] cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="md" />
           </button>
         </div>
         <div className="p-5 space-y-3 text-xs">
           <div>
-            <label className="text-[#CBD5E1] font-medium block mb-1">Nama Ruangan</label>
+            <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Nama Ruangan</label>
             <input
               type="text"
               required
@@ -1427,7 +1427,7 @@ export const AddRoomModal: React.FC<AddRoomModalProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Ukuran Font (px)</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Ukuran Font (px)</label>
               <input
                 type="number"
                 min={7}
@@ -1438,7 +1438,7 @@ export const AddRoomModal: React.FC<AddRoomModalProps> = ({
               />
             </div>
             <div>
-              <label className="text-[#CBD5E1] font-medium block mb-1">Orientasi</label>
+              <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Orientasi</label>
               <select
                 value={rotation}
                 onChange={(e) => setRotation(Number(e.target.value))}

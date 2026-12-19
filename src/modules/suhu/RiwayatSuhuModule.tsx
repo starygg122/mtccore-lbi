@@ -222,8 +222,8 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
     <div className="w-full space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F8FAFC]">Riwayat Monitoring Suhu &amp; Energi</h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <h2 className="text-xl font-bold text-[#0f172a] dark:text-[#f8fafc]">Riwayat Monitoring Suhu &amp; Energi</h2>
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Rekap historis 3 shift, status Mieruka, galeri foto watermark WIB, revisi &amp; pemicu WO alarm
           </p>
         </div>
@@ -241,9 +241,9 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[#0E1117] p-3.5 rounded-2xl border border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <div className="bg-white dark:bg-[#152033] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal</label>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Tanggal</label>
           <DateNavigator
             value={filterDate}
             onChange={setFilterDate}
@@ -254,7 +254,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Shift</label>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
           <select
             value={filterShift}
             onChange={(e) => setFilterShift(e.target.value === 'all' ? 'all' : Number(e.target.value))}
@@ -268,7 +268,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Status Batch</label>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Status Batch</label>
           <select
             value={filterStatus}
             onChange={(e) =>
@@ -284,7 +284,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         </div>
 
         <div>
-          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Mode Input</label>
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Mode Input</label>
           <select
             value={filterMode}
             onChange={(e) => setFilterMode(e.target.value as MonitoringMode | 'all')}
@@ -313,10 +313,10 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
       </div>
 
       {/* Tabel Batch */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-[#141821] border-b border-white/[0.08] uppercase text-[#A1A1AA]">
+            <tr className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 uppercase text-[#475569] dark:text-slate-400">
               <th className="py-3.5 px-4">Tanggal &amp; Batch</th>
               <th className="py-3.5 px-4">Shift</th>
               <th className="py-3.5 px-4">Sumber Input</th>
@@ -325,27 +325,27 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
               <th className="py-3.5 px-4 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
             {loading ? (
               <SkeletonTableRows rows={5} columns={6} />
             ) : enrichedLogs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-[#71717A]">
+                <td colSpan={6} className="p-8 text-center text-slate-500 dark:text-slate-400">
                   Belum ada riwayat monitoring sesuai filter.
                 </td>
               </tr>
             ) : (
               enrichedLogs.map(({ log, total, bahaya, waspada, foto }) => (
-                <tr key={log.id} className="hover:bg-white/[0.03] transition-colors">
+                <tr key={log.id} className="hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors">
                   <td className="py-3 px-4">
-                    <p className="font-bold text-[#F8FAFC]">{log.log_date}</p>
-                    <p className="text-[10px] font-mono text-[#71717A] mt-0.5">
+                    <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{log.log_date}</p>
+                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
                       {log.batch_code || log.id.slice(0, 8)}
                     </p>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full font-semibold bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
+                      <span className="px-2.5 py-0.5 rounded-full font-semibold bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
                         Shift {log.shift}
                       </span>
                       {log.status === 'DRAFT' && (
@@ -359,8 +359,8 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${
                         log.source_type === 'Data Grup WA'
-                          ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
-                          : 'bg-sky-500/12 border-sky-500/35 text-sky-300'
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
                       }`}
                     >
                       {log.source_type || 'Input Monitoring Web'}
@@ -378,16 +378,16 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         <StatusBadge tone="normal" label={`${total} Titik Normal`} />
                       )}
                       {foto > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/[0.06] text-[#E4E4E7] border border-white/[0.08]">
-                          <FlaticonIcon name="camera" variant="sr" size="xs" className="text-[#E8C670]" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60">
+                          <FlaticonIcon name="camera" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
                           {foto}
                         </span>
                       )}
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <p className="text-[#E4E4E7] font-medium">{log.submitted_by}</p>
-                    <p className="text-[10px] text-[#71717A]">
+                    <p className="text-slate-700 dark:text-slate-200 font-medium">{log.submitted_by}</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
                       {new Date(log.submitted_at).toLocaleString('id-ID')}
                     </p>
                   </td>
@@ -396,7 +396,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                       type="button"
                       disabled={loadingDetailId === log.id}
                       onClick={() => handleViewDetails(log)}
-                      className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/[0.10] bg-[#141821] hover:border-[#D4AF37]/40 hover:text-[#F3DC99] font-semibold text-[#E4E4E7] cursor-pointer"
+                      className="luxury-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
                     >
                       <FlaticonIcon name="eye" size="sm" />
                       {loadingDetailId === log.id ? 'Memuat...' : 'Detail & Foto'}
@@ -406,7 +406,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         type="button"
                         onClick={() => handleDeleteLog(log.id)}
                         title="Hapus Riwayat"
-                        className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-500/10 hover:bg-red-500/20 font-semibold text-[#FCA5A5] cursor-pointer"
+                        className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-500/35 bg-red-50 dark:bg-red-500/15 hover:bg-red-500/20 font-semibold text-red-700 dark:text-red-300 cursor-pointer"
                       >
                         <FlaticonIcon name="trash" size="sm" />
                       </button>
@@ -469,7 +469,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                 selectedBatch.log.status === 'DRAFT' &&
                 (selectedBatch.log.shift_code || shiftNumberToCode(selectedBatch.log.shift)) !==
                   activeShiftCode && (
-                  <span className="text-xs text-[#f59e0b] font-medium">
+                  <span className="text-xs text-amber-700 dark:text-[#f59e0b] font-medium">
                     DRAFT milik shift lain — Mode Read-Only
                   </span>
                 )}
@@ -568,10 +568,10 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
       >
         {selectedBatch && (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.08] text-xs text-[#A1A1AA]">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-xs text-[#475569] dark:text-slate-400">
               <span>
                 Waktu Monitoring:{' '}
-                <strong className="font-mono text-[#F3DC99]">
+                <strong className="font-mono text-amber-800 dark:text-amber-300">
                   {formatMonitoringTimeRangeWib(
                     selectedBatch.log.monitoring_started_at,
                     selectedBatch.log.monitoring_submitted_at || selectedBatch.log.submitted_at
@@ -580,7 +580,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
               </span>
               <span>
                 PIC:{' '}
-                <strong className="text-[#E4E4E7]">
+                <strong className="text-slate-700 dark:text-slate-200">
                   {[selectedBatch.log.pic_suhu_name, selectedBatch.log.pic_energi_name]
                     .filter((v, i, arr) => Boolean(v && v.trim()) && arr.indexOf(v) === i)
                     .join(', ') || selectedBatch.log.submitted_by}
@@ -588,24 +588,24 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
               </span>
             </div>
             {selectedBatch.log.is_revisi && selectedBatch.log.alasan_koreksi && (
-              <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 text-xs text-sky-200">
+              <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/30 text-xs text-sky-700 dark:text-sky-300">
                 <span className="font-bold block mb-0.5">Alasan Koreksi / Revisi:</span>
                 <span>{selectedBatch.log.alasan_koreksi}</span>
               </div>
             )}
 
             {woFeedback && (
-              <div className="p-3 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-2">
                 <FlaticonIcon name="check-circle" variant="sr" size="md" />
                 <span>{woFeedback}</span>
               </div>
             )}
 
             {canAddHistory && selectedBatch.log.mode === 'Normal' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#141821] border border-white/[0.08] text-xs">
-                <span className="text-[#A1A1AA]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs">
+                <span className="text-[#475569] dark:text-slate-400">
                   Tambah titik yang terlewat pada sesi{' '}
-                  <strong className="font-mono text-[#F8FAFC]">
+                  <strong className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
                     {selectedBatch.log.log_date} Shift {selectedBatch.log.shift}
                   </strong>
                   :
@@ -614,7 +614,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                   <button
                     type="button"
                     onClick={() => setAddCategory('suhu')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 hover:bg-[#D4AF37]/25 text-[11px] font-semibold text-[#F3DC99] cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer transition-colors"
                   >
                     <FlaticonIcon name="plus-small" size="xs" />
                     Tambah Item Suhu
@@ -622,7 +622,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                   <button
                     type="button"
                     onClick={() => setAddCategory('energi')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/45 hover:bg-emerald-500/25 text-[11px] font-semibold text-emerald-300 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/45 hover:bg-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer transition-colors"
                   >
                     <FlaticonIcon name="plus-small" size="xs" />
                     Tambah Item Energi
@@ -632,13 +632,13 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             )}
 
             {zoomPhoto && (
-              <div className="p-3 rounded-2xl bg-[#141821] border border-[#D4AF37]/40 space-y-2">
+              <div className="p-3 rounded-2xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#F3DC99]">{zoomPhoto.label}</span>
+                  <span className="text-xs font-bold text-amber-800 dark:text-amber-300">{zoomPhoto.label}</span>
                   <button
                     type="button"
                     onClick={() => setZoomPhoto(null)}
-                    className="text-xs text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                    className="text-xs text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                   >
                     Tutup Preview
                   </button>
@@ -651,7 +651,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
               </div>
             )}
 
-            <div className="divide-y divide-white/[0.06] bg-[#0E1117] rounded-2xl border border-white/[0.08] px-4">
+            <div className="divide-y divide-slate-200 dark:divide-slate-700/60 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 px-4">
               {selectedBatch.items.map((d) => {
                 const status = d.status_isian;
                 const tone =
@@ -667,18 +667,18 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                   <div key={d.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-bold text-[#F8FAFC] text-xs">
+                        <p className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-xs">
                           {d.monitoring_items?.name || '-'}
                         </p>
                         <StatusBadge tone={tone} label={status} />
                       </div>
-                      <p className="text-[11px] text-[#71717A] mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {d.monitoring_items?.min_val !== null && d.monitoring_items?.max_val !== null
                           ? `Standar: ${d.monitoring_items?.min_val} s/d ${d.monitoring_items?.max_val} ${d.monitoring_items?.unit}`
                           : d.monitoring_items?.group_name}
                       </p>
                       {d.catatan && (
-                        <p className="text-[11px] text-[#FCD34D] mt-1">Catatan: {d.catatan}</p>
+                        <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-1">Catatan: {d.catatan}</p>
                       )}
                     </div>
 
@@ -693,7 +693,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                             })
                           }
                           title="Perbesar foto watermark"
-                          className="luxury-tactile w-11 h-11 rounded-xl overflow-hidden border border-[#D4AF37]/40 shrink-0 cursor-pointer"
+                          className="luxury-tactile w-11 h-11 rounded-xl overflow-hidden border border-amber-400/60 dark:border-[#f59e0b]/40 shrink-0 cursor-pointer"
                         >
                           <img
                             src={d.photo_url}
@@ -703,7 +703,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         </button>
                       )}
 
-                      <span className="px-3 py-1 rounded-xl font-bold font-mono text-xs bg-[#141821] text-[#F8FAFC] border border-white/[0.08]">
+                      <span className="px-3 py-1 rounded-xl font-bold font-mono text-xs bg-slate-100 dark:bg-[#1e293b] text-[#0f172a] dark:text-[#f8fafc] border border-slate-200 dark:border-slate-700/60">
                         {d.is_off
                           ? 'OFF'
                           : `${d.value_text ?? d.value ?? '-'} ${d.monitoring_items?.unit || ''}`}
@@ -735,7 +735,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                               tipeInput: d.monitoring_items!.tipe_input,
                             })
                           }
-                          className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#141821] hover:border-[#D4AF37]/70 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
+                          className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
                         >
                           <FlaticonIcon name="edit" size="xs" />
                           Edit Nilai

@@ -202,22 +202,22 @@ const LbiItemDetailDrawerInner: React.FC<{
             <div className="space-y-4">
               {feedbackBanner}
             {/* Indikator Wear Umur Pakai */}
-            <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-2.5">
+            <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#A1A1AA] font-medium">Status Umur Pakai (Wear)</span>
+                <span className="text-[#475569] dark:text-slate-400 font-medium">Status Umur Pakai (Wear)</span>
                 <span
                   className={`font-mono font-semibold tabular-nums ${
                     item.wear_pct >= 100
-                      ? 'text-red-400'
+                      ? 'text-red-600 dark:text-red-400'
                       : item.wear_pct >= 80
-                      ? 'text-amber-300'
-                      : 'text-emerald-400'
+                      ? 'text-amber-800 dark:text-amber-300'
+                      : 'text-emerald-700 dark:text-emerald-400'
                   }`}
                 >
                   {formatNumberId(item.wear_pct, 1)}%
                 </span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[#141821] overflow-hidden border border-white/[0.06]">
+              <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-[#1e293b] overflow-hidden border border-slate-200 dark:border-slate-700/60">
                 <div
                   className={`h-full rounded-full ${
                     item.wear_pct >= 100
@@ -229,7 +229,7 @@ const LbiItemDetailDrawerInner: React.FC<{
                   style={{ width: `${wearBarPct}%` }}
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1AA] tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
                 <span>Terpakai: {formatNumberId(item.jam_terpakai, 0)} jam</span>
                 <span>
                   Target: {formatNumberId(item.effective_target_hours ?? item.target_hours, 0)} jam
@@ -240,11 +240,11 @@ const LbiItemDetailDrawerInner: React.FC<{
 
             {/* Panel Khusus AC Unit & Air Curtain (Kartu Mesin) */}
             {(item.layer_key === 'ac_unit' || item.layer_key === 'air_curtain') && (
-              <div className="rounded-2xl bg-[#0E1117] border border-[#D4AF37]/25 p-4 space-y-3">
+              <div className="rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <FlaticonIcon name={layerMeta.icon} variant="sr" size="sm" className="text-[#E8C670]" />
-                    <h4 className="text-xs font-semibold text-[#F8FAFC]">
+                    <FlaticonIcon name={layerMeta.icon} variant="sr" size="sm" className="text-amber-700 dark:text-amber-300" />
+                    <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Parameter Teknis {layerMeta.label}
                     </h4>
                   </div>
@@ -254,33 +254,33 @@ const LbiItemDetailDrawerInner: React.FC<{
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="rounded-xl bg-[#141821] border border-white/[0.06] p-3">
-                    <p className="text-[11px] text-[#71717A]">Kapasitas</p>
-                    <p className="font-semibold text-[#F8FAFC] mt-0.5">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Kapasitas</p>
+                    <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                       {String(extra.kapasitas || 'Belum diisi')}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#141821] border border-white/[0.06] p-3">
-                    <p className="text-[11px] text-[#71717A]">Jenis Freon</p>
-                    <p className="font-semibold text-[#F8FAFC] mt-0.5">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Jenis Freon</p>
+                    <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                       {String(extra.freon || (item.layer_key === 'air_curtain' ? 'Non-Freon' : 'Belum diisi'))}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#141821] border border-white/[0.06] p-3">
-                    <p className="text-[11px] text-[#71717A]">Jadwal PM</p>
-                    <p className="font-semibold text-[#E8C670] mt-0.5">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Jadwal PM</p>
+                    <p className="font-semibold text-amber-700 dark:text-amber-300 mt-0.5">
                       {String(extra.jadwal_pm || item.linked_pm_frekuensi || 'Bulanan')}
                     </p>
                   </div>
                 </div>
 
                 {item.linked_asset_name && (
-                  <div className="rounded-xl bg-[#141821] border border-white/[0.06] px-3 py-2 text-xs flex items-center justify-between">
-                    <span className="text-[#A1A1AA]">
-                      Terhubung ke Master Aset: <strong className="text-[#F8FAFC]">{item.linked_asset_name}</strong>
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 px-3 py-2 text-xs flex items-center justify-between">
+                    <span className="text-[#475569] dark:text-slate-400">
+                      Terhubung ke Master Aset: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{item.linked_asset_name}</strong>
                     </span>
                     {item.linked_pm_plan_code && (
-                      <span className="font-mono text-[11px] text-[#E8C670]">
+                      <span className="font-mono text-[11px] text-amber-700 dark:text-amber-300">
                         {item.linked_pm_plan_code}
                       </span>
                     )}
@@ -290,34 +290,34 @@ const LbiItemDetailDrawerInner: React.FC<{
             )}
 
             {/* Detail Spesifikasi Umum & Spesifik Layer */}
-            <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-4 grid grid-cols-2 gap-3 text-xs">
               <div>
-                <p className="text-[11px] text-[#71717A]">Spesifikasi</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5">{item.spec_name || item.master_spec_name || '-'}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Spesifikasi</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5">{item.spec_name || item.master_spec_name || '-'}</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#71717A]">Merk / Model</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Merk / Model</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                   {[item.brand, item.model].filter(Boolean).join(' · ') || '-'}
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#71717A]">Daya / Watt</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">{item.watt || '-'}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Daya / Watt</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">{item.watt || '-'}</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#71717A]">Jam Operasi Harian</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">{item.daily_hours} jam/hari</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Jam Operasi Harian</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">{item.daily_hours} jam/hari</p>
               </div>
               <div>
-                <p className="text-[11px] text-[#71717A]">Jumlah / Rusak</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Jumlah / Rusak</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">
                   {item.pcs} pcs (rusak: {item.rusak_pcs})
                 </p>
               </div>
               <div>
-                <p className="text-[11px] text-[#71717A]">Sparepart Gudangku</p>
-                <p className="font-medium text-[#F8FAFC] mt-0.5">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">Sparepart Gudangku</p>
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                   {item.sparepart_code
                     ? `${item.sparepart_code} (Stok: ${formatNumberId(item.sparepart_stock)} ${item.sparepart_unit || ''})`
                     : 'Belum ditautkan'}
@@ -328,14 +328,14 @@ const LbiItemDetailDrawerInner: React.FC<{
               {item.layer_key === 'emg_lamp' && (
                 <>
                   <div>
-                    <p className="text-[11px] text-[#71717A]">Backup &amp; Umur Baterai</p>
-                    <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Backup &amp; Umur Baterai</p>
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">
                       {String(extra.backupMinutes ?? 180)} mnt · {String(extra.batteryLifeMonths ?? 24)} bln
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-[#71717A]">Tanggal Baterai / Tes Terakhir</p>
-                    <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Tanggal Baterai / Tes Terakhir</p>
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">
                       {String(extra.batteryDate || item.installed_at)}
                       {extra.lastTestMinutes ? ` (${String(extra.lastTestMinutes)} mnt)` : ''}
                     </p>
@@ -347,14 +347,14 @@ const LbiItemDetailDrawerInner: React.FC<{
               {item.layer_key === 'panel_listrik' && (
                 <>
                   <div>
-                    <p className="text-[11px] text-[#71717A]">Rating / Beban / Tegangan</p>
-                    <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Rating / Beban / Tegangan</p>
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">
                       {String(extra.ratingA ?? 100)}A / {String(extra.loadA ?? 0)}A · {String(extra.voltage ?? 380)}V
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-[#71717A]">Interval Thermography</p>
-                    <p className="font-medium text-[#F8FAFC] mt-0.5 tabular-nums">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">Interval Thermography</p>
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5 tabular-nums">
                       {String(extra.thermoIntervalDays ?? 90)} hari
                       {extra.maxTempC ? ` · Max ${String(extra.maxTempC)}°C` : ''}
                     </p>
@@ -365,8 +365,8 @@ const LbiItemDetailDrawerInner: React.FC<{
               {/* Layer CCTV */}
               {item.layer_key === 'cctv' && (
                 <div>
-                  <p className="text-[11px] text-[#71717A]">Channel NVR</p>
-                  <p className="font-medium text-[#F8FAFC] mt-0.5">{String(extra.nvrChannel || '-')}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Channel NVR</p>
+                  <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] mt-0.5">{String(extra.nvrChannel || '-')}</p>
                 </div>
               )}
             </div>
@@ -390,11 +390,11 @@ const LbiItemDetailDrawerInner: React.FC<{
               <>
                 {/* Riwayat Penggantian Komponen */}
                 <section className="space-y-2">
-                  <h4 className="text-xs font-semibold text-[#F3DC99]">
+                  <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Riwayat Penggantian Komponen ({cardHistory?.replacements.length || 0})
                   </h4>
                   {(cardHistory?.replacements.length || 0) === 0 ? (
-                    <p className="text-xs text-[#71717A] rounded-xl bg-[#0E1117] border border-white/[0.06] p-3">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3">
                       Belum ada riwayat penggantian pada titik ini.
                     </p>
                   ) : (
@@ -402,18 +402,18 @@ const LbiItemDetailDrawerInner: React.FC<{
                       {cardHistory?.replacements.map((r) => (
                         <div
                           key={r.id}
-                          className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3 text-xs space-y-1"
+                          className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3 text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-[#E8C670]">
+                            <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
                               {r.replacement_code} · {getActionTypeLabel(r.action_type)}
                             </span>
-                            <span className="text-[11px] text-[#71717A] tabular-nums">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                               {r.replaced_at.slice(0, 10)}
                             </span>
                           </div>
-                          <p className="text-[#F8FAFC]">{r.reason || '-'}</p>
-                          <div className="flex flex-wrap gap-2 text-[11px] text-[#A1A1AA]">
+                          <p className="text-[#0f172a] dark:text-[#f8fafc]">{r.reason || '-'}</p>
+                          <div className="flex flex-wrap gap-2 text-[11px] text-[#475569] dark:text-slate-400">
                             <span>Petugas: {r.performed_by_name}</span>
                             {r.sparepart_code && (
                               <span>
@@ -433,11 +433,11 @@ const LbiItemDetailDrawerInner: React.FC<{
                 {isAssetLike && (
                   <>
                     <section className="space-y-2">
-                      <h4 className="text-xs font-semibold text-[#F3DC99]">
+                      <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                         Riwayat Work Order ({cardHistory?.workOrders.length || 0})
                       </h4>
                       {(cardHistory?.workOrders.length || 0) === 0 ? (
-                        <p className="text-xs text-[#71717A] rounded-xl bg-[#0E1117] border border-white/[0.06] p-3">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3">
                           {item.asset_id
                             ? 'Belum ada Work Order tercatat pada aset ini.'
                             : 'Tautkan titik ini ke Master Aset di Editor Web-CAD untuk menampilkan riwayat WO otomatis.'}
@@ -447,10 +447,10 @@ const LbiItemDetailDrawerInner: React.FC<{
                           {cardHistory?.workOrders.map((wo) => (
                             <div
                               key={wo.id}
-                              className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3 text-xs space-y-1"
+                              className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3 text-xs space-y-1"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono font-semibold text-[#F8FAFC]">
+                                <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                                   {wo.wo_number}
                                 </span>
                                 <StatusBadge
@@ -464,9 +464,9 @@ const LbiItemDetailDrawerInner: React.FC<{
                                   label={wo.status}
                                 />
                               </div>
-                              <p className="text-[#A1A1AA]">{wo.issue_description}</p>
+                              <p className="text-[#475569] dark:text-slate-400">{wo.issue_description}</p>
                               {wo.action_taken && (
-                                <p className="text-[11px] text-emerald-300">Tindakan: {wo.action_taken}</p>
+                                <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Tindakan: {wo.action_taken}</p>
                               )}
                             </div>
                           ))}
@@ -475,11 +475,11 @@ const LbiItemDetailDrawerInner: React.FC<{
                     </section>
 
                     <section className="space-y-2">
-                      <h4 className="text-xs font-semibold text-[#F3DC99]">
+                      <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                         Riwayat Preventive Maintenance ({cardHistory?.pmHistories.length || 0})
                       </h4>
                       {(cardHistory?.pmHistories.length || 0) === 0 ? (
-                        <p className="text-xs text-[#71717A] rounded-xl bg-[#0E1117] border border-white/[0.06] p-3">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3">
                           Belum ada riwayat PM pada aset ini.
                         </p>
                       ) : (
@@ -487,10 +487,10 @@ const LbiItemDetailDrawerInner: React.FC<{
                           {cardHistory?.pmHistories.map((pm) => (
                             <div
                               key={pm.id}
-                              className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3 text-xs space-y-1"
+                              className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3 text-xs space-y-1"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono font-semibold text-[#F8FAFC]">
+                                <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                                   {pm.history_code} ({pm.frekuensi})
                                 </span>
                                 <StatusBadge
@@ -498,10 +498,10 @@ const LbiItemDetailDrawerInner: React.FC<{
                                   label={pm.hasil}
                                 />
                               </div>
-                              <p className="text-[11px] text-[#A1A1AA]">
+                              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                                 {pm.tanggal} · Teknisi: {pm.teknisi_1 || '-'}
                               </p>
-                              {pm.catatan && <p className="text-[#CBD5E1]">{pm.catatan}</p>}
+                              {pm.catatan && <p className="text-slate-700 dark:text-slate-300">{pm.catatan}</p>}
                             </div>
                           ))}
                         </div>
@@ -512,11 +512,11 @@ const LbiItemDetailDrawerInner: React.FC<{
 
                 {/* Riwayat Activity Logbook */}
                 <section className="space-y-2">
-                  <h4 className="text-xs font-semibold text-[#F3DC99]">
+                  <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Riwayat Activity Logbook ({cardHistory?.activities.length || 0})
                   </h4>
                   {(cardHistory?.activities.length || 0) === 0 ? (
-                    <p className="text-xs text-[#71717A] rounded-xl bg-[#0E1117] border border-white/[0.06] p-3">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3">
                       Belum ada catatan Activity pada titik ini.
                     </p>
                   ) : (
@@ -524,16 +524,16 @@ const LbiItemDetailDrawerInner: React.FC<{
                       {cardHistory?.activities.map((act) => (
                         <div
                           key={act.id}
-                          className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3 text-xs space-y-1"
+                          className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3 text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-[#F8FAFC]">
+                            <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                               {act.activity_code || 'ACT'} · Shift {act.shift}
                             </span>
-                            <span className="text-[11px] text-[#71717A] tabular-nums">{act.tanggal}</span>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{act.tanggal}</span>
                           </div>
-                          <p className="text-[#CBD5E1]">{act.problems || act.do_action || '-'}</p>
-                          <p className="text-[11px] text-[#A1A1AA]">PIC: {act.pic_names}</p>
+                          <p className="text-slate-700 dark:text-slate-300">{act.problems || act.do_action || '-'}</p>
+                          <p className="text-[11px] text-[#475569] dark:text-slate-400">PIC: {act.pic_names}</p>
                         </div>
                       ))}
                     </div>
@@ -553,15 +553,15 @@ const LbiItemDetailDrawerInner: React.FC<{
             <div className="space-y-4">
               {feedbackBanner}
               <form onSubmit={handleReplaceSubmit} className="space-y-4">
-            <div className="rounded-xl bg-[#0E1117] border border-[#D4AF37]/25 p-3.5 text-xs text-[#A1A1AA] leading-relaxed">
-              Simpan penggantian di sini secara <strong className="text-[#F3DC99]">atomik</strong> akan
+            <div className="rounded-xl bg-white dark:bg-[#152033] border border-amber-400/60 dark:border-[#f59e0b]/40 p-3.5 text-xs text-[#475569] dark:text-slate-400 leading-relaxed">
+              Simpan penggantian di sini secara <strong className="text-amber-800 dark:text-amber-300">atomik</strong> akan
               mereset umur pakai &amp; status titik menjadi Normal, memotong stok{' '}
-              <strong className="text-[#F8FAFC]">Master Sparepart</strong> (bila part dipilih), dan
-              otomatis mencatat entri di <strong className="text-[#F8FAFC]">Activity Logbook</strong>.
+              <strong className="text-[#0f172a] dark:text-[#f8fafc]">Master Sparepart</strong> (bila part dipilih), dan
+              otomatis mencatat entri di <strong className="text-[#0f172a] dark:text-[#f8fafc]">Activity Logbook</strong>.
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#CBD5E1]">Jenis Tindakan</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Jenis Tindakan</label>
               <select
                 value={actionType}
                 onChange={(e) =>
@@ -579,7 +579,7 @@ const LbiItemDetailDrawerInner: React.FC<{
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#CBD5E1]">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
                 Sparepart Digunakan (Opsional — Potong Stok Gudangku)
               </label>
               <input
@@ -603,14 +603,14 @@ const LbiItemDetailDrawerInner: React.FC<{
               </select>
               {selectedPart && (
                 <div className="flex items-center gap-3 pt-1">
-                  <div className="flex-1 text-[11px] text-[#A1A1AA]">
+                  <div className="flex-1 text-[11px] text-[#475569] dark:text-slate-400">
                     Stok saat ini:{' '}
-                    <strong className="text-[#F3DC99] tabular-nums">
+                    <strong className="text-amber-800 dark:text-amber-300 tabular-nums">
                       {formatNumberId(selectedPart.current_stock)} {selectedPart.unit}
                     </strong>
                   </div>
                   <div className="w-28">
-                    <label className="text-[11px] text-[#71717A] block mb-0.5">Qty Keluar</label>
+                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Qty Keluar</label>
                     <input
                       type="number"
                       min={0.01}
@@ -625,7 +625,7 @@ const LbiItemDetailDrawerInner: React.FC<{
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#CBD5E1]">Alasan / Temuan Kerusakan</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Alasan / Temuan Kerusakan</label>
               <input
                 type="text"
                 required
@@ -637,7 +637,7 @@ const LbiItemDetailDrawerInner: React.FC<{
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-[#CBD5E1]">Catatan Tambahan</label>
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Catatan Tambahan</label>
               <textarea
                 rows={3}
                 value={notes}

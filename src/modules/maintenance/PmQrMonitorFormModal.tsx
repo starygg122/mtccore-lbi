@@ -183,7 +183,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}
@@ -193,16 +193,16 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-[#0E1117] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
+        className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header Modal */}
-        <div className="px-5 py-4 bg-[#141821] border-b border-white/[0.08] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
               <FlaticonIcon name="qrcode" variant="sr" size="md" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}
               </h3>
             </div>
@@ -211,7 +211,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal"
-            className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center justify-center cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="sm" />
           </button>
@@ -220,15 +220,15 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
         {/* Body Form */}
         <div className="p-5 space-y-4 overflow-y-auto text-xs lenis-scroller">
           {errorMsg && (
-            <div className="bg-rose-500/12 border border-rose-500/35 rounded-xl px-3.5 py-2 text-xs text-rose-200">
+            <div className="bg-rose-50 dark:bg-rose-500/15 border border-rose-500/35 rounded-xl px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300">
               {errorMsg}
             </div>
           )}
 
           {/* 1. Nama QR */}
           <div>
-            <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
-              Nama QR <span className="text-rose-400">*</span>
+            <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+              Nama QR <span className="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <input
               type="text"
@@ -244,7 +244,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
           {/* 2 & 3. Periode + Bulan & Tahun */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Periode
               </label>
               <select
@@ -263,7 +263,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Bulan
               </label>
               <select
@@ -285,7 +285,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Tahun
               </label>
               <select
@@ -307,7 +307,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             </div>
           </div>
 
-          <p className="text-[11px] text-[#71717A] -mt-2">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-2">
             {isAllMonths
               ? 'Mode Semua Bulan: pengunjung bebas berpindah bulan & tahun langsung di halaman publik.'
               : 'Mode Pilih Bulan: tampilan halaman publik terkunci pada bulan & tahun terpilih.'}
@@ -316,7 +316,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
           {/* 4 & 5. Lokasi (Gedung) & Area / Ruangan Dinamis */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Lokasi (Gedung)
               </label>
               <select
@@ -340,7 +340,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Area / Ruangan
               </label>
               <select
@@ -359,9 +359,9 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
           </div>
 
           {/* 6. Mode Tampilan + Checkbox Pengunjung Boleh Ganti Mode */}
-          <div className="space-y-2.5 bg-[#141821] rounded-xl border border-white/[0.08] p-3.5">
+          <div className="space-y-2.5 bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5">
             <div>
-              <label className="block text-[11px] font-semibold text-[#E4E4E7] mb-1.5">
+              <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Mode Tampilan
               </label>
               <select
@@ -374,21 +374,21 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               </select>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-[#E4E4E7] cursor-pointer pt-0.5">
+            <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer pt-0.5">
               <input
                 type="checkbox"
                 checked={form.bolehGantiMode}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, bolehGantiMode: e.target.checked }))
                 }
-                className="w-3.5 h-3.5 accent-[#D4AF37] cursor-pointer"
+                className="w-3.5 h-3.5 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
               />
               <span>Pengunjung boleh ganti mode tampilan</span>
             </label>
           </div>
 
           {/* 7. Status Aktif */}
-          <label className="flex items-center gap-2.5 bg-[#141821] rounded-xl border border-white/[0.08] px-3.5 py-2.5 text-xs text-[#F8FAFC] cursor-pointer">
+          <label className="flex items-center gap-2.5 bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3.5 py-2.5 text-xs text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
             <input
               type="checkbox"
               checked={form.isActive}
@@ -397,7 +397,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
             />
             <div>
               <span className="font-semibold">Aktif (QR bisa di-scan)</span>
-              <span className="block text-[11px] text-[#71717A]">
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                 Jika tidak dicentang, halaman publik menampilkan pesan bahwa akses QR dinonaktifkan.
               </span>
             </div>
@@ -405,7 +405,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
         </div>
 
         {/* Footer Modal */}
-        <div className="px-5 py-3.5 bg-[#141821] border-t border-white/[0.08] flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3.5 bg-slate-100 dark:bg-[#1e293b] border-t border-slate-200 dark:border-slate-700/60 flex items-center justify-end gap-2 shrink-0">
           <TactileButton
             type="button"
             variant="secondary"

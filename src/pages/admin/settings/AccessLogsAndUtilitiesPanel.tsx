@@ -61,7 +61,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
 
   if (!canView) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Log Akses &amp; Utilitas Sistem hanya untuk Admin &amp; Super Admin.
       </div>
     );
@@ -86,20 +86,20 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
             Sub-Menu 4 · Audit Akses &amp; Utilitas Terintegrasi
           </span>
-          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Log Akses &amp; Utilitas Sistem
           </h2>
-          <p className="text-xs text-[#94a3b8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Pantau riwayat percobaan login/IP/GPS perangkat serta kelola parameter umum, audit log, backup, dan kesehatan data.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-t border-white/[0.08] pt-3">
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-200 dark:border-slate-700/60 pt-3">
           {[
             { id: 'access_logs' as const, label: 'Log Akses Perangkat', show: true },
             { id: 'sys_settings' as const, label: 'Pengaturan Umum Aplikasi', show: isSA },
@@ -118,7 +118,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
                   activeTab === t.id
                     ? 'bg-[#f59e0b] border-[#f59e0b] text-[#0f172a]'
-                    : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8] hover:text-white'
+                    : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                 }`}
               >
                 {t.label}
@@ -128,14 +128,14 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
       </div>
 
       {activeTab === 'access_logs' && (
-        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1">
               <div className="relative w-full sm:w-64">
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -170,10 +170,10 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
             </TactileButton>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase text-[11px]">
+                <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
                   <th className="py-3 px-4">Waktu (WIB)</th>
                   <th className="py-3 px-4">Akun &amp; Role</th>
                   <th className="py-3 px-4">Token Perangkat</th>
@@ -181,12 +181,12 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                   <th className="py-3 px-4">Status Akses</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {isLoading ? (
                   <SkeletonTableRows rows={5} columns={5} />
                 ) : filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-[#94a3b8]">
+                    <td colSpan={5} className="p-6 text-center text-[#475569] dark:text-slate-400">
                       Belum ada catatan log akses perangkat.
                     </td>
                   </tr>
@@ -196,17 +196,17 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                     const isAllowed = l.access_status === 'ALLOWED';
                     return (
                       <tr key={l.id} className="hover:bg-white/[0.02]">
-                        <td className="py-3 px-4 font-mono text-[11px] text-[#cbd5e1] tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
                           {formatWibDateTimeLabel(l.created_at)}
                         </td>
                         <td className="py-3 px-4">
-                          <p className="font-semibold text-[#F8FAFC]">{l.user_email || '-'}</p>
-                          <p className="text-[10px] text-[#38bdf8]">{l.user_role || '-'}</p>
+                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{l.user_email || '-'}</p>
+                          <p className="text-[10px] text-sky-700 dark:text-[#38bdf8]">{l.user_role || '-'}</p>
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-[#cbd5e1]">
+                        <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300">
                           {l.device_token}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-[#94a3b8]">
+                        <td className="py-3 px-4 font-mono text-[11px] text-[#475569] dark:text-slate-400">
                           <p>IP: {l.ip_address || '-'}</p>
                           <p className="text-[10px]">
                             GPS:{' '}

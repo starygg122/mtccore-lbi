@@ -69,7 +69,7 @@ export const SystemSettingsModule: React.FC = () => {
   if (!isAllowed) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Pengaturan Sistem Global hanya dapat diakses oleh Super Admin.
         </div>
       </div>
@@ -149,37 +149,28 @@ export const SystemSettingsModule: React.FC = () => {
   });
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Pengaturan Sistem"
-          subtitle="Namespace app_settings"
           items={secItems}
           activeItemId={nsFilter}
           onSelect={(id) => setNsFilter(id as NsFilter)}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="sys-settings-secbar"
-          className="w-full lg:w-auto"
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-medium text-[#E8C670]">Konfigurasi Global</p>
-              <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                Pengaturan Sistem (`app_settings`)
-              </h1>
-              <p className="text-xs text-[#A1A1AA] mt-0.5">
-                Setiap perubahan parameter otomatis tercatat pada Audit Log dan langsung disinkronkan real-time.
-              </p>
-            </div>
+          <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Pengaturan Sistem
+            </h1>
             <div className="flex items-center gap-2 shrink-0">
               <div className="relative w-52">
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -202,8 +193,8 @@ export const SystemSettingsModule: React.FC = () => {
 
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="h-28 rounded-2xl bg-[#0E1117] border border-white/[0.08]" />
-              <div className="h-28 rounded-2xl bg-[#0E1117] border border-white/[0.08]" />
+              <div className="h-28 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60" />
+              <div className="h-28 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60" />
             </div>
           ) : filtered.length === 0 ? (
             <EmptyState
@@ -216,30 +207,30 @@ export const SystemSettingsModule: React.FC = () => {
               {filtered.map((item) => (
                 <div
                   key={item.key}
-                  className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3"
+                  className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#E8C670] truncate">
+                      <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300 truncate">
                         {item.key}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08] text-[10px] text-[#A1A1AA] shrink-0">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[10px] text-[#475569] dark:text-slate-400 shrink-0">
                         {item.namespace}
                       </span>
                     </div>
-                    <p className="text-xs text-[#A1A1AA]">{item.keterangan || 'Tanpa keterangan'}</p>
-                    <pre className="mt-2 p-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.06] text-[11px] font-mono text-[#E4E4E7] overflow-x-auto max-h-28">
+                    <p className="text-xs text-[#475569] dark:text-slate-400">{item.keterangan || 'Tanpa keterangan'}</p>
+                    <pre className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono text-slate-700 dark:text-slate-200 overflow-x-auto max-h-28">
                       {stringifyValue(item.value)}
                     </pre>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-[#71717A]">
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="tabular-nums">
                       Diperbarui: {new Date(item.updated_at).toLocaleDateString('id-ID')}
                     </span>
                     <button
                       type="button"
                       onClick={() => openEditor(item)}
-                      className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[#F3DC99] font-medium cursor-pointer"
+                      className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-amber-800 dark:text-amber-300 font-medium cursor-pointer"
                     >
                       Ubah Nilai
                     </button>
@@ -270,7 +261,7 @@ export const SystemSettingsModule: React.FC = () => {
           />
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">Namespace</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">Namespace</label>
             <select
               value={editNs}
               onChange={(e) => setEditNs(e.target.value as AppSettingRecord['namespace'])}
@@ -287,7 +278,7 @@ export const SystemSettingsModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Nilai (Teks, Angka, Boolean true/false, atau JSON)
             </label>
             <textarea

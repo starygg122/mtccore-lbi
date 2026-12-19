@@ -49,19 +49,19 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
     >
       <div className="space-y-3">
         {sorted.length === 0 ? (
-          <p className="text-xs text-[#71717A]">Belum ada riwayat activity terhubung.</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada riwayat activity terhubung.</p>
         ) : (
           sorted.map((act, idx) => (
             <div
               key={act.id}
-              className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2 relative"
+              className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2 relative"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-md bg-[#141821] border border-[#D4AF37]/30 font-mono text-[11px] text-[#E8C670]">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono text-[11px] text-amber-700 dark:text-amber-300">
                     #{idx + 1} · {act.activity_code}
                   </span>
-                  <span className="text-xs text-[#A1A1AA] tabular-nums">
+                  <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                     {act.tanggal} · Shift {act.shift}
                   </span>
                 </div>
@@ -79,20 +79,20 @@ export const OutstandingChainModal: React.FC<OutstandingChainModalProps> = ({
                 </div>
               </div>
 
-              <p className="text-xs font-semibold text-[#F8FAFC]">
+              <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {act.nama_mesin || act.lokasi || 'Umum / Non-Mesin'}
               </p>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 <strong>PIC:</strong> {act.pic_names || act.created_by_name}
               </p>
-              <p className="text-xs text-[#E4E4E7]">
+              <p className="text-xs text-slate-700 dark:text-slate-200">
                 <strong>Issue:</strong> {act.issue_text || '-'}
               </p>
-              <p className="text-xs text-[#6EE7B7]">
+              <p className="text-xs text-emerald-700 dark:text-emerald-300">
                 <strong>Rincian:</strong> {act.detail_text || '-'}
               </p>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                 <TactileButton
                   variant="secondary"
                   onClick={() => onOpenSign(act)}

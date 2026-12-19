@@ -59,7 +59,7 @@ export const EXPENSE_CATEGORY_META: Record<
     label: 'CAPEX',
     color: '#3B82F6',
     barClass: 'bg-blue-500',
-    textClass: 'text-blue-300',
+    textClass: 'text-blue-700 dark:text-blue-300',
     badgeBg: 'rgba(59, 130, 246, 0.16)',
   },
   Boiler: {
@@ -73,14 +73,14 @@ export const EXPENSE_CATEGORY_META: Record<
     label: 'Sparepart',
     color: '#22C55E',
     barClass: 'bg-green-500',
-    textClass: 'text-green-300',
+    textClass: 'text-emerald-700 dark:text-emerald-300',
     badgeBg: 'rgba(34, 197, 94, 0.16)',
   },
   Consumable: {
     label: 'Consumable',
     color: '#EAB308',
     barClass: 'bg-yellow-500',
-    textClass: 'text-yellow-300',
+    textClass: 'text-amber-700 dark:text-yellow-300',
     badgeBg: 'rgba(234, 179, 8, 0.16)',
   },
   Tool: {
@@ -94,14 +94,14 @@ export const EXPENSE_CATEGORY_META: Record<
     label: 'Jasa',
     color: '#15803D',
     barClass: 'bg-green-700',
-    textClass: 'text-emerald-400',
+    textClass: 'text-emerald-700 dark:text-emerald-400',
     badgeBg: 'rgba(21, 128, 61, 0.22)',
   },
   Sumur: {
     label: 'Sumur',
     color: '#A855F7',
     barClass: 'bg-purple-500',
-    textClass: 'text-purple-300',
+    textClass: 'text-purple-700 dark:text-purple-300',
     badgeBg: 'rgba(168, 85, 247, 0.16)',
   },
 };

@@ -814,7 +814,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             setSelectedIds((prev) => ({ ...prev, [row.id]: e.target.checked }))
           }
           aria-label={`Pilih ${row.asset_code} untuk cetak QR`}
-          className="rounded accent-[#D4AF37] cursor-pointer"
+          className="rounded accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
         />
       ),
     },
@@ -824,10 +824,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       width: '268px',
       render: (row) => (
         <div className="min-w-0">
-          <p className="font-mono text-[11px] font-semibold text-[#E8C670] truncate" title={row.asset_code}>
+          <p className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate" title={row.asset_code}>
             {row.asset_code}
           </p>
-          <p className="text-[10px] text-[#71717A] font-mono tabular-nums truncate">
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
             {row.system_code || '-'}
             {row.machine_abbr ? ` · ${row.machine_abbr}` : ''}
             {row.legacy_machine_id ? ` · Lama: ${row.legacy_machine_id}` : ''}
@@ -855,7 +855,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         return (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center rounded-lg bg-[#080A0E] border border-white/[0.08] p-0.5"
+            className="inline-flex items-center rounded-lg bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5"
           >
             <button
               type="button"
@@ -866,8 +866,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               title="Mode Manual: ID Equipment bebas diedit & tidak ditimpa saat re-index"
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 !isAuto
-                  ? 'bg-[#1F2430] text-[#F8FAFC] border border-white/[0.12]'
-                  : 'text-[#71717A] hover:text-[#E4E4E7]'
+                  ? 'bg-[#1F2430] text-[#0f172a] dark:text-[#f8fafc] border border-slate-200 dark:border-slate-700/60'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
               }`}
             >
               Manual
@@ -881,8 +881,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               title="Mode Auto: ID Equipment otomatis mengikuti EQP/XXX/YYYYMM/RMXX/AAA-XX/ME/GEDUNG"
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 isAuto
-                  ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
-                  : 'text-[#71717A] hover:text-[#E8C670]'
+                  ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200'
               }`}
             >
               Auto
@@ -896,8 +896,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       header: 'Nama Mesin & Spek',
       render: (row) => (
         <div className="min-w-[175px]">
-          <p className="font-semibold text-[#F8FAFC]">{row.asset_name}</p>
-          <p className="text-[11px] text-[#A1A1AA] truncate">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.asset_name}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
             {[row.asset_specs?.merk, row.asset_specs?.model, row.asset_specs?.kapasitas]
               .filter(Boolean)
               .join(' • ') || 'Belum ada spek terisi'}
@@ -919,10 +919,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         return (
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#141821] border border-white/[0.10] text-[#E8C670]">
+              <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300">
                 {bCode}
               </span>
-              <span className="text-xs font-semibold text-[#E4E4E7] truncate">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
                 {rCode !== 'RM00'
                   ? rName
                     ? `${rCode} - ${rName}`
@@ -930,7 +930,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   : rName || row.gedung_area}
               </span>
             </div>
-            <p className="text-[10px] text-[#71717A] truncate mt-0.5">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
               {row.physical_position ? `Posisi: ${row.physical_position}` : row.lokasi}
             </p>
           </div>
@@ -943,8 +943,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       width: '125px',
       render: (row) => (
         <div>
-          <p className="text-xs text-[#E4E4E7]">{row.divisi}</p>
-          <p className="text-[10px] text-[#71717A] font-mono">
+          <p className="text-xs text-slate-700 dark:text-slate-200">{row.divisi}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
             {row.procurement_period && row.procurement_period !== '000000'
               ? row.procurement_period
               : '000000'}
@@ -1009,7 +1009,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 },
               ])
             }
-            className="luxury-tactile px-2 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/45 text-[#E8C670] cursor-pointer"
+            className="luxury-tactile px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-amber-700 dark:text-amber-300 cursor-pointer"
           >
             <FlaticonIcon name="qrcode" size="sm" />
           </button>
@@ -1018,7 +1018,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               type="button"
               title="Lapor Masalah QR"
               onClick={() => setReportMachineCode(row.asset_code)}
-              className="luxury-tactile px-2 py-1.5 rounded-lg bg-amber-500/12 border border-amber-500/35 hover:bg-amber-500/20 text-[#FCD34D] cursor-pointer"
+              className="luxury-tactile px-2 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 cursor-pointer"
             >
               <FlaticonIcon name="shield-exclamation" size="sm" />
             </button>
@@ -1026,7 +1026,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           <button
             type="button"
             onClick={() => openAssetDetailDrawer(row, 'info')}
-            className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/45 text-[#F8FAFC] font-semibold text-[11px] cursor-pointer"
+            className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[#0f172a] dark:text-[#f8fafc] font-semibold text-[11px] cursor-pointer"
           >
             Kartu
           </button>
@@ -1042,8 +1042,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       width: '120px',
       render: (row) => (
         <div>
-          <p className="font-mono font-extrabold text-[#E8C670]">{row.report_code}</p>
-          <p className="text-[10px] text-[#71717A]">
+          <p className="font-mono font-extrabold text-amber-700 dark:text-amber-300">{row.report_code}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">
             {new Date(row.reported_at).toLocaleString('id-ID', {
               dateStyle: 'short',
               timeStyle: 'short',
@@ -1058,9 +1058,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       width: '210px',
       render: (row) => (
         <div>
-          <p className="font-mono font-bold text-[#F8FAFC]">{row.id_mesin}</p>
-          <p className="text-[11px] text-[#A1A1AA] truncate max-w-[200px]">{row.nama_mesin}</p>
-          <p className="text-[10px] text-[#71717A]">{row.lokasi}</p>
+          <p className="font-mono font-bold text-[#0f172a] dark:text-[#f8fafc]">{row.id_mesin}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate max-w-[200px]">{row.nama_mesin}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{row.lokasi}</p>
         </div>
       ),
     },
@@ -1070,8 +1070,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       width: '150px',
       render: (row) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">{row.nama_pelapor}</p>
-          <p className="text-[11px] text-[#A1A1AA]">{row.departemen}</p>
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.nama_pelapor}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">{row.departemen}</p>
         </div>
       ),
     },
@@ -1090,7 +1090,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'deskripsi',
       header: 'Deskripsi Masalah',
-      render: (row) => <p className="text-xs text-[#E4E4E7] line-clamp-2">{row.deskripsi}</p>,
+      render: (row) => <p className="text-xs text-slate-700 dark:text-slate-200 line-clamp-2">{row.deskripsi}</p>,
     },
     {
       key: 'status',
@@ -1108,7 +1108,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             }
             label={row.status}
           />
-          {row.no_wo && <p className="text-[10px] font-mono text-[#E8C670] mt-0.5">{row.no_wo}</p>}
+          {row.no_wo && <p className="text-[10px] font-mono text-amber-700 dark:text-amber-300 mt-0.5">{row.no_wo}</p>}
         </div>
       ),
     },
@@ -1141,18 +1141,18 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'item_code',
       header: 'Kode',
       width: '130px',
-      render: (row) => <span className="font-mono font-bold text-[#E8C670]">{row.item_code}</span>,
+      render: (row) => <span className="font-mono font-bold text-amber-700 dark:text-amber-300">{row.item_code}</span>,
     },
     {
       key: 'item_name',
       header: 'Nama Aset / Item',
-      render: (row) => <span className="font-semibold text-[#F8FAFC]">{row.item_name}</span>,
+      render: (row) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.item_name}</span>,
     },
     {
       key: 'lokasi',
       header: 'Lokasi / Rak',
       width: '140px',
-      render: (row) => <span className="text-[#A1A1AA]">{row.lokasi || '-'}</span>,
+      render: (row) => <span className="text-[#475569] dark:text-slate-400">{row.lokasi || '-'}</span>,
     },
     {
       key: 'qty',
@@ -1165,16 +1165,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       key: 'by',
       header: 'Dicetak Oleh',
       width: '150px',
-      render: (row) => <span className="text-[#A1A1AA]">{row.printed_by_name}</span>,
+      render: (row) => <span className="text-[#475569] dark:text-slate-400">{row.printed_by_name}</span>,
     },
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
       <div className="flex flex-col lg:flex-row gap-4 items-start">
         <SecondarySidebar
           title="Master Aset"
-          subtitle="LBI 1 & LBI 2 + Ekosistem QR"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as AssetSecView)}
@@ -1183,27 +1182,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         />
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          {/* Header Banner */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-medium text-[#E8C670]">
-                  Database master · QR 50×50 mm
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-1">
-                {secView === 'qr_reports'
-                  ? 'Laporan Masalah Mesin via QR'
-                  : secView === 'qr_logs'
+          <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              {secView === 'qr_reports'
+                ? 'Laporan Masalah Mesin (QR)'
+                : secView === 'qr_logs'
                   ? 'Riwayat Cetak Label QR'
                   : secView === 'all'
-                  ? 'Master Aset Mesin & Spek Teknis'
-                  : `Daftar Aset — ${secView}`}
-              </h2>
-              <p className="text-xs text-[#A1A1AA]">
-                Kartu mesin lengkap (Plan PM, Disposan, Spek Mesin) serta cetak &amp; scan QR lapor masalah.
-              </p>
-            </div>
+                    ? 'Master Aset Mesin'
+                    : `Daftar Aset — ${secView}`}
+            </h2>
 
             <div className="flex flex-wrap items-center gap-2 relative">
               {canOperate && (
@@ -1280,13 +1268,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           ) : (
             <>
               {/* Bar Filter & Seleksi (Gedung, Ruangan RMXX, Inisial AAA, Divisi, Status) */}
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 items-center">
                   <div className="relative sm:col-span-2">
                     <FlaticonIcon
                       name="search"
                       size="sm"
-                      className="text-[#71717A] absolute left-3 top-2.5"
+                      className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
                     />
                     <input
                       type="text"
@@ -1363,7 +1351,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       type="button"
                       onClick={handleToggleAllFiltered}
                       title="Pilih/batal pilih semua hasil filter untuk cetak QR"
-                      className="luxury-tactile px-2.5 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] font-semibold text-[#E8C670] shrink-0 cursor-pointer"
+                      className="luxury-tactile px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-semibold text-amber-700 dark:text-amber-300 shrink-0 cursor-pointer"
                     >
                       Pilih QR
                     </button>
@@ -1446,18 +1434,18 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             content: (
               <form onSubmit={handleSaveAsset} className="space-y-4">
                 {/* Panel Identitas & Mode Penomoran ID Equipment (7 Segmen) */}
-                <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.06]">
+                <div className="rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#182336] p-4 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700/60">
                     <div>
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         Format &amp; Mode Penomoran ID Equipment
                       </p>
-                      <p className="text-[10px] text-[#A1A1AA] font-mono mt-0.5">
+                      <p className="text-[10px] text-[#475569] dark:text-slate-400 font-mono mt-0.5">
                         EQP/XXX/YYYYMM/RMXX/SingkatanMesin-XX/ME/GEDUNG
                       </p>
                     </div>
 
-                    <div className="inline-flex items-center rounded-xl bg-[#080A0E] border border-white/[0.10] p-1">
+                    <div className="inline-flex items-center rounded-xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-1">
                       <button
                         type="button"
                         disabled={!canEdit}
@@ -1472,8 +1460,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         }}
                         className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                           formState.numbering_mode === 'manual'
-                            ? 'bg-[#1F2430] text-[#F8FAFC] border border-white/[0.12]'
-                            : 'text-[#71717A] hover:text-[#E4E4E7]'
+                            ? 'bg-[#1F2430] text-[#0f172a] dark:text-[#f8fafc] border border-slate-200 dark:border-slate-700/60'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                         }`}
                       >
                         Manual (Default)
@@ -1491,8 +1479,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         }}
                         className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                           formState.numbering_mode === 'auto'
-                            ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/45'
-                            : 'text-[#71717A] hover:text-[#E8C670]'
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200'
                         }`}
                       >
                         Auto
@@ -1503,7 +1491,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   {/* Baris 1: Gedung (GEDUNG) + Searchable Combobox Ruangan (RMXX) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Gedung (Kode GEDUNG) *
                       </label>
                       <select
@@ -1561,10 +1549,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                        <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                           Ruangan / Area (Kode RMXX)
                         </label>
-                        <span className="text-[10px] font-mono text-[#E8C670]">
+                        <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
                           ID: {normalizeRoomCodeNoDash(formState.room_code)}
                         </span>
                       </div>
@@ -1591,10 +1579,10 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                        <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                           Bulan &amp; Tahun Pengadaan
                         </label>
-                        <span className="text-[10px] font-mono text-[#71717A]">
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                           {procurementPeriod}
                         </span>
                       </div>
@@ -1621,7 +1609,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   {/* Baris 3: Nama Mesin + Singkatan Mesin (AAA-XX) & Quick-Add Master Inisial (+) */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Nama Mesin / Equipment *
                       </label>
                       <input
@@ -1653,16 +1641,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       {formState.asset_name.trim() && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-1">
                           {localEquipmentPreview.isFromMasterInitial ? (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/30 text-emerald-300">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                               Master Inisial: &ldquo;{localEquipmentPreview.matchedKeyword}&rdquo; → {localEquipmentPreview.machineAbbr}
                             </span>
                           ) : (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/30 text-amber-200">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300">
                               Belum ada di Master Inisial (fallback: {localEquipmentPreview.machineAbbr})
                             </span>
                           )}
                           {localEquipmentPreview.isSmartDuplicateSuggested && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99]">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300">
                               Smart Suggest: {localEquipmentPreview.existingSameRoomCount} unit kembar di {localEquipmentPreview.roomCode} → {localEquipmentPreview.machineAbbr}
                             </span>
                           )}
@@ -1672,7 +1660,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-semibold text-[#A1A1AA]">
+                        <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                           Singkatan Mesin (AAA-XX)
                         </label>
                         {formState.numbering_mode === 'manual' && canEdit ? (
@@ -1685,12 +1673,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                               }));
                               setFormDirty(true);
                             }}
-                            className="text-[10px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+                            className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                           >
                             Auto Inisial
                           </button>
                         ) : (
-                          <span className="text-[10px] text-[#E8C670]">Real-time Auto</span>
+                          <span className="text-[10px] text-amber-700 dark:text-amber-300">Real-time Auto</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -1725,8 +1713,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             title="Quick-Add Inisial (3 huruf kapital) ke Master Inisial Mesin"
                             className={`luxury-tactile px-2.5 py-2 rounded-xl border text-xs font-bold shrink-0 cursor-pointer flex items-center gap-1 ${
                               quickInitialOpen
-                                ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99]'
-                                : 'bg-[#0E1117] border-white/[0.12] hover:border-[#D4AF37]/45 text-[#E8C670]'
+                                ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                                : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             <FlaticonIcon name="plus" size="xs" />
@@ -1739,15 +1727,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                   {/* Quick-Add Master Inisial Inline Panel */}
                   {quickInitialOpen && canEdit && (
-                    <div className="rounded-xl border border-[#D4AF37]/35 bg-[#0E1117] p-3 space-y-2.5">
+                    <div className="rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-white dark:bg-[#152033] p-3 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-semibold text-[#F3DC99]">
+                        <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                           Quick-Add Master Inisial Baru (3 Huruf Kapital)
                         </p>
                         <button
                           type="button"
                           onClick={() => setQuickInitialOpen(false)}
-                          className="text-[10px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                          className="text-[10px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                         >
                           Tutup
                         </button>
@@ -1802,7 +1790,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             type="button"
                             disabled={saveMachineInitial.isPending}
                             onClick={() => void handleSaveQuickInitial()}
-                            className="px-3 py-1.5 rounded-lg bg-[#D4AF37] hover:bg-[#E8C670] text-[#080A0E] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-lg bg-[#f59e0b] hover:bg-[#E8C670] text-[#080A0E] text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
                           >
                             {saveMachineInitial.isPending ? '...' : 'Simpan'}
                           </button>
@@ -1812,7 +1800,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   )}
 
                   {/* Live Preview / Input ID Equipment */}
-                  <div className="pt-2 border-t border-white/[0.06]">
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60">
                     {formState.numbering_mode === 'auto' ? (
                       <AutoCodeField
                         label="ID Equipment"
@@ -1824,7 +1812,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     ) : (
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                          <label className="text-[11px] font-medium text-[#E8C670]">
+                          <label className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                             ID Equipment *
                           </label>
                           {canEdit && (
@@ -1839,7 +1827,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                                 }));
                                 setFormDirty(true);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/35 hover:bg-[#D4AF37]/25 text-[10px] font-semibold text-[#F3DC99] cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-[10px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
                             >
                               Auto-Fill Format Baru: {localEquipmentPreview.assetCode}
                             </button>
@@ -1867,7 +1855,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       No. Tag Nameplate / Referensi Lama (Opsional)
                     </label>
                     <input
@@ -1892,7 +1880,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Status Mesin
                     </label>
                     <select
@@ -1914,12 +1902,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 {/* Pengaturan PM */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#E8C670]">
+                    <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
                       Konfigurasi Preventive Maintenance (PM)
                     </span>
-                    <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
                       <input
                         disabled={!canEdit}
                         type="checkbox"
@@ -1928,7 +1916,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           setFormState((s) => ({ ...s, ikut_pm: e.target.checked }));
                           setFormDirty(true);
                         }}
-                        className="rounded accent-[#D4AF37]"
+                        className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                       />
                       Ikut Jadwal PM
                     </label>
@@ -1936,7 +1924,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         No Urut PM
                       </label>
                       <input
@@ -1951,7 +1939,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Tgl Nonaktif PM
                       </label>
                       <input
@@ -1968,7 +1956,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Catatan PM
                     </label>
                     <input
@@ -1985,9 +1973,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 {/* Disposan */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tanggal Disposan
                     </label>
                     <input
@@ -2002,7 +1990,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Keterangan Disposan
                     </label>
                     <input
@@ -2026,13 +2014,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             icon: 'settings-sliders',
             content: (
               <form onSubmit={handleSaveAsset} className="space-y-4">
-                <div className="rounded-2xl border border-white/[0.08] bg-[#121620] p-4 space-y-3">
-                  <p className="text-xs font-semibold text-[#E8C670]">
+                <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#182336] p-4 space-y-3">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                     Lokasi Detail &amp; Klasifikasi Area
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Divisi / Bagian
                       </label>
                       <select
@@ -2056,7 +2044,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Gedung / Area
                       </label>
                       <select
@@ -2081,7 +2069,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Kategori Lokasi Tetap
                       </label>
                       <select
@@ -2103,7 +2091,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Area Proses / Ruangan
                       </label>
                       <input
@@ -2119,7 +2107,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Posisi / Titik Lokasi Fisik (Opsional)
                       </label>
                       <input
@@ -2139,7 +2127,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Kritikalitas
                     </label>
                     <select
@@ -2161,7 +2149,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Merk
                     </label>
                     <input
@@ -2176,7 +2164,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Model / Tipe
                     </label>
                     <input
@@ -2194,7 +2182,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       No Seri (S/N)
                     </label>
                     <input
@@ -2209,7 +2197,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tahun Pembuatan
                     </label>
                     <input
@@ -2224,7 +2212,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tgl Instalasi
                     </label>
                     <input
@@ -2242,7 +2230,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Kapasitas
                     </label>
                     <input
@@ -2258,7 +2246,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Daya (kW / HP)
                     </label>
                     <input
@@ -2274,7 +2262,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Tegangan / Phase
                     </label>
                     <input
@@ -2293,7 +2281,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Vendor / Supplier
                     </label>
                     <input
@@ -2314,7 +2302,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </datalist>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       URL Manual Book
                     </label>
                     <input
@@ -2332,7 +2320,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Komponen Utama
                   </label>
                   <textarea
@@ -2350,7 +2338,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Spek Tambahan
                     </label>
                     <textarea
@@ -2365,7 +2353,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Catatan Teknis
                     </label>
                     <textarea
@@ -2382,12 +2370,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 </div>
 
                 {/* Foto Mesin via Upload Gambar (Galeri / File Perangkat) */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
                   <div>
-                    <p className="text-xs font-bold text-[#F8FAFC]">Foto Fisik Mesin</p>
-                    <p className="text-[11px] text-[#A1A1AA]">
+                    <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">Foto Fisik Mesin</p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400">
                       Unggah foto mesin dari galeri atau file perangkat ke bucket{' '}
-                      <code className="text-[#E8C670]">cmms-attachments</code>.
+                      <code className="text-amber-700 dark:text-amber-300">cmms-attachments</code>.
                     </p>
                   </div>
                   <ImageFileUploader
@@ -2418,7 +2406,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             icon: 'qrcode',
             content: (
               <div className="space-y-4">
-                <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-5 flex flex-col items-center text-center space-y-4">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-5 flex flex-col items-center text-center space-y-4">
                   {effectiveAssetCode.trim() ? (
                     <>
                       <div className="bg-white text-black p-[2.5mm] rounded-xl border border-slate-300 shadow-lg w-[50mm] h-[50mm] flex flex-col items-center justify-center gap-[1.4mm] text-center overflow-hidden">
@@ -2440,8 +2428,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </div>
 
                       <div className="space-y-1 max-w-md">
-                        <p className="text-xs font-bold text-[#F8FAFC]">URL Scan QR Lapor Masalah:</p>
-                        <p className="text-[11px] font-mono text-[#E8C670] break-all bg-[#0B0D12] px-3 py-1.5 rounded-lg border border-white/[0.08]">
+                        <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">URL Scan QR Lapor Masalah:</p>
+                        <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300 break-all bg-slate-50 dark:bg-[#0b1220] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
                           {buildMachineIssueQrUrl(effectiveAssetCode)}
                         </p>
                       </div>
@@ -2481,19 +2469,19 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </div>
                     </>
                   ) : (
-                    <p className="text-xs text-[#A1A1AA]">
+                    <p className="text-xs text-[#475569] dark:text-slate-400">
                       Isi ID Equipment terlebih dahulu untuk melihat pratinjau QR 50×50 mm.
                     </p>
                   )}
                 </div>
 
                 {formState.id && (
-                  <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5 text-xs">
+                  <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between">
-                      <p className="font-semibold text-[#F8FAFC]">
+                      <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         Riwayat Laporan Masalah QR Mesin Ini
                       </p>
-                      <span className="text-[11px] text-[#71717A] tabular-nums">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                         {
                           issueReports.filter(
                             (r) =>
@@ -2514,7 +2502,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       );
                       if (machineReports.length === 0) {
                         return (
-                          <p className="text-[11px] text-[#71717A]">
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
                             Belum ada laporan masalah QR yang tercatat untuk mesin ini.
                           </p>
                         );
@@ -2525,13 +2513,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             <div
                               key={rep.id}
                               onClick={() => setInspectedReport(rep)}
-                              className="rounded-xl bg-[#141821] border border-white/[0.08] hover:border-[#D4AF37]/35 p-3 flex items-center justify-between gap-2 cursor-pointer"
+                              className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 p-3 flex items-center justify-between gap-2 cursor-pointer"
                             >
                               <div className="min-w-0">
-                                <p className="font-mono font-semibold text-[#E8C670]">
+                                <p className="font-mono font-semibold text-amber-700 dark:text-amber-300">
                                   {rep.report_code} · {rep.nama_pelapor}
                                 </p>
-                                <p className="text-[11px] text-[#CBD5E1] truncate">
+                                <p className="text-[11px] text-slate-700 dark:text-slate-300 truncate">
                                   {rep.deskripsi}
                                 </p>
                               </div>
@@ -2575,7 +2563,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       >
         {inspectedReport && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5 text-xs">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <StatusBadge
                   tone={
@@ -2588,21 +2576,21 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                 />
                 <StatusBadge tone="gold" icon={false} label={inspectedReport.status} />
               </div>
-              <p className="text-[#A1A1AA]">
-                Pelapor: <strong className="text-[#F8FAFC]">{inspectedReport.nama_pelapor}</strong> (
+              <p className="text-[#475569] dark:text-slate-400">
+                Pelapor: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{inspectedReport.nama_pelapor}</strong> (
                 {inspectedReport.departemen})
               </p>
-              <p className="text-[#A1A1AA]">
-                Lokasi: <strong className="text-[#F8FAFC]">{inspectedReport.lokasi}</strong>
+              <p className="text-[#475569] dark:text-slate-400">
+                Lokasi: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{inspectedReport.lokasi}</strong>
               </p>
-              <div className="pt-2 border-t border-white/[0.06]">
-                <p className="text-[11px] font-semibold text-[#E8C670] mb-1">Deskripsi Masalah:</p>
-                <p className="text-[#F8FAFC] leading-relaxed">{inspectedReport.deskripsi}</p>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60">
+                <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mb-1">Deskripsi Masalah:</p>
+                <p className="text-[#0f172a] dark:text-[#f8fafc] leading-relaxed">{inspectedReport.deskripsi}</p>
               </div>
             </div>
 
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2">
-              <p className="text-xs font-bold text-[#E8C670]">Tanda Tangan Pelapor</p>
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2">
+              <p className="text-xs font-bold text-amber-700 dark:text-amber-300">Tanda Tangan Pelapor</p>
               {(() => {
                 const sigSrc = inspectedReport.ttd_pelapor_path
                   ? supabase.storage
@@ -2614,7 +2602,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     <img src={sigSrc} alt="TTD Pelapor" className="max-h-32 object-contain" />
                   </div>
                 ) : (
-                  <p className="text-[11px] text-[#71717A]">Tidak ada lampiran tanda tangan.</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Tidak ada lampiran tanda tangan.</p>
                 );
               })()}
             </div>
@@ -2683,8 +2671,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <div className="space-y-4 text-xs">
-          <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-2">
-            <p className="font-semibold text-[#F3DC99]">Jaminan Integritas Data</p>
+          <div className="rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#182336] p-4 space-y-2">
+            <p className="font-semibold text-amber-800 dark:text-amber-300">Jaminan Integritas Data</p>
             <ul className="space-y-1.5 text-[#D4D4D8] list-disc pl-4">
               <li>
                 Mode penomoran seluruh mesin yang dikonversi <strong>tetap Manual</strong>.
@@ -2701,8 +2689,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-white/[0.08] bg-[#0E1117] p-4 space-y-2.5">
-            <p className="font-semibold text-[#F8FAFC]">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#152033] p-4 space-y-2.5">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Contoh Pratinjau Konversi (5 data pertama)
             </p>
             <div className="space-y-2">
@@ -2735,13 +2723,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl bg-[#141821] border border-white/[0.06] p-2.5 space-y-1"
+                      className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-1"
                     >
-                      <p className="text-[#F8FAFC] font-semibold truncate">{item.asset_name}</p>
+                      <p className="text-[#0f172a] dark:text-[#f8fafc] font-semibold truncate">{item.asset_name}</p>
                       <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                        <span className="text-[#A1A1AA]">{item.asset_code}</span>
-                        <span className="text-[#71717A]">→</span>
-                        <span className="text-[#E8C670] font-semibold break-all">{previewCode}</span>
+                        <span className="text-[#475569] dark:text-slate-400">{item.asset_code}</span>
+                        <span className="text-slate-500 dark:text-slate-400">→</span>
+                        <span className="text-amber-700 dark:text-amber-300 font-semibold break-all">{previewCode}</span>
                       </div>
                     </div>
                   );

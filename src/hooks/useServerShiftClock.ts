@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import { useQueryCacheStore } from '../stores/useQueryCacheStore';
 import {
   DEFAULT_SHIFT_RULES,
   useShiftSessionStore,
@@ -395,6 +396,7 @@ export function useServerShiftClock() {
                 // ignore
               }
               resetShiftSession();
+              useQueryCacheStore.getState().clearAll();
               logoutCurrent();
               qc.clear();
             }, 3500);

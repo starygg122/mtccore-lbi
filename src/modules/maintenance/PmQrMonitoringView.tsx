@@ -213,20 +213,20 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Header Info History QR Monitoring (Penambahan QR baru tetap di Jadwal Bulanan) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 History &amp; Daftar QR Monitoring PM
               </h3>
               <StatusBadge tone="gold" icon={false} label={`${monitors.length} QR`} />
               <StatusBadge tone="normal" dot label={`${activeCount} Aktif`} />
             </div>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Kelola &amp; edit riwayat QR Monitoring yang telah dibuat (cetak QR, salin link, buka preview, ubah konfigurasi, ganti kode, atau hapus). Untuk menambah QR baru, gunakan tombol{' '}
-              <strong className="text-[#E8C670]">QR Monitoring</strong> di halaman{' '}
-              <strong className="text-[#E4E4E7]">Jadwal Bulanan</strong>.
+              <strong className="text-amber-700 dark:text-amber-300">QR Monitoring</strong> di halaman{' '}
+              <strong className="text-slate-700 dark:text-slate-200">Jadwal Bulanan</strong>.
             </p>
           </div>
 
@@ -243,7 +243,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         </div>
 
         {/* Search & Status Filter */}
-        <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-2.5">
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2.5">
           <InstantSearchInput
             value={searchQuery}
             onChange={setSearchQuery}
@@ -259,7 +259,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
           </select>
-          <span className="text-[11px] text-[#71717A] ml-auto">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">
             Klik tombol ikon Edit di sisi kanan baris untuk membuka Radial Action Menu
           </span>
         </div>
@@ -267,7 +267,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
 
       {/* Toast Feedback */}
       {toastMsg && (
-        <div className="bg-[#141821] border border-[#D4AF37]/45 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#F3DC99]">
+        <div className="bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-xl px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
           <span className="flex items-center gap-2">
             <FlaticonIcon name="check-circle" variant="sr" size="sm" />
             {toastMsg}
@@ -275,7 +275,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
           <button
             type="button"
             onClick={() => setToastMsg(null)}
-            className="text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+            className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="xs" />
           </button>
@@ -283,22 +283,22 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
       )}
 
       {/* Tabel Daftar QR Monitoring */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
         {isLoading ? (
           <div className="p-4">
             <SkeletonTableRows rows={5} />
           </div>
         ) : filteredMonitors.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <div className="w-11 h-11 mx-auto rounded-2xl bg-[#141821] border border-white/[0.08] text-[#E8C670] flex items-center justify-center">
+            <div className="w-11 h-11 mx-auto rounded-2xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <FlaticonIcon name="qrcode" variant="rr" size="lg" />
             </div>
-            <p className="text-sm font-semibold text-[#F8FAFC]">
+            <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               {searchQuery.trim()
                 ? `Tidak ada QR Monitoring yang cocok dengan "${searchQuery}"`
                 : 'Belum ada QR Monitoring yang dibuat'}
             </p>
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Untuk membuat QR baru, buka sub-menu <strong>Jadwal Bulanan</strong> lalu klik tombol <strong>QR Monitoring</strong>. Seluruh QR yang dibuat akan tercatat di sini untuk dicetak atau diubah kapan saja.
             </p>
             {canManage && onGoToSchedule && (
@@ -318,8 +318,8 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
         ) : (
           <div className="overflow-x-auto max-h-[calc(100vh-245px)] min-h-[380px] lenis-scroller">
             <table className="w-full text-xs border-collapse">
-              <thead className="sticky top-0 z-10 bg-[#141821]">
-                <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
+              <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#1e293b]">
+                <tr className="text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                   <PmSortableTh
                     label="Nama"
                     sortKey="nama"
@@ -366,7 +366,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                   <th className="text-center font-semibold px-3 py-2 w-16">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {filteredMonitors.map((m) => {
                   const isSemuaBulan = m.periode_type === 'semua_bulan' || !m.bulan || !m.tahun;
                   const periodeText = isSemuaBulan
@@ -380,8 +380,8 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                     <tr key={m.id} className="hover:bg-white/[0.025] transition-colors">
                       {/* 1. Nama */}
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-[#F8FAFC]">{m.nama}</p>
-                        <span className="font-mono text-[10px] text-[#E8C670]">{m.kode}</span>
+                        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{m.nama}</p>
+                        <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">{m.kode}</span>
                       </td>
 
                       {/* 2. Periode */}
@@ -389,7 +389,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                         {isSemuaBulan ? (
                           <StatusBadge tone="info" icon={false} label="Semua Bulan" />
                         ) : (
-                          <span className="font-medium text-[#E4E4E7] tabular-nums">
+                          <span className="font-medium text-slate-700 dark:text-slate-200 tabular-nums">
                             {periodeText}
                           </span>
                         )}
@@ -397,19 +397,19 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
 
                       {/* 3. Lokasi & Area/Ruangan */}
                       <td className="px-3 py-3">
-                        <p className="text-[#F8FAFC] font-medium">{m.lokasi}</p>
-                        <p className="text-[11px] text-[#A1A1AA]">
+                        <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{m.lokasi}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           {hasRoom ? m.area_label : 'Semua Area / Ruangan'}
                         </p>
                       </td>
 
                       {/* 4. Mode Tampilan */}
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <span className="text-[#E4E4E7] font-medium">
+                        <span className="text-slate-700 dark:text-slate-200 font-medium">
                           {m.mode === 'rencana' ? 'Rencana saja (P)' : 'Lengkap (P/D/PD)'}
                         </span>
                         {m.boleh_ganti_mode && (
-                          <span className="block text-[10px] text-[#71717A]">
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400">
                             Pengunjung boleh ganti mode
                           </span>
                         )}
@@ -426,10 +426,10 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
 
                       {/* 6. Dibuat */}
                       <td className="px-3 py-3 whitespace-nowrap">
-                        <p className="text-[#E4E4E7] font-medium">
+                        <p className="text-slate-700 dark:text-slate-200 font-medium">
                           {m.created_by_name || 'Admin'}
                         </p>
-                        <p className="font-mono text-[10px] text-[#71717A] tabular-nums">
+                        <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                           {formatCreatedAtId(m.created_at)}
                         </p>
                       </td>
@@ -455,8 +455,8 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                           }}
                           className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
                             isRadialOpenHere
-                              ? 'bg-[#D4AF37] border-[#F3DC99] text-[#0B0D12]'
-                              : 'bg-[#141821] border-white/[0.12] text-[#E8C670] hover:border-[#D4AF37]/60 hover:bg-[#1C212E]'
+                              ? 'bg-[#f59e0b] border-[#F3DC99] text-[#0B0D12]'
+                              : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:bg-[#1C212E]'
                           }`}
                         >
                           <FlaticonIcon

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase, getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
+import { useQueryCacheStore } from '../../stores/useQueryCacheStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import {
   fetchSecurityIpCheck,
@@ -118,6 +119,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
         // ignore signOut failure
       }
       resetShiftSession();
+      useQueryCacheStore.getState().clearAll();
       logoutCurrent();
       qc.clear();
       if (reasonToast) {
@@ -579,8 +581,8 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
 
   if (evalState.loading) {
     return (
-      <div className="min-h-screen w-screen bg-[#0f172a] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-2xl bg-[#0E1117] border border-[#f59e0b]/30 p-6 space-y-4 shadow-2xl">
+      <div className="min-h-screen w-screen bg-slate-50 dark:bg-[#0f172a] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 p-6 space-y-4 shadow-2xl">
           <div className="flex items-center gap-3">
             <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
             <div className="flex-1 space-y-2">
@@ -588,7 +590,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
               <SkeletonBlock className="h-2.5 w-1/2" />
             </div>
           </div>
-          <p className="text-xs text-[#94a3b8]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Memverifikasi perangkat operasional, IP gateway WiFi pabrik, dan radius GPS lokasi...
           </p>
         </div>
@@ -600,15 +602,15 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
     return (
       <>
         {approvalNotice && (
-          <div className="bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-emerald-200 z-50">
+          <div className="bg-emerald-50 dark:bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-emerald-700 dark:text-emerald-300 z-50">
             <div className="flex items-center gap-2">
-              <FlaticonIcon name="shield-check" variant="sr" size="md" className="text-emerald-400" />
+              <FlaticonIcon name="shield-check" variant="sr" size="md" className="text-emerald-700 dark:text-emerald-400" />
               <span>{approvalNotice}</span>
             </div>
             <button
               type="button"
               onClick={() => setApprovalNotice(null)}
-              className="text-[11px] font-semibold text-emerald-300 hover:underline cursor-pointer shrink-0"
+              className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:underline cursor-pointer shrink-0"
             >
               Tutup
             </button>
@@ -623,23 +625,23 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
   const cfg = evalState.config || DEFAULT_CONFIG;
 
   return (
-    <div className="min-h-screen w-screen bg-[#0f172a] text-[#F8FAFC] flex items-center justify-center p-4 overflow-y-auto">
-      <div className="w-full max-w-2xl rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 shadow-2xl p-6 sm:p-7 space-y-5 my-4">
+    <div className="min-h-screen w-screen bg-slate-50 dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc] flex items-center justify-center p-4 overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 shadow-2xl p-6 sm:p-7 space-y-5 my-4">
         {/* Header Gatekeeper */}
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-4">
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-xl bg-[#f59e0b]/15 border border-[#f59e0b]/40 flex items-center justify-center text-[#f59e0b] shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/70 dark:border-[#f59e0b]/50 flex items-center justify-center text-amber-700 dark:text-[#f59e0b] shrink-0">
               <FlaticonIcon name="lock" variant="sr" size="lg" />
             </div>
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
                 Security Gatekeeper · Role Teknisi
               </span>
               <h1 className="text-lg sm:text-xl font-bold text-white mt-0.5">
                 Akses Terkunci — Verifikasi Lapangan Wajib
               </h1>
-              <p className="text-xs text-[#94a3b8] mt-0.5">
-                Akun: <strong className="text-[#f59e0b]">{currentUser.full_name}</strong> (@
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+                Akun: <strong className="text-amber-700 dark:text-[#f59e0b]">{currentUser.full_name}</strong> (@
                 {currentUser.username})
               </p>
             </div>
@@ -661,14 +663,14 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           <div
             className={`rounded-xl border p-3.5 space-y-2 ${
               evalState.deviceCheckOk
-                ? 'bg-emerald-500/10 border-emerald-500/35'
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35'
                 : devStatus === 'PENDING'
-                ? 'bg-amber-500/10 border-amber-500/40'
-                : 'bg-red-500/10 border-red-500/35'
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/40'
+                : 'bg-red-50 dark:bg-red-500/15 border-red-500/35'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#cbd5e1]">1. Perangkat</span>
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">1. Perangkat</span>
               <StatusBadge
                 tone={
                   evalState.deviceCheckOk
@@ -681,15 +683,15 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
                 label={cfg.enforce_device_lock ? devStatus : 'BYPASS'}
               />
             </div>
-            <p className="font-mono text-[10px] text-[#38bdf8] break-all">
+            <p className="font-mono text-[10px] text-sky-700 dark:text-[#38bdf8] break-all">
               {evalState.deviceToken || '-'}
             </p>
             {evalState.deviceRow?.device_label && (
-              <p className="text-[11px] font-semibold text-[#f59e0b]">
+              <p className="text-[11px] font-semibold text-amber-700 dark:text-[#f59e0b]">
                 {evalState.deviceRow.device_label}
               </p>
             )}
-            <p className="text-[11px] text-[#94a3b8] leading-snug">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-snug">
               {evalState.deviceCheckOk
                 ? 'Perangkat terdaftar & diizinkan.'
                 : evalState.deviceBlockReason}
@@ -700,12 +702,12 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           <div
             className={`rounded-xl border p-3.5 space-y-2 ${
               evalState.ipCheckOk
-                ? 'bg-emerald-500/10 border-emerald-500/35'
-                : 'bg-red-500/10 border-red-500/35'
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35'
+                : 'bg-red-50 dark:bg-red-500/15 border-red-500/35'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#cbd5e1]">2. WiFi Pabrik</span>
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">2. WiFi Pabrik</span>
               <StatusBadge
                 tone={evalState.ipCheckOk ? 'normal' : 'kritis'}
                 dot
@@ -721,7 +723,7 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
             <p className="font-mono text-xs font-semibold text-white tabular-nums">
               {evalState.detectedIp}
             </p>
-            <p className="text-[11px] text-[#94a3b8] leading-snug">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-snug">
               {evalState.ipCheckOk
                 ? cfg.enforce_ip_whitelist
                   ? 'IP WiFi sesuai gateway Pabrik LBI.'
@@ -734,12 +736,12 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
           <div
             className={`rounded-xl border p-3.5 space-y-2 ${
               evalState.gpsCheckOk
-                ? 'bg-emerald-500/10 border-emerald-500/35'
-                : 'bg-red-500/10 border-red-500/35'
+                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35'
+                : 'bg-red-50 dark:bg-red-500/15 border-red-500/35'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-[#cbd5e1]">3. Radius Peta</span>
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">3. Radius Peta</span>
               <StatusBadge
                 tone={evalState.gpsCheckOk ? 'normal' : 'kritis'}
                 dot
@@ -754,12 +756,12 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
                 }
               />
             </div>
-            <p className="font-mono text-[11px] text-[#38bdf8] tabular-nums">
+            <p className="font-mono text-[11px] text-sky-700 dark:text-[#38bdf8] tabular-nums">
               {evalState.gpsCoords
                 ? `${evalState.gpsCoords.lat}, ${evalState.gpsCoords.lng} (±${evalState.gpsCoords.accuracy}m)`
                 : 'Koordinat belum terbaca'}
             </p>
-            <p className="text-[11px] text-[#94a3b8] leading-snug">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-snug">
               {evalState.gpsCheckOk
                 ? cfg.enforce_geofencing
                   ? `${evalState.gpsCoords?.nearest_zone || 'Area LBI'} (${evalState.gpsCoords?.distance_meters ?? 0} m)`
@@ -771,53 +773,53 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
 
         {/* Siklus Pendaftaran Perangkat Operasional */}
         {cfg.enforce_device_lock && !evalState.deviceCheckOk && (
-          <div className="rounded-xl bg-[#0f172a] border border-white/[0.10] p-4 space-y-3">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             {devStatus === 'PENDING' ? (
-              <div className="flex items-center gap-3 text-amber-300">
+              <div className="flex items-center gap-3 text-amber-800 dark:text-amber-300">
                 <FlaticonIcon name="clock" variant="sr" size="lg" className="shrink-0" />
                 <div>
                   <p className="text-sm font-semibold">
                     Mohon tunggu, proses request 1x24 jam. Terima kasih.
                   </p>
-                  <p className="text-xs text-[#94a3b8] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                     Layar ini akan terbuka otomatis secara real-time begitu Super Admin menyetujui perangkat Anda.
                   </p>
                 </div>
               </div>
             ) : devStatus === 'SUSPENDED' ? (
-              <div className="flex items-center gap-3 text-red-300">
+              <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
                 <FlaticonIcon name="shield-exclamation" variant="sr" size="lg" className="shrink-0" />
                 <div>
                   <p className="text-sm font-semibold">Perangkat Dinonaktifkan (SUSPENDED)</p>
-                  <p className="text-xs text-[#94a3b8] mt-0.5">
+                  <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                     Hubungi Super Admin untuk mengaktifkan kembali perangkat ini atau gunakan perangkat operasional lain.
                   </p>
                 </div>
               </div>
             ) : !evalState.assignmentOk ? (
-              <div className="flex items-center gap-3 text-red-300">
+              <div className="flex items-center gap-3 text-red-700 dark:text-red-300">
                 <FlaticonIcon name="shield-exclamation" variant="sr" size="lg" className="shrink-0" />
                 <div>
                   <p className="text-sm font-semibold">Perangkat Tidak Ter-Assign ke Akun Anda</p>
-                  <p className="text-xs text-[#94a3b8] mt-0.5">{evalState.deviceBlockReason}</p>
+                  <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">{evalState.deviceBlockReason}</p>
                 </div>
               </div>
             ) : (
               <div className="space-y-3">
                 {devStatus === 'REJECTED' && (
-                  <div className="rounded-lg bg-amber-500/12 border border-amber-500/35 px-3 py-2 text-xs text-amber-200">
+                  <div className="rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                     Catatan: Pengajuan perangkat ini sebelumnya berstatus <strong>Ditolak</strong>. Anda dapat mengajukan ulang pendaftaran perangkat di bawah ini.
                   </div>
                 )}
 
                 {requestError && (
-                  <div className="rounded-lg bg-red-500/15 border border-red-500/35 px-3 py-2 text-xs text-red-200">
+                  <div className="rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-500/35 px-3 py-2 text-xs text-red-700 dark:text-red-300">
                     {requestError}
                   </div>
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs text-[#cbd5e1]">
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
                     Daftarkan perangkat HP/tablet operasional ini agar disetujui oleh Super Admin.
                   </p>
                   <TactileButton
@@ -837,8 +839,8 @@ export const TechnicianFullAccessGate: React.FC<{ children: React.ReactNode }> =
         )}
 
         {/* Footer Cek Ulang */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/[0.08]">
-          <p className="text-[11px] text-[#64748b]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-200 dark:border-slate-700/60">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Pastikan terhubung WiFi Pabrik LBI 1/LBI 2 dan GPS akurasi tinggi aktif.
           </p>
           <TactileButton

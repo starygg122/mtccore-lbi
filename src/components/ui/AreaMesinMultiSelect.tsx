@@ -299,15 +299,15 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
         onClick={() => {
           if (!disabled) setOpen((v) => !v);
         }}
-        className={`min-h-[40px] w-full px-3 py-1.5 rounded-xl bg-[#0B0D12] border text-xs flex flex-wrap items-center gap-1.5 cursor-pointer ${
+        className={`min-h-[40px] w-full px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border text-xs flex flex-wrap items-center gap-1.5 cursor-pointer ${
           open
-            ? 'border-[#D4AF37]/60 ring-2 ring-[#D4AF37]/20'
-            : 'border-white/[0.10] hover:border-white/[0.20]'
+            ? 'border-amber-400/60 dark:border-[#f59e0b]/40 ring-2 ring-[#D4AF37]/20'
+            : 'border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
         } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
       >
-        <FlaticonIcon name="microchip" size="xs" className="text-[#E8C670] mr-0.5" />
+        <FlaticonIcon name="microchip" size="xs" className="text-amber-700 dark:text-amber-300 mr-0.5" />
         {chips.length === 0 ? (
-          <span className="text-[#71717A] py-0.5">
+          <span className="text-slate-500 dark:text-slate-400 py-0.5">
             Pilih Equipment/Mesin atau Gedung/Ruangan kompatibel
           </span>
         ) : (
@@ -315,15 +315,15 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
             <span
               key={c.key}
               onClick={(e) => e.stopPropagation()}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] font-medium text-[#F8FAFC]"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-medium text-[#0f172a] dark:text-[#f8fafc]"
             >
-              <span className="text-[9px] font-mono text-[#E8C670]">{c.kind}</span>
+              <span className="text-[9px] font-mono text-amber-700 dark:text-amber-300">{c.kind}</span>
               <span className="max-w-[220px] truncate">{c.label}</span>
               {!disabled && (
                 <button
                   type="button"
                   onClick={c.onRemove}
-                  className="text-[#A1A1AA] hover:text-red-300 cursor-pointer inline-flex items-center"
+                  className="text-[#475569] dark:text-slate-400 hover:text-red-300 cursor-pointer inline-flex items-center"
                 >
                   <FlaticonIcon name="cross-small" size="xs" />
                 </button>
@@ -331,22 +331,22 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
             </span>
           ))
         )}
-        <span className="ml-auto pl-1 text-[#A1A1AA] inline-flex items-center">
+        <span className="ml-auto pl-1 text-[#475569] dark:text-slate-400 inline-flex items-center">
           <FlaticonIcon name="angle-small-down" size="sm" />
         </span>
       </div>
 
       {open && !disabled && (
-        <div className="absolute left-0 right-0 z-40 mt-1.5 rounded-2xl bg-[#181C26] border border-[#D4AF37]/30 shadow-[var(--shadow-luxury-popover)] p-3 space-y-2.5">
+        <div className="absolute left-0 right-0 z-40 mt-1.5 rounded-2xl bg-white dark:bg-[#182234] border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-popover)] p-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 bg-[#0B0D12] p-1 rounded-xl border border-white/[0.08]">
+            <div className="flex items-center gap-1 bg-slate-50 dark:bg-[#0b1220] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
               <button
                 type="button"
                 onClick={() => setTab('mesin')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1.5 ${
                   tab === 'mesin'
-                    ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/35'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 <FlaticonIcon name="microchip" size="xs" />
@@ -357,8 +357,8 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                 onClick={() => setTab('lokasi')}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer flex items-center gap-1.5 ${
                   tab === 'lokasi'
-                    ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/35'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 <FlaticonIcon name="map-marker" size="xs" />
@@ -371,8 +371,8 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
               onClick={toggleUniversal}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer inline-flex items-center gap-1.5 ${
                 value.isUniversal
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                  : 'bg-[#0E1117] border-white/[0.10] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               <FlaticonIcon name={value.isUniversal ? 'check-circle' : 'circle'} size="xs" />
@@ -384,7 +384,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
             <FlaticonIcon
               name="search"
               size="xs"
-              className="text-[#71717A] absolute left-3 top-2.5"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
             />
             <input
               type="text"
@@ -403,7 +403,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
           <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
             {tab === 'mesin' ? (
               filteredAssets.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-3 text-center">
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-3 text-center">
                   Tidak ditemukan mesin yang cocok.
                 </p>
               ) : (
@@ -416,24 +416,24 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                       onClick={() => toggleAsset(a.id)}
                       className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                         checked
-                          ? 'bg-[#D4AF37]/14 border-[#D4AF37]/35 text-[#F8FAFC]'
-                          : 'bg-[#0E1117] border-transparent hover:border-white/[0.08] text-[#E4E4E7]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <div className="min-w-0 flex items-center gap-2">
-                        <span className="font-mono font-semibold text-[#E8C670] shrink-0">
+                        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 shrink-0">
                           {a.code}
                         </span>
                         <span className="truncate">{a.name}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] text-[#71717A]">{a.gedung}</span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">{a.gedung}</span>
                         {checked && (
                           <FlaticonIcon
                             name="check-circle"
                             variant="sr"
                             size="xs"
-                            className="text-[#E8C670]"
+                            className="text-amber-700 dark:text-amber-300"
                           />
                         )}
                       </div>
@@ -445,7 +445,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
               <>
                 {filteredBuildings.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-[10px] font-semibold text-[#E8C670] px-1 pt-1">
+                    <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 px-1 pt-1">
                       Master Gedung
                     </p>
                     {filteredBuildings.map((b) => {
@@ -457,12 +457,12 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                           onClick={() => toggleBuilding(b.id)}
                           className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                             checked
-                              ? 'bg-[#D4AF37]/14 border-[#D4AF37]/35 text-[#F8FAFC]'
-                              : 'bg-[#0E1117] border-transparent hover:border-white/[0.08] text-[#E4E4E7]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[11px] font-semibold text-[#E8C670]">
+                            <span className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                               {b.code}
                             </span>
                             <span>{b.name}</span>
@@ -472,7 +472,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                               name="check-circle"
                               variant="sr"
                               size="xs"
-                              className="text-[#E8C670]"
+                              className="text-amber-700 dark:text-amber-300"
                             />
                           )}
                         </button>
@@ -482,11 +482,11 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                 )}
 
                 <div className="space-y-1 pt-1">
-                  <p className="text-[10px] font-semibold text-[#E8C670] px-1">
+                  <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 px-1">
                     Master Ruangan / Area
                   </p>
                   {filteredRooms.length === 0 ? (
-                    <p className="text-[11px] text-[#71717A] px-2 py-2">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 px-2 py-2">
                       Belum ada ruangan/area terdaftar atau tidak cocok dengan kata kunci.
                     </p>
                   ) : (
@@ -499,27 +499,27 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                           onClick={() => toggleRoom(r.id)}
                           className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                             checked
-                              ? 'bg-[#D4AF37]/14 border-[#D4AF37]/35 text-[#F8FAFC]'
-                              : 'bg-[#0E1117] border-transparent hover:border-white/[0.08] text-[#E4E4E7]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="min-w-0 flex items-center gap-2">
-                            <span className="font-mono text-[11px] font-semibold text-[#E8C670] shrink-0">
+                            <span className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
                               {r.code}
                             </span>
-                            <span className="text-[10px] text-[#A1A1AA] shrink-0">
+                            <span className="text-[10px] text-[#475569] dark:text-slate-400 shrink-0">
                               [{r.locationType === 'Area' ? 'Area' : 'Ruangan'}]
                             </span>
                             <span className="truncate">{r.name}</span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-[10px] text-[#71717A]">{r.buildingName}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">{r.buildingName}</span>
                             {checked && (
                               <FlaticonIcon
                                 name="check-circle"
                                 variant="sr"
                                 size="xs"
-                                className="text-[#E8C670]"
+                                className="text-amber-700 dark:text-amber-300"
                               />
                             )}
                           </div>

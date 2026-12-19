@@ -386,14 +386,14 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
   const feedbackBanners = (
     <>
       {feedback && (
-        <div className="p-3 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
           <FlaticonIcon name="check-circle" variant="sr" size="sm" />
           <span>{feedback}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
           <span>{errorMsg}</span>
         </div>
@@ -417,7 +417,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
         setErrorMsg(null);
       }}
       footerLeft={
-        <span className="text-[11px] text-[#71717A]">
+        <span className="text-[11px] text-slate-500 dark:text-slate-400">
           {canEditGlobal
             ? 'Disimpan global ke Supabase untuk semua pengguna (Super Admin & Admin).'
             : 'Mode simulasi lokal: hanya Super Admin / Admin yang dapat menyimpan konfigurasi global.'}
@@ -480,22 +480,22 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                 <button
                   type="button"
                   onClick={() => void handleResetTariffs()}
-                  className="px-2.5 py-1 rounded-lg text-[11px] bg-[#0E1117] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F8FAFC] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                 >
                   Reset Tarif ke Kosong
                 </button>
               </div>
               {feedbackBanners}
-            <div className="p-3.5 rounded-xl bg-[#0E1117] border border-sky-500/30 text-xs text-[#CBD5E1] flex items-start gap-2.5">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-[#152033] border border-sky-500/30 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
               <span
-                className="w-5 h-5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 inline-flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
+                className="w-5 h-5 rounded-full bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/40 inline-flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5"
                 aria-hidden="true"
               >
                 i
               </span>
               <div className="space-y-1">
-                <p className="font-medium text-[#F8FAFC]">{COST_INFO_TOOLTIP}</p>
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{COST_INFO_TOOLTIP}</p>
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">
                   Mapping tarif aktif: <strong>BP</strong> mencakup meter <code>*_BP</code> &amp;{' '}
                   <code>*_T2</code>; <strong>LBP</strong> mencakup <code>*_LBP</code> &amp;{' '}
                   <code>*_T1</code>; <strong>kVArh</strong> dihitung terpisah.
@@ -505,12 +505,12 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Listrik kWh BP */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-amber-500/25 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-amber-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-amber-300">
+                  <label className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Tarif kWh BP (Rp / kWh)
                   </label>
-                  <span className="text-[10px] font-mono text-[#71717A]">BP · T2</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">BP · T2</span>
                 </div>
                 <input
                   type="number"
@@ -523,9 +523,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="Contoh: 1550"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Pemakaian BP: {Math.max(0, liveElecSplit.bp).toLocaleString('id-ID', { maximumFractionDigits: 1 })} kWh →{' '}
-                  <strong className="text-[#F8FAFC]">
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                     {Number(effectiveTariffInputs.bpKwh) > 0
                       ? formatRupiah(Math.max(0, liveElecSplit.bp) * Number(effectiveTariffInputs.bpKwh))
                       : 'Belum diisi'}
@@ -534,12 +534,12 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               </div>
 
               {/* Listrik kWh LBP */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-emerald-500/25 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-emerald-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-emerald-300">
+                  <label className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     Tarif kWh LBP (Rp / kWh)
                   </label>
-                  <span className="text-[10px] font-mono text-[#71717A]">LBP · T1</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">LBP · T1</span>
                 </div>
                 <input
                   type="number"
@@ -552,9 +552,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="Contoh: 1114"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Pemakaian LBP: {Math.max(0, liveElecSplit.lbp).toLocaleString('id-ID', { maximumFractionDigits: 1 })} kWh →{' '}
-                  <strong className="text-[#F8FAFC]">
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                     {Number(effectiveTariffInputs.lbpKwh) > 0
                       ? formatRupiah(Math.max(0, liveElecSplit.lbp) * Number(effectiveTariffInputs.lbpKwh))
                       : 'Belum diisi'}
@@ -563,12 +563,12 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               </div>
 
               {/* Listrik kVArh (Denda Kelebihan kVARh LBI 1 + LBI 2) */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-teal-500/25 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-teal-500/25 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-teal-300">
                     Tarif Kelebihan kVARh (Rp / kVARh)
                   </label>
-                  <span className="text-[10px] font-mono text-[#71717A]">Denda kVARh</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Denda kVARh</span>
                 </div>
                 <input
                   type="number"
@@ -581,7 +581,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="Contoh: 1114"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Kelebihan LBI 1+2:{' '}
                   {liveReactivePreview.totalExcess.toLocaleString('id-ID', {
                     maximumFractionDigits: 1,
@@ -589,7 +589,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   kVARh →{' '}
                   <strong
                     className={
-                      liveReactivePreview.totalExcess > 0 ? 'text-amber-300' : 'text-emerald-300'
+                      liveReactivePreview.totalExcess > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300'
                     }
                   >
                     {liveReactivePreview.totalExcess === 0
@@ -602,12 +602,12 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               </div>
 
               {/* Faktor Batas Aman kVARh (faktor_batas_aman) */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-[#D4AF37]/30 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-[#F3DC99]">
+                  <label className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Faktor Batas Aman kVARh
                   </label>
-                  <span className="text-[10px] font-mono text-[#A1A1AA]">faktor_batas_aman</span>
+                  <span className="text-[10px] font-mono text-[#475569] dark:text-slate-400">faktor_batas_aman</span>
                 </div>
                 <input
                   type="number"
@@ -621,17 +621,17 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="0.62"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums leading-snug">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums leading-snug">
                   Batas Aman ={' '}
-                  <strong className="text-[#F8FAFC]">{liveDraftSafeFactor} × Total kWh</strong> (default PLN 0.62 untuk Cos Phi 0,85).
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">{liveDraftSafeFactor} × Total kWh</strong> (default PLN 0.62 untuk Cos Phi 0,85).
                 </p>
               </div>
 
               {/* Air */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-sky-500/25 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-sky-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-sky-300">Tarif Air (Rp / m³)</label>
-                  <span className="text-[10px] font-mono text-[#71717A]">Water</span>
+                  <label className="text-xs font-semibold text-sky-700 dark:text-sky-300">Tarif Air (Rp / m³)</label>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Water</span>
                 </div>
                 <input
                   type="number"
@@ -644,9 +644,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="Contoh: 12500"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Pemakaian: {(livePreviewValues.water_total ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })} m³ →{' '}
-                  <strong className="text-[#F8FAFC]">
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                     {Number(effectiveTariffInputs.water) > 0
                       ? formatRupiah(
                           Math.max(0, livePreviewValues.water_total ?? 0) *
@@ -658,10 +658,10 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               </div>
 
               {/* Gas */}
-              <div className="bg-[#0E1117] p-4 rounded-2xl border border-orange-500/25 space-y-2">
+              <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-orange-500/25 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-orange-300">Tarif Gas (Rp / m³)</label>
-                  <span className="text-[10px] font-mono text-[#71717A]">Gas</span>
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Gas</span>
                 </div>
                 <input
                   type="number"
@@ -674,9 +674,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                   placeholder="Contoh: 7800"
                   className="luxury-input w-full px-3 py-2 rounded-xl text-sm font-mono tabular-nums"
                 />
-                <p className="text-[11px] text-[#71717A] tabular-nums">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                   Pemakaian: {(livePreviewValues.gas_total ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })} m³ →{' '}
-                  <strong className="text-[#F8FAFC]">
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                     {Number(effectiveTariffInputs.gas) > 0
                       ? formatRupiah(
                           Math.max(0, livePreviewValues.gas_total ?? 0) *
@@ -700,23 +700,23 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                 <button
                   type="button"
                   onClick={() => void handleResetCtFactors()}
-                  className="px-2.5 py-1 rounded-lg text-[11px] bg-[#0E1117] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F8FAFC] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                 >
                   Reset Semua CT ke ×1
                 </button>
               </div>
               {feedbackBanners}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Pemakaian riil dihitung dengan rumus{' '}
-                <strong className="text-[#F8FAFC]">(Stand Sekarang − Stand Sebelumnya) × Faktor CT</strong>.
-                Faktor CT <strong className="text-emerald-300">hanya berlaku pada meter Listrik (kWh/kVArh)</strong> dan tidak pernah mengalikan meter Air maupun Gas.
+                <strong className="text-[#0f172a] dark:text-[#f8fafc]">(Stand Sekarang − Stand Sebelumnya) × Faktor CT</strong>.
+                Faktor CT <strong className="text-emerald-700 dark:text-emerald-300">hanya berlaku pada meter Listrik (kWh/kVArh)</strong> dan tidak pernah mengalikan meter Air maupun Gas.
               </p>
               <div className="relative w-full sm:w-56">
                 <FlaticonIcon
                   name="search"
                   size="xs"
-                  className="text-[#71717A] absolute left-2.5 top-2.5 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-2.5 top-2.5 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -728,17 +728,17 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               </div>
             </div>
 
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
               <div className="max-h-[380px] overflow-y-auto">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-[#0B0D12] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                     <tr>
                       <th className="px-3.5 py-2.5 font-medium">Titik Meteran</th>
                       <th className="px-3.5 py-2.5 font-medium">Grup / Tarif</th>
                       <th className="px-3.5 py-2.5 font-medium text-right">Faktor CT (×)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredCtMeters.map((m) => {
                       const savedVal = getCtFactor(
                         ctFactors,
@@ -755,13 +755,13 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                       return (
                         <tr key={m.code} className="hover:bg-white/[0.02]">
                           <td className="px-3.5 py-2">
-                            <p className="font-medium text-[#F8FAFC]">{m.name}</p>
-                            <p className="text-[10px] font-mono text-[#71717A]">{m.code}</p>
+                            <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{m.name}</p>
+                            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{m.code}</p>
                           </td>
-                          <td className="px-3.5 py-2 text-[11px] text-[#A1A1AA]">
+                          <td className="px-3.5 py-2 text-[11px] text-[#475569] dark:text-slate-400">
                             {m.group_name}
                             {badge && (
-                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] font-mono text-[#E4E4E7]">
+                              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-[10px] font-mono text-slate-700 dark:text-slate-200">
                                 {badge}
                               </span>
                             )}
@@ -801,7 +801,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                 <button
                   type="button"
                   onClick={handleResetDefaultFormulas}
-                  className="px-2.5 py-1 rounded-lg text-[11px] bg-[#0E1117] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F8FAFC] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                 >
                   Reset ke Rumus Standar LBI
                 </button>
@@ -816,8 +816,8 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                     onClick={() => setUtilityFilter(u.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                       utilityFilter === u.id
-                        ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                        : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {u.label}
@@ -828,22 +828,22 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               <button
                 type="button"
                 onClick={handleAddCustomFormula}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#141821] text-[#E8C670] border border-[#D4AF37]/35 hover:border-[#D4AF37]/60 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1e293b] text-amber-700 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
               >
                 <FlaticonIcon name="plus-small" size="sm" />
                 Tambah Item / Metrik Custom
               </button>
             </div>
 
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Susun rumus bebas untuk tiap metrik (termasuk penyesuaian <strong>kWh PLN Pusat</strong> atau penggabungan panel). Pemetaan tarif aktif: <strong>T1 = LBP</strong>, <strong>T2 = BP</strong>.
             </p>
 
             {utilityFilter === 'electricity_kvarh' && (
-              <div className="p-3 rounded-xl bg-[#0E1117] border border-[#D4AF37]/30 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-[#CBD5E1] tabular-nums">
-                  Parameter <code className="text-[#F3DC99]">faktor_batas_aman</code> aktif:{' '}
-                  <strong className="font-mono text-[#F8FAFC]">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#152033] border border-amber-400/60 dark:border-[#f59e0b]/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-700 dark:text-slate-300 tabular-nums">
+                  Parameter <code className="text-amber-800 dark:text-amber-300">faktor_batas_aman</code> aktif:{' '}
+                  <strong className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
                     × {liveDraftSafeFactor}
                   </strong>{' '}
                   (Batas Aman kVARh = {liveDraftSafeFactor} × Total kWh per gedung LBI 1 &amp; LBI 2).
@@ -851,7 +851,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                 <button
                   type="button"
                   onClick={() => setTabOverride('tariffs')}
-                  className="text-[11px] font-medium text-[#E8C670] hover:underline cursor-pointer"
+                  className="text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                 >
                   Ubah di Tab Tarif →
                 </button>
@@ -870,7 +870,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                 return (
                   <div
                     key={formula.id}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3"
+                    className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex-1 min-w-[200px] space-y-1">
@@ -885,9 +885,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                 )
                               )
                             }
-                            className="luxury-input px-2.5 py-1 rounded-lg text-xs font-semibold text-[#F8FAFC] w-full max-w-xs"
+                            className="luxury-input px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] w-full max-w-xs"
                           />
-                          <span className="px-2 py-0.5 rounded bg-white/[0.05] text-[10px] font-mono text-[#A1A1AA]">
+                          <span className="px-2 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-[10px] font-mono text-[#475569] dark:text-slate-400">
                             {formula.role === 'total'
                               ? 'TOTAL UTAMA'
                               : formula.role === 'area'
@@ -897,17 +897,17 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                               : 'CUSTOM'}
                           </span>
                         </div>
-                        <p className="text-[11px] font-mono text-[#71717A] break-words">
+                        <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 break-words">
                           {readable}
                         </p>
                       </div>
 
                       <div className="flex items-center gap-2.5 shrink-0">
                         <div className="text-right">
-                          <p className="text-[10px] text-[#71717A]">Pratinjau Periode</p>
-                          <p className="text-sm font-semibold font-mono tabular-nums text-[#F3DC99]">
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">Pratinjau Periode</p>
+                          <p className="text-sm font-semibold font-mono tabular-nums text-amber-800 dark:text-amber-300">
                             {liveVal.toLocaleString('id-ID', { maximumFractionDigits: 2 })}{' '}
-                            <span className="text-[10px] font-normal text-[#A1A1AA]">
+                            <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                               {formula.unit}
                             </span>
                           </p>
@@ -920,7 +920,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                               mutateFormulas((list) => list.filter((f) => f.id !== formula.id))
                             }
                             title="Hapus metrik custom"
-                            className="w-7 h-7 rounded-lg bg-red-500/12 border border-red-500/30 text-red-300 hover:bg-red-500/20 inline-flex items-center justify-center cursor-pointer"
+                            className="w-7 h-7 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-500/30 text-red-700 dark:text-red-300 hover:bg-red-500/20 inline-flex items-center justify-center cursor-pointer"
                           >
                             <FlaticonIcon name="trash" size="xs" />
                           </button>
@@ -932,7 +932,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                       {formula.terms.map((term, idx) => (
                         <div
                           key={term.id}
-                          className="grid grid-cols-12 gap-2 items-center bg-[#0B0D12] p-2 rounded-xl border border-white/[0.06]"
+                          className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-[#0b1220] p-2 rounded-xl border border-slate-200 dark:border-slate-700/60"
                         >
                           <select
                             value={term.op}
@@ -1088,7 +1088,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                           <div className="col-span-9 sm:col-span-2 flex items-center gap-1">
                             {term.sourceType !== 'constant' && (
                               <>
-                                <span className="text-[10px] text-[#71717A] font-mono">×</span>
+                                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">×</span>
                                 <input
                                   type="number"
                                   step="any"
@@ -1138,7 +1138,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                 )
                               }
                               title="Hapus baris suku"
-                              className="w-7 h-7 rounded-lg bg-white/[0.04] hover:bg-red-500/15 text-[#A1A1AA] hover:text-red-300 inline-flex items-center justify-center cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/15 text-[#475569] dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer"
                             >
                               <FlaticonIcon name="cross-small" size="sm" />
                             </button>
@@ -1169,7 +1169,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                             )
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-[#CBD5E1] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] text-slate-700 dark:text-slate-300 bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-slate-700/60 cursor-pointer"
                       >
                         <FlaticonIcon name="plus-small" size="xs" />
                         Tambah Suku (+ / − / × / ÷)

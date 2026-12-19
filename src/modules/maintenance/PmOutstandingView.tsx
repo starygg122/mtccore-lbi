@@ -273,11 +273,11 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
   return (
     <div className="space-y-3.5">
       {/* Header & Strict RBAC Duration Filter Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">Outstanding PM</h3>
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Outstanding PM</h3>
               <StatusBadge
                 tone={filteredItems.length > 0 ? 'waspada' : 'normal'}
                 dot
@@ -290,10 +290,10 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                 <StatusBadge tone="kritis" icon={false} label={`Overdue: ${overdueCount}`} />
               )}
             </div>
-            <p className="text-xs text-[#A1A1AA]">
-              Cakupan aktif: <strong className="text-[#F3DC99]">{dateWindow.label}</strong>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
+              Cakupan aktif: <strong className="text-amber-800 dark:text-amber-300">{dateWindow.label}</strong>
               {!canManage && (
-                <span className="ml-1.5 text-[#71717A]">
+                <span className="ml-1.5 text-slate-500 dark:text-slate-400">
                   · Tampilan fokus shift (Hari Ini / H-2)
                 </span>
               )}
@@ -304,7 +304,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {canManage ? (
               <div className="flex flex-wrap items-center gap-2">
-                <label className="text-[11px] font-medium text-[#A1A1AA]">Filter Durasi:</label>
+                <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Filter Durasi:</label>
                 <select
                   value={effectiveFilter}
                   onChange={(e) =>
@@ -320,14 +320,14 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                 </select>
               </div>
             ) : (
-              <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.08] p-0.5 text-xs">
+              <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => onDurationFilterChange('today')}
                   className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
                     effectiveFilter === 'today'
-                      ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Hari Ini (Default)
@@ -337,8 +337,8 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                   onClick={() => onDurationFilterChange('h2_today')}
                   className={`px-3 py-1.5 rounded-lg font-medium cursor-pointer transition-colors ${
                     effectiveFilter === 'h2_today'
-                      ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   H-2 s/d Hari Ini
@@ -350,9 +350,9 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
 
         {/* Custom Date Pickers (Admin / Super Admin only when all_custom selected) */}
         {canManage && effectiveFilter === 'all_custom' && (
-          <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-3 text-xs">
+          <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-3 text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="text-[#A1A1AA]">Dari:</span>
+              <span className="text-[#475569] dark:text-slate-400">Dari:</span>
               <input
                 type="date"
                 value={customFrom}
@@ -361,7 +361,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
               />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-[#A1A1AA]">Sampai:</span>
+              <span className="text-[#475569] dark:text-slate-400">Sampai:</span>
               <input
                 type="date"
                 value={customTo}
@@ -376,7 +376,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                   setCustomFrom('');
                   setCustomTo('');
                 }}
-                className="text-xs text-[#E8C670] hover:underline cursor-pointer"
+                className="text-xs text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
               >
                 Reset ke Semua Tahun {currentYear}
               </button>
@@ -385,7 +385,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
         )}
 
         {/* Search & Lokasi Filter */}
-        <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-2.5">
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2.5">
           <InstantSearchInput
             value={searchQuery}
             onChange={setSearchQuery}
@@ -403,35 +403,35 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
             <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
           </select>
-          <span className="text-[11px] text-[#71717A] ml-auto">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">
             Klik <strong>Checklist</strong> untuk membuka tab kerja mesin paralel di Tab Bar atas
           </span>
         </div>
       </div>
 
       {/* Daftar Jadwal Outstanding PM */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
         {loadingAssets ? (
           <div className="p-4">
             <SkeletonTableRows rows={6} />
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="p-10 text-center space-y-1.5">
-            <div className="w-11 h-11 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 flex items-center justify-center mb-2">
+            <div className="w-11 h-11 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-2">
               <FlaticonIcon name="check-circle" variant="sr" size="lg" />
             </div>
-            <p className="text-sm font-semibold text-[#F8FAFC]">
+            <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Tidak ada tunggakan PM pada rentang {dateWindow.label}
             </p>
-            <p className="text-xs text-[#71717A]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Semua jadwal Preventive Maintenance pada filter ini sudah selesai atau tidak ada jadwal jatuh tempo.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[calc(100vh-245px)] min-h-[380px] lenis-scroller">
             <table className="w-full text-xs border-collapse">
-              <thead className="sticky top-0 z-10 bg-[#141821]">
-                <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
+              <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#1e293b]">
+                <tr className="text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                   <PmSortableTh
                     label="No"
                     sortKey="no"
@@ -482,34 +482,34 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {filteredItems.map((item, idx) => (
                     <tr
                       key={item.planRow.planKey}
                       className="hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="px-2.5 py-1.5 text-center text-[#71717A] tabular-nums">
+                      <td className="px-2.5 py-1.5 text-center text-slate-500 dark:text-slate-400 tabular-nums">
                         {idx + 1}
                       </td>
                       <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <span className="font-mono font-semibold text-[#F8FAFC] tabular-nums">
+                        <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                           {formatShortDateId(item.planRow.finalDateIso)}
                         </span>
-                        <span className="block text-[10px] text-[#71717A] tabular-nums">
+                        <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                           {item.isToday
                             ? 'Jadwal Hari Ini'
                             : `Lewat ${item.daysLate} hari`}
                         </span>
                       </td>
                       <td className="px-2.5 py-1.5">
-                        <p className="font-semibold text-[#F8FAFC] leading-snug">{item.asset.asset_name}</p>
-                        <p className="font-mono text-[10px] text-[#E8C670]">
+                        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">{item.asset.asset_name}</p>
+                        <p className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
                           {item.asset.asset_code}
                         </p>
                       </td>
                       <td className="px-2.5 py-1.5">
-                        <p className="text-[#E4E4E7] leading-snug">{item.asset.lokasi}</p>
-                        <p className="text-[10px] text-[#71717A]">
+                        <p className="text-slate-700 dark:text-slate-200 leading-snug">{item.asset.lokasi}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
                           {item.roomDisplay}
                           {item.areaDisplay && item.areaDisplay !== '—'
                             ? ` · ${item.areaDisplay}`

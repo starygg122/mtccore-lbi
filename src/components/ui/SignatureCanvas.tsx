@@ -167,16 +167,20 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({
   };
 
   return (
-    <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+    <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-[#F8FAFC]">{label}</p>
-          {signerName && <p className="text-[11px] text-[#A1A1AA]">Penanda tangan: {signerName}</p>}
+          <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">{label}</p>
+          {signerName && (
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
+              Penanda tangan: {signerName}
+            </p>
+          )}
         </div>
         <button
           type="button"
           onClick={handleClearCanvas}
-          className="luxury-tactile px-2.5 py-1 rounded-lg border border-white/[0.10] bg-[#141821] hover:bg-white/[0.08] text-[11px] font-semibold text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer flex items-center gap-1"
+          className="luxury-tactile px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-200 dark:hover:bg-white/[0.08] text-[11px] font-medium text-[#475569] dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer flex items-center gap-1"
         >
           <FlaticonIcon name="broom" size="xs" /> Bersihkan
         </button>
@@ -194,7 +198,7 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({
           </span>
         </div>
       ) : (
-        <div className="relative rounded-xl border-2 border-dashed border-[#D4AF37]/35 bg-[#F4F4F5] overflow-hidden touch-none">
+        <div className="relative rounded-xl border-2 border-dashed border-amber-400/60 dark:border-[#f59e0b]/40 bg-[#F4F4F5] overflow-hidden touch-none">
           <canvas
             ref={canvasRef}
             onPointerDown={handlePointerDown}
@@ -213,7 +217,7 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({
       )}
 
       {errorMsg && (
-        <p className="text-[11px] font-medium text-[#FCA5A5] flex items-center gap-1">
+        <p className="text-[11px] font-medium text-red-700 dark:text-red-300 flex items-center gap-1">
           <FlaticonIcon name="triangle-warning" variant="sr" size="xs" /> {errorMsg}
         </p>
       )}

@@ -269,19 +269,19 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   return (
     <div className="space-y-4">
       {/* Sub-Navigation Pills di dalam Master & Pengaturan PM */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-2 flex flex-wrap items-center gap-1.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-2 flex flex-wrap items-center gap-1.5 shadow-[var(--shadow-luxury-card)]">
         <button
           type="button"
           onClick={() => setSubTab('plans')}
           className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors border ${
             subTab === 'plans'
-              ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-              : 'bg-transparent border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+              : 'bg-transparent border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
           }`}
         >
           <FlaticonIcon name="calendar-check" variant={subTab === 'plans' ? 'sr' : 'rr'} size="sm" />
           <span>Daftar Plan PM</span>
-          <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#0B0D12] text-[#A1A1AA] tabular-nums">
+          <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-50 dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 tabular-nums">
             {enrichedPlans.length}
           </span>
         </button>
@@ -291,14 +291,14 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           onClick={() => setSubTab('qr_a4')}
           className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors border ${
             subTab === 'qr_a4'
-              ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-              : 'bg-transparent border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+              : 'bg-transparent border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
           }`}
         >
           <FlaticonIcon name="qrcode" variant={subTab === 'qr_a4' ? 'sr' : 'rr'} size="sm" />
           <span>Cetak QR A4</span>
           {selectedQrCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#D4AF37]/25 text-[#F3DC99] tabular-nums">
+            <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 tabular-nums">
               {selectedQrCount} dipilih
             </span>
           )}
@@ -309,13 +309,13 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           onClick={() => setSubTab('templates')}
           className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors border ${
             subTab === 'templates'
-              ? 'bg-[#D4AF37]/16 border-[#D4AF37]/45 text-[#F3DC99]'
-              : 'bg-transparent border-transparent text-[#A1A1AA] hover:text-[#F8FAFC] hover:bg-white/[0.04]'
+              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+              : 'bg-transparent border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:bg-slate-100 dark:hover:bg-white/[0.08]'
           }`}
         >
           <FlaticonIcon name="clipboard-list-check" variant={subTab === 'templates' ? 'sr' : 'rr'} size="sm" />
           <span>Master Item Checklist (Per Frekuensi)</span>
-          <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-[#0B0D12] text-[#A1A1AA] tabular-nums">
+          <span className="px-1.5 py-0.5 rounded-md text-[10px] bg-slate-50 dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 tabular-nums">
             {templates.length}
           </span>
         </button>
@@ -326,7 +326,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       {/* =================================================================== */}
       {subTab === 'plans' && (
         <div className="space-y-3.5">
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
               <InstantSearchInput
                 value={planSearch}
@@ -382,24 +382,24 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </TactileButton>
           </div>
 
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
-            <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#F8FAFC]">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs">
+              <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Daftar Plan PM Aktif ({filteredPlans.length} dari {enrichedPlans.length})
               </span>
-              <span className="text-[11px] text-[#71717A]">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Pencarian mencakup Nama Mesin, Frekuensi, &amp; PIC/Shift terakhir
               </span>
             </div>
             {filteredPlans.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#71717A]">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 Tidak ada plan PM yang cocok dengan filter pencarian ini.
               </div>
             ) : (
               <div className="overflow-x-auto max-h-[calc(100vh-250px)] min-h-[380px] lenis-scroller">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="sticky top-0 z-10 bg-[#141821]">
-                    <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
+                  <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#1e293b]">
+                    <tr className="text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <PmSortableTh
                         label="Kode"
                         sortKey="kode"
@@ -446,35 +446,35 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                       <th className="text-right font-semibold px-3 py-2">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredPlans.map(({ plan, asset, assetCode, effFreq, picText, shiftText }) => (
                       <tr key={plan.id} className="hover:bg-white/[0.025]">
-                        <td className="px-3 py-2 font-mono text-[#E8C670] font-semibold whitespace-nowrap">
+                        <td className="px-3 py-2 font-mono text-amber-700 dark:text-amber-300 font-semibold whitespace-nowrap">
                           {plan.plan_code}
                         </td>
                         <td className="px-3 py-2">
-                          <p className="font-semibold text-[#F8FAFC]">{plan.mesin}</p>
-                          <p className="font-mono text-[10px] text-[#71717A]">{assetCode}</p>
+                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{plan.mesin}</p>
+                          <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{assetCode}</p>
                         </td>
-                        <td className="px-3 py-2 text-[#A1A1AA] whitespace-nowrap">{plan.lokasi}</td>
+                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400 whitespace-nowrap">{plan.lokasi}</td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           <StatusBadge tone="gold" icon={false} label={effFreq} />
                         </td>
-                        <td className="px-3 py-2 text-[#E4E4E7] whitespace-nowrap">
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">
                           {plan.hari_pelaksanaan || 'Bebas'}
                         </td>
-                        <td className="px-3 py-2 text-[#CBD5E1]">
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-300">
                           {picText || shiftText ? (
                             <span>
                               {picText || '—'}
                               {shiftText && (
-                                <span className="ml-1.5 text-[10px] text-[#38bdf8] font-mono">
+                                <span className="ml-1.5 text-[10px] text-sky-700 dark:text-[#38bdf8] font-mono">
                                   ({shiftText})
                                 </span>
                               )}
                             </span>
                           ) : (
-                            <span className="text-[#52525B]">—</span>
+                            <span className="text-slate-400 dark:text-slate-500">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
@@ -492,7 +492,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                     frekuensi: effFreq,
                                   })
                                 }
-                                className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.1] text-[#F3DC99] hover:border-[#D4AF37]/45 text-[11px] font-medium cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
                               >
                                 Checklist
                               </button>
@@ -511,7 +511,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                   setSubTab('templates');
                                 }}
                                 title="Atur Master Item Checklist untuk Mesin & Frekuensi ini"
-                                className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-[#D4AF37]/40 text-[11px] font-medium cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
                               >
                                 Master Item
                               </button>
@@ -523,7 +523,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 setPlanDrawerOpen(true);
                               }}
                               title="Edit Plan"
-                              className="p-1.5 rounded-lg bg-[#141821] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
                             >
                               <FlaticonIcon name="edit" size="xs" />
                             </button>
@@ -536,7 +536,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 await deletePlan.mutateAsync(plan.id);
                               }}
                               title="Hapus Plan"
-                              className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                             >
                               <FlaticonIcon name="trash" size="xs" />
                             </button>
@@ -557,7 +557,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       {/* =================================================================== */}
       {subTab === 'qr_a4' && (
         <div className="space-y-3.5">
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                 <InstantSearchInput
@@ -593,12 +593,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               </TactileButton>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.07] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleSelectAllFilteredQr}
-                  className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.1] text-[#E4E4E7] hover:border-[#D4AF37]/40 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
                 >
                   Pilih Semua Hasil ({filteredQrItems.length})
                 </button>
@@ -606,21 +606,21 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedQrPlanIds({})}
-                    className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.1] text-[#FCA5A5] hover:border-rose-500/40 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-red-700 dark:text-red-300 hover:border-rose-500/40 cursor-pointer"
                   >
                     Bersihkan Pilihan ({selectedQrCount})
                   </button>
                 )}
               </div>
-              <span className="text-[11px] text-[#71717A]">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Centang mesin yang diinginkan untuk mencetaknya dalam satu lembar QR Jadwal A4
               </span>
             </div>
           </div>
 
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
             {filteredQrItems.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#71717A]">
+              <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 Tidak ada mesin yang cocok dengan kata kunci &ldquo;{qrSearch}&rdquo;.
               </div>
             ) : (
@@ -632,27 +632,27 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                       key={plan.id}
                       className={`rounded-xl border p-3 flex items-start gap-2.5 cursor-pointer transition-colors ${
                         checked
-                          ? 'bg-[#D4AF37]/12 border-[#D4AF37]/45'
-                          : 'bg-[#141821] border-white/[0.08] hover:border-white/[0.18]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40'
+                          : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleQrSelection(plan.id)}
-                        className="mt-0.5 w-4 h-4 accent-[#D4AF37] cursor-pointer shrink-0"
+                        className="mt-0.5 w-4 h-4 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer shrink-0"
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center justify-between gap-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-[#E8C670] truncate">
+                          <span className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate">
                             {assetCode}
                           </span>
                           <StatusBadge tone="gold" icon={false} label={effFreq} />
                         </div>
-                        <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                        <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                           {plan.mesin}
                         </p>
-                        <p className="text-[11px] text-[#71717A] truncate">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {plan.lokasi} · {plan.plan_code} · {plan.hari_pelaksanaan || 'Bebas'}
                         </p>
                       </div>
@@ -735,7 +735,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       >
         <div className="space-y-3 text-xs">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Pilih dari Master Aset (Opsional — Sinkron Otomatis)
             </label>
             <select
@@ -766,7 +766,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Lokasi</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
             <select
               value={planForm.lokasi}
               onChange={(e) => setPlanForm((s) => ({ ...s, lokasi: e.target.value }))}
@@ -779,7 +779,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Mesin *</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Mesin *</label>
             <input
               type="text"
               value={planForm.mesin || ''}
@@ -790,7 +790,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Frekuensi</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Frekuensi</label>
               <select
                 value={planForm.frekuensi}
                 onChange={(e) =>
@@ -806,7 +806,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Hari Pelaksanaan
               </label>
               <select
@@ -823,7 +823,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </div>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Catatan</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Catatan</label>
             <input
               type="text"
               value={planForm.catatan || ''}
@@ -832,12 +832,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
           </div>
-          <label className="bg-[#141821] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-3 cursor-pointer">
+          <label className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-3 cursor-pointer">
             <div className="space-y-0.5">
-              <span className="text-xs font-semibold text-[#F8FAFC] block">
+              <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] block">
                 Wajib Upload Foto untuk Teknisi (Jadwal Ini)
               </span>
-              <span className="text-[11px] text-[#A1A1AA] block">
+              <span className="text-[11px] text-[#475569] dark:text-slate-400 block">
                 Matikan jika jadwal PM ini tidak mewajibkan Teknisi mengunggah foto per item.
               </span>
             </div>
@@ -845,7 +845,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               type="checkbox"
               checked={planForm.wajib_foto !== false}
               onChange={(e) => setPlanForm((s) => ({ ...s, wajib_foto: e.target.checked }))}
-              className="w-4 h-4 accent-[#D4AF37] cursor-pointer shrink-0"
+              className="w-4 h-4 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer shrink-0"
             />
           </label>
         </div>

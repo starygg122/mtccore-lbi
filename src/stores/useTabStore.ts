@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { resolveEffectiveCrud } from '../lib/rbacCatalog';
+import { useQueryCacheStore } from './useQueryCacheStore';
 
 export type UserRole =
   | 'super_admin'
@@ -293,6 +294,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
 
   logoutCurrent: () => {
     localStorage.removeItem(SESSION_KEY);
+    useQueryCacheStore.getState().clearAll();
     set({
       currentUser: null,
       effectiveRoleAccess: {},

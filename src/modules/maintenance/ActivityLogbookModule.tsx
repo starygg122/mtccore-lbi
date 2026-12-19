@@ -234,8 +234,8 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       width: '145px',
       render: (r) => (
         <div>
-          <span className="font-mono font-semibold text-[#E8C670]">{r.activity_code}</span>
-          <span className="block text-[10px] text-[#71717A] tabular-nums">
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.activity_code}</span>
+          <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
             {r.tanggal} · Shift {r.shift} · {r.durasi_menit}m
           </span>
         </div>
@@ -246,10 +246,10 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       header: 'Mesin / Area & Uraian',
       render: (r) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
             {r.is_non_machine ? 'Umum / Non-Mesin' : r.nama_mesin || r.lokasi || '-'}
           </p>
-          <p className="text-[11px] text-[#A1A1AA] line-clamp-1">{r.issue_text || r.detail_text}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 line-clamp-1">{r.issue_text || r.detail_text}</p>
         </div>
       ),
     },
@@ -295,7 +295,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                 e.stopPropagation();
                 setChainOut(outById.get(r.outstanding_id!) || null);
               }}
-              className="luxury-tactile px-2 py-1 rounded-lg bg-[#141821] border border-white/[0.10] text-[11px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+              className="luxury-tactile px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
               title="Lihat Rantai Outstanding"
             >
               Rantai
@@ -312,12 +312,12 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                 e.stopPropagation();
                 setSignTargetId(r.id);
               }}
-              className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[11px] font-semibold text-[#F3DC99] cursor-pointer"
+              className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
             >
               TTD
             </button>
           ) : (
-            <span className="px-2 py-1 rounded-lg bg-white/[0.04] text-[10px] text-[#94a3b8]">
+            <span className="px-2 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] text-[10px] text-[#475569] dark:text-slate-400">
               Read-Only
             </span>
           )}
@@ -328,7 +328,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               e.stopPropagation();
               setPdfTarget(r);
             }}
-            className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] text-[11px] text-[#E4E4E7] disabled:opacity-40 cursor-pointer"
+            className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
             title={
               r.approval_status === 'Draft'
                 ? 'Export PDF aktif setelah TTD Teknisi'
@@ -347,7 +347,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                 setEditIssue(r.issue_text);
                 setEditDetail(r.detail_text);
               }}
-              className="luxury-tactile px-2 py-1 rounded-lg bg-white/[0.06] text-[11px] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+              className="luxury-tactile px-2 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] text-[11px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
               title="Edit Silent (Super Admin)"
             >
               <FlaticonIcon name="edit" size="xs" />
@@ -364,7 +364,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
 
       {/* Banner Informatif Handover Shift Aktif */}
       {handoverBanners.length > 0 && (
-        <div className="bg-amber-500/10 border border-amber-500/35 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#FCD34D]">
+        <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-center gap-2 min-w-0">
             <FlaticonIcon name="exchange" variant="sr" size="md" />
             <span className="truncate">
@@ -387,8 +387,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
 
       <div className="flex flex-col lg:flex-row gap-4 items-start">
         <SecondarySidebar
-          title="Activity FR.PMT.43"
-          subtitle="Logbook & Handover"
+          title="Activity"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as ActivitySecView)}
@@ -400,34 +399,34 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
           {secView === 'dashboard' && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 @xl:grid-cols-4 gap-3">
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-                  <p className="text-[11px] text-[#A1A1AA]">Total Activity</p>
-                  <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums mt-1">{kpi.total}</p>
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Total Activity</p>
+                  <p className="text-2xl font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums mt-1">{kpi.total}</p>
                 </div>
                 <div
                   onClick={() => setSecView('outstanding')}
-                  className="bg-[#0E1117] rounded-2xl border border-amber-500/35 p-4 cursor-pointer hover:border-[#D4AF37]/60"
+                  className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-500/35 p-4 cursor-pointer hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55"
                 >
-                  <p className="text-[11px] text-[#FCD34D]">Outstanding MTC Aktif</p>
-                  <p className="text-2xl font-semibold text-[#FCA5A5] tabular-nums mt-1">
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">Outstanding MTC Aktif</p>
+                  <p className="text-2xl font-semibold text-red-700 dark:text-red-300 tabular-nums mt-1">
                     {openOutstandingCount}
                   </p>
                 </div>
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-                  <p className="text-[11px] text-[#A1A1AA]">Approval Selesai</p>
-                  <p className="text-2xl font-semibold text-[#6EE7B7] tabular-nums mt-1">{kpi.selesai}</p>
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Approval Selesai</p>
+                  <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">{kpi.selesai}</p>
                 </div>
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-                  <p className="text-[11px] text-[#A1A1AA]">Akumulasi Durasi</p>
-                  <p className="text-2xl font-semibold text-[#E8C670] tabular-nums mt-1">
-                    {kpi.totalDurasi} <span className="text-xs font-normal text-[#A1A1AA]">mnt</span>
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Akumulasi Durasi</p>
+                  <p className="text-2xl font-semibold text-amber-700 dark:text-amber-300 tabular-nums mt-1">
+                    {kpi.totalDurasi} <span className="text-xs font-normal text-[#475569] dark:text-slate-400">mnt</span>
                   </p>
                 </div>
               </div>
 
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-[#F8FAFC]">Activity Terbaru (FR.PMT.43-00)</h3>
+                  <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Activity Terbaru (FR.PMT.43-00)</h3>
                   {canOperate && inputPerm.view && inputPerm.create && (
                     <TactileButton
                       variant="gold"
@@ -445,24 +444,24 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                     <div
                       key={l.id}
                       onClick={() => setSignTargetId(l.id)}
-                      className="bg-[#141821] rounded-xl border border-white/[0.06] p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:border-[#D4AF37]/35"
+                      className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                          <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                             {l.activity_code}
                           </span>
-                          <span className="text-xs font-semibold text-[#F8FAFC] truncate">
+                          <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                             {l.is_non_machine ? 'Umum / Non-Mesin' : l.nama_mesin || l.lokasi}
                           </span>
                         </div>
-                        <p className="text-xs text-[#A1A1AA] truncate mt-0.5">{l.detail_text || l.issue_text}</p>
+                        <p className="text-xs text-[#475569] dark:text-slate-400 truncate mt-0.5">{l.detail_text || l.issue_text}</p>
                       </div>
                       <StatusBadge tone={approvalTone(l.approval_status)} dot label={l.approval_status} />
                     </div>
                   ))}
                   {logs.length === 0 && (
-                    <p className="text-xs text-[#71717A] py-4 text-center">Belum ada data Activity.</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Belum ada data Activity.</p>
                   )}
                 </div>
               </div>
@@ -481,10 +480,10 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
 
           {secView === 'history' && (
             <div className="space-y-3">
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 flex-1">
                   <div className="relative w-full sm:w-56">
-                    <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+                    <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
                     <input
                       type="text"
                       value={search}
@@ -626,7 +625,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
       >
         <div className="space-y-3 text-xs">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Planning</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Planning</label>
             <textarea
               rows={2}
               value={editPlanning}
@@ -635,7 +634,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Issue &amp; Kondisi Sebelumnya</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Issue &amp; Kondisi Sebelumnya</label>
             <textarea
               rows={3}
               value={editIssue}
@@ -644,7 +643,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Rincian Aktivitas &amp; Kondisi Setelahnya</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Rincian Aktivitas &amp; Kondisi Setelahnya</label>
             <textarea
               rows={3}
               value={editDetail}

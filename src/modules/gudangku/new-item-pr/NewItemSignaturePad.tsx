@@ -406,16 +406,16 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
-        className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-2.5"
+        className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5">
               <span>{label}</span>
-              {required && <span className="text-red-400">*</span>}
+              {required && <span className="text-red-600 dark:text-red-400">*</span>}
             </p>
             {signerName && (
-              <p className="text-[11px] text-[#A1A1AA] truncate">Penanda tangan: {signerName}</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">Penanda tangan: {signerName}</p>
             )}
           </div>
 
@@ -432,7 +432,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="luxury-tactile px-2.5 py-1 rounded-lg border border-[#D4AF37]/35 bg-[#141821] hover:border-[#D4AF37]/60 text-[11px] font-medium text-[#F3DC99] cursor-pointer flex items-center gap-1"
+                  className="luxury-tactile px-2.5 py-1 rounded-lg border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer flex items-center gap-1"
                 >
                   <FlaticonIcon name="add-image" size="xs" /> Unggah TTD (Admin)
                 </button>
@@ -443,7 +443,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
               <button
                 type="button"
                 onClick={handleClear}
-                className="luxury-tactile px-2.5 py-1 rounded-lg border border-white/[0.10] bg-[#141821] hover:bg-white/[0.08] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer flex items-center gap-1"
+                className="luxury-tactile px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[11px] font-medium text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer flex items-center gap-1"
               >
                 <FlaticonIcon name="broom" size="xs" /> Bersihkan
               </button>
@@ -458,7 +458,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
               alt={label}
               className="max-h-28 object-contain select-none pointer-events-none"
             />
-            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40">
+            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/90 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
               {uploadedPreviewUrl ? 'File TTD Siap' : 'TTD Tersimpan'}
             </span>
           </div>
@@ -466,7 +466,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
           <div
             ref={containerRef}
             data-no-drag="true"
-            className="relative rounded-xl border-2 border-dashed border-[#D4AF37]/35 bg-[#F8FAFC] overflow-hidden touch-none"
+            className="relative rounded-xl border-2 border-dashed border-amber-400/60 dark:border-[#f59e0b]/40 bg-[#F8FAFC] overflow-hidden touch-none"
           >
             <canvas
               ref={canvasRef}
@@ -489,7 +489,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
         )}
 
         {errorMsg && (
-          <p className="text-[11px] font-medium text-[#FCA5A5] flex items-center gap-1">
+          <p className="text-[11px] font-medium text-red-700 dark:text-red-300 flex items-center gap-1">
             <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
             <span>{errorMsg}</span>
           </p>

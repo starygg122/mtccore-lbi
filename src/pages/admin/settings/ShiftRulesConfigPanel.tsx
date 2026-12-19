@@ -58,7 +58,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
 
   if (!canEdit) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Pengaturan Operasional Shift hanya untuk Admin &amp; Super Admin.
       </div>
     );
@@ -101,27 +101,27 @@ export const ShiftRulesConfigPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
             Sub-Menu 3 · Shift Engine &amp; Cutoff
           </span>
-          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Operasional Shift &amp; 3 Zona Waktu
           </h2>
-          <p className="text-xs text-[#94a3b8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Pisahkan Jam Kerja (termasuk 30 menit zona irisan), Waktu Pengisian Normal, Extends (menit), dan Maksimal Slot Teknisi.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl bg-[#0f172a] border border-white/[0.08] p-1">
+        <div className="inline-flex rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-1">
           <button
             type="button"
             onClick={() => setTab('zones')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               tab === 'zones'
                 ? 'bg-[#f59e0b] text-[#0f172a]'
-                : 'text-[#94a3b8] hover:text-white'
+                : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
             }`}
           >
             3 Zona Waktu Shift
@@ -132,7 +132,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
               tab === 'modules'
                 ? 'bg-[#f59e0b] text-[#0f172a]'
-                : 'text-[#94a3b8] hover:text-white'
+                : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
             }`}
           >
             Jendela per Modul &amp; Extend Harian
@@ -141,7 +141,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
       </div>
 
       {feedback && (
-        <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-2">
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 px-4 py-2.5 text-xs text-emerald-700 dark:text-emerald-300 flex items-center justify-between gap-2">
           <span>{feedback}</span>
           <button
             type="button"
@@ -165,11 +165,11 @@ export const ShiftRulesConfigPanel: React.FC = () => {
             return (
               <div
                 key={rule.shift_code}
-                className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4 shadow-[var(--shadow-luxury-card)]"
+                className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4 shadow-[var(--shadow-luxury-card)]"
               >
-                <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
                   <div>
-                    <span className="font-mono text-[11px] font-bold text-[#38bdf8]">
+                    <span className="font-mono text-[11px] font-bold text-sky-700 dark:text-[#38bdf8]">
                       {rule.shift_code}
                     </span>
                     <input
@@ -185,14 +185,14 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                 </div>
 
                 {/* Zona 1: Jam Kerja */}
-                <div className="rounded-xl bg-[#0f172a] border border-white/[0.07] p-3.5 space-y-2">
-                  <p className="text-[11px] font-bold text-[#38bdf8] flex items-center gap-1.5">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2">
+                  <p className="text-[11px] font-bold text-sky-700 dark:text-[#38bdf8] flex items-center gap-1.5">
                     <FlaticonIcon name="clock" size="xs" />
                     1. Jam Kerja (Termasuk 30m Irisan)
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[10px] text-[#94a3b8] block mb-1">Mulai Kerja</label>
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Mulai Kerja</label>
                       <input
                         type="time"
                         value={String(rule.work_start).slice(0, 5)}
@@ -203,7 +203,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#94a3b8] block mb-1">Selesai Kerja</label>
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Selesai Kerja</label>
                       <input
                         type="time"
                         value={String(rule.work_end).slice(0, 5)}
@@ -217,14 +217,14 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                 </div>
 
                 {/* Zona 2: Waktu Pengisian Normal */}
-                <div className="rounded-xl bg-[#0f172a] border border-white/[0.07] p-3.5 space-y-2">
-                  <p className="text-[11px] font-bold text-emerald-400 flex items-center gap-1.5">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2">
+                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
                     <FlaticonIcon name="edit" size="xs" />
                     2. Waktu Pengisian Normal
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="text-[10px] text-[#94a3b8] block mb-1">Mulai Isi</label>
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Mulai Isi</label>
                       <input
                         type="time"
                         value={String(rule.input_start).slice(0, 5)}
@@ -235,7 +235,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#94a3b8] block mb-1">Selesai Isi</label>
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Selesai Isi</label>
                       <input
                         type="time"
                         value={String(rule.input_end).slice(0, 5)}
@@ -249,9 +249,9 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                 </div>
 
                 {/* Zona 3: Extends & Max Slot Teknisi */}
-                <div className="rounded-xl bg-[#0f172a] border border-white/[0.07] p-3.5 grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3.5 grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[10px] font-bold text-[#f59e0b] block mb-1">
+                    <label className="text-[10px] font-bold text-amber-700 dark:text-[#f59e0b] block mb-1">
                       3. Extends (Menit)
                     </label>
                     <input
@@ -268,7 +268,7 @@ export const ShiftRulesConfigPanel: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] font-bold text-[#cbd5e1] block mb-1">
+                    <label className="text-[10px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Max Slot Teknisi
                     </label>
                     <input

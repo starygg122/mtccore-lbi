@@ -153,8 +153,8 @@ function SourceTypeBadge({ sourceType }: { sourceType: MonitoringSourceType }) {
     <span
       className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border whitespace-nowrap ${
         isWa
-          ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
-          : 'bg-sky-500/12 border-sky-500/35 text-sky-300'
+          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+          : 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
       }`}
     >
       {sourceType}
@@ -209,10 +209,10 @@ const CostInfoBadge: React.FC<{ onClick?: () => void }> = ({ onClick }) => (
     }}
     title={COST_INFO_TOOLTIP}
     aria-label={COST_INFO_TOOLTIP}
-    className="group relative w-4 h-4 rounded-full bg-white/[0.08] hover:bg-[#D4AF37]/25 border border-white/[0.16] text-[10px] font-bold text-[#CBD5E1] hover:text-[#F3DC99] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+    className="group relative w-4 h-4 rounded-full bg-slate-100/80 dark:bg-white/[0.05] hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 border border-slate-300 dark:border-slate-600/80 text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-amber-900 dark:hover:text-amber-200 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
   >
     i
-    <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-64 p-2 rounded-lg bg-[#0B0D12] border border-[#D4AF37]/35 text-[10px] font-normal text-[#E4E4E7] text-left leading-relaxed shadow-lg">
+    <span className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-64 p-2 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] font-normal text-slate-700 dark:text-slate-200 text-left leading-relaxed shadow-lg">
       {COST_INFO_TOOLTIP}
     </span>
   </button>
@@ -249,7 +249,7 @@ const ReactiveBuildingPanel: React.FC<{
 
   return (
     <div
-      className={`bg-[#0E1117] rounded-2xl border p-3.5 space-y-2.5 ${
+      className={`bg-white dark:bg-[#152033] rounded-2xl border p-3.5 space-y-2.5 ${
         hasExcess ? 'border-amber-500/40' : 'border-teal-500/25'
       }`}
     >
@@ -260,22 +260,22 @@ const ReactiveBuildingPanel: React.FC<{
               hasExcess ? 'bg-amber-400' : 'bg-teal-400'
             }`}
           />
-          <p className="text-xs font-semibold text-[#F8FAFC] truncate">{title}</p>
-          <span className="text-[10px] text-[#71717A] truncate hidden sm:inline">{subtitle}</span>
+          <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{title}</p>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate hidden sm:inline">{subtitle}</span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {rangeLabel && (
-            <span className="text-[10px] font-mono text-[#71717A] tabular-nums hidden md:inline">
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums hidden md:inline">
               {rangeLabel}
             </span>
           )}
           {hasExcess ? (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 border border-amber-500/40 text-amber-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 text-amber-800 dark:text-amber-300">
               Kelebihan kVARh
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 border border-emerald-500/35 text-emerald-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300">
               Bebas Denda
             </span>
           )}
@@ -283,7 +283,7 @@ const ReactiveBuildingPanel: React.FC<{
             type="button"
             onClick={onOpenSettings}
             title="Ubah faktor batas aman & tarif kVARh"
-            className="px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] hover:border-[#D4AF37]/45 text-[10px] font-mono text-[#CBD5E1] hover:text-[#F3DC99] cursor-pointer transition-colors"
+            className="px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[10px] font-mono text-slate-700 dark:text-slate-300 hover:text-amber-900 dark:hover:text-amber-200 cursor-pointer transition-colors"
           >
             × {factorLabel}
           </button>
@@ -292,24 +292,24 @@ const ReactiveBuildingPanel: React.FC<{
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {/* 1) Energi Reaktif */}
-        <div className="p-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.06] space-y-0.5">
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 space-y-0.5">
           <p className="text-[10px] text-teal-300 font-medium">Energi Reaktif</p>
-          <p className="text-base font-semibold font-mono tabular-nums text-[#F8FAFC] truncate">
+          <p className="text-base font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] truncate">
             {displayMode === 'cost' ? (
-              <span className="text-[#71717A]">-</span>
+              <span className="text-slate-500 dark:text-slate-400">-</span>
             ) : (
               <>
                 {formatNum(metrics.kvarhUsed, 1)}{' '}
-                <span className="text-[10px] font-normal text-[#A1A1AA]">
+                <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                   kVARh{unitSuffix}
                 </span>
               </>
             )}
           </p>
           {displayMode === 'both' ? (
-            <p className="text-[10px] font-mono text-[#71717A]">—</p>
+            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">—</p>
           ) : (
-            <p className="text-[10px] text-[#71717A] font-mono tabular-nums truncate">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
               {displayMode === 'cost'
                 ? 'Hitung di Kelebihan'
                 : isDailyAvgMode
@@ -320,41 +320,41 @@ const ReactiveBuildingPanel: React.FC<{
         </div>
 
         {/* 2) Batas Aman kVARh */}
-        <div className="p-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.06] space-y-0.5">
-          <p className="text-[10px] text-[#A1A1AA] font-medium">Batas Aman kVARh</p>
-          <p className="text-base font-semibold font-mono tabular-nums text-[#F8FAFC] truncate">
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 space-y-0.5">
+          <p className="text-[10px] text-[#475569] dark:text-slate-400 font-medium">Batas Aman kVARh</p>
+          <p className="text-base font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] truncate">
             {displayMode === 'cost' ? (
-              <span className="text-[#71717A]">-</span>
+              <span className="text-slate-500 dark:text-slate-400">-</span>
             ) : (
               <>
                 {formatNum(metrics.safeLimitKvarh, 1)}{' '}
-                <span className="text-[10px] font-normal text-[#A1A1AA]">
+                <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                   kVARh{unitSuffix}
                 </span>
               </>
             )}
           </p>
           {displayMode === 'both' ? (
-            <p className="text-[10px] font-mono text-[#CBD5E1] truncate">
+            <p className="text-[10px] font-mono text-slate-700 dark:text-slate-300 truncate">
               × {factorLabel} kWh
             </p>
           ) : (
-            <p className="text-[10px] text-[#71717A] font-mono tabular-nums truncate">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
               {displayMode === 'cost' ? 'Standar batas aman' : `Faktor × ${factorLabel}`}
             </p>
           )}
         </div>
 
         {/* 3) Cos Phi */}
-        <div className="p-2.5 rounded-xl bg-[#0B0D12] border border-white/[0.06] space-y-0.5">
+        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 space-y-0.5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[10px] text-[#A1A1AA] font-medium">Cos Phi</p>
+            <p className="text-[10px] text-[#475569] dark:text-slate-400 font-medium">Cos Phi</p>
             {displayMode !== 'cost' && hasCos && (
               <span
                 className={`px-1.5 py-0.2 rounded text-[9px] font-semibold border ${
                   cosSafe
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                    : 'bg-red-500/15 border-red-500/40 text-[#FCA5A5]'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-red-50 dark:bg-red-500/15 border-red-500/40 text-red-700 dark:text-red-300'
                 }`}
               >
                 {cosSafe ? '≥ 0,85' : '< 0,85'}
@@ -364,18 +364,18 @@ const ReactiveBuildingPanel: React.FC<{
           <p
             className={`text-base font-semibold font-mono tabular-nums ${
               displayMode === 'cost' || !hasCos
-                ? 'text-[#71717A]'
+                ? 'text-slate-500 dark:text-slate-400'
                 : cosSafe
-                ? 'text-emerald-300'
-                : 'text-[#FCA5A5]'
+                ? 'text-emerald-700 dark:text-emerald-300'
+                : 'text-red-700 dark:text-red-300'
             }`}
           >
             {displayMode === 'cost' ? '-' : formatCosPhi(metrics.cosPhi)}
           </p>
           {displayMode === 'both' ? (
-            <p className="text-[10px] font-mono text-[#71717A] truncate">Target ≥ 0,85</p>
+            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">Target ≥ 0,85</p>
           ) : (
-            <p className="text-[10px] text-[#71717A] font-mono truncate">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
               {displayMode === 'cost' ? 'Rasio daya aktif' : 'Standar PLN ≥ 0,85'}
             </p>
           )}
@@ -386,12 +386,12 @@ const ReactiveBuildingPanel: React.FC<{
           className={`p-2.5 rounded-xl border space-y-0.5 ${
             hasExcess
               ? 'bg-amber-500/[0.08] border-amber-500/40'
-              : 'bg-[#0B0D12] border-white/[0.06]'
+              : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60'
           }`}
         >
           <p
             className={`text-[10px] font-medium ${
-              hasExcess ? 'text-amber-300' : 'text-[#A1A1AA]'
+              hasExcess ? 'text-amber-800 dark:text-amber-300' : 'text-[#475569] dark:text-slate-400'
             }`}
           >
             Kelebihan kVARh
@@ -400,11 +400,11 @@ const ReactiveBuildingPanel: React.FC<{
             className={`text-base font-semibold font-mono tabular-nums truncate ${
               displayMode === 'cost'
                 ? hasExcess
-                  ? 'text-amber-300'
-                  : 'text-emerald-300'
+                  ? 'text-amber-800 dark:text-amber-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
                 : hasExcess
-                ? 'text-amber-300'
-                : 'text-[#F8FAFC]'
+                ? 'text-amber-800 dark:text-amber-300'
+                : 'text-[#0f172a] dark:text-[#f8fafc]'
             }`}
           >
             {displayMode === 'cost' ? (
@@ -420,7 +420,7 @@ const ReactiveBuildingPanel: React.FC<{
             ) : (
               <>
                 {formatNum(metrics.excessKvarh, 1)}{' '}
-                <span className="text-[10px] font-normal text-[#A1A1AA]">
+                <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                   kVARh{unitSuffix}
                 </span>
               </>
@@ -431,9 +431,9 @@ const ReactiveBuildingPanel: React.FC<{
               className={`text-[10px] font-mono tabular-nums truncate ${
                 hasExcess
                   ? metrics.excessCost !== null
-                    ? 'text-amber-300'
-                    : 'text-[#FCA5A5]'
-                  : 'text-emerald-300'
+                    ? 'text-amber-800 dark:text-amber-300'
+                    : 'text-red-700 dark:text-red-300'
+                  : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
               {hasExcess
@@ -445,7 +445,7 @@ const ReactiveBuildingPanel: React.FC<{
           ) : (
             <p
               className={`text-[10px] font-mono tabular-nums truncate ${
-                hasExcess ? 'text-amber-300' : 'text-emerald-300/80'
+                hasExcess ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-300/80'
               }`}
             >
               {displayMode === 'cost'
@@ -1281,15 +1281,15 @@ export const DashboardEnergyEmsView: React.FC<{
     const wVal = Math.max(0, b.formulas.water_total ?? 0);
 
     return (
-      <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-        <span className="font-mono font-semibold text-[#E8C670]">
+      <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
           {b.label}
           {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
         </span>
         {overviewChartIsCost ? (
           <>
             {b.costs.electricityCost !== null && (
-              <span className="text-emerald-300 font-mono">
+              <span className="text-emerald-700 dark:text-emerald-300 font-mono">
                 Listrik: {formatRupiah(isDailyAvgMode ? b.costsPerDay.electricityCost : b.costs.electricityCost, true)}
                 {isDailyAvgMode ? '/hr' : ''}
               </span>
@@ -1301,20 +1301,20 @@ export const DashboardEnergyEmsView: React.FC<{
               </span>
             )}
             {b.costs.waterCost !== null && (
-              <span className="text-sky-300 font-mono">
+              <span className="text-sky-700 dark:text-sky-300 font-mono">
                 Air: {formatRupiah(isDailyAvgMode ? b.costsPerDay.waterCost : b.costs.waterCost, true)}
                 {isDailyAvgMode ? '/hr' : ''}
               </span>
             )}
             {currentCostsPerDay.totalCost !== null && (
-              <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+              <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
                 Avg periode: {formatRupiah(currentCostsPerDay.totalCost, true)}/hr
               </span>
             )}
           </>
         ) : (
           <>
-            <span className="text-emerald-300 font-mono">
+            <span className="text-emerald-700 dark:text-emerald-300 font-mono">
               Listrik: {formatNum(isDailyAvgMode ? b.formulasPerDay.elec_total_kwh : eVal, 1)} kWh
               {isDailyAvgMode ? '/hr' : ''}
             </span>
@@ -1322,17 +1322,17 @@ export const DashboardEnergyEmsView: React.FC<{
               Gas: {formatNum(isDailyAvgMode ? b.formulasPerDay.gas_total : gVal, 1)} m³
               {isDailyAvgMode ? '/hr' : ''}
             </span>
-            <span className="text-sky-300 font-mono">
+            <span className="text-sky-700 dark:text-sky-300 font-mono">
               Air: {formatNum(isDailyAvgMode ? b.formulasPerDay.water_total : wVal, 1)} m³
               {isDailyAvgMode ? '/hr' : ''}
             </span>
             {b.costs.totalCost !== null && (
-              <span className="text-[#F3DC99] font-mono">
+              <span className="text-amber-800 dark:text-amber-300 font-mono">
                 Cost: {formatRupiah(isDailyAvgMode ? b.costsPerDay.totalCost : b.costs.totalCost, true)}
                 {isDailyAvgMode ? '/hr' : ''}
               </span>
             )}
-            <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+            <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
               Avg/hr ({intervalDays} hr): {formatNum(currentFormulasPerDay.elec_total_kwh ?? 0, 1)} kWh ·{' '}
               {formatNum(currentFormulasPerDay.gas_total ?? 0, 1)} m³ ·{' '}
               {formatNum(currentFormulasPerDay.water_total ?? 0, 1)} m³
@@ -1356,16 +1356,16 @@ export const DashboardEnergyEmsView: React.FC<{
         const raw = b.realUsageByCode[meter.snap.code] ?? 0;
         const val = isDailyAvgMode ? raw / Math.max(1, b.daysInBucket) : raw;
         return (
-          <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-            <span className="font-mono font-semibold text-[#E8C670]">
+          <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+            <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
               {b.label}
               {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
             </span>
-            <span className="text-[#F8FAFC] font-mono font-semibold">
+            <span className="text-[#0f172a] dark:text-[#f8fafc] font-mono font-semibold">
               {formatNum(val, 2)} {meter.unit}
               {uSfx}
             </span>
-            <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+            <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
               Rata-rata/hr ({intervalDays} hr): {formatNum(meter.avgDailyUsage, 2)} {meter.unit}/hr
             </span>
           </div>
@@ -1393,17 +1393,17 @@ export const DashboardEnergyEmsView: React.FC<{
           ? currentCostsPerDay.gasCost
           : currentCostsPerDay.electricityCost;
       return (
-        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-          <span className="font-mono font-semibold text-[#E8C670]">
+        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
             {b.label}
             {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
           </span>
-          <span className="text-[#F8FAFC] font-mono font-semibold">
+          <span className="text-[#0f172a] dark:text-[#f8fafc] font-mono font-semibold">
             {formatRupiah(pointCost)}
             {uSfx}
           </span>
           {avgCost !== null && (
-            <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+            <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
               Rata-rata Cost/hr: {formatRupiah(avgCost, true)}/hr
             </span>
           )}
@@ -1414,19 +1414,19 @@ export const DashboardEnergyEmsView: React.FC<{
     const bucketF = isDailyAvgMode ? b.formulasPerDay : b.formulas;
     if (activeTab === 'air') {
       return (
-        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-          <span className="font-mono font-semibold text-[#E8C670]">
+        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
             {b.label}
             {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
           </span>
-          <span className="text-sky-300 font-mono font-semibold">
+          <span className="text-sky-700 dark:text-sky-300 font-mono font-semibold">
             Total: {formatNum(Math.max(0, bucketF.water_total ?? 0), 1)} m³{uSfx}
           </span>
-          <span className="text-[#CBD5E1] font-mono">
+          <span className="text-slate-700 dark:text-slate-300 font-mono">
             LBI 1: {formatNum(Math.max(0, bucketF.water_lbi1 ?? 0), 1)} · LBI 2:{' '}
             {formatNum(Math.max(0, bucketF.water_lbi2 ?? 0), 1)}
           </span>
-          <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+          <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
             Avg/hr: {formatNum(Math.max(0, currentFormulasPerDay.water_total ?? 0), 1)} m³/hr
             {currentCostsPerDay.waterCost !== null
               ? ` · ${formatRupiah(currentCostsPerDay.waterCost, true)}/hr`
@@ -1438,19 +1438,19 @@ export const DashboardEnergyEmsView: React.FC<{
 
     if (activeTab === 'gas') {
       return (
-        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-          <span className="font-mono font-semibold text-[#E8C670]">
+        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
             {b.label}
             {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
           </span>
           <span className="text-orange-300 font-mono font-semibold">
             Pusat: {formatNum(Math.max(0, bucketF.gas_total ?? 0), 1)} m³{uSfx}
           </span>
-          <span className="text-[#CBD5E1] font-mono">
+          <span className="text-slate-700 dark:text-slate-300 font-mono">
             Prod: {formatNum(Math.max(0, bucketF.gas_produksi ?? 0), 1)} · Boiler:{' '}
             {formatNum(Math.max(0, bucketF.gas_boiler ?? 0), 1)}
           </span>
-          <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+          <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
             Avg/hr: {formatNum(Math.max(0, currentFormulasPerDay.gas_total ?? 0), 1)} m³/hr
             {currentCostsPerDay.gasCost !== null
               ? ` · ${formatRupiah(currentCostsPerDay.gasCost, true)}/hr`
@@ -1462,8 +1462,8 @@ export const DashboardEnergyEmsView: React.FC<{
 
     if (effectiveDetailChartMode === 'kvarh') {
       return (
-        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-          <span className="font-mono font-semibold text-[#E8C670]">
+        <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
             {b.label}
             {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
           </span>
@@ -1471,7 +1471,7 @@ export const DashboardEnergyEmsView: React.FC<{
             LBI 1: {formatNum(Math.max(0, bucketF.elec_lbi1_kvarh ?? 0), 1)} · LBI 2:{' '}
             {formatNum(Math.max(0, bucketF.elec_lbi2_kvarh ?? 0), 1)} kVArh{uSfx}
           </span>
-          <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+          <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
             Avg/hr: {formatNum(Math.max(0, currentFormulasPerDay.elec_total_kvarh ?? 0), 1)} kVArh/hr
           </span>
         </div>
@@ -1479,19 +1479,19 @@ export const DashboardEnergyEmsView: React.FC<{
     }
 
     return (
-      <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-        <span className="font-mono font-semibold text-[#E8C670]">
+      <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">
           {b.label}
           {isMonthBucket ? ` (${b.daysInBucket} hr)` : ''}
         </span>
-        <span className="text-emerald-300 font-mono font-semibold">
+        <span className="text-emerald-700 dark:text-emerald-300 font-mono font-semibold">
           Total: {formatNum(Math.max(0, bucketF.elec_total_kwh ?? 0), 1)} kWh{uSfx}
         </span>
-        <span className="text-[#CBD5E1] font-mono">
+        <span className="text-slate-700 dark:text-slate-300 font-mono">
           LBI 2: {formatNum(Math.max(0, bucketF.elec_lbi2_kwh ?? 0), 1)} · LBI 1:{' '}
           {formatNum(Math.max(0, bucketF.elec_lbi1_kwh ?? 0), 1)}
         </span>
-        <span className="text-[#A1A1AA] border-l border-white/[0.12] pl-2 font-mono">
+        <span className="text-[#475569] dark:text-slate-400 border-l border-slate-200 dark:border-slate-700/60 pl-2 font-mono">
           Avg/hr: {formatNum(Math.max(0, currentFormulasPerDay.elec_total_kwh ?? 0), 1)} kWh/hr
           {currentCostsPerDay.electricityCost !== null
             ? ` · ${formatRupiah(currentCostsPerDay.electricityCost, true)}/hr`
@@ -1726,37 +1726,37 @@ export const DashboardEnergyEmsView: React.FC<{
       {/* ====================================================================
           TIER 1: CONTROL ROOM HEADER + TOP BAR NAVIGASI (OVERVIEW | AIR | GAS | LISTRIK)
       ==================================================================== */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center p-1 rounded-xl bg-[#0B0D12] border border-white/[0.08]">
+            <div className="inline-flex items-center p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
               <button
                 type="button"
                 onClick={onSwitchToSuhu}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <FlaticonIcon name="thermometer-half" size="xs" />
                 Suhu
               </button>
               <button
                 type="button"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#141821] text-[#F8FAFC] border border-[#D4AF37]/40 flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#1e293b] text-[#0f172a] dark:text-[#f8fafc] border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center gap-1.5"
               >
-                <FlaticonIcon name="pulse" variant="sr" size="xs" className="text-[#E8C670]" />
+                <FlaticonIcon name="pulse" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
                 Energi
               </button>
             </div>
 
             <nav
               aria-label="Navigasi Utilitas Energi"
-              className="inline-flex flex-wrap items-center gap-1 pl-1.5 border-l border-white/[0.08]"
+              className="inline-flex flex-wrap items-center gap-1 pl-1.5 border-l border-slate-200 dark:border-slate-700/60"
             >
               {(
                 [
-                  { id: 'overview', label: 'Overview', accent: 'border-[#D4AF37]/50 text-[#F8FAFC]' },
-                  { id: 'air', label: 'Air', accent: 'border-sky-400/55 text-sky-300' },
+                  { id: 'overview', label: 'Overview', accent: 'border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]' },
+                  { id: 'air', label: 'Air', accent: 'border-sky-400/55 text-sky-700 dark:text-sky-300' },
                   { id: 'gas', label: 'Gas', accent: 'border-orange-400/55 text-orange-300' },
-                  { id: 'listrik', label: 'Listrik', accent: 'border-emerald-400/55 text-emerald-300' },
+                  { id: 'listrik', label: 'Listrik', accent: 'border-emerald-400/55 text-emerald-700 dark:text-emerald-300' },
                 ] as Array<{ id: EnergyEmsTab; label: string; accent: string }>
               ).map((tab) => (
                 <button
@@ -1770,8 +1770,8 @@ export const DashboardEnergyEmsView: React.FC<{
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
                     activeTab === tab.id
-                      ? `bg-[#141821] ${tab.accent}`
-                      : 'bg-[#0B0D12] border-white/[0.06] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? `bg-slate-100 dark:bg-[#1e293b] ${tab.accent}`
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   {tab.label}
@@ -1782,16 +1782,16 @@ export const DashboardEnergyEmsView: React.FC<{
 
           {/* Status Real-Time SCADA + Penanda Eksklusif Shift 3 */}
           <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-            <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#CBD5E1] font-medium">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 font-medium">
               Eksklusif Shift 3
             </span>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold border ${
                 systemHealth.liveState === 'LIVE'
-                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                   : systemHealth.liveState === 'DELAYED'
-                  ? 'bg-amber-500/12 border-amber-500/35 text-amber-300'
-                  : 'bg-white/[0.05] border-white/[0.10] text-[#A1A1AA]'
+                  ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/35 text-amber-800 dark:text-amber-300'
+                  : 'bg-slate-100/80 dark:bg-white/[0.05] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
               }`}
             >
               <span
@@ -1806,15 +1806,15 @@ export const DashboardEnergyEmsView: React.FC<{
               {systemHealth.liveState}
             </span>
 
-            <span className="px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] font-mono text-[#CBD5E1]">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 font-mono text-slate-700 dark:text-slate-300">
               {wibTimeShort} WIB · {todayWib}
             </span>
 
             <span
               className={`px-2.5 py-1 rounded-lg border font-medium ${
                 systemHealth.alarms > 0
-                  ? 'bg-red-500/12 border-red-500/35 text-[#FCA5A5]'
-                  : 'bg-[#0B0D12] border-white/[0.08] text-emerald-300'
+                  ? 'bg-red-50 dark:bg-red-500/15 border-red-500/35 text-red-700 dark:text-red-300'
+                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-emerald-700 dark:text-emerald-300'
               }`}
             >
               {systemHealth.alarms > 0
@@ -1825,7 +1825,7 @@ export const DashboardEnergyEmsView: React.FC<{
         </div>
 
         {/* Baris 2: Interval (1D..1Y + Custom) + Toggle 3 Mode (Penggunaan | Cost | Gabungan) + Tarif & CT + Export */}
-        <div className="pt-2.5 border-t border-white/[0.06] flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {TELEMETRY_INTERVAL_OPTIONS.map((iv) => (
               <button
@@ -1837,8 +1837,8 @@ export const DashboardEnergyEmsView: React.FC<{
                 }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium border cursor-pointer transition-colors ${
                   intervalKey === iv.key
-                    ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                    : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 {iv.label}
@@ -1855,7 +1855,7 @@ export const DashboardEnergyEmsView: React.FC<{
                   }}
                   ariaLabel="Tanggal mulai"
                 />
-                <span className="text-[10px] text-[#71717A]">s/d</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400">s/d</span>
                 <DateNavigator
                   value={customEnd}
                   onChange={(next) => {
@@ -1877,7 +1877,7 @@ export const DashboardEnergyEmsView: React.FC<{
             )}
 
             {/* Toggle 3 Mode Tampilan Energi: Penggunaan (Default) | Cost (Rp) | Gabungan */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08] ml-1">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 ml-1">
               {(
                 [
                   { id: 'usage', label: 'Penggunaan' },
@@ -1891,8 +1891,8 @@ export const DashboardEnergyEmsView: React.FC<{
                   onClick={() => setDisplayMode(m.id)}
                   className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium cursor-pointer transition-colors ${
                     displayMode === m.id
-                      ? 'bg-[#181C26] text-[#F3DC99] border border-[#D4AF37]/35'
-                      : 'text-[#71717A] hover:text-[#CBD5E1]'
+                      ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                   }`}
                 >
                   {m.label}
@@ -1901,7 +1901,7 @@ export const DashboardEnergyEmsView: React.FC<{
             </div>
 
             {/* Opsi Basis Tampilan: Total Periode | Rata-rata / Hari */}
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08]">
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
               {(
                 [
                   { id: 'total', label: `Total (${intervalDays} hr)` },
@@ -1914,8 +1914,8 @@ export const DashboardEnergyEmsView: React.FC<{
                   onClick={() => setMetricBasis(b.id)}
                   className={`px-2.5 py-0.5 rounded-md text-[10px] font-medium cursor-pointer transition-colors ${
                     metricBasis === b.id
-                      ? 'bg-[#181C26] text-emerald-300 border border-emerald-500/35'
-                      : 'text-[#71717A] hover:text-[#CBD5E1]'
+                      ? 'bg-white dark:bg-[#182234] text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                   }`}
                 >
                   {b.label}
@@ -1930,8 +1930,8 @@ export const DashboardEnergyEmsView: React.FC<{
               onClick={() => openSettings('tariffs')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border cursor-pointer transition-colors ${
                 costActive
-                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-300'
-                  : 'bg-[#141821] border-[#D4AF37]/35 text-[#F3DC99] hover:border-[#D4AF37]/60'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
               }`}
             >
               <span>Tarif BP/LBP/kVArh</span>
@@ -1941,7 +1941,7 @@ export const DashboardEnergyEmsView: React.FC<{
             <button
               type="button"
               onClick={() => openSettings('ct_factors')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.10] text-[#CBD5E1] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
             >
               Faktor CT
             </button>
@@ -1949,7 +1949,7 @@ export const DashboardEnergyEmsView: React.FC<{
             <button
               type="button"
               onClick={() => openSettings('formulas')}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.10] text-[#CBD5E1] hover:border-[#D4AF37]/45 hover:text-[#F8FAFC] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
             >
               <FlaticonIcon name="settings-sliders" size="xs" />
               Custom Rumus
@@ -1959,7 +1959,7 @@ export const DashboardEnergyEmsView: React.FC<{
               type="button"
               disabled={exporting}
               onClick={() => void handleExportExcel()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#0B0D12] border border-white/[0.10] text-[#CBD5E1] hover:border-emerald-500/45 hover:text-emerald-300 cursor-pointer transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-emerald-500/45 hover:text-emerald-300 cursor-pointer transition-colors disabled:opacity-50"
             >
               <FlaticonIcon name="file-excel" size="xs" />
               {exporting ? 'Export...' : 'Export Excel'}
@@ -1970,7 +1970,7 @@ export const DashboardEnergyEmsView: React.FC<{
 
       {/* Info Transparan bila baru tersedia 1 hari Shift 3 (belum ada H-1 untuk dihitung selisih) */}
       {!loadingHistory && dailyBuckets.length > 0 && !energyMetrics.hasBaselineComparison && (
-        <div className="px-3.5 py-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-sky-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3.5 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-500/30 text-xs text-sky-700 dark:text-sky-300 flex flex-wrap items-center justify-between gap-2">
           <span>
             Saat ini baru tercatat <strong>1 hari Shift 3 ({dailyBuckets[0].logDate})</strong> tanpa data pembanding sebelum <strong>{startDate}</strong>. Pemakaian riil (Stand Sekarang − Stand Sebelumnya) bernilai <strong>0</strong> hingga data Shift 3 pembanding tersedia; nilai meteran aktual tetap dapat dipantau pada kolom <strong>Data Terupdate</strong> di bawah.
           </span>
@@ -1978,7 +1978,7 @@ export const DashboardEnergyEmsView: React.FC<{
       )}
 
       {historyError && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
           <span>
             Gagal memuat histori energi:{' '}
@@ -2004,59 +2004,59 @@ export const DashboardEnergyEmsView: React.FC<{
                   setActiveTab('air');
                 }
               }}
-              className="group text-left bg-[#0E1117] hover:bg-[#121722] rounded-2xl border border-sky-500/30 hover:border-sky-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+              className="group text-left bg-white dark:bg-[#152033] hover:bg-[#121722] rounded-2xl border border-sky-500/30 hover:border-sky-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-sky-400" />
-                    <span className="text-xs font-semibold text-sky-300">Water</span>
-                    <span className="text-[11px] text-[#71717A] font-mono tabular-nums">
+                    <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">Water</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {isDailyAvgMode
                         ? `Rata-rata/Hari (${intervalDays} hr · ${rangeLabel})`
                         : `Delta (${rangeLabel})`}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5 mt-1.5">
-                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8FAFC]">
+                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                       {displayMode === 'cost'
                         ? activeCosts.waterCost !== null
                           ? formatRupiah(activeCosts.waterCost, true)
                           : 'Rp —'
                         : formatNum(wTot, 1)}
                     </span>
-                    <span className="text-sm font-medium text-[#A1A1AA]">
+                    <span className="text-sm font-medium text-[#475569] dark:text-slate-400">
                       {displayMode === 'cost' ? unitSuffix : `m³${unitSuffix}`}
                     </span>
                   </div>
                   {displayMode === 'both' && (
-                    <p className="text-xs font-mono font-semibold text-sky-300 mt-0.5 tabular-nums">
+                    <p className="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 mt-0.5 tabular-nums">
                       {activeCosts.waterCost !== null
                         ? `${formatRupiah(activeCosts.waterCost)}${unitSuffix}`
                         : 'Tarif Air belum diisi'}
                     </p>
                   )}
-                  <p className="text-[11px] font-mono text-[#CBD5E1] mt-1 tabular-nums">
+                  <p className="text-[11px] font-mono text-slate-700 dark:text-slate-300 mt-1 tabular-nums">
                     {isDailyAvgMode ? (
                       <>
-                        Total {intervalDays} hr: <span className="text-sky-300">{formatNum(wTotPeriod, 1)} m³</span>
+                        Total {intervalDays} hr: <span className="text-sky-700 dark:text-sky-300">{formatNum(wTotPeriod, 1)} m³</span>
                         {currentCosts.waterCost !== null && ` · ${formatRupiah(currentCosts.waterCost, true)}`}
                       </>
                     ) : (
                       <>
-                        Rata-rata/hr: <span className="text-sky-300">{formatNum(wAvgDay, 1)} m³/hr</span>
+                        Rata-rata/hr: <span className="text-sky-700 dark:text-sky-300">{formatNum(wAvgDay, 1)} m³/hr</span>
                         {currentCostsPerDay.waterCost !== null && ` · ${formatRupiah(currentCostsPerDay.waterCost, true)}/hr`}
                       </>
                     )}
                   </p>
                   <p className="text-[10px] mt-0.5 tabular-nums">
                     {waterDeltaPct !== null ? (
-                      <span className={waterDeltaPct > 0 ? 'text-amber-300' : 'text-emerald-400'}>
+                      <span className={waterDeltaPct > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}>
                         {waterDeltaPct > 0 ? '▲ +' : '▼ '}
                         {waterDeltaPct.toFixed(1)}% vs hari lalu
                       </span>
                     ) : (
-                      <span className="text-[#71717A]">Shift 3 · {dailyBuckets.length} hari tercatat</span>
+                      <span className="text-slate-500 dark:text-slate-400">Shift 3 · {dailyBuckets.length} hari tercatat</span>
                     )}
                   </p>
                 </div>
@@ -2068,23 +2068,23 @@ export const DashboardEnergyEmsView: React.FC<{
                 />
               </div>
 
-              <div className="pt-2.5 border-t border-white/[0.07] grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-xs tabular-nums">
                 <div>
-                  <p className="text-[10px] text-[#71717A]">LBI 1</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">LBI 1</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.waterLbi1Cost, true)}${unitSuffix}`
                       : `${formatNum(wL1, 1)} m³${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({wL1Pct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({wL1Pct}%)</span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#71717A]">LBI 2 (CJ)</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">LBI 2 (CJ)</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.waterLbi2Cost, true)}${unitSuffix}`
                       : `${formatNum(wL2, 1)} m³${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({wL2Pct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({wL2Pct}%)</span>
                   </p>
                 </div>
               </div>
@@ -2101,28 +2101,28 @@ export const DashboardEnergyEmsView: React.FC<{
                   setActiveTab('gas');
                 }
               }}
-              className="group text-left bg-[#0E1117] hover:bg-[#171412] rounded-2xl border border-orange-500/30 hover:border-orange-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+              className="group text-left bg-white dark:bg-[#152033] hover:bg-[#171412] rounded-2xl border border-orange-500/30 hover:border-orange-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-orange-400" />
                     <span className="text-xs font-semibold text-orange-300">Gas</span>
-                    <span className="text-[11px] text-[#71717A] font-mono tabular-nums">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {isDailyAvgMode
                         ? `Rata-rata/Hari (${intervalDays} hr · ${rangeLabel})`
                         : `Delta Pusat (${rangeLabel})`}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5 mt-1.5">
-                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8FAFC]">
+                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                       {displayMode === 'cost'
                         ? activeCosts.gasCost !== null
                           ? formatRupiah(activeCosts.gasCost, true)
                           : 'Rp —'
                         : formatNum(gTot, 1)}
                     </span>
-                    <span className="text-sm font-medium text-[#A1A1AA]">
+                    <span className="text-sm font-medium text-[#475569] dark:text-slate-400">
                       {displayMode === 'cost' ? unitSuffix : `m³${unitSuffix}`}
                     </span>
                   </div>
@@ -2133,7 +2133,7 @@ export const DashboardEnergyEmsView: React.FC<{
                         : 'Tarif Gas belum diisi'}
                     </p>
                   )}
-                  <p className="text-[11px] font-mono text-[#CBD5E1] mt-1 tabular-nums">
+                  <p className="text-[11px] font-mono text-slate-700 dark:text-slate-300 mt-1 tabular-nums">
                     {isDailyAvgMode ? (
                       <>
                         Total {intervalDays} hr: <span className="text-orange-300">{formatNum(gTotPeriod, 1)} m³</span>
@@ -2148,12 +2148,12 @@ export const DashboardEnergyEmsView: React.FC<{
                   </p>
                   <p className="text-[10px] mt-0.5 tabular-nums">
                     {gasDeltaPct !== null ? (
-                      <span className={gasDeltaPct > 0 ? 'text-amber-300' : 'text-emerald-400'}>
+                      <span className={gasDeltaPct > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}>
                         {gasDeltaPct > 0 ? '▲ +' : '▼ '}
                         {gasDeltaPct.toFixed(1)}% vs hari lalu
                       </span>
                     ) : (
-                      <span className="text-[#71717A]">Shift 3 · {dailyBuckets.length} hari tercatat</span>
+                      <span className="text-slate-500 dark:text-slate-400">Shift 3 · {dailyBuckets.length} hari tercatat</span>
                     )}
                   </p>
                 </div>
@@ -2165,23 +2165,23 @@ export const DashboardEnergyEmsView: React.FC<{
                 />
               </div>
 
-              <div className="pt-2.5 border-t border-white/[0.07] grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-xs tabular-nums">
                 <div>
-                  <p className="text-[10px] text-[#71717A]">Produksi</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">Produksi</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.gasProduksiCost, true)}${unitSuffix}`
                       : `${formatNum(gProd, 1)} m³${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({gProdPct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({gProdPct}%)</span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#71717A]">Boiler (CJ + LBI 1)</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">Boiler (CJ + LBI 1)</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.gasBoilerCost, true)}${unitSuffix}`
                       : `${formatNum(gBoil, 1)} m³${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({gBoilPct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({gBoilPct}%)</span>
                   </p>
                 </div>
               </div>
@@ -2198,54 +2198,54 @@ export const DashboardEnergyEmsView: React.FC<{
                   setActiveTab('listrik');
                 }
               }}
-              className="group text-left bg-[#0E1117] hover:bg-[#101A17] rounded-2xl border border-emerald-500/30 hover:border-emerald-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
+              className="group text-left bg-white dark:bg-[#152033] hover:bg-[#101A17] rounded-2xl border border-emerald-500/30 hover:border-emerald-400/60 p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <span className="text-xs font-semibold text-emerald-300">Electricity</span>
-                    <span className="text-[11px] text-[#71717A] font-mono tabular-nums">
+                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Electricity</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {isDailyAvgMode
                         ? `Rata-rata/Hari (${intervalDays} hr · ${rangeLabel})`
                         : `Delta LBI (${rangeLabel})`}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-1.5 mt-1.5">
-                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#F8FAFC]">
+                    <span className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                       {displayMode === 'cost'
                         ? activeCosts.electricityCost !== null
                           ? formatRupiah(activeCosts.electricityCost, true)
                           : 'Rp —'
                         : formatNum(eTot, 0)}
                     </span>
-                    <span className="text-sm font-medium text-[#A1A1AA]">
+                    <span className="text-sm font-medium text-[#475569] dark:text-slate-400">
                       {displayMode === 'cost' ? unitSuffix : `kWh${unitSuffix}`}
                     </span>
                   </div>
                   {displayMode === 'both' && (
-                    <p className="text-xs font-mono font-semibold text-emerald-300 mt-0.5 tabular-nums">
+                    <p className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
                       {activeCosts.electricityCost !== null
                         ? `${formatRupiah(activeCosts.electricityCost)}${unitSuffix}`
                         : 'Tarif BP/LBP/kVArh belum diisi'}
                     </p>
                   )}
-                  <p className="text-[11px] font-mono text-[#CBD5E1] mt-1 tabular-nums">
+                  <p className="text-[11px] font-mono text-slate-700 dark:text-slate-300 mt-1 tabular-nums">
                     {isDailyAvgMode ? (
                       <>
-                        Total {intervalDays} hr: <span className="text-emerald-300">{formatNum(eTotPeriod, 0)} kWh</span>
+                        Total {intervalDays} hr: <span className="text-emerald-700 dark:text-emerald-300">{formatNum(eTotPeriod, 0)} kWh</span>
                         {currentCosts.electricityCost !== null && ` · ${formatRupiah(currentCosts.electricityCost, true)}`}
                       </>
                     ) : (
                       <>
-                        Rata-rata/hr: <span className="text-emerald-300">{formatNum(eAvgDay, 0)} kWh/hr</span>
+                        Rata-rata/hr: <span className="text-emerald-700 dark:text-emerald-300">{formatNum(eAvgDay, 0)} kWh/hr</span>
                         {currentCostsPerDay.electricityCost !== null && ` · ${formatRupiah(currentCostsPerDay.electricityCost, true)}/hr`}
                       </>
                     )}
                   </p>
                   <p className="text-[10px] mt-0.5 tabular-nums flex flex-wrap items-center gap-2">
                     {elecDeltaPct !== null ? (
-                      <span className={elecDeltaPct > 0 ? 'text-amber-300' : 'text-emerald-400'}>
+                      <span className={elecDeltaPct > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}>
                         {elecDeltaPct > 0 ? '▲ +' : '▼ '}
                         {elecDeltaPct.toFixed(1)}% vs hari lalu
                       </span>
@@ -2267,23 +2267,23 @@ export const DashboardEnergyEmsView: React.FC<{
                 />
               </div>
 
-              <div className="pt-2.5 border-t border-white/[0.07] grid grid-cols-2 gap-2 text-xs tabular-nums">
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-xs tabular-nums">
                 <div>
-                  <p className="text-[10px] text-[#71717A]">LBI 2 (CJ)</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">LBI 2 (CJ)</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.electricityLbi2KwhCost, true)}${unitSuffix}`
                       : `${formatNum(eL2, 0)} kWh${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({eL2Pct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({eL2Pct}%)</span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-[#71717A]">LBI 1</p>
-                  <p className="font-mono font-semibold text-[#E4E4E7]">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400">LBI 1</p>
+                  <p className="font-mono font-semibold text-slate-700 dark:text-slate-200">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.electricityLbi1KwhCost, true)}${unitSuffix}`
                       : `${formatNum(eL1, 0)} kWh${unitSuffix}`}
-                    <span className="text-[10px] font-normal text-[#71717A] ml-1">({eL1Pct}%)</span>
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">({eL1Pct}%)</span>
                   </p>
                 </div>
               </div>
@@ -2292,10 +2292,10 @@ export const DashboardEnergyEmsView: React.FC<{
 
           {/* BARIS 2: KURVA TREN / COST ESTIMASI (8 COL) + TOTAL COST & DISTRIBUSI 2-SEGMEN (4 COL) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
-            <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+            <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-xs font-semibold text-[#F8FAFC]">
+                  <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     {overviewChartIsCost
                       ? `Kurva Cost Estimasi Utilitas (Rp) · Shift 3 (${rangeLabel})`
                       : `Trend Pemakaian Riil Utilitas · Shift 3 (${rangeLabel})`}
@@ -2304,14 +2304,14 @@ export const DashboardEnergyEmsView: React.FC<{
                 </div>
 
                 {!overviewChartIsCost && (
-                  <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[10px]">
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[10px]">
                     <button
                       type="button"
                       onClick={() => setTrendScaleMode('relative')}
                       className={`px-2 py-0.5 rounded cursor-pointer ${
                         trendScaleMode === 'relative'
-                          ? 'bg-[#181C26] text-[#F8FAFC]'
-                          : 'text-[#71717A]'
+                          ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       Relative (%)
@@ -2321,8 +2321,8 @@ export const DashboardEnergyEmsView: React.FC<{
                       onClick={() => setTrendScaleMode('absolute')}
                       className={`px-2 py-0.5 rounded cursor-pointer ${
                         trendScaleMode === 'absolute'
-                          ? 'bg-[#181C26] text-[#F8FAFC]'
-                          : 'text-[#71717A]'
+                          ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       Absolute
@@ -2334,20 +2334,20 @@ export const DashboardEnergyEmsView: React.FC<{
               {loadingHistory ? (
                 <SkeletonCard lines={5} />
               ) : overviewChartIsCost && !costActive ? (
-                <div className="min-h-[250px] rounded-xl bg-[#0B0D12] border border-dashed border-white/[0.12] p-6 flex flex-col items-center justify-center text-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#141821] border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center text-sm font-bold">
+                <div className="min-h-[250px] rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-dashed border-slate-200 dark:border-slate-700/60 p-6 flex flex-col items-center justify-center text-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center text-sm font-bold">
                     i
                   </div>
                   <div className="max-w-md space-y-1">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Kurva Cost Estimasi Menunggu Nilai Tarif Rupiah
                     </p>
-                    <p className="text-[11px] text-[#A1A1AA] leading-relaxed">{COST_INFO_TOOLTIP}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">{COST_INFO_TOOLTIP}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => openSettings('tariffs')}
-                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#141821] border border-[#D4AF37]/45 text-[#F3DC99] hover:border-[#D4AF37]/75 cursor-pointer transition-colors"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:border-[#D4AF37]/75 cursor-pointer transition-colors"
                   >
                     Isi Tarif BP / LBP / kVArh / Air / Gas
                   </button>
@@ -2365,10 +2365,10 @@ export const DashboardEnergyEmsView: React.FC<{
               )}
             </div>
 
-            <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3">
-              <div className="p-3 rounded-xl bg-[#141821] border border-white/[0.08] space-y-1.5">
+            <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3">
+              <div className="p-3 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#A1A1AA] inline-flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 inline-flex items-center gap-1.5">
                     <span className="font-mono tabular-nums">
                       {isDailyAvgMode
                         ? `Rata-rata Cost / Hari (${intervalDays} hr · ${rangeLabel})`
@@ -2379,14 +2379,14 @@ export const DashboardEnergyEmsView: React.FC<{
                   <button
                     type="button"
                     onClick={() => openSettings('tariffs')}
-                    className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                    className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                   >
                     {costActive ? 'Ubah Tarif' : 'Isi Tarif'}
                   </button>
                 </div>
                 <p
                   className={`text-xl font-semibold font-mono tabular-nums ${
-                    activeCosts.totalCost !== null ? 'text-[#F8FAFC]' : 'text-[#71717A]'
+                    activeCosts.totalCost !== null ? 'text-[#0f172a] dark:text-[#f8fafc]' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {activeCosts.totalCost !== null
@@ -2394,16 +2394,16 @@ export const DashboardEnergyEmsView: React.FC<{
                     : 'Rp — (Tarif belum diisi)'}
                 </p>
                 {currentCosts.totalCost !== null && (
-                  <p className="text-[11px] font-mono tabular-nums text-[#E8C670]">
+                  <p className="text-[11px] font-mono tabular-nums text-amber-700 dark:text-amber-300">
                     {isDailyAvgMode
                       ? `Total ${intervalDays} hr: ${formatRupiah(currentCosts.totalCost)}`
                       : `Rata-rata/hari: ${formatRupiah(currentCostsPerDay.totalCost)}/hr`}
                   </p>
                 )}
                 {costActive && (
-                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono tabular-nums text-[#A1A1AA]">
+                  <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono tabular-nums text-[#475569] dark:text-slate-400">
                     {activeCosts.waterCost !== null && (
-                      <span className="text-sky-300">
+                      <span className="text-sky-700 dark:text-sky-300">
                         Air: {formatRupiah(activeCosts.waterCost, true)}{unitSuffix}
                       </span>
                     )}
@@ -2413,7 +2413,7 @@ export const DashboardEnergyEmsView: React.FC<{
                       </span>
                     )}
                     {activeCosts.electricityCost !== null && (
-                      <span className="text-emerald-300">
+                      <span className="text-emerald-700 dark:text-emerald-300">
                         Listrik: {formatRupiah(activeCosts.electricityCost, true)}{unitSuffix}
                       </span>
                     )}
@@ -2423,9 +2423,9 @@ export const DashboardEnergyEmsView: React.FC<{
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-[#F8FAFC]">
+                  <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Distribusi Penggunaan{' '}
-                    <span className="text-[10px] font-mono font-normal text-[#71717A] tabular-nums">
+                    <span className="text-[10px] font-mono font-normal text-slate-500 dark:text-slate-400 tabular-nums">
                       ({rangeLabel})
                     </span>
                   </p>
@@ -2443,8 +2443,8 @@ export const DashboardEnergyEmsView: React.FC<{
                         onClick={() => setDonutUtility(d.id)}
                         className={`px-2 py-0.5 rounded border cursor-pointer ${
                           donutUtility === d.id
-                            ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
-                            : 'border-white/[0.08] text-[#71717A] hover:text-[#CBD5E1]'
+                            ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                            : 'border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                         }`}
                       >
                         {d.label}
@@ -2465,13 +2465,13 @@ export const DashboardEnergyEmsView: React.FC<{
 
           {/* BARIS 3: TOP KONSUMSI AREA (4 COL) + ALARM & EVENT TERBARU (5 COL) + STATUS SISTEM (3 COL) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-            <div className="lg:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+            <div className="lg:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-[#F8FAFC]">Top Konsumsi Area (Listrik)</p>
+                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">Top Konsumsi Area (Listrik)</p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('listrik')}
-                  className="text-[11px] text-sky-400 hover:underline cursor-pointer"
+                  className="text-[11px] text-sky-700 dark:text-sky-400 hover:underline cursor-pointer"
                 >
                   Lihat Detail →
                 </button>
@@ -2485,14 +2485,14 @@ export const DashboardEnergyEmsView: React.FC<{
                     className="w-full text-left space-y-1 cursor-pointer group"
                   >
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-[#CBD5E1] group-hover:text-[#F8FAFC] truncate">
+                      <span className="text-slate-700 dark:text-slate-300 group-hover:text-[#F8FAFC] truncate">
                         {area.label}
                       </span>
-                      <span className="font-mono font-semibold text-[#F8FAFC]">
+                      <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {formatNum(area.value, 0)} kWh{unitSuffix} ({area.pct.toFixed(1)}%)
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                    <div className="h-2 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
                       <div
                         className="h-full rounded-full"
                         style={{
@@ -2506,25 +2506,25 @@ export const DashboardEnergyEmsView: React.FC<{
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+            <div className="lg:col-span-5 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
+                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5">
                   <FlaticonIcon
                     name="bell"
                     variant="sr"
                     size="xs"
-                    className={systemHealth.alarms > 0 ? 'text-red-400' : 'text-emerald-400'}
+                    className={systemHealth.alarms > 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}
                   />
                   Alarm &amp; Event Terbaru
                 </p>
-                <span className="text-[10px] font-mono text-[#71717A] tabular-nums">
+                <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                   {systemHealth.alarms} aktif
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="text-[10px] text-[#71717A] border-b border-white/[0.06]">
+                  <thead className="text-[10px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                     <tr>
                       <th className="py-1.5 pr-2 font-medium">Waktu</th>
                       <th className="py-1.5 pr-2 font-medium">Titik Meteran</th>
@@ -2532,7 +2532,7 @@ export const DashboardEnergyEmsView: React.FC<{
                       <th className="py-1.5 text-right font-medium">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {recentAlarms.map((ev) => (
                       <tr
                         key={ev.code}
@@ -2540,15 +2540,15 @@ export const DashboardEnergyEmsView: React.FC<{
                           setActiveTab(ev.subCategory);
                           setFocusedMeterCode(ev.code);
                         }}
-                        className="hover:bg-white/[0.03] cursor-pointer"
+                        className="hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
                       >
-                        <td className="py-2 pr-2 font-mono text-[11px] tabular-nums text-[#A1A1AA] whitespace-nowrap">
+                        <td className="py-2 pr-2 font-mono text-[11px] tabular-nums text-[#475569] dark:text-slate-400 whitespace-nowrap">
                           {ev.time}
                         </td>
-                        <td className="py-2 pr-2 font-medium text-[#F8FAFC] truncate max-w-[145px]">
+                        <td className="py-2 pr-2 font-medium text-[#0f172a] dark:text-[#f8fafc] truncate max-w-[145px]">
                           {ev.name}
                         </td>
-                        <td className="py-2 pr-2 text-[11px] text-[#CBD5E1] whitespace-nowrap">
+                        <td className="py-2 pr-2 text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           {ev.kind}
                         </td>
                         <td className="py-2 text-right whitespace-nowrap">
@@ -2564,17 +2564,17 @@ export const DashboardEnergyEmsView: React.FC<{
               </div>
             </div>
 
-            <div className="lg:col-span-3 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3">
+            <div className="lg:col-span-3 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3">
               <div className="space-y-2.5">
-                <p className="text-xs font-semibold text-[#F8FAFC]">Status Sistem</p>
+                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">Status Sistem</p>
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px] tabular-nums">
-                    <span className="text-[#A1A1AA]">Koneksi Meteran</span>
-                    <span className="font-mono font-semibold text-emerald-300">
+                    <span className="text-[#475569] dark:text-slate-400">Koneksi Meteran</span>
+                    <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-300">
                       {systemHealth.onlinePct}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-white/[0.07] overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
                     <div
                       className="h-full rounded-full bg-emerald-400"
                       style={{ width: `${systemHealth.onlinePct}%` }}
@@ -2582,23 +2582,23 @@ export const DashboardEnergyEmsView: React.FC<{
                   </div>
                 </div>
                 <div className="flex items-center justify-between text-[11px] tabular-nums">
-                  <span className="text-[#A1A1AA]">Update Shift 3 Terakhir</span>
-                  <span className="font-mono text-[#E4E4E7]">
+                  <span className="text-[#475569] dark:text-slate-400">Update Shift 3 Terakhir</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-200">
                     {systemHealth.latestDate ? formatShortDate(systemHealth.latestDate) : '—'}
                   </span>
                 </div>
               </div>
 
               {customFormulasForTab.length > 0 && (
-                <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
+                <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-medium text-[#A1A1AA]">
+                    <span className="text-[10px] font-medium text-[#475569] dark:text-slate-400">
                       Metrik Custom / Referensi
                     </span>
                     <button
                       type="button"
                       onClick={() => openSettings('formulas')}
-                      className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                      className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                     >
                       Edit
                     </button>
@@ -2608,8 +2608,8 @@ export const DashboardEnergyEmsView: React.FC<{
                       key={cf.id}
                       className="flex items-center justify-between gap-2 text-[11px] tabular-nums"
                     >
-                      <span className="text-[#CBD5E1] truncate">{cf.name}</span>
-                      <span className="font-mono font-semibold text-[#F8FAFC] shrink-0">
+                      <span className="text-slate-700 dark:text-slate-300 truncate">{cf.name}</span>
+                      <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc] shrink-0">
                         {formatNum(activeFormulas[cf.id], 1)} {cf.unit}{unitSuffix}
                       </span>
                     </div>
@@ -2629,71 +2629,71 @@ export const DashboardEnergyEmsView: React.FC<{
           {/* BARIS 1: HIGHLIGHT GRID BOX UTAMA */}
           {activeTab === 'air' && (
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-              <div className="bg-[#0E1117] rounded-2xl border border-sky-500/30 p-3.5">
-                <p className="text-[11px] text-sky-300 font-medium">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-sky-500/30 p-3.5">
+                <p className="text-[11px] text-sky-700 dark:text-sky-300 font-medium">
                   {isDailyAvgMode ? 'Rata-rata Water LBI / Hari' : 'Total Water LBI'} ·{' '}
-                  <span className="font-mono text-[#71717A]">{rangeLabel}</span>
+                  <span className="font-mono text-slate-500 dark:text-slate-400">{rangeLabel}</span>
                 </p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.waterCost, true)}${unitSuffix}`
                     : `${formatNum(wTot, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
-                  <p className="text-[11px] font-mono text-sky-300 mt-0.5">
+                  <p className="text-[11px] font-mono text-sky-700 dark:text-sky-300 mt-0.5">
                     {formatRupiah(activeCosts.waterCost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] font-mono text-[#CBD5E1] mt-0.5 tabular-nums">
+                <p className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 tabular-nums">
                   {isDailyAvgMode
                     ? `Total ${intervalDays} hr: ${formatNum(wTotPeriod, 1)} m³`
                     : `Rata-rata/hr: ${formatNum(wAvgDay, 1)} m³/hr`}
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">Produksi LBI 1</p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">Produksi LBI 1</p>
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.waterLbi1Cost, true)}${unitSuffix}`
                     : `${formatNum(wL1, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
-                  <p className="text-[11px] font-mono text-sky-300 mt-0.5">
+                  <p className="text-[11px] font-mono text-sky-700 dark:text-sky-300 mt-0.5">
                     {formatRupiah(activeCosts.waterLbi1Cost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] text-sky-300 mt-0.5 tabular-nums">
+                <p className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 tabular-nums">
                   {wL1Pct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.water_lbi1 ?? 0), 1)} m³/hr
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">Produksi LBI 2 (CJ)</p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">Produksi LBI 2 (CJ)</p>
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.waterLbi2Cost, true)}${unitSuffix}`
                     : `${formatNum(wL2, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
-                  <p className="text-[11px] font-mono text-cyan-300 mt-0.5">
+                  <p className="text-[11px] font-mono text-cyan-700 dark:text-cyan-300 mt-0.5">
                     {formatRupiah(activeCosts.waterLbi2Cost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] text-cyan-300 mt-0.5 tabular-nums">
+                <p className="text-[10px] text-cyan-700 dark:text-cyan-300 mt-0.5 tabular-nums">
                   {wL2Pct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.water_lbi2 ?? 0), 1)} m³/hr
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 inline-flex items-center gap-1.5">
                     <span>
                       {isDailyAvgMode ? 'Rata-rata Cost Air / Hari' : 'Estimasi Cost Air'} (
                       <span className="font-mono">{rangeLabel}</span>)
@@ -2703,17 +2703,17 @@ export const DashboardEnergyEmsView: React.FC<{
                   <button
                     type="button"
                     onClick={() => openSettings('tariffs')}
-                    className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                    className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                   >
                     Tarif
                   </button>
                 </div>
-                <p className="text-xl font-semibold font-mono tabular-nums text-sky-300 mt-1 truncate">
+                <p className="text-xl font-semibold font-mono tabular-nums text-sky-700 dark:text-sky-300 mt-1 truncate">
                   {activeCosts.waterCost !== null
                     ? `${formatRupiah(activeCosts.waterCost)}${unitSuffix}`
                     : 'Rp —'}
                 </p>
-                <p className="text-[10px] text-[#CBD5E1] mt-0.5 font-mono tabular-nums">
+                <p className="text-[10px] text-slate-700 dark:text-slate-300 mt-0.5 font-mono tabular-nums">
                   {currentCosts.waterCost !== null
                     ? isDailyAvgMode
                       ? `Total ${intervalDays} hr: ${formatRupiah(currentCosts.waterCost, true)}`
@@ -2728,17 +2728,17 @@ export const DashboardEnergyEmsView: React.FC<{
 
           {activeTab === 'gas' && (
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-              <div className="bg-[#0E1117] rounded-2xl border border-orange-500/30 p-3.5">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-orange-500/30 p-3.5">
                 <p className="text-[11px] text-orange-300 font-medium">
                   {isDailyAvgMode ? 'Rata-rata Gas LBI / Hari' : 'Total Gas LBI (Pusat)'} ·{' '}
-                  <span className="font-mono text-[#71717A]">{rangeLabel}</span>
+                  <span className="font-mono text-slate-500 dark:text-slate-400">{rangeLabel}</span>
                 </p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.gasCost, true)}${unitSuffix}`
                     : `${formatNum(gTot, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
@@ -2746,53 +2746,53 @@ export const DashboardEnergyEmsView: React.FC<{
                     {formatRupiah(activeCosts.gasCost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] font-mono text-[#CBD5E1] mt-0.5 tabular-nums">
+                <p className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 tabular-nums">
                   {isDailyAvgMode
                     ? `Total ${intervalDays} hr: ${formatNum(gTotPeriod, 1)} m³`
                     : `Rata-rata/hr: ${formatNum(gAvgDay, 1)} m³/hr`}
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">FM Produksi</p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">FM Produksi</p>
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.gasProduksiCost, true)}${unitSuffix}`
                     : `${formatNum(gProd, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
-                  <p className="text-[11px] font-mono text-sky-300 mt-0.5">
+                  <p className="text-[11px] font-mono text-sky-700 dark:text-sky-300 mt-0.5">
                     {formatRupiah(activeCosts.gasProduksiCost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] text-sky-300 mt-0.5 tabular-nums">
+                <p className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 tabular-nums">
                   {gProdPct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.gas_produksi ?? 0), 1)} m³/hr
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                <p className="text-[11px] text-[#A1A1AA]">FM Gas Boiler</p>
-                <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">FM Gas Boiler</p>
+                <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                   {displayMode === 'cost'
                     ? `${formatRupiah(activeCosts.gasBoilerCost, true)}${unitSuffix}`
                     : `${formatNum(gBoil, 1)} `}
                   {displayMode !== 'cost' && (
-                    <span className="text-xs text-[#A1A1AA]">m³{unitSuffix}</span>
+                    <span className="text-xs text-[#475569] dark:text-slate-400">m³{unitSuffix}</span>
                   )}
                 </p>
                 {displayMode === 'both' && (
-                  <p className="text-[11px] font-mono text-amber-300 mt-0.5">
+                  <p className="text-[11px] font-mono text-amber-800 dark:text-amber-300 mt-0.5">
                     {formatRupiah(activeCosts.gasBoilerCost)}{unitSuffix}
                   </p>
                 )}
-                <p className="text-[10px] text-amber-300 mt-0.5 tabular-nums">
+                <p className="text-[10px] text-amber-800 dark:text-amber-300 mt-0.5 tabular-nums">
                   {gBoilPct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.gas_boiler ?? 0), 1)} m³/hr
                 </p>
               </div>
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
                 <div className="flex items-center justify-between gap-1">
-                  <p className="text-[11px] text-[#A1A1AA] inline-flex items-center gap-1.5">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 inline-flex items-center gap-1.5">
                     <span>
                       {isDailyAvgMode ? 'Rata-rata Cost Gas / Hari' : 'Estimasi Cost Gas'} (
                       <span className="font-mono">{rangeLabel}</span>)
@@ -2802,7 +2802,7 @@ export const DashboardEnergyEmsView: React.FC<{
                   <button
                     type="button"
                     onClick={() => openSettings('tariffs')}
-                    className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                    className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                   >
                     Tarif
                   </button>
@@ -2812,7 +2812,7 @@ export const DashboardEnergyEmsView: React.FC<{
                     ? `${formatRupiah(activeCosts.gasCost)}${unitSuffix}`
                     : 'Rp —'}
                 </p>
-                <p className="text-[10px] text-[#CBD5E1] mt-0.5 font-mono tabular-nums">
+                <p className="text-[10px] text-slate-700 dark:text-slate-300 mt-0.5 font-mono tabular-nums">
                   {currentCosts.gasCost !== null
                     ? isDailyAvgMode
                       ? `Total ${intervalDays} hr: ${formatRupiah(currentCosts.gasCost, true)}`
@@ -2831,25 +2831,25 @@ export const DashboardEnergyEmsView: React.FC<{
               {/* Baris 1A: Energi Aktif (kWh) */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {/* 1. Total Listrik LBI */}
-                <div className="bg-[#0E1117] rounded-2xl border border-emerald-500/35 p-3.5">
-                  <p className="text-[11px] text-emerald-300 font-semibold">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-emerald-500/35 p-3.5">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold">
                     {isDailyAvgMode ? 'Rata-rata Listrik LBI / Hari' : 'Total Listrik LBI'} ·{' '}
-                    <span className="font-mono font-normal text-[#71717A]">{rangeLabel}</span>
+                    <span className="font-mono font-normal text-slate-500 dark:text-slate-400">{rangeLabel}</span>
                   </p>
-                  <p className="text-2xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+                  <p className="text-2xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.electricityCost, true)}${unitSuffix}`
                       : `${formatNum(eTot, 0)} `}
                     {displayMode !== 'cost' && (
-                      <span className="text-xs text-[#A1A1AA]">kWh{unitSuffix}</span>
+                      <span className="text-xs text-[#475569] dark:text-slate-400">kWh{unitSuffix}</span>
                     )}
                   </p>
                   {displayMode === 'both' && (
-                    <p className="text-[11px] font-mono font-semibold text-emerald-300 mt-0.5">
+                    <p className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
                       {formatRupiah(activeCosts.electricityCost)}{unitSuffix}
                     </p>
                   )}
-                  <p className="text-[10px] font-mono text-[#CBD5E1] mt-0.5 tabular-nums">
+                  <p className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 tabular-nums">
                     {isDailyAvgMode
                       ? `Total ${intervalDays} hr: ${formatNum(eTotPeriod, 0)} kWh`
                       : `Rata-rata/hr: ${formatNum(eAvgDay, 0)} kWh/hr`}
@@ -2857,43 +2857,43 @@ export const DashboardEnergyEmsView: React.FC<{
                 </div>
 
                 {/* 2. Listrik LBI 2 (CJ) */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                  <p className="text-[11px] text-[#A1A1AA] font-medium">Listrik LBI 2 (CJ)</p>
-                  <p className="text-xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Listrik LBI 2 (CJ)</p>
+                  <p className="text-xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.electricityLbi2KwhCost, true)}${unitSuffix}`
                       : `${formatNum(eL2, 0)} `}
                     {displayMode !== 'cost' && (
-                      <span className="text-xs text-[#A1A1AA]">kWh{unitSuffix}</span>
+                      <span className="text-xs text-[#475569] dark:text-slate-400">kWh{unitSuffix}</span>
                     )}
                   </p>
                   {displayMode === 'both' && (
-                    <p className="text-[11px] font-mono text-emerald-300 mt-0.5">
+                    <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">
                       {formatRupiah(activeCosts.electricityLbi2KwhCost)}{unitSuffix}
                     </p>
                   )}
-                  <p className="text-[10px] text-emerald-300 mt-0.5 tabular-nums">
+                  <p className="text-[10px] text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
                     {eL2Pct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.elec_lbi2_kwh ?? 0), 0)} kWh/hr
                   </p>
                 </div>
 
                 {/* 3. Listrik LBI 1 */}
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
-                  <p className="text-[11px] text-[#A1A1AA] font-medium">Listrik LBI 1</p>
-                  <p className="text-xl font-semibold font-mono tabular-nums text-[#F8FAFC] mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Listrik LBI 1</p>
+                  <p className="text-xl font-semibold font-mono tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1">
                     {displayMode === 'cost'
                       ? `${formatRupiah(activeCosts.electricityLbi1KwhCost, true)}${unitSuffix}`
                       : `${formatNum(eL1, 0)} `}
                     {displayMode !== 'cost' && (
-                      <span className="text-xs text-[#A1A1AA]">kWh{unitSuffix}</span>
+                      <span className="text-xs text-[#475569] dark:text-slate-400">kWh{unitSuffix}</span>
                     )}
                   </p>
                   {displayMode === 'both' && (
-                    <p className="text-[11px] font-mono text-sky-300 mt-0.5">
+                    <p className="text-[11px] font-mono text-sky-700 dark:text-sky-300 mt-0.5">
                       {formatRupiah(activeCosts.electricityLbi1KwhCost)}{unitSuffix}
                     </p>
                   )}
-                  <p className="text-[10px] text-sky-300 mt-0.5 tabular-nums">
+                  <p className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 tabular-nums">
                     {eL1Pct}% · Avg {formatNum(Math.max(0, currentFormulasPerDay.elec_lbi1_kwh ?? 0), 0)} kWh/hr
                   </p>
                 </div>
@@ -2930,38 +2930,38 @@ export const DashboardEnergyEmsView: React.FC<{
           {/* BARIS METRIK CUSTOM TAMBAHAN + RINGKASAN BP/LBP/COST LISTRIK */}
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === 'listrik' && (
-              <div className="inline-flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-xl bg-[#0E1117] border border-white/[0.08] text-[11px] tabular-nums">
-                <span className="text-[#A1A1AA]">
+              <div className="inline-flex flex-wrap items-center gap-3 px-3 py-1.5 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[11px] tabular-nums">
+                <span className="text-[#475569] dark:text-slate-400">
                   LBP (T1):{' '}
-                  <strong className="font-mono text-emerald-300">
+                  <strong className="font-mono text-emerald-700 dark:text-emerald-300">
                     {formatNum(activeCosts.electricityLbpKwh, 1)} kWh{unitSuffix}
                   </strong>
                   {activeCosts.electricityLbpCost !== null && (
-                    <span className="text-[#71717A] ml-1">
+                    <span className="text-slate-500 dark:text-slate-400 ml-1">
                       ({formatRupiah(activeCosts.electricityLbpCost, true)}{unitSuffix})
                     </span>
                   )}
                 </span>
-                <span className="text-white/[0.15]">|</span>
-                <span className="text-[#A1A1AA]">
+                <span className="text-slate-300 dark:text-white/20">|</span>
+                <span className="text-[#475569] dark:text-slate-400">
                   BP (T2):{' '}
-                  <strong className="font-mono text-amber-300">
+                  <strong className="font-mono text-amber-800 dark:text-amber-300">
                     {formatNum(activeCosts.electricityBpKwh, 1)} kWh{unitSuffix}
                   </strong>
                   {activeCosts.electricityBpCost !== null && (
-                    <span className="text-[#71717A] ml-1">
+                    <span className="text-slate-500 dark:text-slate-400 ml-1">
                       ({formatRupiah(activeCosts.electricityBpCost, true)}{unitSuffix})
                     </span>
                   )}
                 </span>
-                <span className="text-white/[0.15]">|</span>
-                <span className="text-[#A1A1AA]">
+                <span className="text-slate-300 dark:text-white/20">|</span>
+                <span className="text-[#475569] dark:text-slate-400">
                   Denda kVARh:{' '}
                   <strong
                     className={`font-mono ${
                       activeCosts.electricityKvarhExcessTotal > 0
-                        ? 'text-amber-300'
-                        : 'text-emerald-300'
+                        ? 'text-amber-800 dark:text-amber-300'
+                        : 'text-emerald-700 dark:text-emerald-300'
                     }`}
                   >
                     {activeCosts.electricityKvarhExcessTotal > 0
@@ -2975,16 +2975,16 @@ export const DashboardEnergyEmsView: React.FC<{
                       </span>
                     )}
                 </span>
-                <span className="text-white/[0.15]">|</span>
-                <span className="text-[#A1A1AA] inline-flex items-center gap-1">
+                <span className="text-slate-300 dark:text-white/20">|</span>
+                <span className="text-[#475569] dark:text-slate-400 inline-flex items-center gap-1">
                   {isDailyAvgMode ? 'Rata-rata Cost/Hari:' : 'Est. Cost Total:'}{' '}
-                  <strong className="font-mono text-[#F3DC99]">
+                  <strong className="font-mono text-amber-800 dark:text-amber-300">
                     {activeCosts.electricityCost !== null
                       ? `${formatRupiah(activeCosts.electricityCost)}${unitSuffix}`
                       : 'Isi Tarif'}
                   </strong>
                   {!isDailyAvgMode && currentCostsPerDay.electricityCost !== null && (
-                    <span className="text-[#71717A]">
+                    <span className="text-slate-500 dark:text-slate-400">
                       ({formatRupiah(currentCostsPerDay.electricityCost, true)}/hr)
                     </span>
                   )}
@@ -2998,23 +2998,23 @@ export const DashboardEnergyEmsView: React.FC<{
                 key={cf.id}
                 type="button"
                 onClick={() => openSettings('formulas')}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0E1117] border border-white/[0.10] hover:border-[#D4AF37]/45 text-xs cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs cursor-pointer transition-colors"
               >
-                <span className="text-[#A1A1AA]">{cf.name}:</span>
-                <span className="font-mono font-semibold tabular-nums text-[#F3DC99]">
+                <span className="text-[#475569] dark:text-slate-400">{cf.name}:</span>
+                <span className="font-mono font-semibold tabular-nums text-amber-800 dark:text-amber-300">
                   {formatNum(activeFormulas[cf.id], 2)} {cf.unit}{unitSuffix}
                 </span>
-                <FlaticonIcon name="edit" size="xs" className="text-[#71717A]" />
+                <FlaticonIcon name="edit" size="xs" className="text-slate-500 dark:text-slate-400" />
               </button>
             ))}
           </div>
 
           {/* BARIS 2: KURVA TREN PEMAKAIAN RIIL / COST (7 COL) + RANKED BAR / BREAKDOWN (5 COL) */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
-            <div className="xl:col-span-7 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+            <div className="xl:col-span-7 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08]">
+                  <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
                     <button
                       type="button"
                       onClick={() => {
@@ -3023,8 +3023,8 @@ export const DashboardEnergyEmsView: React.FC<{
                       }}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                         effectiveDetailChartMode === 'volume'
-                          ? 'bg-[#181C26] text-[#F8FAFC]'
-                          : 'text-[#A1A1AA]'
+                          ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       {activeTab === 'listrik' ? 'Tren Pemakaian kWh' : 'Tren Pemakaian (m³)'}
@@ -3039,8 +3039,8 @@ export const DashboardEnergyEmsView: React.FC<{
                         }}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                           effectiveDetailChartMode === 'kvarh'
-                            ? 'bg-[#181C26] text-teal-300'
-                            : 'text-[#A1A1AA]'
+                            ? 'bg-white dark:bg-[#182234] text-teal-300'
+                            : 'text-[#475569] dark:text-slate-400'
                         }`}
                       >
                         Tren kVArh
@@ -3051,8 +3051,8 @@ export const DashboardEnergyEmsView: React.FC<{
                       onClick={() => setDetailChartMode('cost')}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
                         effectiveDetailChartMode === 'cost'
-                          ? 'bg-[#181C26] text-[#F3DC99]'
-                          : 'text-[#A1A1AA]'
+                          ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300'
+                          : 'text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       Kurva Cost (Rp)
@@ -3061,7 +3061,7 @@ export const DashboardEnergyEmsView: React.FC<{
                   {effectiveDetailChartMode === 'cost' && (
                     <CostInfoBadge onClick={() => openSettings('tariffs')} />
                   )}
-                  <span className="text-[10px] font-mono text-[#71717A] tabular-nums">
+                  <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                     {rangeLabel}
                   </span>
                 </div>
@@ -3070,7 +3070,7 @@ export const DashboardEnergyEmsView: React.FC<{
                   <button
                     type="button"
                     onClick={() => setFocusedMeterCode('')}
-                    className="px-2 py-0.5 rounded-md bg-white/[0.06] text-[10px] text-[#E8C670] hover:bg-white/[0.10] cursor-pointer"
+                    className="px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.05] text-[10px] text-amber-700 dark:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
                   >
                     Fokus: {focusedMeterCode} × (Tampilkan Agregat)
                   </button>
@@ -3078,15 +3078,15 @@ export const DashboardEnergyEmsView: React.FC<{
               </div>
 
               {effectiveDetailChartMode === 'cost' && detailChartSeries.length === 0 ? (
-                <div className="min-h-[240px] rounded-xl bg-[#0B0D12] border border-dashed border-white/[0.12] p-6 flex flex-col items-center justify-center text-center gap-2.5">
-                  <p className="text-xs font-medium text-[#F8FAFC]">
+                <div className="min-h-[240px] rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-dashed border-slate-200 dark:border-slate-700/60 p-6 flex flex-col items-center justify-center text-center gap-2.5">
+                  <p className="text-xs font-medium text-[#0f172a] dark:text-[#f8fafc]">
                     Masukkan Tarif Rupiah untuk Mengaktifkan Kurva Cost
                   </p>
-                  <p className="text-[11px] text-[#A1A1AA] max-w-sm">{COST_INFO_TOOLTIP}</p>
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 max-w-sm">{COST_INFO_TOOLTIP}</p>
                   <button
                     type="button"
                     onClick={() => openSettings('tariffs')}
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#141821] border border-[#D4AF37]/45 text-[#F3DC99] cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 cursor-pointer"
                   >
                     Isi Tarif BP / LBP / kVArh / m³
                   </button>
@@ -3110,15 +3110,15 @@ export const DashboardEnergyEmsView: React.FC<{
               )}
             </div>
 
-            <div className="xl:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-col justify-between gap-3">
+            <div className="xl:col-span-5 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-col justify-between gap-3">
               {activeTab === 'listrik' && (
                 <>
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         Peringkat Pemakaian Riil per Panel / Area
                       </p>
-                      <span className="text-[10px] font-mono text-[#71717A] tabular-nums">
+                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                         kWh Aktif · {rangeLabel}
                       </span>
                     </div>
@@ -3126,13 +3126,13 @@ export const DashboardEnergyEmsView: React.FC<{
                       {topElectricAreas.map((area) => (
                         <div key={area.key} className="space-y-1">
                           <div className="flex items-center justify-between text-[11px] tabular-nums">
-                            <span className="text-[#CBD5E1]">{area.label}</span>
-                            <span className="font-mono text-[#F8FAFC]">
+                            <span className="text-slate-700 dark:text-slate-300">{area.label}</span>
+                            <span className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
                               {formatNum(area.value, 0)} kWh{unitSuffix}{' '}
-                              <span className="text-[#71717A]">({area.pct.toFixed(1)}%)</span>
+                              <span className="text-slate-500 dark:text-slate-400">({area.pct.toFixed(1)}%)</span>
                             </span>
                           </div>
-                          <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className="h-2 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
                             <div
                               className="h-full rounded-full"
                               style={{
@@ -3146,14 +3146,14 @@ export const DashboardEnergyEmsView: React.FC<{
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-[#A1A1AA]">Komposisi Tarif (T1=LBP · T2=BP)</span>
-                      <span className="font-mono text-[#CBD5E1]">
+                      <span className="text-[#475569] dark:text-slate-400">Komposisi Tarif (T1=LBP · T2=BP)</span>
+                      <span className="font-mono text-slate-700 dark:text-slate-300">
                         LBP {bpLbpSummary.lbpPct.toFixed(0)}% · BP {bpLbpSummary.bpPct.toFixed(0)}%
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden flex">
+                    <div className="h-2 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden flex">
                       <div
                         className="h-full bg-emerald-400"
                         style={{ width: `${bpLbpSummary.lbpPct}%` }}
@@ -3170,9 +3170,9 @@ export const DashboardEnergyEmsView: React.FC<{
               {activeTab === 'air' && (
                 <>
                   <div className="space-y-2.5">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Kontribusi Pemakaian Air Produksi{' '}
-                      <span className="text-[10px] font-mono font-normal text-[#71717A] tabular-nums">
+                      <span className="text-[10px] font-mono font-normal text-slate-500 dark:text-slate-400 tabular-nums">
                         ({rangeLabel})
                       </span>
                     </p>
@@ -3188,13 +3188,13 @@ export const DashboardEnergyEmsView: React.FC<{
                             className="w-full text-left space-y-1 cursor-pointer"
                           >
                             <div className="flex items-center justify-between text-[11px] tabular-nums">
-                              <span className="text-[#CBD5E1]">{m.snap.name}</span>
-                              <span className="font-mono text-[#F8FAFC]">
+                              <span className="text-slate-700 dark:text-slate-300">{m.snap.name}</span>
+                              <span className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
                                 {formatNum(val, 1)} m³{unitSuffix}{' '}
-                                <span className="text-[#71717A]">({pct.toFixed(1)}%)</span>
+                                <span className="text-slate-500 dark:text-slate-400">({pct.toFixed(1)}%)</span>
                               </span>
                             </div>
-                            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                            <div className="h-2 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
                               <div
                                 className="h-full rounded-full bg-sky-400"
                                 style={{ width: `${Math.max(3, Math.min(100, pct))}%` }}
@@ -3207,8 +3207,8 @@ export const DashboardEnergyEmsView: React.FC<{
                   </div>
 
                   {supportMeters.length > 0 && (
-                    <div className="pt-2.5 border-t border-white/[0.07] space-y-1.5">
-                      <p className="text-[10px] font-medium text-[#71717A]">
+                    <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5">
+                      <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
                         Utilitas Pendukung Air (Data Terupdate · Di luar total produksi)
                       </p>
                       <div className="grid grid-cols-2 gap-1.5 text-[11px]">
@@ -3217,8 +3217,8 @@ export const DashboardEnergyEmsView: React.FC<{
                             key={sm.snap.code}
                             className={`px-2 py-1.5 rounded-lg border flex items-center justify-between gap-1 ${
                               sm.status === 'Bahaya'
-                                ? 'bg-red-500/10 border-red-500/35 text-[#FCA5A5]'
-                                : 'bg-[#0B0D12] border-white/[0.06] text-[#CBD5E1]'
+                                ? 'bg-red-50 dark:bg-red-500/15 border-red-500/35 text-red-700 dark:text-red-300'
+                                : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             <span className="truncate text-[10px]">{sm.snap.name}</span>
@@ -3240,9 +3240,9 @@ export const DashboardEnergyEmsView: React.FC<{
               {activeTab === 'gas' && (
                 <>
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Distribusi Gas: Produksi vs Boiler (m³){' '}
-                      <span className="text-[10px] font-mono font-normal text-[#71717A] tabular-nums">
+                      <span className="text-[10px] font-mono font-normal text-slate-500 dark:text-slate-400 tabular-nums">
                         ({rangeLabel})
                       </span>
                     </p>
@@ -3269,16 +3269,16 @@ export const DashboardEnergyEmsView: React.FC<{
                     />
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/[0.07] grid grid-cols-2 gap-2 text-xs tabular-nums">
-                    <div className="p-2 rounded-lg bg-[#0B0D12] border border-white/[0.06]">
-                      <p className="text-[10px] text-[#71717A]">Gas LBI 1</p>
-                      <p className="font-mono font-semibold text-[#F8FAFC]">
+                  <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-xs tabular-nums">
+                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">Gas LBI 1</p>
+                      <p className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {formatNum(Math.max(0, activeFormulas.gas_lbi1 ?? 0), 1)} m³{unitSuffix}
                       </p>
                     </div>
-                    <div className="p-2 rounded-lg bg-[#0B0D12] border border-white/[0.06]">
-                      <p className="text-[10px] text-[#71717A]">Gas LBI 2 (CJ)</p>
-                      <p className="font-mono font-semibold text-[#F8FAFC]">
+                    <div className="p-2 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">Gas LBI 2 (CJ)</p>
+                      <p className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {formatNum(Math.max(0, activeFormulas.gas_lbi2 ?? 0), 1)} m³{unitSuffix}
                       </p>
                     </div>
@@ -3289,14 +3289,14 @@ export const DashboardEnergyEmsView: React.FC<{
           </div>
 
           {/* BARIS 3: SEMUA TITIK METERAN SHIFT 3 (COMPACT GRID BOX / DETAILED TABLE) */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-semibold text-[#F8FAFC]">
+                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Semua Meteran {activeTab.toUpperCase()} · Shift 3 (Data Terupdate &amp; Penggunaan Terakhir ·{' '}
-                  <span className="font-mono text-[#71717A]">{rangeLabel}</span>)
+                  <span className="font-mono text-slate-500 dark:text-slate-400">{rangeLabel}</span>)
                 </p>
-                <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[10px]">
+                <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[10px]">
                   {(
                     [
                       { id: 'all', label: 'Semua' },
@@ -3311,8 +3311,8 @@ export const DashboardEnergyEmsView: React.FC<{
                       onClick={() => setStatusFilter(st.id)}
                       className={`px-2 py-0.5 rounded cursor-pointer ${
                         statusFilter === st.id
-                          ? 'bg-[#181C26] text-[#F8FAFC]'
-                          : 'text-[#71717A] hover:text-[#CBD5E1]'
+                          ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                       }`}
                     >
                       {st.label}
@@ -3321,12 +3321,12 @@ export const DashboardEnergyEmsView: React.FC<{
                 </div>
               </div>
 
-              <div className="inline-flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[10px]">
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[10px]">
                 <button
                   type="button"
                   onClick={() => setDensity('compact')}
                   className={`px-2.5 py-1 rounded cursor-pointer ${
-                    density === 'compact' ? 'bg-[#181C26] text-[#F8FAFC]' : 'text-[#71717A]'
+                    density === 'compact' ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Compact View
@@ -3335,7 +3335,7 @@ export const DashboardEnergyEmsView: React.FC<{
                   type="button"
                   onClick={() => setDensity('detailed')}
                   className={`px-2.5 py-1 rounded cursor-pointer ${
-                    density === 'detailed' ? 'bg-[#181C26] text-[#F8FAFC]' : 'text-[#71717A]'
+                    density === 'detailed' ? 'bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc]' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   Detailed View
@@ -3358,14 +3358,14 @@ export const DashboardEnergyEmsView: React.FC<{
                       }}
                       className={`text-left p-2.5 rounded-xl border transition-colors cursor-pointer flex flex-col justify-between gap-1.5 min-w-0 ${
                         isFocused
-                          ? 'bg-[#141821] border-[#D4AF37]/60'
+                          ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
                           : isAlert
                           ? 'bg-red-500/[0.07] border-red-500/35 hover:border-red-400/60'
-                          : 'bg-[#0B0D12] border-white/[0.07] hover:border-white/[0.18]'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1 min-w-0">
-                        <span title={m.snap.name} className="text-[11px] font-medium text-[#E4E4E7] truncate">
+                        <span title={m.snap.name} className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">
                           {m.snap.name}
                         </span>
                         <span
@@ -3387,12 +3387,12 @@ export const DashboardEnergyEmsView: React.FC<{
                         <p
                           className={`text-sm font-semibold font-mono tabular-nums truncate ${
                             isAlert
-                              ? 'text-[#FCA5A5]'
+                              ? 'text-red-700 dark:text-red-300'
                               : m.isKvarh
                               ? 'text-teal-300'
                               : m.latestStand === null
-                              ? 'text-[#71717A]'
-                              : 'text-[#F8FAFC]'
+                              ? 'text-slate-500 dark:text-slate-400'
+                              : 'text-[#0f172a] dark:text-[#f8fafc]'
                           }`}
                         >
                           {m.isOff
@@ -3402,22 +3402,22 @@ export const DashboardEnergyEmsView: React.FC<{
                             : m.valueText || '—'}
                         </p>
                         {m.isReset ? (
-                          <p className="text-[10px] font-mono tabular-nums text-amber-300 truncate">
+                          <p className="text-[10px] font-mono tabular-nums text-amber-800 dark:text-amber-300 truncate">
                             Reset / Ganti Meter (Δ=0)
                           </p>
                         ) : m.hasCarryForward && m.latestRealUsage === 0 ? (
-                          <p className="text-[10px] font-mono tabular-nums text-amber-300 truncate">
+                          <p className="text-[10px] font-mono tabular-nums text-amber-800 dark:text-amber-300 truncate">
                             Carry-Forward · Δ=0
                           </p>
                         ) : m.latestRealUsage !== null ? (
-                          <p className="text-[10px] font-mono tabular-nums text-emerald-300 truncate">
+                          <p className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 truncate">
                             Pakai: +{formatNum(m.latestRealUsage, 1)} {m.unit}
                             {!m.hasBaseline && m.latestRealUsage === 0 ? ' (Awal)' : ''}
                           </p>
                         ) : null}
                       </div>
 
-                      <div className="flex items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-[#71717A]">
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                         <span>
                           {m.logDate ? `S${m.shift ?? 3} · ${formatShortDate(m.logDate)}` : 'Belum ada'}
                         </span>
@@ -3432,7 +3432,7 @@ export const DashboardEnergyEmsView: React.FC<{
             ) : (
               <div className="overflow-x-auto max-h-[340px] overflow-y-auto">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-[#0B0D12] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                  <thead className="sticky top-0 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-2 font-medium">Titik Meteran</th>
                       <th className="px-3 py-2 font-medium">Grup / Tarif</th>
@@ -3444,18 +3444,18 @@ export const DashboardEnergyEmsView: React.FC<{
                       <th className="px-3 py-2 font-medium text-right">Update</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {scopedMeters.map((m) => (
                       <tr
                         key={m.snap.code}
                         onClick={() => setFocusedMeterCode(m.snap.code)}
                         className={`cursor-pointer transition-colors ${
-                          focusedMeterCode === m.snap.code ? 'bg-[#141821]' : 'hover:bg-white/[0.02]'
+                          focusedMeterCode === m.snap.code ? 'bg-slate-100 dark:bg-[#1e293b]' : 'hover:bg-white/[0.02]'
                         }`}
                       >
                         <td className="px-3 py-2">
-                          <p className="font-medium text-[#F8FAFC]">{m.snap.name}</p>
-                          <p className="text-[10px] text-[#71717A]">
+                          <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{m.snap.name}</p>
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400">
                             {m.snap.group_name}
                             {m.unit ? ` · ${m.unit}` : ''}
                             {' · '}
@@ -3463,36 +3463,36 @@ export const DashboardEnergyEmsView: React.FC<{
                             {m.ctFactor !== 1 ? ` · CT ×${m.ctFactor}` : ''}
                           </p>
                         </td>
-                        <td className="px-3 py-2 text-[11px] text-[#A1A1AA]">
+                        <td className="px-3 py-2 text-[11px] text-[#475569] dark:text-slate-400">
                           {m.snap.group_name}
                           {m.tariffBadge && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-white/[0.06] text-[10px] font-mono text-[#E4E4E7]">
+                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-[10px] font-mono text-slate-700 dark:text-slate-200">
                               {m.tariffBadge}
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-[#F8FAFC]">
+                        <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc]">
                           {m.isOff
                             ? 'OFF'
                             : m.latestStand !== null
                             ? `${formatNum(m.latestStand, 3)} ${m.unit}`
                             : m.valueText || '—'}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-300">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-300">
                           {m.isReset ? (
-                            <span className="text-amber-300">Reset / Ganti Meter (0)</span>
+                            <span className="text-amber-800 dark:text-amber-300">Reset / Ganti Meter (0)</span>
                           ) : m.hasCarryForward && m.latestRealUsage === 0 ? (
-                            <span className="text-amber-300">Carry-Forward (0)</span>
+                            <span className="text-amber-800 dark:text-amber-300">Carry-Forward (0)</span>
                           ) : m.latestRealUsage !== null ? (
                             `+${formatNum(m.latestRealUsage, 2)} ${m.unit}`
                           ) : (
                             '—'
                           )}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums text-[#F3DC99]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-amber-800 dark:text-amber-300">
                           {formatNum(m.periodRealUsage, 2)} {m.unit}
                         </td>
-                        <td className="px-3 py-2 text-right font-mono tabular-nums text-[#CBD5E1]">
+                        <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                           {formatNum(m.avgDailyUsage, 2)} {m.unit}/hr
                         </td>
                         <td className="px-3 py-2 text-center">
@@ -3501,7 +3501,7 @@ export const DashboardEnergyEmsView: React.FC<{
                             label={meterStatusLabel(m.status, m.valueText)}
                           />
                         </td>
-                        <td className="px-3 py-2 text-right font-mono text-[11px] tabular-nums text-[#A1A1AA]">
+                        <td className="px-3 py-2 text-right font-mono text-[11px] tabular-nums text-[#475569] dark:text-slate-400">
                           {m.logDate ? `${m.logDate} · S${m.shift ?? 3}` : '—'}
                         </td>
                       </tr>
@@ -3513,23 +3513,23 @@ export const DashboardEnergyEmsView: React.FC<{
           </div>
 
           {/* BARIS 4: RIWAYAT SPLIT MASTER-DETAIL + SUMBER INPUT ('Data Grup WA' / 'Input Monitoring Web') */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#F8FAFC]">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Riwayat {activeTab.toUpperCase()} Shift 3 ({historySessions.length} sesi · {rangeLabel})
               </p>
-              <span className="text-[11px] text-[#71717A]">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Pilih tanggal di kiri untuk melihat rincian &amp; sumber input
               </span>
             </div>
 
             {historySessions.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#71717A]">
+              <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 Belum ada catatan Shift 3 pada rentang {rangeLabel}.
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
-                <div className="lg:col-span-4 max-h-[340px] overflow-y-auto divide-y divide-white/[0.06] bg-[#0B0D12]/60">
+              <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-700/60">
+                <div className="lg:col-span-4 max-h-[340px] overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700/60 bg-slate-50/60 dark:bg-[#0b1220]/60">
                   {historySessions.map((sess) => {
                     const isAct = activeSession?.key === sess.key;
                     return (
@@ -3539,26 +3539,26 @@ export const DashboardEnergyEmsView: React.FC<{
                         onClick={() => setSelectedHistoryKey(sess.key)}
                         className={`w-full text-left px-4 py-2.5 cursor-pointer transition-colors space-y-1.5 ${
                           isAct
-                            ? 'bg-[#141821] border-l-2 border-l-[#D4AF37]'
-                            : 'hover:bg-white/[0.03] border-l-2 border-l-transparent'
+                            ? 'bg-slate-100 dark:bg-[#1e293b] border-l-2 border-l-[#D4AF37]'
+                            : 'hover:bg-slate-100 dark:hover:bg-white/[0.08] border-l-2 border-l-transparent'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-mono font-semibold text-[#F8FAFC]">
+                          <span className="text-xs font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                             {sess.logDate} · Shift {sess.shift}
                           </span>
                           <SourceTypeBadge sourceType={sess.sourceType} />
                         </div>
                         <div className="flex items-center justify-between text-[10px] tabular-nums">
-                          <span className="text-[#A1A1AA] truncate">
+                          <span className="text-[#475569] dark:text-slate-400 truncate">
                             {sess.submittedBy} · {formatWibClock(sess.submittedAt)} WIB
                           </span>
                           <div className="flex items-center gap-1">
-                            <span className="px-1.5 py-0.5 rounded bg-white/[0.05] text-[#CBD5E1]">
+                            <span className="px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-300">
                               {sess.rows.length} titik
                             </span>
                             {sess.bahaya > 0 && (
-                              <span className="px-1.5 py-0.5 rounded bg-red-500/15 text-[#FCA5A5]">
+                              <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300">
                                 {sess.bahaya} Rusak/Bahaya
                               </span>
                             )}
@@ -3572,22 +3572,22 @@ export const DashboardEnergyEmsView: React.FC<{
                 <div className="lg:col-span-8 max-h-[340px] overflow-y-auto overflow-x-auto">
                   {activeSession && (
                     <>
-                      <div className="px-3.5 py-2 bg-[#141821]/60 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="px-3.5 py-2 bg-slate-100/60 dark:bg-[#1e293b]/60 border-b border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold text-[#F8FAFC]">
+                          <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                             {activeSession.logDate} · Shift {activeSession.shift}
                           </span>
                           <SourceTypeBadge sourceType={activeSession.sourceType} />
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-[#A1A1AA]">
+                          <span className="text-[11px] text-[#475569] dark:text-slate-400">
                             {activeSession.submittedBy}
                           </span>
                           {canEditHistory && (
                             <button
                               type="button"
                               onClick={() => setAddModalOpen(true)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/45 hover:bg-[#D4AF37]/25 text-[11px] font-semibold text-[#F3DC99] cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer transition-colors"
                             >
                               <FlaticonIcon name="plus-small" size="xs" />
                               Tambah Item
@@ -3596,7 +3596,7 @@ export const DashboardEnergyEmsView: React.FC<{
                         </div>
                       </div>
                       <table className="w-full text-left border-collapse text-xs">
-                        <thead className="sticky top-0 bg-[#0B0D12] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                        <thead className="sticky top-0 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                           <tr>
                             <th className="px-3.5 py-2 font-medium">Titik Meteran</th>
                             <th className="px-3.5 py-2 font-medium text-right">Hasil Ukur</th>
@@ -3609,7 +3609,7 @@ export const DashboardEnergyEmsView: React.FC<{
                             )}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/[0.05]">
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                           {activeSession.rows.map((r) => {
                             const unit = getDisplayEnergyUnit({
                               code: r.item_code,
@@ -3623,15 +3623,15 @@ export const DashboardEnergyEmsView: React.FC<{
                                 className="hover:bg-white/[0.02] cursor-pointer"
                               >
                                 <td className="px-3.5 py-2">
-                                  <p className="font-medium text-[#F8FAFC]">{r.item_name}</p>
-                                  <p className="text-[10px] text-[#71717A]">
+                                  <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.item_name}</p>
+                                  <p className="text-[10px] text-slate-500 dark:text-slate-400">
                                     {r.group_name}
                                     {unit ? ` · ${unit}` : ''}
                                     {' · '}
                                     <span className="font-mono">ID: {r.item_code}</span>
                                   </p>
                                 </td>
-                                <td className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums text-[#F8FAFC] whitespace-nowrap">
+                                <td className="px-3.5 py-2 text-right font-mono font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc] whitespace-nowrap">
                                   {r.is_off
                                     ? 'OFF'
                                     : r.value !== null
@@ -3645,7 +3645,7 @@ export const DashboardEnergyEmsView: React.FC<{
                                   />
                                 </td>
                                 {activeSessionHasNotes && (
-                                  <td className="px-3.5 py-2 text-[11px] text-[#CBD5E1]">
+                                  <td className="px-3.5 py-2 text-[11px] text-slate-700 dark:text-slate-300">
                                     {r.catatan || ''}
                                   </td>
                                 )}
@@ -3677,7 +3677,7 @@ export const DashboardEnergyEmsView: React.FC<{
                                           tipeInput: 'angka',
                                         });
                                       }}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/35 hover:border-[#D4AF37]/70 text-[11px] font-medium text-[#F3DC99] cursor-pointer transition-colors"
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer transition-colors"
                                     >
                                       <FlaticonIcon name="edit" size="xs" />
                                       Edit Nilai

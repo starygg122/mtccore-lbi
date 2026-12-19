@@ -235,7 +235,7 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/85 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`Export PDF ${docNumber} — ${wo.wo_number}`}
@@ -284,16 +284,16 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
       `}</style>
 
       {/* Toolbar (no-print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="no-print bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center">
             <FlaticonIcon name="document" variant="sr" size="md" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Preview &amp; Export PDF A4 Portrait ({docNumber}) — {wo.wo_number}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Auto-collapse foto aktif • Snapshot Template v{tpl.version || 1} • Siap cetak 1 halaman A4
             </p>
           </div>

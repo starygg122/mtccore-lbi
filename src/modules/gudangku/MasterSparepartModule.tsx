@@ -176,7 +176,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             setSelectedIds((prev) => ({ ...prev, [row.id]: e.target.checked }))
           }
           aria-label={`Pilih ${row.part_code} untuk cetak QR`}
-          className="rounded accent-[#D4AF37] cursor-pointer"
+          className="rounded accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
         />
       ),
     },
@@ -188,8 +188,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       filterValue: (row) => `${row.part_code} ${row.id_item || ''}`,
       render: (row) => (
         <div>
-          <p className="font-mono font-semibold text-[#E8C670]">{row.part_code}</p>
-          <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
+          <p className="font-mono font-semibold text-amber-700 dark:text-amber-300">{row.part_code}</p>
+          <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
             {row.id_item || '-'}
           </p>
         </div>
@@ -202,7 +202,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       sortValue: (row) => row.kode_sku_accurate || '',
       filterValue: (row) => row.kode_sku_accurate || '',
       render: (row) => (
-        <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+        <span className="font-mono text-xs text-slate-700 dark:text-slate-200 tabular-nums">
           {row.kode_sku_accurate || '-'}
         </span>
       ),
@@ -216,17 +216,17 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
         return (
           <div className="min-w-[180px]">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <p className="font-semibold text-[#F8FAFC]">{row.part_name}</p>
+              <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.part_name}</p>
               {uomCount > 1 && (
                 <span
                   title={stockDisp.tooltip}
-                  className="px-1.5 py-0.5 rounded-md bg-[#D4AF37]/12 border border-[#D4AF37]/25 text-[10px] font-medium text-[#E8C670] tabular-nums"
+                  className="px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] font-medium text-amber-700 dark:text-amber-300 tabular-nums"
                 >
                   {uomCount} Satuan
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               {[row.jenis || 'Sparepart', row.category, row.merk_spek].filter(Boolean).join(' • ')}
             </p>
           </div>
@@ -239,8 +239,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
       width: '150px',
       render: (row) => (
         <div>
-          <p className="text-xs text-[#E4E4E7]">{row.rack_location || '-'}</p>
-          <p className="text-[10px] text-[#71717A]">{row.area_mesin || '-'}</p>
+          <p className="text-xs text-slate-700 dark:text-slate-200">{row.rack_location || '-'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{row.area_mesin || '-'}</p>
         </div>
       ),
     },
@@ -262,11 +262,11 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
               {stockDisp.primary}
             </span>
             {stockDisp.secondaryText && (
-              <span className="text-[10px] font-medium text-[#E8C670]">
+              <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
                 ({stockDisp.secondaryText})
               </span>
             )}
-            <span className="text-[10px] text-[#71717A]">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
               Min {formatNumberId(row.min_stock, 2)} / Max {formatNumberId(row.stok_maksimal ?? 0, 2)}
             </span>
           </div>
@@ -311,7 +311,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
                 },
               ])
             }
-            className="luxury-tactile px-2 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/45 text-[#E8C670] cursor-pointer"
+            className="luxury-tactile px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-amber-700 dark:text-amber-300 cursor-pointer"
           >
             <FlaticonIcon name="qrcode" size="sm" />
           </button>
@@ -319,7 +319,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             <button
               type="button"
               onClick={() => handleEditForm(row)}
-              className="luxury-tactile px-3 py-1.5 rounded-lg border border-white/[0.10] bg-[#141821] hover:border-[#D4AF37]/40 hover:text-[#F3DC99] text-[#E4E4E7] font-semibold cursor-pointer"
+              className="luxury-tactile px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer"
             >
               Edit
             </button>
@@ -331,20 +331,11 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
 
   return (
     <div className="flex flex-col h-full w-full">
-      {/* Full-Width Master Sparepart Workspace */}
-      <div className="flex-1 px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4 w-full">
-        <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="text-[11px] font-medium text-[#E8C670]">
-              Katalog Gudangku · QR 35×35 mm
-            </span>
-            <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
-              Master Sparepart &amp; Stok Gudang
-            </h2>
-            <p className="text-xs text-[#A1A1AA]">
-              Virtualisasi tabel 650+ item, kode SKU Accurate, status verifikasi, dan cetak label QR rak 35×35 mm.
-            </p>
-          </div>
+      <div className="flex-1 px-4 sm:px-5 py-4 pb-10 space-y-4 w-full">
+        <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+            Master Sparepart
+          </h2>
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedPrintableParts.length > 0 && (
@@ -369,7 +360,7 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             <button
               type="button"
               onClick={handleToggleAllFiltered}
-              className="luxury-tactile px-3 py-2 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#E8C670] cursor-pointer"
+              className="luxury-tactile px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-amber-700 dark:text-amber-300 cursor-pointer"
             >
               Pilih Semua QR
             </button>
@@ -388,12 +379,12 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
         </div>
 
         {/* Bar Filter */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5">
           <div className="relative xl:col-span-2">
             <FlaticonIcon
               name="search"
               size="sm"
-              className="text-[#71717A] absolute left-3 top-2.5"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
             />
             <input
               type="text"
@@ -998,8 +989,8 @@ const SparepartFormModal: React.FC<{
     <div
       className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center gap-2 ${
         formNotice.type === 'ok'
-          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-          : 'bg-red-500/10 border-red-500/30 text-red-300'
+          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+          : 'bg-red-50 dark:bg-red-500/15 border-red-500/30 text-red-700 dark:text-red-300'
       }`}
     >
       <FlaticonIcon
@@ -1118,16 +1109,16 @@ const SparepartFormModal: React.FC<{
                 />
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-[11px] font-medium text-[#A1A1AA]">
+                    <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
                       Kode SKU (ID Accurate)
                     </label>
-                    <span className="text-[10px] text-[#71717A]">Manual · Opsional</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Manual · Opsional</span>
                   </div>
                   <div className="relative flex items-center">
                     <FlaticonIcon
                       name="document"
                       size="xs"
-                      className="text-[#71717A] absolute left-3 pointer-events-none"
+                      className="text-slate-500 dark:text-slate-400 absolute left-3 pointer-events-none"
                     />
                     <input
                       type="text"
@@ -1144,7 +1135,7 @@ const SparepartFormModal: React.FC<{
                     />
                   </div>
                   {duplicateSkuMatch && (
-                    <p className="text-[10px] text-red-300 mt-1">
+                    <p className="text-[10px] text-red-700 dark:text-red-300 mt-1">
                       SKU sudah dipakai pada {duplicateSkuMatch.part_code} ({duplicateSkuMatch.part_name}).
                     </p>
                   )}
@@ -1153,7 +1144,7 @@ const SparepartFormModal: React.FC<{
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Nama Sparepart *
                   </label>
                   <input
@@ -1168,7 +1159,7 @@ const SparepartFormModal: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Merk / Spesifikasi
                   </label>
                   <input
@@ -1186,7 +1177,7 @@ const SparepartFormModal: React.FC<{
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Kategori</label>
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Kategori</label>
                   <select
                     value={category}
                     onChange={(e) => {
@@ -1207,7 +1198,7 @@ const SparepartFormModal: React.FC<{
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Jenis</label>
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Jenis</label>
                   <select
                     value={jenis}
                     onChange={(e) => {
@@ -1226,19 +1217,19 @@ const SparepartFormModal: React.FC<{
               </div>
 
               {/* Bagian Multi-Satuan & Konversi Bertingkat (Maks. 3 Satuan per SKU ala Accurate) */}
-              <div className="rounded-xl border border-[#D4AF37]/25 bg-[#121620] p-4 space-y-3">
+              <div className="rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#182336] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <FlaticonIcon name="scale" size="sm" className="text-[#E8C670]" />
-                      <span className="text-xs font-semibold text-[#F8FAFC]">
+                      <FlaticonIcon name="scale" size="sm" className="text-amber-700 dark:text-amber-300" />
+                      <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         Satuan &amp; Konversi Bertingkat
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/15 text-[10px] font-medium text-[#F3DC99] tabular-nums">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 text-[10px] font-medium text-amber-800 dark:text-amber-300 tabular-nums">
                         {totalUnitsCount} / {MAX_SPAREPART_UOMS} Satuan
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#A1A1AA] mt-0.5">
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                       Saldo stok gudang selalu disimpan dalam Satuan Dasar (satuan terkecil). Maksimal 2 satuan konversi tambahan.
                     </p>
                   </div>
@@ -1247,7 +1238,7 @@ const SparepartFormModal: React.FC<{
                     <button
                       type="button"
                       onClick={() => setShowRebasePanel((v) => !v)}
-                      className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-[#D4AF37]/35 bg-[#D4AF37]/10 hover:bg-[#D4AF37]/15 text-[11px] font-medium text-[#F3DC99] cursor-pointer inline-flex items-center gap-1.5"
+                      className="luxury-tactile px-2.5 py-1.5 rounded-lg border border-amber-400/60 dark:border-[#f59e0b]/40 bg-amber-50 dark:bg-[#f59e0b]/15 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-[11px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <FlaticonIcon name="refresh" size="xs" />
                       {showRebasePanel ? 'Tutup Re-base' : 'Ubah ke Satuan Lebih Kecil (Re-base)'}
@@ -1256,12 +1247,12 @@ const SparepartFormModal: React.FC<{
                 </div>
 
                 {/* Baris 1: Satuan Dasar / Terkecil */}
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-[#0E1117] p-3 rounded-xl border border-white/[0.08]">
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-white dark:bg-[#152033] p-3 rounded-xl border border-slate-200 dark:border-slate-700/60">
                   <div className="sm:col-span-4">
-                    <span className="text-[11px] font-medium text-[#E8C670] block">
+                    <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300 block">
                       Satuan 1 · Satuan Dasar *
                     </span>
-                    <span className="text-[10px] text-[#71717A]">Patokan terkecil stok gudang</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Patokan terkecil stok gudang</span>
                   </div>
                   <div className="sm:col-span-5">
                     <select
@@ -1284,13 +1275,13 @@ const SparepartFormModal: React.FC<{
                       ))}
                     </select>
                     {isBaseUomLockedByStock && (
-                      <p className="text-[10px] text-[#A1A1AA] mt-1">
+                      <p className="text-[10px] text-[#475569] dark:text-slate-400 mt-1">
                         Terkunci karena stok aktif &gt; 0. Gunakan tombol Re-base untuk menurunkan ke satuan lebih kecil.
                       </p>
                     )}
                   </div>
                   <div className="sm:col-span-3 text-right">
-                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-medium text-emerald-300 tabular-nums">
+                    <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/25 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 tabular-nums">
                       1 {baseUomCode} = 1 {baseUomCode}
                     </span>
                   </div>
@@ -1300,19 +1291,19 @@ const SparepartFormModal: React.FC<{
                 {showRebasePanel && initialData?.id && (
                   <div className="rounded-xl border border-amber-500/35 bg-amber-500/[0.06] p-3.5 space-y-3">
                     <div className="flex items-start gap-2">
-                      <FlaticonIcon name="info" size="sm" className="text-amber-300 mt-0.5 shrink-0" />
-                      <div className="text-[11px] text-[#E4E4E7] space-y-0.5">
-                        <p className="font-semibold text-amber-200">
+                      <FlaticonIcon name="info" size="sm" className="text-amber-800 dark:text-amber-300 mt-0.5 shrink-0" />
+                      <div className="text-[11px] text-slate-700 dark:text-slate-200 space-y-0.5">
+                        <p className="font-semibold text-amber-800 dark:text-amber-300">
                           Re-base Satuan Dasar ke Satuan Lebih Kecil
                         </p>
-                        <p className="text-[#A1A1AA]">
-                          Sistem akan mengalikan stok aktual, min/max, reservasi, dan histori dasar secara atomik, membagi harga satuan dasar, serta menyimpan <strong className="text-[#F8FAFC]">{baseUomCode}</strong> sebagai Satuan Konversi.
+                        <p className="text-[#475569] dark:text-slate-400">
+                          Sistem akan mengalikan stok aktual, min/max, reservasi, dan histori dasar secara atomik, membagi harga satuan dasar, serta menyimpan <strong className="text-[#0f172a] dark:text-[#f8fafc]">{baseUomCode}</strong> sebagai Satuan Konversi.
                         </p>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                      <div className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-[#0E1117] border border-white/[0.08] text-xs font-semibold text-[#F8FAFC] text-center">
+                      <div className="sm:col-span-3 px-2.5 py-2 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] text-center">
                         1 {baseUomCode} =
                       </div>
                       <div className="sm:col-span-3">
@@ -1356,25 +1347,25 @@ const SparepartFormModal: React.FC<{
                     </div>
 
                     {isRebasePreviewValid && rebaseTargetObj && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-[#0E1117] px-3 py-2 rounded-lg border border-white/[0.06] tabular-nums">
-                        <div className="text-[#A1A1AA]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] bg-white dark:bg-[#152033] px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700/60 tabular-nums">
+                        <div className="text-[#475569] dark:text-slate-400">
                           Saldo Stok:{' '}
-                          <span className="text-[#E4E4E7]">
+                          <span className="text-slate-700 dark:text-slate-200">
                             {formatNumberId(Number(currentStock || 0), 2)} {baseUomCode}
                           </span>{' '}
                           →{' '}
-                          <span className="text-emerald-300 font-semibold">
+                          <span className="text-emerald-700 dark:text-emerald-300 font-semibold">
                             {formatNumberId(Number(currentStock || 0) * parsedRebaseMult, 2)}{' '}
                             {rebaseTargetObj.kode_satuan}
                           </span>
                         </div>
-                        <div className="text-[#A1A1AA]">
+                        <div className="text-[#475569] dark:text-slate-400">
                           Harga Dasar:{' '}
-                          <span className="text-[#E4E4E7]">
+                          <span className="text-slate-700 dark:text-slate-200">
                             Rp {formatNumberId(Number(unitPrice || 0), 0)}/{baseUomCode}
                           </span>{' '}
                           →{' '}
-                          <span className="text-[#F3DC99] font-semibold">
+                          <span className="text-amber-800 dark:text-amber-300 font-semibold">
                             Rp {formatNumberId(Number(unitPrice || 0) / parsedRebaseMult, 2)}/
                             {rebaseTargetObj.kode_satuan}
                           </span>
@@ -1399,10 +1390,10 @@ const SparepartFormModal: React.FC<{
                       return (
                         <div
                           key={row.localKey}
-                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-[#0E1117] p-2.5 rounded-xl border border-white/[0.08]"
+                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white dark:bg-[#152033] p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/60"
                         >
                           <div className="sm:col-span-5 flex items-center gap-2">
-                            <span className="text-[11px] font-medium text-[#A1A1AA] shrink-0">
+                            <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 shrink-0">
                               Satuan {idx + 2} · 1
                             </span>
                             <select
@@ -1425,7 +1416,7 @@ const SparepartFormModal: React.FC<{
                           </div>
 
                           <div className="sm:col-span-6 flex items-center gap-2">
-                            <span className="text-xs font-semibold text-[#E8C670]">=</span>
+                            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">=</span>
                             <input
                               required
                               type="number"
@@ -1440,7 +1431,7 @@ const SparepartFormModal: React.FC<{
                               placeholder="1000"
                               className="luxury-input w-28 sm:w-32 px-2.5 py-1.5 rounded-lg text-xs font-mono tabular-nums"
                             />
-                            <span className="text-xs font-medium text-[#E4E4E7] truncate">
+                            <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
                               {baseUomCode}
                             </span>
                           </div>
@@ -1450,7 +1441,7 @@ const SparepartFormModal: React.FC<{
                               type="button"
                               title="Hapus baris satuan"
                               onClick={() => handleRemoveConversionRow(row.localKey)}
-                              className="luxury-tactile p-1.5 rounded-lg bg-[#151922] border border-white/[0.08] hover:border-red-500/40 hover:text-red-300 text-[#A1A1AA] cursor-pointer"
+                              className="luxury-tactile p-1.5 rounded-lg bg-[#151922] border border-slate-200 dark:border-slate-700/60 hover:border-red-500/40 hover:text-red-300 text-[#475569] dark:text-slate-400 cursor-pointer"
                             >
                               <FlaticonIcon name="trash" size="xs" />
                             </button>
@@ -1463,7 +1454,7 @@ const SparepartFormModal: React.FC<{
 
                 {/* Deteksi Cerdas apabila konversi < 1 (satuan baru lebih kecil dari satuan dasar) */}
                 {subUnitWarningRow && (
-                  <div className="px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
                     <span>
                       Nilai konversi &lt; 1 menandakan satuan tambahan lebih kecil dari Satuan Dasar ({baseUomCode}). Disarankan menjadikan satuan terkecil sebagai Satuan Dasar agar stok bebas pembulatan.
                     </span>
@@ -1471,7 +1462,7 @@ const SparepartFormModal: React.FC<{
                       <button
                         type="button"
                         onClick={handleOpenRebaseFromWarning}
-                        className="px-2.5 py-1 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-100 font-medium cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-800 dark:text-amber-300 font-medium cursor-pointer"
                       >
                         Gunakan Re-base Otomatis
                       </button>
@@ -1488,20 +1479,20 @@ const SparepartFormModal: React.FC<{
                       onClick={handleAddConversionRow}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition ${
                         canAddUnit
-                          ? 'luxury-tactile bg-[#D4AF37]/12 border-[#D4AF37]/35 text-[#F3DC99] hover:bg-[#D4AF37]/20 cursor-pointer'
-                          : 'bg-[#151922] border-white/[0.06] text-[#71717A] cursor-not-allowed'
+                          ? 'luxury-tactile bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 cursor-pointer'
+                          : 'bg-[#151922] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       <FlaticonIcon name="plus" size="xs" />
                       <span>+ Tambah Satuan</span>
                     </button>
                     {!canAddUnit && (
-                      <span className="text-[11px] text-[#A1A1AA]">(Maks. {MAX_SPAREPART_UOMS} satuan)</span>
+                      <span className="text-[11px] text-[#475569] dark:text-slate-400">(Maks. {MAX_SPAREPART_UOMS} satuan)</span>
                     )}
                   </div>
 
                   {conversions.length > 0 && (
-                    <span className="text-[11px] text-[#71717A] tabular-nums">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       Contoh stok 1 {uoms.find((u) => u.id === conversions[0]?.uom_id)?.kode_satuan || 'Satuan 2'} ={' '}
                       {formatNumberId(Number(conversions[0]?.conversion_factor || 0), 4)} {baseUomCode}
                     </span>
@@ -1520,8 +1511,8 @@ const SparepartFormModal: React.FC<{
               {noticeBanner}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
                     Stok Saat Ini ({baseUomCode})
                   </label>
                   <input
@@ -1534,13 +1525,13 @@ const SparepartFormModal: React.FC<{
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold tabular-nums"
                   />
-                  <p className="text-[10px] text-[#71717A] mt-1">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                     Saldo stok aktual tersimpan dalam Satuan Dasar ({baseUomCode}).
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
                     Harga Standar (Rp / {baseUomCode})
                   </label>
                   <input
@@ -1553,13 +1544,13 @@ const SparepartFormModal: React.FC<{
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-sm font-semibold tabular-nums"
                   />
-                  <p className="text-[10px] text-[#71717A] mt-1">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                     Referensi nilai persediaan gudang per satuan dasar.
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
                     Minimum Stok ({baseUomCode})
                   </label>
                   <input
@@ -1572,13 +1563,13 @@ const SparepartFormModal: React.FC<{
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-sm tabular-nums"
                   />
-                  <p className="text-[10px] text-[#71717A] mt-1">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                     Memicu status &ldquo;Stok Menipis&rdquo; bila saldo &le; minimum.
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1.5">
+                <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
                     Maksimal Stok ({baseUomCode})
                   </label>
                   <input
@@ -1591,14 +1582,14 @@ const SparepartFormModal: React.FC<{
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-sm tabular-nums"
                   />
-                  <p className="text-[10px] text-[#71717A] mt-1">
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                     Batas kapasitas simpan rak / buffer maksimum gudang.
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] p-3.5">
-                <label className="flex items-center gap-2.5 text-xs font-medium text-[#F8FAFC] cursor-pointer">
+              <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-3.5">
+                <label className="flex items-center gap-2.5 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={lacakStok}
@@ -1606,7 +1597,7 @@ const SparepartFormModal: React.FC<{
                       setLacakStok(e.target.checked);
                       markDirty();
                     }}
-                    className="rounded accent-[#D4AF37]"
+                    className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                   />
                   <span>Lacak Pergerakan Stok (RO / WO / Activity)</span>
                 </label>
@@ -1624,10 +1615,10 @@ const SparepartFormModal: React.FC<{
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-medium text-[#A1A1AA]">
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400">
                     Kompatibilitas Area / Mesin (Master Equipment &amp; Gedung/Ruangan)
                   </label>
-                  <span className="text-[10px] text-[#E8C670]">
+                  <span className="text-[10px] text-amber-700 dark:text-amber-300">
                     Terhubung ke pilihan part di WO &amp; Activity Log
                   </span>
                 </div>
@@ -1646,7 +1637,7 @@ const SparepartFormModal: React.FC<{
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Lokasi / Rak</label>
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Lokasi / Rak</label>
                   <input
                     type="text"
                     value={rackLocation}
@@ -1658,7 +1649,7 @@ const SparepartFormModal: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Status</label>
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Status</label>
                   <select
                     value={status}
                     onChange={(e) => {
@@ -1672,7 +1663,7 @@ const SparepartFormModal: React.FC<{
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Verifikasi</label>
+                  <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Verifikasi</label>
                   <select
                     value={verifikasi}
                     onChange={(e) => {
@@ -1688,7 +1679,7 @@ const SparepartFormModal: React.FC<{
               </div>
 
               <div>
-                <label className="text-xs font-medium text-[#A1A1AA] block mb-1">Catatan</label>
+                <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Catatan</label>
                 <textarea
                   rows={3}
                   value={catatan}

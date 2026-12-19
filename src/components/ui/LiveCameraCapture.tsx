@@ -210,14 +210,14 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
 
   const modal = (
     <div
-      className="fixed inset-0 bg-[#07080B]/95 backdrop-blur-md z-[1060] flex flex-col items-center justify-between p-4"
+      className="fixed inset-0 bg-[#f8fafc]/95 dark:bg-[#0f172a]/95 backdrop-blur-md z-[1060] flex flex-col items-center justify-between p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Kamera langsung: ${itemLabel}`}
     >
-      <div className="w-full max-w-md flex items-center justify-between text-[#F8FAFC] pt-2">
+      <div className="w-full max-w-md flex items-center justify-between text-[#0f172a] dark:text-[#f8fafc] pt-2">
         <div className="min-w-0">
-          <span className="text-[11px] font-medium text-[#E8C670] block">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300 block">
             Kamera langsung (anti-galeri)
           </span>
           <h3 className="font-bold text-base truncate">{itemLabel}</h3>
@@ -228,16 +228,16 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
             stopStream();
             onClose();
           }}
-          className="luxury-tactile w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-[#F8FAFC] cursor-pointer shrink-0"
+          className="luxury-tactile w-9 h-9 rounded-full bg-slate-200/80 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 border border-slate-300 dark:border-white/15 flex items-center justify-center text-[#0f172a] dark:text-[#f8fafc] cursor-pointer shrink-0"
         >
           <FlaticonIcon name="cross" size="md" />
         </button>
       </div>
 
       {errorMsg ? (
-        <div className="w-full max-w-md bg-[#181C26] border border-red-500/40 rounded-2xl p-5 text-center text-[#F8FAFC] space-y-3 shadow-[var(--shadow-luxury-popover)]">
-          <FlaticonIcon name="shield-exclamation" variant="sr" size="2xl" className="text-red-400 mx-auto" />
-          <p className="text-xs text-[#FCA5A5] leading-relaxed">{errorMsg}</p>
+        <div className="w-full max-w-md bg-white dark:bg-[#182234] border border-red-500/40 rounded-2xl p-5 text-center text-[#0f172a] dark:text-[#f8fafc] space-y-3 shadow-[var(--shadow-luxury-popover)]">
+          <FlaticonIcon name="shield-exclamation" variant="sr" size="2xl" className="text-red-600 dark:text-red-400 mx-auto" />
+          <p className="text-xs text-red-700 dark:text-red-300 leading-relaxed">{errorMsg}</p>
           <TactileButton
             variant="secondary"
             onClick={() => {
@@ -253,11 +253,11 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
         <div
           className={`relative w-full max-w-md ${
             squareCrop ? 'aspect-square' : 'aspect-[3/4]'
-          } bg-black rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 shadow-[var(--shadow-luxury-gold-glow)]`}
+          } bg-black rounded-2xl overflow-hidden border-2 border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-gold-glow)]`}
         >
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-          <div className="absolute bottom-3 inset-x-3 bg-[#080A0E]/85 border border-[#D4AF37]/25 px-3 py-1.5 rounded-lg text-[11px] text-[#F8FAFC] font-mono flex justify-between gap-2">
-            <span className="truncate text-[#E8C670]">{itemLabel}</span>
+          <div className="absolute bottom-3 inset-x-3 bg-white/85 dark:bg-[#0b1220]/85 border border-amber-400/60 dark:border-[#f59e0b]/40 px-3 py-1.5 rounded-lg text-[11px] text-[#0f172a] dark:text-[#f8fafc] font-mono flex justify-between gap-2">
+            <span className="truncate text-amber-700 dark:text-amber-300">{itemLabel}</span>
             <span className="shrink-0">{clockText} WIB</span>
           </div>
         </div>
@@ -265,12 +265,12 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
 
       <div className="w-full max-w-md pb-4 flex flex-col items-center gap-2.5">
         {warningText && (
-          <div className="w-full px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-[11px] text-[#FECACA] flex items-start gap-2 leading-snug">
+          <div className="w-full px-3 py-2 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-300 dark:border-red-500/40 text-[11px] text-red-800 dark:text-red-200 flex items-start gap-2 leading-snug">
             <FlaticonIcon
               name="triangle-warning"
               variant="sr"
               size="sm"
-              className="text-red-400 shrink-0 mt-0.5"
+              className="text-red-600 dark:text-red-400 shrink-0 mt-0.5"
             />
             <span className="font-semibold">{warningText}</span>
           </div>
@@ -279,17 +279,17 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
           type="button"
           disabled={Boolean(errorMsg) || uploading}
           onClick={handleCapture}
-          className="luxury-tactile w-16 h-16 rounded-full luxury-btn-gold border-4 border-[#0E1117] ring-2 ring-[#D4AF37]/60 flex items-center justify-center shadow-[var(--shadow-luxury-gold-glow)] cursor-pointer disabled:opacity-40"
+          className="luxury-tactile w-16 h-16 rounded-full luxury-btn-gold border-4 border-white dark:border-[#0f172a] ring-2 ring-amber-500/60 flex items-center justify-center cursor-pointer disabled:opacity-40"
         >
           <FlaticonIcon
             name={uploading ? 'refresh' : 'aperture'}
             variant="sr"
             size="2xl"
             spin={uploading}
-            className="text-[#0B0D12]"
+            className="text-[#0f172a]"
           />
         </button>
-        <span className="text-xs text-[#A1A1AA]">
+        <span className="text-xs text-[#475569] dark:text-slate-400">
           {uploading ? 'Mengunggah foto watermark...' : 'Jepret & stempel waktu otomatis'}
         </span>
       </div>

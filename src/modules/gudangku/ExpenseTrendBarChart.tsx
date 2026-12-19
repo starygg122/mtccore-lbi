@@ -31,7 +31,7 @@ interface ExpenseTrendBarChartProps {
  * - Menggunakan `masterTimeline` utuh sehingga bucket Rp0 tetap tampil penuh di sumbu-X.
  * - Sumbu-Y & label atas batang memakai formatter auto-scaling presisi (`rb`, `jt`, `M`, `T`).
  */
-export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
+export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = React.memo(({
   buckets,
   selectedCategories,
   focusCategory,
@@ -90,9 +90,9 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
     return (
       <div
         style={{ minHeight: `${height}px` }}
-        className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] flex items-center justify-center p-6 text-xs text-[#71717A]"
+        className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 flex items-center justify-center p-6 text-xs text-slate-500 dark:text-slate-400"
       >
-        Belum ada slot periode untuk ditampilkan.
+        Belum ada data periode
       </div>
     );
   }
@@ -121,8 +121,10 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
             return (
               <span
                 key={cat}
-                className={`inline-flex items-center gap-1.5 font-medium transition-opacity duration-200 ${
-                  isDim ? 'text-[#71717A] opacity-40' : 'text-[#E4E4E7] opacity-100'
+                className={`inline-flex items-center gap-1.5 font-medium transition-opacity duration-150 ${
+                  isDim
+                    ? 'text-slate-400 dark:text-slate-500 opacity-40'
+                    : 'text-slate-700 dark:text-slate-200 opacity-100'
                 }`}
               >
                 <span
@@ -145,38 +147,48 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
         </div>
 
         {activeBucket && (
-          <div className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 tabular-nums">
-            <span className="font-semibold text-[#F3DC99]">{activeBucket.fullLabel}</span>
+          <div className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/50 dark:border-amber-500/35 tabular-nums">
+            <span className="font-semibold text-amber-800 dark:text-amber-300">
+              {activeBucket.fullLabel}
+            </span>
             {activeBucket.isOutOfPeriod && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#A1A1AA]">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400">
                 Historis
               </span>
             )}
             {focusCategory ? (
               <>
-                <span className="text-[#F8FAFC] font-semibold" title={formatRupiah(activeBucket.highlightTotal)}>
-                  <span className="text-[#A1A1AA] font-normal mr-1">{focusCategory}:</span>
+                <span
+                  className="text-[#0f172a] dark:text-[#f8fafc] font-semibold"
+                  title={formatRupiah(activeBucket.highlightTotal)}
+                >
+                  <span className="text-[#475569] dark:text-slate-400 font-normal mr-1">
+                    {focusCategory}:
+                  </span>
                   {formatCompactRupiah(activeBucket.highlightTotal)}
                 </span>
-                <span className="text-[#94A3B8]">
+                <span className="text-[#475569] dark:text-slate-400">
                   ({activeBucket.highlightPoCount} PO · {activeBucket.highlightRowCount} baris)
                 </span>
                 {activeBucket.activeTotal > activeBucket.highlightTotal && (
-                  <span className="text-[#71717A]">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Total: {formatCompactRupiah(activeBucket.activeTotal)}
                   </span>
                 )}
               </>
             ) : (
               <>
-                <span className="text-[#F8FAFC] font-semibold" title={formatRupiah(activeBucket.activeTotal)}>
+                <span
+                  className="text-[#0f172a] dark:text-[#f8fafc] font-semibold"
+                  title={formatRupiah(activeBucket.activeTotal)}
+                >
                   {formatCompactRupiah(activeBucket.activeTotal)}
                 </span>
-                <span className="text-[#94A3B8]">
+                <span className="text-[#475569] dark:text-slate-400">
                   ({activeBucket.poCount} PO · {activeBucket.rowCount} baris)
                 </span>
                 {activeBucketBreakdown.length > 1 && (
-                  <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-[#94A3B8] border-l border-white/[0.10] pl-2">
+                  <span className="hidden sm:inline-flex items-center gap-1.5 text-[10px] text-[#475569] dark:text-slate-400 border-l border-slate-300 dark:border-slate-700 pl-2">
                     {activeBucketBreakdown.map((item) => (
                       <span key={item.cat} className="inline-flex items-center gap-1">
                         <span
@@ -195,7 +207,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
       </div>
 
       {/* SVG Canvas */}
-      <div className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2 overflow-x-auto">
+      <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2 overflow-x-auto">
         <svg
           viewBox={`0 0 ${vw} ${vh}`}
           style={{ minWidth: count > 14 ? `${vw}px` : undefined }}
@@ -214,14 +226,14 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                   y1={y}
                   x2={vw - padR}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 4"
                 />
                 <text
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#71717A"
+                  fill="var(--chart-axis)"
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
@@ -237,7 +249,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
             y1={padT + plotH}
             x2={vw - padR}
             y2={padT + plotH}
-            stroke="rgba(255,255,255,0.12)"
+            stroke="var(--chart-baseline)"
           />
 
           {/* Master Timeline Buckets (semua slot dirender berurutan, tidak pernah di-hide) */}
@@ -305,12 +317,12 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                   rx="6"
                   fill={
                     isSel
-                      ? 'rgba(212, 175, 55, 0.10)'
+                      ? 'var(--chart-select-bg)'
                       : isHov
-                      ? 'rgba(255, 255, 255, 0.04)'
-                      : 'transparent'
+                        ? 'var(--chart-hover-bg)'
+                        : 'transparent'
                   }
-                  stroke={isSel ? 'rgba(212, 175, 55, 0.45)' : 'none'}
+                  stroke={isSel ? 'var(--chart-select-border)' : 'none'}
                   strokeWidth="1"
                 />
 
@@ -353,7 +365,7 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                         rx={isTop ? 2.5 : 0.5}
                         fill={seg.color}
                         fillOpacity={segOpacity}
-                        stroke={seg.isHighlightedSeg ? 'rgba(255,255,255,0.45)' : 'none'}
+                        stroke={seg.isHighlightedSeg ? 'var(--chart-bar-highlight-stroke)' : 'none'}
                         strokeWidth={seg.isHighlightedSeg ? 0.75 : 0}
                         className="transition-opacity duration-200"
                       />
@@ -369,36 +381,36 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
                     textAnchor="middle"
                     fill={
                       isSel || isHov
-                        ? '#F8FAFC'
+                        ? 'var(--chart-text)'
                         : focusCategory
-                        ? '#F3DC99'
-                        : '#CBD5E1'
+                          ? 'var(--chart-axis-active)'
+                          : 'var(--chart-subtext)'
                     }
                     fillOpacity={isPeriodDimmed && !isHov ? 0.35 : 0.96}
                     fontSize={count > 12 ? '8.5' : '9.5'}
                     fontWeight="600"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                     paintOrder="stroke"
-                    stroke="#0B0D12"
+                    stroke="var(--chart-halo)"
                     strokeWidth="3"
                     strokeLinejoin="round"
-                    className="transition-opacity duration-200"
+                    className="transition-opacity duration-150"
                   >
                     {labelText}
                   </text>
                 )}
 
-                {/* Label Sumbu-X (selalu tampil utuh untuk seluruh bucket masterTimeline) */}
+                {/* Label Sumbu-X */}
                 <text
                   x={x0 + slotW / 2}
                   y={vh - 14}
                   textAnchor="middle"
                   fill={
                     isSel || isHov
-                      ? '#F3DC99'
+                      ? 'var(--chart-axis-active)'
                       : bucket.isOutOfPeriod
-                      ? '#64748B'
-                      : '#CBD5E1'
+                        ? 'var(--chart-axis)'
+                        : 'var(--chart-subtext)'
                   }
                   fontSize={count > 16 ? '9' : '10'}
                   fontWeight={isSel || (!bucket.isOutOfPeriod && hasHighlightValue) ? '600' : '400'}
@@ -412,4 +424,5 @@ export const ExpenseTrendBarChart: React.FC<ExpenseTrendBarChartProps> = ({
       </div>
     </div>
   );
-};
+});
+ExpenseTrendBarChart.displayName = 'ExpenseTrendBarChart';

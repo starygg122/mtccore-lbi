@@ -87,7 +87,7 @@ export const NotificationSettingsModule: React.FC = () => {
   if (!canEdit) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Setting Notifikasi &amp; TTD Penanda hanya untuk Admin dan Super Admin.
         </div>
       </div>
@@ -170,33 +170,24 @@ export const NotificationSettingsModule: React.FC = () => {
   ];
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-5">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Setting Notifikasi"
-          subtitle="Konfigurasi & TTD"
           items={secItems}
           activeItemId={view}
           onSelect={(id) => setView(id as SettingView)}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
-          layoutIdPrefix="notif-setting-secbar"
-          className="w-full lg:w-auto"
         />
 
-        <div className="flex-1 min-w-0 w-full space-y-5">
+        <div className="flex-1 min-w-0 w-full space-y-4">
           {view === 'routing' && (
             <>
-              <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-[#E8C670]">Notifikasi Terpusat</p>
-                  <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                    Penerima Notifikasi Default per Kejadian
-                  </h1>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    Atur role mana saja yang menerima notifikasi in-app untuk setiap pemicu operasional.
-                  </p>
-                </div>
+              <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                  Penerima Notifikasi
+                </h1>
                 <TactileButton
                   variant="gold"
                   icon="disk"
@@ -220,11 +211,11 @@ export const NotificationSettingsModule: React.FC = () => {
                   return (
                     <div
                       key={ev.key}
-                      className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3"
+                      className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-[#F8FAFC]">{ev.label}</p>
-                        <p className="text-xs text-[#A1A1AA]">{ev.desc}</p>
+                        <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">{ev.label}</p>
+                        <p className="text-xs text-[#475569] dark:text-slate-400">{ev.desc}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         {SELECTABLE_ROLES.map((r) => {
@@ -236,15 +227,15 @@ export const NotificationSettingsModule: React.FC = () => {
                               onClick={() => toggleRole(ev.key, r.key)}
                               className={`luxury-tactile px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors flex items-center gap-1.5 ${
                                 checked
-                                  ? 'bg-[#141821] border-[#D4AF37]/50 text-[#F3DC99]'
-                                  : 'bg-[#0B0D12] border-white/[0.08] text-[#71717A] hover:text-[#CBD5E1]'
+                                  ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                               }`}
                             >
                               <FlaticonIcon
                                 name={checked ? 'check-circle' : 'circle'}
                                 variant={checked ? 'sr' : 'rr'}
                                 size="xs"
-                                className={checked ? 'text-[#E8C670]' : ''}
+                                className={checked ? 'text-amber-700 dark:text-amber-300' : ''}
                               />
                               {r.label}
                             </button>
@@ -260,16 +251,10 @@ export const NotificationSettingsModule: React.FC = () => {
 
           {view === 'signatures' && (
             <>
-              <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-[#E8C670]">Tanda Tangan Digital</p>
-                  <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-                    Daftar TTD Penanda (`saved_signatures`)
-                  </h1>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">
-                    Preset TTD Admin, SPV, atau Koordinator yang tersimpan di bucket `cmms-signatures` untuk approval WO &amp; dokumen.
-                  </p>
-                </div>
+              <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                  Daftar TTD Penanda
+                </h1>
                 <TactileButton
                   variant="gold"
                   icon="plus"
@@ -282,8 +267,8 @@ export const NotificationSettingsModule: React.FC = () => {
 
               {loadingSigs ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="h-44 rounded-2xl bg-[#0E1117] border border-white/[0.08]" />
-                  <div className="h-44 rounded-2xl bg-[#0E1117] border border-white/[0.08]" />
+                  <div className="h-44 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60" />
+                  <div className="h-44 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60" />
                 </div>
               ) : signatures.length === 0 ? (
                 <EmptyState
@@ -300,12 +285,12 @@ export const NotificationSettingsModule: React.FC = () => {
                     return (
                       <div
                         key={sig.id}
-                        className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3"
+                        className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-[#F8FAFC] truncate">{sig.nama_ttd}</p>
-                            <p className="text-xs text-[#A1A1AA] truncate">
+                            <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{sig.nama_ttd}</p>
+                            <p className="text-xs text-[#475569] dark:text-slate-400 truncate">
                               {sig.jabatan || '-'} · @{sig.username}
                             </p>
                           </div>
@@ -316,7 +301,7 @@ export const NotificationSettingsModule: React.FC = () => {
                           )}
                         </div>
 
-                        <div className="rounded-xl bg-[#F4F4F5] border border-white/[0.10] p-2.5 h-28 flex items-center justify-center">
+                        <div className="rounded-xl bg-[#F4F4F5] border border-slate-200 dark:border-slate-700/60 p-2.5 h-28 flex items-center justify-center">
                           <img
                             src={pubUrl}
                             alt={`TTD ${sig.nama_ttd}`}
@@ -324,7 +309,7 @@ export const NotificationSettingsModule: React.FC = () => {
                           />
                         </div>
 
-                        <div className="flex items-center justify-between pt-1 border-t border-white/[0.06] text-[11px] text-[#71717A]">
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400">
                           <span className="truncate font-mono">{sig.storage_path}</span>
                           {canDeleteSig && (
                             <button
@@ -334,7 +319,7 @@ export const NotificationSettingsModule: React.FC = () => {
                                   deleteSigMut.mutate(sig.id);
                                 }
                               }}
-                              className="luxury-tactile px-2 py-1 rounded-lg hover:bg-red-500/15 text-[#FCA5A5] cursor-pointer shrink-0"
+                              className="luxury-tactile px-2 py-1 rounded-lg hover:bg-red-500/15 text-red-700 dark:text-red-300 cursor-pointer shrink-0"
                             >
                               Hapus
                             </button>
@@ -382,12 +367,12 @@ export const NotificationSettingsModule: React.FC = () => {
             placeholder={currentUser?.username || 'admin'}
           />
 
-          <label className="flex items-center gap-2 text-xs text-[#A1A1AA] cursor-pointer select-none">
+          <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={sigDefault}
               onChange={(e) => setSigDefault(e.target.checked)}
-              className="rounded accent-[#D4AF37]"
+              className="rounded accent-amber-600 dark:accent-[#f59e0b]"
             />
             Jadikan TTD default untuk username ini
           </label>

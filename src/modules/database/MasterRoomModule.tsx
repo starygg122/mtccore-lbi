@@ -136,7 +136,7 @@ export const MasterRoomModule: React.FC = () => {
         const bCode = r.building_code || deriveBuildingShortCode(bName);
         return (
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#141821] border border-white/[0.10] text-[#E8C670]">
+            <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300">
               {bCode}
             </span>
             <StatusBadge tone="gold" icon={false} label={bName} />
@@ -149,7 +149,7 @@ export const MasterRoomModule: React.FC = () => {
       header: 'Kode (RMXX)',
       width: '110px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {normalizeRoomCodeNoDash(r.room_code)}
         </span>
       ),
@@ -164,8 +164,8 @@ export const MasterRoomModule: React.FC = () => {
           <span
             className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
               isArea
-                ? 'bg-amber-500/12 border-amber-500/30 text-amber-200'
-                : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-200'
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300'
+                : 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
             }`}
           >
             {isArea ? 'Area' : 'Ruangan'}
@@ -176,7 +176,7 @@ export const MasterRoomModule: React.FC = () => {
     {
       key: 'name',
       header: 'Nama Ruangan / Area',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{r.room_name}</span>,
+      render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.room_name}</span>,
     },
     {
       key: 'status',
@@ -211,7 +211,7 @@ export const MasterRoomModule: React.FC = () => {
               });
               setDrawerOpen(true);
             }}
-            className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+            className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
           >
             Edit
           </button>
@@ -221,15 +221,15 @@ export const MasterRoomModule: React.FC = () => {
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Lokasi &amp; Aset · Kode Otomatis `RM-001` per Gedung
           </span>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Master Ruangan / Area
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Pilih Gedung lalu tentukan apakah berupa <strong>Ruangan</strong> (HR Room, Office R&amp;D, Meeting Room) atau <strong>Area</strong> (Area Cooking, Preparasi Sayur/Ayam/Daging). Penomoran `RM-001` independen di tiap Gedung.
           </p>
         </div>
@@ -258,9 +258,9 @@ export const MasterRoomModule: React.FC = () => {
       </div>
 
       {/* Filter Gedung, Jenis, & Pencarian */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+          <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
             value={search}
@@ -405,7 +405,7 @@ export const MasterRoomModule: React.FC = () => {
       >
         <div className="space-y-3.5 text-xs">
           <div>
-            <label className="text-[11px] font-medium text-[#E8C670] block mb-1">
+            <label className="text-[11px] font-medium text-amber-700 dark:text-amber-300 block mb-1">
               1. Pilih Gedung *
             </label>
             <select
@@ -437,7 +437,7 @@ export const MasterRoomModule: React.FC = () => {
           />
 
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1.5">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
               3. Jenis Lokasi *
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -450,8 +450,8 @@ export const MasterRoomModule: React.FC = () => {
                     onClick={() => setForm((s) => ({ ...s, location_type: jenis }))}
                     className={`py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer flex items-center justify-center gap-1.5 ${
                       active
-                        ? 'bg-[#D4AF37]/16 border-[#D4AF37]/50 text-[#F3DC99]'
-                        : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     <FlaticonIcon
@@ -467,7 +467,7 @@ export const MasterRoomModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               4. Nama {form.location_type} *
             </label>
             <input
@@ -487,12 +487,12 @@ export const MasterRoomModule: React.FC = () => {
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-[#F8FAFC] pt-1 cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] pt-1 cursor-pointer">
             <input
               type="checkbox"
               checked={form.is_active}
               onChange={(e) => setForm((s) => ({ ...s, is_active: e.target.checked }))}
-              className="rounded accent-[#D4AF37]"
+              className="rounded accent-amber-600 dark:accent-[#f59e0b]"
             />
             Aktif (tampil di Form Activity &amp; Master Sparepart)
           </label>

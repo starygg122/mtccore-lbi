@@ -85,14 +85,14 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
   return (
     <div className="space-y-4">
       {/* Banner Aktif Serah Terima Shift */}
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
-              <FlaticonIcon name="exchange" variant="sr" size="sm" className="text-[#E8C670]" />
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+              <FlaticonIcon name="exchange" variant="sr" size="sm" className="text-amber-700 dark:text-amber-300" />
               Banner Serah Terima Shift Aktif
             </h3>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Activity berstatus Temporary otomatis tampil di sini untuk shift berikutnya hingga diselesaikan.
             </p>
           </div>
@@ -119,7 +119,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
         </div>
 
         {banners.length === 0 ? (
-          <p className="text-xs text-[#71717A] py-3">
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
             Tidak ada banner serah terima shift yang masih aktif.
           </p>
         ) : (
@@ -131,10 +131,10 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
               return (
                 <div
                   key={b.id}
-                  className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 space-y-1.5"
+                  className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/30 rounded-xl p-3.5 space-y-1.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-[#FCD34D]">
+                    <span className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">
                       {b.handover_code} · Target {formatTargetShiftLabel(b.to_shift ?? 0)}
                     </span>
                     <StatusBadge
@@ -143,13 +143,13 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
                       label={b.is_auto_generated ? 'Otomatis Temporary' : 'Override Admin'}
                     />
                   </div>
-                  <p className="text-xs text-[#F8FAFC]">{b.catatan}</p>
+                  <p className="text-xs text-[#0f172a] dark:text-[#f8fafc]">{b.catatan}</p>
                   {mentionedNames.length > 0 && (
-                    <p className="text-[11px] text-[#E8C670]">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300">
                       Mention PIC: {mentionedNames.map((n) => `@${n}`).join(', ')}
                     </p>
                   )}
-                  <p className="text-[11px] text-[#A1A1AA]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">
                     Dari: {b.dari_nama} · {b.tanggal}
                   </p>
                 </div>
@@ -163,20 +163,20 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
       {isAdmin && (
         <form
           onSubmit={handleAssignHandover}
-          className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 shadow-[var(--shadow-luxury-card)]"
+          className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]"
         >
           <div>
-            <h4 className="text-sm font-semibold text-[#F8FAFC]">
+            <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Atur Target Shift &amp; Mention PIC (Admin / Super Admin)
             </h4>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Pilih item dari seluruh history Activity berstatus Temporary yang belum tuntas.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="md:col-span-2">
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Pilih Outstanding Temporary *
               </label>
               <select
@@ -199,7 +199,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Shift Tujuan *
               </label>
               <select
@@ -216,7 +216,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
           </div>
 
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Mention Teknisi Shift Tujuan (Opsional)
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-32 overflow-y-auto lenis-scroller">
@@ -227,8 +227,8 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
                     key={t.id}
                     className={`p-2 rounded-xl border text-xs flex items-center gap-2 cursor-pointer ${
                       checked
-                        ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                        : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                     }`}
                   >
                     <input

@@ -79,10 +79,10 @@ interface FormEntry {
 }
 
 const COLOR_PILL_CLASSES: Record<string, string> = {
-  Merah: 'bg-red-500/20 border-red-500/50 text-red-300',
-  Kuning: 'bg-amber-500/20 border-amber-500/50 text-amber-300',
-  Hijau: 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300',
-  Biru: 'bg-sky-500/20 border-sky-500/50 text-sky-300',
+  Merah: 'bg-red-50 dark:bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300',
+  Kuning: 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300',
+  Hijau: 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300',
+  Biru: 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/50 text-sky-700 dark:text-sky-300',
 };
 
 const CAUTION_TEXT =
@@ -1184,12 +1184,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     : `Shift ${effectiveShift} — Mulai Isi`;
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20">
-      <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-5">
-        {/* Zona 3 — Secondary Sidebar Obsidian (Auto-Adjust) */}
+    <div className="w-full px-4 sm:px-5 py-4 pb-10">
+      <div className="flex flex-col lg:flex-row items-start gap-4">
         <SecondarySidebar
           title="Monitoring Suhu"
-          subtitle="Input, Master & Riwayat"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => {
@@ -1201,12 +1199,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           }}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((prev) => !prev)}
-          layoutIdPrefix="suhu-secbar"
-          className="w-full"
           footer={
             <div className="flex items-center justify-between">
               <span>Server WIB</span>
-              <span className="font-mono font-bold text-[#F3DC99]">{wibTimeShort}</span>
+              <span className="font-mono font-bold text-amber-800 dark:text-amber-300">{wibTimeShort}</span>
             </div>
           }
         />
@@ -1223,13 +1219,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs text-[#A1A1AA]">Input Monitoring Suhu • Selamat bertugas,</p>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/12 text-[#6EE7B7] border border-emerald-500/30">
+                    <p className="text-xs font-medium text-[#475569] dark:text-slate-400">Input Monitoring Suhu</p>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                      {isSynced ? 'Jam Server WIB' : 'Sinkronisasi Server...'}
+                      {isSynced ? 'Server WIB' : 'Sinkronisasi'}
                     </span>
                   </div>
-                  <h2 className="text-2xl font-bold text-[#F8FAFC] mt-0.5">{currentUser?.full_name}</h2>
+                  <h2 className="text-2xl font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">{currentUser?.full_name}</h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1258,12 +1254,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                     </TactileButton>
                   )}
 
-                  <label className="flex items-center gap-2 text-xs font-medium text-[#E4E4E7] bg-[#0E1117] px-3.5 py-2 rounded-xl border border-white/[0.08] hover:border-[#D4AF37]/30 cursor-pointer transition-colors">
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#152033] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer transition-colors">
                     <input
                       type="checkbox"
                       checked={practiceMode}
                       onChange={(e) => setPracticeMode(e.target.checked)}
-                      className="rounded accent-[#D4AF37]"
+                      className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                     />
                     <span>Mode Latihan (Log Test)</span>
                   </label>
@@ -1271,7 +1267,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               </div>
 
               {submitBanner && (
-                <div className="p-3.5 rounded-2xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex flex-wrap items-center justify-between gap-2.5">
+                <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 font-medium flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2 min-w-0">
                     <FlaticonIcon name="check-circle" variant="sr" size="md" />
                     <span>{submitBanner}</span>
@@ -1291,12 +1287,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               )}
 
               {/* Banner Caution Permanen Kesesuaian Titik & Area */}
-              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs text-[#FCD34D] flex items-start gap-2.5">
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
                 <FlaticonIcon
                   name="triangle-warning"
                   variant="sr"
                   size="md"
-                  className="text-amber-400 shrink-0 mt-0.5"
+                  className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
                 />
                 <p className="font-semibold leading-relaxed">{CAUTION_TEXT}</p>
               </div>
@@ -1304,25 +1300,25 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               {/* Strip Info Header: Admin vs Teknisi */}
               {isAdminLevel ? (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-[#0E1117] p-4 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-xs text-[#71717A] block mb-1">Shift Terpilih</span>
+                  <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Shift Terpilih</span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-xl font-bold text-[#F3DC99]">Shift {effectiveShift}</span>
-                      <span className="text-xs font-mono text-[#A1A1AA]">{shiftRangeText}</span>
+                      <span className="text-xl font-bold text-amber-800 dark:text-amber-300">Shift {effectiveShift}</span>
+                      <span className="text-xs font-mono text-[#475569] dark:text-slate-400">{shiftRangeText}</span>
                     </div>
                   </div>
-                  <div className="bg-[#0E1117] p-4 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-xs text-[#71717A] block mb-1">Tanggal Monitoring</span>
+                  <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Tanggal Monitoring</span>
                     <input
                       type="date"
                       value={effectiveDate}
                       onChange={(e) => setAdminSelectedDate(e.target.value)}
-                      className="text-sm font-bold text-[#F8FAFC] bg-transparent outline-none w-full"
+                      className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc] bg-transparent outline-none w-full"
                     />
                   </div>
-                  <div className="bg-[#0E1117] p-4 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-xs text-[#71717A] block mb-1">Jam Server (WIB)</span>
-                    <span className="text-xl font-bold text-[#E8C670] font-mono">
+                  <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Jam Server (WIB)</span>
+                    <span className="text-xl font-bold text-amber-700 dark:text-amber-300 font-mono">
                       {wibTimeFull}
                     </span>
                   </div>
@@ -1330,22 +1326,22 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               ) : (
                 /* TAMPILAN TEKNISI (Simpel, Terkunci Otomatis, HH:MM tanpa detik) */
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="bg-[#0E1117] px-4 py-3.5 rounded-2xl border border-[#D4AF37]/25 shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-[11px] text-[#71717A] block mb-0.5">
+                  <div className="bg-white dark:bg-[#152033] px-4 py-3.5 rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">
                       Shift Aktif • Jam Kerja (Terkunci)
                     </span>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-lg font-bold text-[#F3DC99]">Shift {effectiveShift}</span>
-                      <span className="text-xs font-mono text-[#A1A1AA]">{shiftRangeText}</span>
+                      <span className="text-lg font-bold text-amber-800 dark:text-amber-300">Shift {effectiveShift}</span>
+                      <span className="text-xs font-mono text-[#475569] dark:text-slate-400">{shiftRangeText}</span>
                     </div>
                   </div>
-                  <div className="bg-[#0E1117] px-4 py-3.5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-[11px] text-[#71717A] block mb-0.5">Tanggal Monitoring</span>
-                    <span className="text-base font-bold text-[#F8FAFC] font-mono">{effectiveDate}</span>
+                  <div className="bg-white dark:bg-[#152033] px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Tanggal Monitoring</span>
+                    <span className="text-base font-bold text-[#0f172a] dark:text-[#f8fafc] font-mono">{effectiveDate}</span>
                   </div>
-                  <div className="bg-[#0E1117] px-4 py-3.5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)]">
-                    <span className="text-[11px] text-[#71717A] block mb-0.5">Jam Sekarang (WIB)</span>
-                    <span className="text-lg font-bold text-[#E8C670] font-mono">{wibTimeShort}</span>
+                  <div className="bg-white dark:bg-[#152033] px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)]">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Jam Sekarang (WIB)</span>
+                    <span className="text-lg font-bold text-amber-700 dark:text-amber-300 font-mono">{wibTimeShort}</span>
                   </div>
                 </div>
               )}
@@ -1361,7 +1357,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       className={`luxury-tactile px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer ${
                         effectiveShift === s
                           ? 'luxury-btn-gold border-[#F3DC99]/40 font-bold'
-                          : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:border-[#D4AF37]/35 hover:text-[#F8FAFC]'
+                          : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       Shift {s}
@@ -1371,14 +1367,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               )}
 
               {/* Kartu Monitoring Shift Aktif */}
-              <div className="bg-[#0E1117] p-6 rounded-2xl border border-[#D4AF37]/25 shadow-[var(--shadow-luxury-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white dark:bg-[#152033] p-6 rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-card)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium tabular-nums bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
                       {activeItems.length} Titik (Luar {areaLuarItems.length} · Dalam{' '}
                       {areaDalamItems.length})
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium tabular-nums bg-white/[0.06] text-[#E4E4E7] border border-white/[0.08]">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium tabular-nums bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60">
                       Jam Kerja {shiftRangeText}
                     </span>
                     {practiceMode && <StatusBadge tone="waspada" label="Mode Latihan Aktif" />}
@@ -1402,10 +1398,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                           key={z.label}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                             z.status === 'selesai'
-                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
                               : z.status === 'sedang_diisi'
-                              ? 'bg-amber-500/15 border-amber-500/45 text-amber-300'
-                              : 'bg-white/[0.04] border-white/[0.10] text-[#A1A1AA]'
+                              ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/45 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-100/80 dark:bg-white/[0.05] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                           }`}
                         >
                           <span>{z.label}:</span>
@@ -1421,15 +1417,15 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                     </div>
                   )}
 
-                  <h3 className="text-lg font-semibold text-[#F8FAFC]">
+                  <h3 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Monitoring Shift {effectiveShift}
                   </h3>
 
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     Jendela pengisian Suhu &amp; Energi:{' '}
-                    <strong className="text-[#F8FAFC] font-mono tabular-nums">{fillRangeText} WIB</strong>
+                    <strong className="text-[#0f172a] dark:text-[#f8fafc] font-mono tabular-nums">{fillRangeText} WIB</strong>
                     {isAdminLevel && (
-                      <span className="text-[#E8C670] ml-2">· Admin akses bebas jam</span>
+                      <span className="text-amber-700 dark:text-amber-300 ml-2">· Admin akses bebas jam</span>
                     )}
                   </p>
 
@@ -1449,14 +1445,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                   />
 
                   {!slotPerm.allowed && !practiceMode && slotPerm.reason && (
-                    <p className="text-xs font-semibold text-[#FCA5A5] flex items-center gap-1.5">
+                    <p className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
                       <FlaticonIcon name="lock" variant="sr" size="sm" />
                       <span>{slotPerm.reason}</span>
                     </p>
                   )}
 
                   {existingCurrent && !practiceMode && (
-                    <p className="text-xs text-[#6EE7B7] font-medium">
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium">
                       Sudah diisi oleh {existingCurrent.submitted_by} ({existingCurrent.batch_code || 'tersimpan'})
                     </p>
                   )}
@@ -1525,8 +1521,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
               {/* Panel Status Hari Ini — KHUSUS Super Admin & Admin (disembunyikan untuk Teknisi) */}
               {isAdminLevel && (
-                <div className="bg-[#0E1117] p-5 rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] space-y-3">
-                  <h4 className="font-bold text-[#F8FAFC] text-sm">
+                <div className="bg-white dark:bg-[#152033] p-5 rounded-2xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] space-y-3">
+                  <h4 className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-sm">
                     Status Hari Ini ({effectiveDate})
                   </h4>
                   {[1, 2, 3].map((s) => {
@@ -1540,7 +1536,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       <div
                         key={s}
                         onClick={() => setAdminSelectedShift(s)}
-                        className="luxury-tactile flex items-center justify-between p-3.5 rounded-xl border border-white/[0.06] bg-[#141821]/80 hover:border-[#D4AF37]/30 hover:bg-[#141821] cursor-pointer"
+                        className="luxury-tactile flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-100/80 dark:bg-[#1e293b]/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:bg-slate-100 dark:hover:bg-[#1e293b] cursor-pointer"
                       >
                         <div className="flex items-center gap-3">
                           {log ? (
@@ -1548,19 +1544,19 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                               name="check-circle"
                               variant="sr"
                               size="lg"
-                              className="text-emerald-400"
+                              className="text-emerald-700 dark:text-emerald-400"
                             />
                           ) : (
                             <FlaticonIcon name="circle" size="lg" className="text-[#E8C670]/70" />
                           )}
                           <div>
-                            <p className="text-sm font-bold text-[#F8FAFC]">
+                            <p className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
                               Shift {s}{' '}
-                              <span className="text-xs font-mono font-normal text-[#A1A1AA]">
+                              <span className="text-xs font-mono font-normal text-[#475569] dark:text-slate-400">
                                 {scRange}
                               </span>
                             </p>
-                            <p className="text-xs text-[#A1A1AA]">
+                            <p className="text-xs text-[#475569] dark:text-slate-400">
                               {log ? `Terisi • oleh ${log.submitted_by}` : 'Belum diisi'}
                               {ext > 0 ? ` • Extend +${ext} mnt` : ''}
                             </p>
@@ -1581,7 +1577,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
           {/* FORM PENGISIAN TITIK SUHU & ENERGI + LIVE CAMERA ANTI-GALERI */}
           {canInputField && secView === 'input' && isFilling && (
             <div className="w-full space-y-5 pb-20">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0E1117]/95 backdrop-blur-md p-4 rounded-2xl border border-[#D4AF37]/25 sticky top-0 z-20 shadow-[var(--shadow-luxury-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-white/95 dark:bg-[#152033]/95 backdrop-blur-md p-4 rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 sticky top-0 z-20 shadow-[var(--shadow-luxury-card)]">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -1597,13 +1593,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       setMonitoringStartedAt(null);
                       setIsFilling(false);
                     }}
-                    className="luxury-tactile w-9 h-9 rounded-xl bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 flex items-center justify-center cursor-pointer"
+                    className="luxury-tactile w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex items-center justify-center cursor-pointer"
                   >
-                    <FlaticonIcon name="angle-small-left" size="lg" className="text-[#F8FAFC]" />
+                    <FlaticonIcon name="angle-small-left" size="lg" className="text-[#0f172a] dark:text-[#f8fafc]" />
                   </button>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="font-bold text-[#F8FAFC] text-base">
+                      <h2 className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-base">
                         Monitoring Shift {effectiveShift}
                       </h2>
                       <StatusBadge
@@ -1616,12 +1612,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                         }
                         label={selectedZoneScope}
                       />
-                      <span className="text-xs font-mono text-[#A1A1AA]">{shiftRangeText}</span>
+                      <span className="text-xs font-mono text-[#475569] dark:text-slate-400">{shiftRangeText}</span>
                       {practiceMode && <StatusBadge tone="waspada" label="Latihan" />}
                     </div>
-                    <p className="text-xs text-[#A1A1AA]">
+                    <p className="text-xs text-[#475569] dark:text-slate-400">
                       {effectiveDate} •{' '}
-                      <strong className="text-[#E8C670]">
+                      <strong className="text-amber-700 dark:text-amber-300">
                         {filledCompleteCount} / {displayedItems.length} lengkap (Nilai + Foto)
                       </strong>
                     </p>
@@ -1630,12 +1626,12 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   {!practiceMode && (
-                    <label className="hidden sm:flex items-center gap-1.5 text-[11px] text-[#E4E4E7] cursor-pointer">
+                    <label className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={autoCreateWo}
                         onChange={(e) => setAutoCreateWo(e.target.checked)}
-                        className="accent-[#D4AF37]"
+                        className="accent-amber-600 dark:accent-[#f59e0b]"
                       />
                       Auto-WO Alarm
                     </label>
@@ -1669,7 +1665,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
               {/* Smart PIC Selector: Single-Select Terpisah untuk Monitoring Suhu & Energi */}
               {!practiceMode && (
-                <div className="bg-[#0E1117] rounded-2xl border border-[#38bdf8]/30 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-sky-300 dark:border-[#38bdf8]/45 p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                   <ShiftTechnicianSelector
                     mode="single"
                     required
@@ -1699,22 +1695,22 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
               {/* Banner Peringatan Wajib Pengambilan Foto Jelas & Kesesuaian Titik */}
               <div className="space-y-2.5">
-                <div className="p-3.5 rounded-2xl bg-red-500/12 border border-red-500/45 text-xs text-[#FECACA] flex items-start gap-2.5">
+                <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-[#FECACA] flex items-start gap-2.5">
                   <FlaticonIcon
                     name="camera"
                     variant="sr"
                     size="md"
-                    className="text-red-400 shrink-0 mt-0.5"
+                    className="text-red-600 dark:text-red-400 shrink-0 mt-0.5"
                   />
                   <p className="font-bold leading-relaxed">{PHOTO_CLARITY_WARNING_TEXT}</p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-500/40 text-xs text-[#FCD34D] flex items-start gap-2.5">
+                <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2.5">
                   <FlaticonIcon
                     name="triangle-warning"
                     variant="sr"
                     size="md"
-                    className="text-amber-400 shrink-0 mt-0.5"
+                    className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
                   />
                   <p className="font-semibold leading-relaxed">{CAUTION_TEXT}</p>
                 </div>
@@ -1722,8 +1718,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
               {/* Peringatan Validasi Logika AND (Jika Ada Titik Belum Lengkap) */}
               {incompleteSummary.length > 0 && (
-                <div className="p-4 rounded-2xl bg-red-500/12 border border-red-500/45 text-xs text-[#FCA5A5] space-y-2">
-                  <p className="font-bold flex items-center gap-2 text-red-300">
+                <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-red-700 dark:text-red-300 space-y-2">
+                  <p className="font-bold flex items-center gap-2 text-red-700 dark:text-red-300">
                     <FlaticonIcon name="shield-exclamation" variant="sr" size="md" />
                     Penyimpanan ditolak: {incompleteSummary.length} titik belum memenuhi syarat wajib (Nilai + Foto Kamera)!
                   </p>
@@ -1739,8 +1735,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               )}
 
               {!practiceMode && isRevisiMode && isAdminLevel && (
-                <div className="bg-sky-500/10 border border-sky-400/30 rounded-2xl p-4 space-y-2">
-                  <p className="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                <div className="bg-sky-50 dark:bg-sky-500/15 border border-sky-400/30 rounded-2xl p-4 space-y-2">
+                  <p className="text-xs font-bold text-sky-700 dark:text-sky-300 flex items-center gap-1.5">
                     <FlaticonIcon name="edit" variant="sr" size="sm" />
                     Mode Edit / Revisi Batch Terisi
                   </p>
@@ -1766,13 +1762,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                 groupedItems.map((grp, grpIdx) => (
                   <div key={`${grp.zone}-${grp.group}-${grp.sub}-${grpIdx}`} className="space-y-3">
                     <div className="flex items-center justify-between px-1 pt-2">
-                      <span className="text-xs font-semibold text-[#E8C670]">
+                      <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                         {grp.zone} · {grp.group}
                         {grp.sub && grp.sub !== grp.group && grp.sub !== grp.zone
                           ? ` (${grp.sub})`
                           : ''}
                       </span>
-                      <span className="text-xs font-medium tabular-nums text-[#71717A]">
+                      <span className="text-xs font-medium tabular-nums text-slate-500 dark:text-slate-400">
                         {grp.list.length} titik
                       </span>
                     </div>
@@ -1819,13 +1815,13 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                               ? 'border-red-500/65 bg-red-500/[0.09]'
                               : isWarn
                               ? 'border-amber-500/45 bg-amber-500/[0.06]'
-                              : 'bg-[#0E1117] border-white/[0.08]'
+                              : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60'
                           }`}
                         >
                           <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="font-bold text-[#F8FAFC] text-sm">{item.name}</h4>
+                                <h4 className="font-bold text-[#0f172a] dark:text-[#f8fafc] text-sm">{item.name}</h4>
                                 {(valObj.is_off || hasVal || !itemHasStd) && (
                                   <StatusBadge
                                     tone={
@@ -1847,11 +1843,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 )}
                               </div>
 
-                              <p className="text-xs text-[#A1A1AA] mt-0.5">
-                                Grup / Area: <strong className="text-[#E4E4E7]">{item.group_name}</strong>
+                              <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+                                Grup / Area: <strong className="text-slate-700 dark:text-slate-200">{item.group_name}</strong>
                                 {item.unit ? (
                                   <>
-                                    {' '}• Satuan: <strong className="text-[#CBD5E1]">{item.unit}</strong>
+                                    {' '}• Satuan: <strong className="text-slate-700 dark:text-slate-300">{item.unit}</strong>
                                   </>
                                 ) : null}{' '}
                                 •{' '}
@@ -1871,14 +1867,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                               </p>
 
                               {hasValidationErr && (
-                                <p className="text-xs font-bold text-[#FCA5A5] flex items-center gap-1 mt-1">
+                                <p className="text-xs font-bold text-red-700 dark:text-red-300 flex items-center gap-1 mt-1">
                                   <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
                                   {validationErrors[item.id]}
                                 </p>
                               )}
 
                               {!hasValidationErr && isAbnormal && (
-                                <p className="text-xs font-semibold text-[#FCA5A5] flex items-center gap-1 mt-1">
+                                <p className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1 mt-1">
                                   <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
                                   {itemHasStd
                                     ? 'Nilai di luar batas standar (ABNORMAL)! Disarankan isi catatan kondisi / tindakan awal.'
@@ -1886,7 +1882,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 </p>
                               )}
                               {!hasValidationErr && isWarn && (
-                                <p className="text-xs font-semibold text-[#FCD34D] flex items-center gap-1 mt-1">
+                                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1 mt-1">
                                   <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
                                   Mendekati batas toleransi (Waspada).
                                 </p>
@@ -1901,7 +1897,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     const active = valObj.value_text === opt && !valObj.is_off;
                                     const colorCls =
                                       COLOR_PILL_CLASSES[opt] ||
-                                      'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99]';
+                                      'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300';
                                     return (
                                       <button
                                         key={opt}
@@ -1916,7 +1912,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                         className={`luxury-tactile px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer disabled:opacity-40 ${
                                           active
                                             ? colorCls
-                                            : 'bg-[#0B0D12] border-white/[0.10] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                                         }`}
                                       >
                                         {opt}
@@ -1939,7 +1935,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     placeholder={valObj.is_off ? 'OFF' : '—'}
                                     className="luxury-input w-28 text-right font-bold text-base px-3 py-2 rounded-xl"
                                   />
-                                  <span className="text-xs font-semibold text-[#A1A1AA] w-9">
+                                  <span className="text-xs font-semibold text-[#475569] dark:text-slate-400 w-9">
                                     {item.unit}
                                   </span>
                                 </div>
@@ -1947,9 +1943,9 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                             </div>
                           </div>
 
-                          <div className="mt-3 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+                          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[220px]">
-                              <label className="flex items-center gap-2 text-xs text-[#A1A1AA] cursor-pointer shrink-0">
+                              <label className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400 cursor-pointer shrink-0">
                                 <input
                                   type="checkbox"
                                   checked={valObj.is_off}
@@ -1961,7 +1957,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                       manual_status: 'NORMAL',
                                     })
                                   }
-                                  className="rounded accent-[#D4AF37]"
+                                  className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                                 />
                                 OFF / Mati
                               </label>
@@ -1969,7 +1965,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                               {/* Toggle Manual Normal / Abnormal khusus item tanpa batas min/max di master */}
                               {!itemHasStd && !valObj.is_off && (
                                 <div
-                                  className="inline-flex items-center rounded-lg border border-white/[0.10] bg-[#0B0D12] p-0.5 shrink-0"
+                                  className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] p-0.5 shrink-0"
                                   role="group"
                                   aria-label={`Status manual ${item.name}`}
                                 >
@@ -1980,8 +1976,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     }
                                     className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                                       valObj.manual_status !== 'ABNORMAL'
-                                        ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
-                                        : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                        ? 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                                        : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                                     }`}
                                   >
                                     Normal
@@ -1993,8 +1989,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     }
                                     className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                                       valObj.manual_status === 'ABNORMAL'
-                                        ? 'bg-red-500/25 text-red-300 border border-red-500/50'
-                                        : 'text-[#71717A] hover:text-[#FCA5A5]'
+                                        ? 'bg-red-500/25 text-red-700 dark:text-red-300 border border-red-500/50'
+                                        : 'text-slate-500 dark:text-slate-400 hover:text-[#FCA5A5]'
                                     }`}
                                   >
                                     Abnormal
@@ -2024,7 +2020,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     href={valObj.photo_url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="text-xs text-[#E8C670] underline font-medium"
+                                    className="text-xs text-amber-700 dark:text-amber-300 underline font-medium"
                                   >
                                     Lihat Foto
                                   </a>
@@ -2035,8 +2031,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                   onClick={() => setCameraItem(item)}
                                   className={`luxury-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
                                     !valObj.is_off && !valObj.photo_url
-                                      ? 'bg-red-500/20 border-red-500/50 text-[#FCA5A5]'
-                                      : 'bg-[#D4AF37]/12 border-[#D4AF37]/30 hover:bg-[#D4AF37]/20 text-[#F3DC99]'
+                                      ? 'bg-red-50 dark:bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300'
+                                      : 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-amber-800 dark:text-amber-300'
                                   }`}
                                 >
                                   <FlaticonIcon name="camera" variant="sr" size="sm" />
@@ -2117,19 +2113,19 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         }
       >
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-[#D1FAE5]">
+          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-[#D1FAE5]">
             <FlaticonIcon
               name="check-circle"
               variant="sr"
               size="md"
-              className="text-emerald-400 shrink-0 mt-0.5"
+              className="text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5"
             />
             <p className="font-semibold leading-relaxed">{partialSaveNotice?.message}</p>
           </div>
-          <p className="text-xs text-[#A1A1AA] leading-relaxed">
-            Setelah <strong className="text-[#F8FAFC]">{partialSaveNotice?.waitingZone}</strong>{' '}
+          <p className="text-xs text-[#475569] dark:text-slate-400 leading-relaxed">
+            Setelah <strong className="text-[#0f172a] dark:text-[#f8fafc]">{partialSaveNotice?.waitingZone}</strong>{' '}
             selesai disimpan, sistem otomatis menggabungkan seluruh data sesuai nomor urut master
-            dan memunculkan konfirmasi <strong className="text-emerald-300">Share ke WhatsApp (Teks + PDF)</strong>.
+            dan memunculkan konfirmasi <strong className="text-emerald-700 dark:text-emerald-300">Share ke WhatsApp (Teks + PDF)</strong>.
           </p>
         </div>
       </DraggableModal>
@@ -2184,7 +2180,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       >
         <form onSubmit={handleSaveQuickExtend} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-[#A1A1AA] block mb-1.5">
+            <label className="text-xs font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Tambahan Waktu (Menit)
             </label>
             <input
@@ -2194,11 +2190,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               required
               value={extendMinInput}
               onChange={(e) => setExtendMinInput(e.target.value)}
-              className="luxury-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-[#F3DC99]"
+              className="luxury-input w-full px-3 py-2.5 rounded-xl text-sm font-bold text-amber-800 dark:text-amber-300"
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-[#A1A1AA] block mb-1.5">
+            <label className="text-xs font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Alasan Pemberian Extend
             </label>
             <textarea

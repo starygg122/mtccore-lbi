@@ -8,27 +8,27 @@ const TONE_STYLES: Record<
   { container: string; icon: FlaticonName; iconClass: string; bar: string }
 > = {
   info: {
-    container: 'bg-[#0f172a]/95 border-[#38bdf8]/60 text-[#F8FAFC]',
+    container: 'bg-slate-50/95 dark:bg-[#0f172a]/95 border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]',
     icon: 'bell',
-    iconClass: 'text-[#38bdf8]',
+    iconClass: 'text-sky-700 dark:text-[#38bdf8]',
     bar: 'bg-[#38bdf8]',
   },
   warning: {
-    container: 'bg-[#0f172a]/95 border-[#f59e0b]/60 text-[#FEF3C7]',
+    container: 'bg-amber-50/95 dark:bg-[#0f172a]/95 border-amber-400/70 dark:border-[#f59e0b]/50 text-amber-900 dark:text-amber-100',
     icon: 'triangle-warning',
-    iconClass: 'text-[#f59e0b]',
+    iconClass: 'text-amber-700 dark:text-[#f59e0b]',
     bar: 'bg-[#f59e0b]',
   },
   success: {
-    container: 'bg-[#0f172a]/95 border-emerald-500/60 text-emerald-100',
+    container: 'bg-slate-50/95 dark:bg-[#0f172a]/95 border-emerald-500/60 text-emerald-700 dark:text-emerald-300',
     icon: 'check-circle',
-    iconClass: 'text-emerald-400',
+    iconClass: 'text-emerald-700 dark:text-emerald-400',
     bar: 'bg-emerald-400',
   },
   danger: {
-    container: 'bg-[#0f172a]/95 border-red-500/60 text-red-100',
+    container: 'bg-slate-50/95 dark:bg-[#0f172a]/95 border-red-500/60 text-red-700 dark:text-red-300',
     icon: 'shield-exclamation',
-    iconClass: 'text-red-400',
+    iconClass: 'text-red-600 dark:text-red-400',
     bar: 'bg-red-400',
   },
 };
@@ -68,7 +68,7 @@ export const SystemRealtimeToast: React.FC = () => {
           type="button"
           onClick={clearRealtimeToast}
           aria-label="Tutup notifikasi sistem"
-          className="shrink-0 w-6 h-6 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer"
+          className="shrink-0 w-6 h-6 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
         >
           <FlaticonIcon name="cross-small" size="xs" />
         </button>

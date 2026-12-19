@@ -79,7 +79,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Kartu PM ${data.asset.asset_name}`}
@@ -87,16 +87,16 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#0E1117] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header Kartu PM */}
-        <div className="px-5 py-4 bg-[#141821] border-b border-white/[0.08] flex items-start justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#E8C670]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                 <FlaticonIcon name="calendar-check" variant="sr" size="xs" />
                 Kartu PM
               </span>
-              <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-[#0B0D12] border border-white/[0.08] text-[#CBD5E1]">
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
                 {data.asset.asset_code}
               </span>
               <StatusBadge
@@ -112,18 +112,18 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
               />
               {getRiskBadge(data.riskLevel)}
             </div>
-            <h2 className="text-base sm:text-lg font-semibold text-[#F8FAFC] leading-snug truncate">
+            <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug truncate">
               {data.asset.asset_name}
             </h2>
-            <p className="text-xs text-[#A1A1AA] flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <p className="text-xs text-[#475569] dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>{data.asset.lokasi}</span>
-              <span className="text-[#52525B]">·</span>
+              <span className="text-slate-400 dark:text-slate-500">·</span>
               <span>{data.asset.divisi}</span>
-              <span className="text-[#52525B]">·</span>
-              <span className="text-[#E4E4E7]">Ruangan: {data.roomDisplay}</span>
+              <span className="text-slate-400 dark:text-slate-500">·</span>
+              <span className="text-slate-700 dark:text-slate-200">Ruangan: {data.roomDisplay}</span>
               {data.areaDisplay && data.areaDisplay !== '—' && (
                 <>
-                  <span className="text-[#52525B]">·</span>
+                  <span className="text-slate-400 dark:text-slate-500">·</span>
                   <span>Area: {data.areaDisplay}</span>
                 </>
               )}
@@ -133,7 +133,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup Kartu PM"
-            className="w-8 h-8 rounded-lg bg-[#0B0D12] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] hover:border-white/[0.18] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
           >
             <FlaticonIcon name="cross-small" size="sm" />
           </button>
@@ -143,12 +143,12 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 lenis-scroller">
           {/* Ringkasan KPI 3 Kartu */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-1">
-              <p className="text-[11px] font-medium text-[#A1A1AA]">PM terakhir</p>
-              <p className="text-sm font-semibold text-[#F8FAFC] tabular-nums">
+            <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-1">
+              <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">PM terakhir</p>
+              <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                 {data.lastPmDateIso ? formatShortDateId(data.lastPmDateIso) : 'Belum pernah'}
               </p>
-              <p className="text-[11px] text-[#71717A] tabular-nums">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 {data.daysSinceLastPm !== null
                   ? `${data.daysSinceLastPm} hari lalu${
                       data.shortestIntervalDays ? ` · interval ${data.shortestIntervalDays} hr` : ''
@@ -159,45 +159,45 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
               </p>
             </div>
 
-            <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-1">
-              <p className="text-[11px] font-medium text-[#A1A1AA]">Rencana berikutnya</p>
-              <p className="text-sm font-semibold text-[#F8FAFC] tabular-nums">
+            <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-1">
+              <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Rencana berikutnya</p>
+              <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                 {data.nextPlan ? formatShortDateId(data.nextPlan.finalDateIso) : '—'}
               </p>
-              <p className="text-[11px] text-[#A1A1AA]">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                 {data.nextPlan ? (
                   <>
-                    <span className="text-[#E8C670] font-medium">{data.nextPlan.frekuensi}</span>
+                    <span className="text-amber-700 dark:text-amber-300 font-medium">{data.nextPlan.frekuensi}</span>
                     {data.nextPlan.isOverdue && (
-                      <span className="ml-1.5 text-[#FCA5A5] font-medium">· Overdue</span>
+                      <span className="ml-1.5 text-red-700 dark:text-red-300 font-medium">· Overdue</span>
                     )}
                   </>
                 ) : (
-                  <span className="text-[#71717A]">Tidak ada jadwal tersisa</span>
+                  <span className="text-slate-500 dark:text-slate-400">Tidak ada jadwal tersisa</span>
                 )}
               </p>
             </div>
 
-            <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-1">
-              <p className="text-[11px] font-medium text-[#A1A1AA]">Kinerja {data.year}</p>
+            <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-1">
+              <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Kinerja {data.year}</p>
               <div className="flex items-baseline gap-2 tabular-nums">
-                <span className="text-sm font-semibold text-[#F8FAFC]">
+                <span className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   {data.yearStats.done}/{data.yearStats.planned} selesai
                 </span>
                 <span
                   className={`text-xs font-semibold ${
                     data.yearStats.overdue > 0
-                      ? 'text-[#FCA5A5]'
+                      ? 'text-red-700 dark:text-red-300'
                       : data.yearStats.pct >= 100 && data.yearStats.planned > 0
-                        ? 'text-[#6EE7B7]'
-                        : 'text-[#E8C670]'
+                        ? 'text-emerald-700 dark:text-emerald-300'
+                        : 'text-amber-700 dark:text-amber-300'
                   }`}
                 >
                   ({data.yearStats.pct}%)
                 </span>
               </div>
               <p className="text-[11px] tabular-nums">
-                <span className={data.yearStats.overdue > 0 ? 'text-[#FCA5A5] font-medium' : 'text-[#71717A]'}>
+                <span className={data.yearStats.overdue > 0 ? 'text-red-700 dark:text-red-300 font-medium' : 'text-slate-500 dark:text-slate-400'}>
                   Overdue: {data.yearStats.overdue}
                 </span>
               </p>
@@ -205,12 +205,12 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
           </div>
 
           {/* Visualisasi 12 Bulan (J - D) */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-[#F8FAFC]">
+              <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Visualisasi 12 Bulan {data.year} (Selesai / Rencana)
               </h3>
-              <div className="flex items-center gap-3 text-[10px] text-[#A1A1AA]">
+              <div className="flex items-center gap-3 text-[10px] text-[#475569] dark:text-slate-400">
                 <span className="inline-flex items-center gap-1">
                   <span className="w-2 h-2 rounded-xs bg-emerald-500" />
                   100% Terpenuhi
@@ -242,10 +242,10 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                         : 'bg-white/10';
                 const trackBorder =
                   bar.tone === 'overdue'
-                    ? 'border-red-500/35 bg-red-500/10'
+                    ? 'border-red-500/35 bg-red-50 dark:bg-red-500/15'
                     : bar.tone === 'ok'
-                      ? 'border-emerald-500/35 bg-emerald-500/10'
-                      : 'border-white/[0.08] bg-[#0B0D12]';
+                      ? 'border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15'
+                      : 'border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220]';
 
                 return (
                   <div
@@ -265,16 +265,16 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                         />
                       )}
                     </div>
-                    <span className="text-[11px] font-semibold text-[#F8FAFC] leading-none">
+                    <span className="text-[11px] font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-none">
                       {bar.shortLabel}
                     </span>
                     <span
                       className={`text-[10px] tabular-nums leading-none ${
                         bar.tone === 'overdue'
-                          ? 'text-[#FCA5A5] font-medium'
+                          ? 'text-red-700 dark:text-red-300 font-medium'
                           : bar.tone === 'ok'
-                            ? 'text-[#6EE7B7] font-medium'
-                            : 'text-[#71717A]'
+                            ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                            : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {bar.planned > 0 ? `${bar.done}/${bar.planned}` : '·'}
@@ -286,12 +286,12 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
           </div>
 
           {/* Program PM */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold text-[#F8FAFC]">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
+            <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Program PM Aktif ({data.programs.length})
             </h3>
             {data.programs.length === 0 ? (
-              <p className="text-xs text-[#71717A]">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Belum ada program/plan PM aktif untuk mesin ini.
               </p>
             ) : (
@@ -299,25 +299,25 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                 {data.programs.map((prog) => (
                   <div
                     key={prog.plan.id}
-                    className="bg-[#0B0D12] rounded-lg border border-white/[0.08] px-3 py-2.5 flex items-start justify-between gap-2"
+                    className="bg-slate-50 dark:bg-[#0b1220] rounded-lg border border-slate-200 dark:border-slate-700/60 px-3 py-2.5 flex items-start justify-between gap-2"
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-[#E8C670]">
+                        <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                           {prog.effectiveFreq}
                         </span>
-                        <span className="text-[11px] text-[#A1A1AA]">
-                          · Jadwal: <strong className="text-[#F8FAFC] font-medium">{prog.scheduleRule}</strong>
+                        <span className="text-[11px] text-[#475569] dark:text-slate-400">
+                          · Jadwal: <strong className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{prog.scheduleRule}</strong>
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#71717A] tabular-nums">{prog.periodRange}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{prog.periodRange}</p>
                       {prog.plan.catatan && (
-                        <p className="text-[11px] text-[#A1A1AA] truncate" title={prog.plan.catatan}>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate" title={prog.plan.catatan}>
                           {prog.plan.catatan}
                         </p>
                       )}
                     </div>
-                    <span className="font-mono text-[10px] text-[#71717A] shrink-0">
+                    <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
                       {prog.plan.plan_code}
                     </span>
                   </div>
@@ -327,17 +327,17 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
           </div>
 
           {/* Tabel Riwayat (12 PM Terakhir) */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold text-[#F8FAFC]">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
+            <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Riwayat (12 PM Terakhir)
             </h3>
             {data.recentHistories.length === 0 ? (
-              <p className="text-xs text-[#71717A]">Belum ada riwayat pelaksanaan PM untuk mesin ini.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada riwayat pelaksanaan PM untuk mesin ini.</p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-white/[0.08]">
+              <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700/60">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#0B0D12] text-[#A1A1AA] border-b border-white/[0.08]">
+                    <tr className="bg-slate-50 dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <th className="text-left font-medium px-3 py-2">Tanggal</th>
                       <th className="text-left font-medium px-3 py-2">Frek.</th>
                       <th className="text-center font-medium px-3 py-2">Shift</th>
@@ -345,17 +345,17 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                       <th className="text-center font-medium px-3 py-2">Hasil</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {data.recentHistories.map((h) => (
                       <tr key={h.id} className="hover:bg-white/[0.02]">
-                        <td className="px-3 py-2 font-mono text-[#F8FAFC] tabular-nums whitespace-nowrap">
+                        <td className="px-3 py-2 font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap">
                           {formatShortDateId(h.tanggal)}
                         </td>
-                        <td className="px-3 py-2 text-[#E4E4E7] whitespace-nowrap">{h.frekuensi}</td>
-                        <td className="px-3 py-2 text-center text-[#A1A1AA] tabular-nums">
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{h.frekuensi}</td>
+                        <td className="px-3 py-2 text-center text-[#475569] dark:text-slate-400 tabular-nums">
                           S{h.shift}
                         </td>
-                        <td className="px-3 py-2 text-[#E4E4E7]">{h.teknisi}</td>
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{h.teknisi}</td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
@@ -368,7 +368,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                             {h.hasilBadge}
                           </span>
                           {h.noWo && (
-                            <span className="block font-mono text-[10px] text-[#FCD34D] mt-0.5">
+                            <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300 mt-0.5">
                               {h.noWo}
                             </span>
                           )}
@@ -382,9 +382,9 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
           </div>
 
           {/* Tabel Rencana Tahunan */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-4 space-y-2.5">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-[#F8FAFC]">
+              <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Rencana Tahunan {data.year} ({filteredAnnualPlans.length} jadwal)
               </h3>
               <div className="flex flex-wrap items-center gap-1">
@@ -396,8 +396,8 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                       onClick={() => setFilterState({ assetId: data.asset.id, status: st })}
                       className={`px-2 py-1 rounded-md text-[11px] font-medium border cursor-pointer transition-colors ${
                         annualFilter === st
-                          ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                          : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       {st === 'all' ? 'Semua' : st}
@@ -408,12 +408,12 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
             </div>
 
             {filteredAnnualPlans.length === 0 ? (
-              <p className="text-xs text-[#71717A]">Tidak ada jadwal rencana pada filter ini.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Tidak ada jadwal rencana pada filter ini.</p>
             ) : (
-              <div className="max-h-64 overflow-y-auto rounded-lg border border-white/[0.08] lenis-scroller">
+              <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700/60 lenis-scroller">
                 <table className="w-full text-xs border-collapse">
-                  <thead className="sticky top-0 z-10 bg-[#0B0D12]">
-                    <tr className="text-[#A1A1AA] border-b border-white/[0.08]">
+                  <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0b1220]">
+                    <tr className="text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                       <th className="text-left font-medium px-3 py-2">Tgl Rencana</th>
                       <th className="text-left font-medium px-3 py-2">Frekuensi</th>
                       <th className="text-left font-medium px-3 py-2">Jendela</th>
@@ -421,25 +421,25 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                       <th className="text-center font-medium px-3 py-2">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredAnnualPlans.map((r) => (
                       <tr key={r.planKey} className="hover:bg-white/[0.02]">
-                        <td className="px-3 py-2 font-mono text-[#F8FAFC] tabular-nums whitespace-nowrap">
+                        <td className="px-3 py-2 font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap">
                           {formatShortDateId(r.finalDateIso)}
                           {r.revisedFromIso && (
                             <span
-                              className="block text-[10px] text-[#FCD34D]"
+                              className="block text-[10px] text-amber-800 dark:text-amber-300"
                               title={r.revisionReason || 'Jadwal direvisi'}
                             >
                               Revisi dari {formatShortDateId(r.revisedFromIso)}
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-[#E4E4E7] whitespace-nowrap">{r.frekuensi}</td>
-                        <td className="px-3 py-2 text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{r.frekuensi}</td>
+                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400 tabular-nums whitespace-nowrap">
                           {formatShortDateId(r.windowStartIso)} – {formatShortDateId(r.windowEndIso)}
                         </td>
-                        <td className="px-3 py-2 font-mono text-[#CBD5E1] tabular-nums whitespace-nowrap">
+                        <td className="px-3 py-2 font-mono text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
                           {r.actualDateIso ? formatShortDateId(r.actualDateIso) : '—'}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
@@ -459,7 +459,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
         </div>
 
         {/* Footer Tombol Aksi Bawah Modal */}
-        <div className="px-5 py-3.5 bg-[#141821] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="px-5 py-3.5 bg-slate-100 dark:bg-[#1e293b] border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {canOperate && (
               <TactileButton

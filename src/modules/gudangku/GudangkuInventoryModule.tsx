@@ -601,8 +601,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       filterValue: (r) => `${r.part_code} ${r.id_item || ''}`,
       render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-medium">{r.part_code}</p>
-          {r.id_item && <p className="text-[10px] text-[#71717A] font-mono">{r.id_item}</p>}
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.part_code}</p>
+          {r.id_item && <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{r.id_item}</p>}
         </div>
       ),
     },
@@ -615,7 +615,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             sortValue: (r: StockRekapRow) => r.kode_sku_accurate || '',
             filterValue: (r: StockRekapRow) => r.kode_sku_accurate || '',
             render: (r: StockRekapRow) => (
-              <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+              <span className="font-mono text-xs text-slate-700 dark:text-slate-200 tabular-nums">
                 {r.kode_sku_accurate || '-'}
               </span>
             ),
@@ -629,8 +629,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       filterValue: (r) => `${r.part_name} ${r.category} ${r.jenis} ${r.rack_location}`,
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{r.part_name}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.part_name}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {r.category} • {r.jenis || 'Sparepart'} • Rak {r.rack_location || '-'}
           </p>
         </div>
@@ -642,7 +642,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       width: '74px',
       align: 'center',
       sortValue: (r) => r.unit,
-      render: (r) => <span className="text-xs text-[#E4E4E7]">{r.unit || 'pcs'}</span>,
+      render: (r) => <span className="text-xs text-slate-700 dark:text-slate-200">{r.unit || 'pcs'}</span>,
     },
     {
       key: 'stok_awal',
@@ -651,7 +651,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       align: 'right',
       sortValue: (r) => Number(r.stok_awal || 0),
       render: (r) => (
-        <span className="tabular-nums text-[#E4E4E7]">{formatRekapNumber(r.stok_awal)}</span>
+        <span className="tabular-nums text-slate-700 dark:text-slate-200">{formatRekapNumber(r.stok_awal)}</span>
       ),
     },
     {
@@ -663,7 +663,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       render: (r) => (
         <span
           className={`tabular-nums ${
-            Number(r.stok_masuk || 0) > 0 ? 'text-[#6EE7B7] font-semibold' : 'text-[#71717A]'
+            Number(r.stok_masuk || 0) > 0 ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           {formatRekapNumber(r.stok_masuk)}
@@ -679,7 +679,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       render: (r) => (
         <span
           className={`tabular-nums ${
-            Number(r.stok_keluar || 0) > 0 ? 'text-[#FCA5A5] font-semibold' : 'text-[#71717A]'
+            Number(r.stok_keluar || 0) > 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           {formatRekapNumber(r.stok_keluar)}
@@ -697,11 +697,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         const disp = sp ? formatStockWithConversions(sp, r.stok_akhir) : null;
         return (
           <div className="flex flex-col items-end tabular-nums" title={disp?.tooltip}>
-            <span className="font-semibold text-[#F8FAFC]">
+            <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               {formatRekapNumber(r.stok_akhir)}
             </span>
             {disp?.secondaryText && (
-              <span className="text-[10px] text-[#E8C670]">({disp.secondaryText})</span>
+              <span className="text-[10px] text-amber-700 dark:text-amber-300">({disp.secondaryText})</span>
             )}
           </div>
         );
@@ -714,7 +714,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       align: 'right',
       sortValue: (r) => Number(r.min_stock || 0),
       render: (r) => (
-        <span className="tabular-nums text-[#A1A1AA]">
+        <span className="tabular-nums text-[#475569] dark:text-slate-400">
           {Number(r.min_stock || 0) > 0 ? formatRekapNumber(r.min_stock) : '-'}
         </span>
       ),
@@ -728,7 +728,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       render: (r) => (
         <span
           className={`tabular-nums ${
-            Number(r.stok_reservasi || 0) > 0 ? 'text-[#FCD34D] font-medium' : 'text-[#71717A]'
+            Number(r.stok_reservasi || 0) > 0 ? 'text-amber-800 dark:text-amber-300 font-medium' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           {formatQty(r.stok_reservasi || 0)}
@@ -742,7 +742,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       align: 'center',
       sortValue: (r) => r.tgl_update || '',
       render: (r) => (
-        <span className="text-xs tabular-nums text-[#A1A1AA]">
+        <span className="text-xs tabular-nums text-[#475569] dark:text-slate-400">
           {formatCompactDateSlash(r.tgl_update) || '-'}
         </span>
       ),
@@ -756,7 +756,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       render: (r) => (
         <span
           className={`text-xs font-medium ${
-            r.verifikasi === 'Terverifikasi' ? 'text-[#6EE7B7]' : 'text-[#A1A1AA]'
+            r.verifikasi === 'Terverifikasi' ? 'text-emerald-700 dark:text-emerald-300' : 'text-[#475569] dark:text-slate-400'
           }`}
         >
           {r.verifikasi || 'Belum'}
@@ -783,8 +783,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       width: '145px',
       render: (t) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-medium">{t.id_mutasi || '-'}</p>
-          <p className="text-[10px] text-[#71717A]">{formatDateId(t.tanggal_transaksi)}</p>
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{t.id_mutasi || '-'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatDateId(t.tanggal_transaksi)}</p>
         </div>
       ),
     },
@@ -793,8 +793,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       header: 'Barang & Dokumen',
       render: (t) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{t.master_spareparts?.part_name || '-'}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{t.master_spareparts?.part_name || '-'}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Dok: {t.doc_no || '-'} • {t.area_mesin || '-'}
           </p>
         </div>
@@ -808,9 +808,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       filterValue: (t) => `${t.master_spareparts?.part_code || ''} ${t.master_spareparts?.id_item || ''}`,
       render: (t) => (
         <div>
-          <p className="font-mono text-xs text-[#F3DC99]">{t.master_spareparts?.part_code || '-'}</p>
+          <p className="font-mono text-xs text-amber-800 dark:text-amber-300">{t.master_spareparts?.part_code || '-'}</p>
           {t.master_spareparts?.id_item && (
-            <p className="text-[10px] font-mono text-[#71717A]">{t.master_spareparts.id_item}</p>
+            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{t.master_spareparts.id_item}</p>
           )}
         </div>
       ),
@@ -824,7 +824,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             sortValue: (t: SparepartTransaction) => t.master_spareparts?.kode_sku_accurate || '',
             filterValue: (t: SparepartTransaction) => t.master_spareparts?.kode_sku_accurate || '',
             render: (t: SparepartTransaction) => (
-              <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+              <span className="font-mono text-xs text-slate-700 dark:text-slate-200 tabular-nums">
                 {t.master_spareparts?.kode_sku_accurate || '-'}
               </span>
             ),
@@ -850,11 +850,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       align: 'right',
       render: (t) => (
         <div className="flex flex-col items-end tabular-nums">
-          <span className={Number(t.masuk || 0) > 0 ? 'text-[#6EE7B7] font-semibold' : 'text-[#71717A]'}>
+          <span className={Number(t.masuk || 0) > 0 ? 'text-emerald-700 dark:text-emerald-300 font-semibold' : 'text-slate-500 dark:text-slate-400'}>
             {Number(t.masuk || 0) > 0 ? `+${formatQty(t.masuk)} ${t.master_spareparts?.unit || ''}` : '-'}
           </span>
           {Number(t.masuk || 0) > 0 && Number(t.conversion_factor || 1) !== 1 && t.input_unit && (
-            <span className="text-[10px] text-[#A1A1AA]">
+            <span className="text-[10px] text-[#475569] dark:text-slate-400">
               ({formatQty(t.input_qty || 0)} {t.input_unit})
             </span>
           )}
@@ -868,11 +868,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       align: 'right',
       render: (t) => (
         <div className="flex flex-col items-end tabular-nums">
-          <span className={Number(t.keluar || 0) > 0 ? 'text-[#FCA5A5] font-semibold' : 'text-[#71717A]'}>
+          <span className={Number(t.keluar || 0) > 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-slate-500 dark:text-slate-400'}>
             {Number(t.keluar || 0) > 0 ? `-${formatQty(t.keluar)} ${t.master_spareparts?.unit || ''}` : '-'}
           </span>
           {Number(t.keluar || 0) > 0 && Number(t.conversion_factor || 1) !== 1 && t.input_unit && (
-            <span className="text-[10px] text-[#A1A1AA]">
+            <span className="text-[10px] text-[#475569] dark:text-slate-400">
               ({formatQty(t.input_qty || 0)} {t.input_unit})
             </span>
           )}
@@ -885,9 +885,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       width: '150px',
       render: (t) => (
         <div>
-          <p className="text-[#E4E4E7] truncate">{t.oleh_penerima || '-'}</p>
+          <p className="text-slate-700 dark:text-slate-200 truncate">{t.oleh_penerima || '-'}</p>
           {(t.nomor_dit || t.nomor_rit) && (
-            <p className="text-[10px] font-mono text-[#A1A1AA]">
+            <p className="text-[10px] font-mono text-[#475569] dark:text-slate-400">
               {t.nomor_dit ? `DIT:${t.nomor_dit}` : ''} {t.nomor_rit ? `RIT:${t.nomor_rit}` : ''}
             </p>
           )}
@@ -946,10 +946,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   };
 
   return (
-    <div className="w-full p-4 lg:p-5 flex flex-col lg:flex-row gap-4 items-start">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 flex flex-col lg:flex-row gap-4 items-start">
       <SecondarySidebar
         title="Inventory & Stok"
-        subtitle="Stok, Accurate, Mutasi & SO"
         items={secItems}
         activeItemId={section}
         onSelect={(id) => setSection(id as InventorySection)}
@@ -958,35 +957,20 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       />
 
       <div className="flex-1 min-w-0 w-full space-y-4 @container">
-        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <h1 className="text-base font-semibold text-[#F8FAFC]">
-              {section === 'stock'
-                ? 'Stok Gudang & Rekapitulasi Persediaan'
-                : section === 'accurate'
-                ? 'Cocokkan Stok Accurate (.xlsx / .pdf)'
+        <header className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+            {section === 'stock'
+              ? 'Stok Gudang'
+              : section === 'accurate'
+                ? 'Cocokkan Stok Accurate'
                 : section === 'mutations'
-                ? 'Pergerakan Stok & Manajemen Reservasi'
-                : section === 'opname'
-                ? 'Stock Opname Internal MTC'
-                : section === 'uom'
-                ? 'Master Kategori & Satuan (UOM)'
-                : 'Laporan Penggunaan Barang & Profil Pengambil'}
-            </h1>
-            <p className="text-xs text-[#A1A1AA]">
-              {section === 'stock'
-                ? 'Pemantauan stok fisik, reservasi aktif, stok tersedia, dan valuasi persediaan real-time.'
-                : section === 'accurate'
-                ? 'Rekonsiliasi otomatis kuantitas stok sistem MTC melawan laporan ekspor Excel atau PDF dari Accurate.'
-                : section === 'mutations'
-                ? 'Jejak mutasi MOV- masuk/keluar/opname dan penguncian stok reservasi RSV- atomik.'
-                : section === 'opname'
-                ? 'Audit fisik internal (SOH- / OPN-) yang otomatis menghitung selisih dan mencatat penyesuaian stok.'
-                : section === 'uom'
-                ? 'Kelola daftar kategori sparepart, kategori pekerjaan/aset, serta satuan dasar & konversi UOM.'
-                : 'Analisis pemakaian sparepart berdasarkan teknisi pengambil dan mesin/area fasilitas.'}
-            </p>
-          </div>
+                  ? 'Mutasi & Reservasi'
+                  : section === 'opname'
+                    ? 'Stock Opname'
+                    : section === 'uom'
+                      ? 'Kategori & Satuan (UOM)'
+                      : 'Penggunaan & Pengambil'}
+          </h1>
           <div className="flex items-center gap-2">
             {section === 'stock' && (
               <TactileButton
@@ -1055,15 +1039,15 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   label: 'Total Item Gudang',
                   value: stockSummary.total,
                   icon: 'boxes' as const,
-                  accent: 'border-[#D4AF37]/30 text-[#F3DC99]',
-                  activeRing: 'border-[#D4AF37]/70 bg-[#151922]',
+                  accent: 'border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300',
+                  activeRing: 'border-amber-400/60 dark:border-[#f59e0b]/40 bg-[#151922]',
                 },
                 {
                   id: 'Aman' as RekapConditionFilter,
                   label: 'Stok Aman',
                   value: stockSummary.aman,
                   icon: 'check-circle' as const,
-                  accent: 'border-emerald-500/25 text-[#6EE7B7]',
+                  accent: 'border-emerald-500/25 text-emerald-700 dark:text-emerald-300',
                   activeRing: 'border-emerald-400/70 bg-emerald-950/20',
                 },
                 {
@@ -1071,7 +1055,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   label: 'Menipis (<= Minimal)',
                   value: stockSummary.menipis,
                   icon: 'triangle-warning' as const,
-                  accent: 'border-amber-500/25 text-[#FCD34D]',
+                  accent: 'border-amber-500/25 text-amber-800 dark:text-amber-300',
                   activeRing: 'border-amber-400/70 bg-amber-950/20',
                 },
                 {
@@ -1079,7 +1063,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   label: 'Stok Habis (0)',
                   value: stockSummary.habis,
                   icon: 'shield-exclamation' as const,
-                  accent: 'border-red-500/25 text-[#FCA5A5]',
+                  accent: 'border-red-500/25 text-red-700 dark:text-red-300',
                   activeRing: 'border-red-400/70 bg-red-950/20',
                 },
                 {
@@ -1087,8 +1071,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   label: 'Belum Dihitung',
                   value: stockSummary.belum,
                   icon: 'clipboard-list-check' as const,
-                  accent: 'border-white/[0.1] text-[#A1A1AA]',
-                  activeRing: 'border-white/40 bg-white/[0.06]',
+                  accent: 'border-white/[0.1] text-[#475569] dark:text-slate-400',
+                  activeRing: 'border-white/40 bg-slate-100/80 dark:bg-white/[0.05]',
                 },
               ].map((card) => {
                 const isActive = stockConditionFilter === card.id;
@@ -1097,12 +1081,12 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     key={card.id}
                     type="button"
                     onClick={() => setStockConditionFilter(card.id)}
-                    className={`rounded-2xl border p-3.5 text-left transition-all cursor-pointer shadow-[var(--shadow-luxury-card)] ${
-                      isActive ? card.activeRing : `bg-[#0E1117] ${card.accent.split(' ')[0]} hover:bg-[#141821]`
+                    className={`rounded-2xl border p-3.5 text-left transition-colors cursor-pointer shadow-[var(--shadow-luxury-card)] ${
+                      isActive ? card.activeRing : `bg-white dark:bg-[#152033] ${card.accent.split(' ')[0]} hover:bg-slate-100 dark:hover:bg-[#1e293b]`
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#A1A1AA] truncate">
+                      <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 truncate">
                         {card.label}
                       </span>
                       <FlaticonIcon
@@ -1121,10 +1105,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </div>
 
             {/* Bar Periode Live Preview (Sinkron dengan Modal Ekspor) */}
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold text-[#A1A1AA]">Periode Rekap:</span>
-                <div className="inline-flex rounded-xl bg-[#07080B] border border-white/[0.08] p-0.5">
+                <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">Periode Rekap:</span>
+                <div className="inline-flex rounded-xl bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-0.5">
                   {[
                     { id: 'weekly', label: 'Mingguan' },
                     { id: 'monthly', label: 'Bulanan' },
@@ -1136,8 +1120,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       onClick={() => setStockPeriodMode(pm.id as RekapPeriodMode)}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
                         stockPeriodMode === pm.id
-                          ? 'bg-[#181C26] text-[#F3DC99] border border-[#D4AF37]/35'
-                          : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                          ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                          : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                       }`}
                     >
                       {pm.label}
@@ -1190,7 +1174,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       onChange={(e) => setStockCustomStart(e.target.value)}
                       className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
                     />
-                    <span className="text-xs text-[#71717A]">s/d</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">s/d</span>
                     <input
                       type="date"
                       value={stockCustomEnd}
@@ -1201,7 +1185,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 )}
               </div>
 
-              <span className="text-[11px] text-[#E8C670] font-medium">
+              <span className="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
                 {formatFullDateId(stockPeriodRange.startDate)} –{' '}
                 {formatFullDateId(stockPeriodRange.endDate)}
               </span>
@@ -1217,8 +1201,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     onClick={() => setStockConditionFilter(opt.value)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                       stockConditionFilter === opt.value
-                        ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                        : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {opt.shortLabel}
@@ -1231,10 +1215,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     type="button"
                     onClick={() => setStockCatMenuOpen((v) => !v)}
                     className={`luxury-input rounded-xl px-3 py-1.5 text-xs flex items-center gap-2 cursor-pointer ${
-                      stockSelectedCats.length > 0 ? 'border-[#D4AF37]/45 text-[#F3DC99]' : ''
+                      stockSelectedCats.length > 0 ? 'border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300' : ''
                     }`}
                   >
-                    <FlaticonIcon name="layers" size="xs" className="text-[#E8C670]" />
+                    <FlaticonIcon name="layers" size="xs" className="text-amber-700 dark:text-amber-300" />
                     <span>
                       {stockSelectedCats.length === 0
                         ? 'Semua Kategori'
@@ -1246,15 +1230,15 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   </button>
 
                   {stockCatMenuOpen && (
-                    <div className="absolute left-0 top-full mt-1.5 z-40 w-64 rounded-2xl bg-[#181C26] border border-[#D4AF37]/25 shadow-2xl p-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/[0.08]">
-                        <span className="text-[11px] font-semibold text-[#F8FAFC]">
+                    <div className="absolute left-0 top-full mt-1.5 z-40 w-64 rounded-2xl bg-white dark:bg-[#182234] border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-2xl p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-700/60">
+                        <span className="text-[11px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                           Filter Multi-Kategori
                         </span>
                         <button
                           type="button"
                           onClick={() => setStockSelectedCats([])}
-                          className="text-[11px] text-[#E8C670] hover:underline cursor-pointer"
+                          className="text-[11px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                         >
                           Semua Kategori
                         </button>
@@ -1266,7 +1250,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                           return (
                             <label
                               key={cat}
-                              className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.05] text-xs text-[#E4E4E7] cursor-pointer select-none"
+                              className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] text-xs text-slate-700 dark:text-slate-200 cursor-pointer select-none"
                             >
                               <input
                                 type="checkbox"
@@ -1274,11 +1258,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                                   stockSelectedCats.length > 0 && stockSelectedCats.includes(cat)
                                 }
                                 onChange={() => toggleStockCat(cat)}
-                                className="accent-[#D4AF37] cursor-pointer"
+                                className="accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
                               />
                               <span
                                 className={`truncate ${
-                                  isChecked ? 'text-[#F8FAFC]' : 'text-[#71717A]'
+                                  isChecked ? 'text-[#0f172a] dark:text-[#f8fafc]' : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
                                 {cat}
@@ -1296,7 +1280,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -1324,16 +1308,16 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         {/* SECTION 2: COCOKKAN ACCURATE (.xlsx / .pdf) */}
         {section === 'accurate' && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/30 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#F3DC99]">
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                   Unggah Laporan Stok Accurate (.xlsx, .xls, .csv, atau .pdf)
                 </p>
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">
                   Sistem mencocokkan otomatis berdasarkan Kode SKU Accurate, Kode Barang, atau ID Item di Master Sparepart.
                 </p>
                 {accurateFileName && (
-                  <p className="text-[11px] font-mono text-[#6EE7B7]">File aktif: {accurateFileName}</p>
+                  <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">File aktif: {accurateFileName}</p>
                 )}
               </div>
               <div>
@@ -1367,25 +1351,25 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             {reconcileRows.length > 0 && (
               <>
                 <div className="grid grid-cols-2 @2xl:grid-cols-5 gap-2.5 text-xs tabular-nums">
-                  <div className="bg-[#0E1117] rounded-xl border border-emerald-500/25 p-3">
-                    <span className="text-[#A1A1AA] block">Cocok</span>
-                    <span className="text-lg font-semibold text-[#6EE7B7]">{reconcileStats.cocok}</span>
+                  <div className="bg-white dark:bg-[#152033] rounded-xl border border-emerald-500/25 p-3">
+                    <span className="text-[#475569] dark:text-slate-400 block">Cocok</span>
+                    <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">{reconcileStats.cocok}</span>
                   </div>
-                  <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-3">
-                    <span className="text-[#A1A1AA] block">Kurang di MTC</span>
-                    <span className="text-lg font-semibold text-[#FCA5A5]">{reconcileStats.kurang}</span>
+                  <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/25 p-3">
+                    <span className="text-[#475569] dark:text-slate-400 block">Kurang di MTC</span>
+                    <span className="text-lg font-semibold text-red-700 dark:text-red-300">{reconcileStats.kurang}</span>
                   </div>
-                  <div className="bg-[#0E1117] rounded-xl border border-amber-500/25 p-3">
-                    <span className="text-[#A1A1AA] block">Lebih di MTC</span>
-                    <span className="text-lg font-semibold text-[#FCD34D]">{reconcileStats.lebih}</span>
+                  <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-500/25 p-3">
+                    <span className="text-[#475569] dark:text-slate-400 block">Lebih di MTC</span>
+                    <span className="text-lg font-semibold text-amber-800 dark:text-amber-300">{reconcileStats.lebih}</span>
                   </div>
-                  <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-3">
-                    <span className="text-[#A1A1AA] block">Tidak di Master</span>
-                    <span className="text-lg font-semibold text-[#FCA5A5]">{reconcileStats.noMaster}</span>
+                  <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/25 p-3">
+                    <span className="text-[#475569] dark:text-slate-400 block">Tidak di Master</span>
+                    <span className="text-lg font-semibold text-red-700 dark:text-red-300">{reconcileStats.noMaster}</span>
                   </div>
-                  <div className="bg-[#0E1117] rounded-xl border border-amber-500/25 p-3">
-                    <span className="text-[#A1A1AA] block">Tidak di Accurate</span>
-                    <span className="text-lg font-semibold text-[#FCD34D]">{reconcileStats.noAcc}</span>
+                  <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-500/25 p-3">
+                    <span className="text-[#475569] dark:text-slate-400 block">Tidak di Accurate</span>
+                    <span className="text-lg font-semibold text-amber-800 dark:text-amber-300">{reconcileStats.noAcc}</span>
                   </div>
                 </div>
 
@@ -1408,8 +1392,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                         onClick={() => setReconcileFilter(opt.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                           reconcileFilter === opt.id
-                            ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                            : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                            ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                            : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                         }`}
                       >
                         {opt.label}
@@ -1439,7 +1423,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       width: '130px',
                       sortValue: (r) => r.partCode,
                       filterValue: (r) => r.partCode,
-                      render: (r) => <span className="font-mono text-[#F3DC99]">{r.partCode || '-'}</span>,
+                      render: (r) => <span className="font-mono text-amber-800 dark:text-amber-300">{r.partCode || '-'}</span>,
                     },
                     {
                       key: 'skuAccurate',
@@ -1448,7 +1432,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       sortValue: (r) => r.skuAccurate,
                       filterValue: (r) => r.skuAccurate,
                       render: (r) => (
-                        <span className="font-mono text-xs text-[#E4E4E7] tabular-nums">
+                        <span className="font-mono text-xs text-slate-700 dark:text-slate-200 tabular-nums">
                           {r.skuAccurate || '-'}
                         </span>
                       ),
@@ -1458,8 +1442,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                       header: 'Nama Barang',
                       render: (r) => (
                         <div>
-                          <p className="text-[#F8FAFC] font-medium">{r.partName}</p>
-                          <p className="text-[11px] text-[#71717A]">Rak {r.rackLocation}</p>
+                          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.partName}</p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">Rak {r.rackLocation}</p>
                         </div>
                       ),
                     },
@@ -1486,10 +1470,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                         <span
                           className={`font-semibold ${
                             r.selisih === 0
-                              ? 'text-[#6EE7B7]'
+                              ? 'text-emerald-700 dark:text-emerald-300'
                               : r.selisih < 0
-                              ? 'text-[#FCA5A5]'
-                              : 'text-[#FCD34D]'
+                              ? 'text-red-700 dark:text-red-300'
+                              : 'text-amber-800 dark:text-amber-300'
                           }`}
                         >
                           {r.selisih > 0 ? `+${formatQty(r.selisih)}` : formatQty(r.selisih)}
@@ -1514,14 +1498,14 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         {section === 'mutations' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 bg-[#0E1117] p-1 rounded-xl border border-white/[0.08]">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#152033] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"
                   onClick={() => setMutSubView('tx')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     mutSubView === 'tx'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Pergerakan Stok ({filteredTx.length})
@@ -1531,8 +1515,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   onClick={() => setMutSubView('rsv')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     mutSubView === 'rsv'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Reservasi Stok ({reservations.length})
@@ -1591,8 +1575,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     width: '130px',
                     render: (r) => (
                       <div>
-                        <p className="font-mono text-[#F3DC99] font-medium">{r.reservation_code}</p>
-                        <p className="text-[10px] text-[#71717A]">{formatDateId(r.tanggal)}</p>
+                        <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.reservation_code}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatDateId(r.tanggal)}</p>
                       </div>
                     ),
                   },
@@ -1601,8 +1585,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Barang & Keperluan',
                     render: (r) => (
                       <div>
-                        <p className="text-[#F8FAFC] font-medium">{r.master_spareparts?.part_name || '-'}</p>
-                        <p className="text-[11px] text-[#71717A]">
+                        <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.master_spareparts?.part_name || '-'}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
                           {r.master_spareparts?.part_code} • Untuk: {r.untuk || '-'} • Oleh: {r.oleh_nama}
                         </p>
                       </div>
@@ -1614,7 +1598,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     width: '95px',
                     align: 'right',
                     render: (r) => (
-                      <span className="font-semibold text-[#FCD34D]">
+                      <span className="font-semibold text-amber-800 dark:text-amber-300">
                         {formatQty(r.qty)} {r.master_spareparts?.unit || ''}
                       </span>
                     ),
@@ -1657,7 +1641,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                           </TactileButton>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[#71717A]">-</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">-</span>
                       ),
                   },
                 ]}
@@ -1684,8 +1668,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 width: '165px',
                 render: (r) => (
                   <div>
-                    <p className="font-mono text-[#F3DC99] font-medium">{r.doc_no}</p>
-                    <p className="text-[10px] font-mono text-[#71717A]">{r.so_code}</p>
+                    <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.doc_no}</p>
+                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{r.so_code}</p>
                   </div>
                 ),
               },
@@ -1694,8 +1678,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 header: 'Sesi Audit & Auditor',
                 render: (r) => (
                   <div>
-                    <p className="text-[#F8FAFC] font-medium">{r.nama_audit}</p>
-                    <p className="text-[11px] text-[#71717A]">
+                    <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_audit}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {formatDateId(r.tanggal_audit)} • Auditor: {r.auditor_name}
                     </p>
                   </div>
@@ -1707,9 +1691,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 width: '210px',
                 render: (r) => (
                   <div className="flex items-center gap-2 text-[11px]">
-                    <span className="text-[#6EE7B7]">Sesuai: {r.jumlah_sesuai}</span>
-                    <span className="text-[#FCA5A5]">Kurang: {r.jumlah_kurang}</span>
-                    <span className="text-[#FCD34D]">Lebih: {r.jumlah_lebih}</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">Sesuai: {r.jumlah_sesuai}</span>
+                    <span className="text-red-700 dark:text-red-300">Kurang: {r.jumlah_kurang}</span>
+                    <span className="text-amber-800 dark:text-amber-300">Lebih: {r.jumlah_lebih}</span>
                   </div>
                 ),
               },
@@ -1719,7 +1703,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                 width: '140px',
                 align: 'right',
                 render: (r) => (
-                  <span className={r.total_nilai_selisih < 0 ? 'text-[#FCA5A5] font-semibold' : 'text-[#F8FAFC]'}>
+                  <span className={r.total_nilai_selisih < 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-[#0f172a] dark:text-[#f8fafc]'}>
                     {formatRupiah(r.total_nilai_selisih)}
                   </span>
                 ),
@@ -1737,14 +1721,14 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         {section === 'usage' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 bg-[#0E1117] p-1 rounded-xl border border-white/[0.08]">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#152033] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"
                   onClick={() => setUsageView('pengambil')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     usageView === 'pengambil'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Profil Pengambil ({takerProfiles.length})
@@ -1754,8 +1738,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   onClick={() => setUsageView('mesin')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     usageView === 'mesin'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Konsumsi Per Mesin / Area ({areaUsage.length})
@@ -1769,7 +1753,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   allowEmpty
                   ariaLabel="Tanggal mulai penggunaan"
                 />
-                <span className="text-xs text-[#71717A]">s/d</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">s/d</span>
                 <DateNavigator
                   value={usageTo}
                   onChange={setUsageTo}
@@ -1800,7 +1784,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {
                     key: 'nama',
                     header: 'Nama Pengambil / Teknisi',
-                    render: (r) => <span className="font-medium text-[#F8FAFC]">{r.nama}</span>,
+                    render: (r) => <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.nama}</span>,
                   },
                   {
                     key: 'tx',
@@ -1821,21 +1805,21 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Total Qty',
                     width: '110px',
                     align: 'right',
-                    render: (r) => <span className="font-semibold text-[#F3DC99]">{formatQty(r.totalQty)}</span>,
+                    render: (r) => <span className="font-semibold text-amber-800 dark:text-amber-300">{formatQty(r.totalQty)}</span>,
                   },
                   {
                     key: 'val',
                     header: 'Est. Nilai Konsumsi',
                     width: '150px',
                     align: 'right',
-                    render: (r) => <span className="font-semibold text-[#F8FAFC]">{formatRupiah(r.estValue)}</span>,
+                    render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.estValue)}</span>,
                   },
                   {
                     key: 'last',
                     header: 'Terakhir Ambil',
                     width: '120px',
                     align: 'center',
-                    render: (r) => <span className="text-[#A1A1AA]">{formatDateId(r.lastDate)}</span>,
+                    render: (r) => <span className="text-[#475569] dark:text-slate-400">{formatDateId(r.lastDate)}</span>,
                   },
                 ]}
               />
@@ -1852,7 +1836,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {
                     key: 'area',
                     header: 'Mesin / Area',
-                    render: (r) => <span className="font-medium text-[#F8FAFC]">{r.area}</span>,
+                    render: (r) => <span className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{r.area}</span>,
                   },
                   {
                     key: 'tx',
@@ -1873,14 +1857,14 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     header: 'Total Qty',
                     width: '110px',
                     align: 'right',
-                    render: (r) => <span className="font-semibold text-[#F3DC99]">{formatQty(r.totalQty)}</span>,
+                    render: (r) => <span className="font-semibold text-amber-800 dark:text-amber-300">{formatQty(r.totalQty)}</span>,
                   },
                   {
                     key: 'val',
                     header: 'Est. Biaya Sparepart',
                     width: '160px',
                     align: 'right',
-                    render: (r) => <span className="font-semibold text-[#F8FAFC]">{formatRupiah(r.estValue)}</span>,
+                    render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{formatRupiah(r.estValue)}</span>,
                   },
                 ]}
               />
@@ -1915,7 +1899,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       >
         <form onSubmit={handleCreateReservation} className="space-y-3">
           <div>
-            <label className="text-[11px] text-[#A1A1AA] block mb-1">Sparepart *</label>
+            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
             <select
               value={rsvPartId}
               onChange={(e) => setRsvPartId(e.target.value)}
@@ -1934,7 +1918,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </select>
           </div>
           <div>
-            <label className="text-[11px] text-[#A1A1AA] block mb-1">Qty Reservasi *</label>
+            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Qty Reservasi *</label>
             <input
               type="number"
               min="0.01"
@@ -1945,7 +1929,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             />
           </div>
           <div>
-            <label className="text-[11px] text-[#A1A1AA] block mb-1">Untuk (No. WO / Mesin / PM)</label>
+            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Untuk (No. WO / Mesin / PM)</label>
             <input
               type="text"
               value={rsvUntuk}
@@ -1955,7 +1939,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             />
           </div>
           <div>
-            <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan</label>
+            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan</label>
             <input
               type="text"
               value={rsvNotes}
@@ -1978,8 +1962,8 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         size="xl"
         isDirty={isOpnameFormOpen}
         footerLeft={
-          <span className="text-xs text-[#A1A1AA] tabular-nums">
-            Terisi: <strong className="text-[#F3DC99]">{filledOpnameItems.length}</strong> item
+          <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+            Terisi: <strong className="text-amber-800 dark:text-amber-300">{filledOpnameItems.length}</strong> item
           </span>
         }
         footer={
@@ -2009,7 +1993,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Nama Sesi Audit *</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Nama Sesi Audit *</label>
               <input
                 type="text"
                 value={opAuditName}
@@ -2018,7 +2002,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               />
             </div>
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal Audit</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal Audit</label>
               <input
                 type="date"
                 value={opAuditDate}
@@ -2027,7 +2011,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               />
             </div>
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Keterangan</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan</label>
               <input
                 type="text"
                 value={opAuditNotes}
@@ -2068,11 +2052,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               return (
                 <div
                   key={p.id}
-                  className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs"
+                  className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs"
                 >
                   <div className="sm:col-span-5 min-w-0">
-                    <p className="font-medium text-[#F8FAFC] truncate">{p.part_name}</p>
-                    <p className="text-[10px] font-mono text-[#71717A]">
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">{p.part_name}</p>
+                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                       {p.part_code} • Rak {p.rack_location || '-'} • Sistem: {formatQty(p.current_stock)} {p.unit}
                     </p>
                   </div>
@@ -2089,11 +2073,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   </div>
                   <div className="sm:col-span-2 text-right font-mono tabular-nums">
                     {diff === null ? (
-                      <span className="text-[#71717A]">-</span>
+                      <span className="text-slate-500 dark:text-slate-400">-</span>
                     ) : (
                       <span
                         className={
-                          diff === 0 ? 'text-[#6EE7B7]' : diff < 0 ? 'text-[#FCA5A5] font-semibold' : 'text-[#FCD34D] font-semibold'
+                          diff === 0 ? 'text-emerald-700 dark:text-emerald-300' : diff < 0 ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-amber-800 dark:text-amber-300 font-semibold'
                         }
                       >
                         {diff > 0 ? `+${formatQty(diff)}` : formatQty(diff)}
@@ -2113,7 +2097,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               );
             })}
             {opnameCandidates.length > 150 && (
-              <p className="text-[11px] text-[#A1A1AA] text-center py-2">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 text-center py-2">
                 Menampilkan 150 dari {opnameCandidates.length} item. Gunakan filter kategori/rak untuk fokus audit per area.
               </p>
             )}
@@ -2137,17 +2121,17 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         {selectedOpname && (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-              <div className="bg-[#0E1117] rounded-xl border border-emerald-500/25 p-3">
-                <span className="text-[#A1A1AA] block">Sesuai</span>
-                <span className="text-base font-semibold text-[#6EE7B7]">{selectedOpname.jumlah_sesuai}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-emerald-500/25 p-3">
+                <span className="text-[#475569] dark:text-slate-400 block">Sesuai</span>
+                <span className="text-base font-semibold text-emerald-700 dark:text-emerald-300">{selectedOpname.jumlah_sesuai}</span>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-red-500/25 p-3">
-                <span className="text-[#A1A1AA] block">Kurang</span>
-                <span className="text-base font-semibold text-[#FCA5A5]">{selectedOpname.jumlah_kurang}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-red-500/25 p-3">
+                <span className="text-[#475569] dark:text-slate-400 block">Kurang</span>
+                <span className="text-base font-semibold text-red-700 dark:text-red-300">{selectedOpname.jumlah_kurang}</span>
               </div>
-              <div className="bg-[#0E1117] rounded-xl border border-amber-500/25 p-3">
-                <span className="text-[#A1A1AA] block">Lebih</span>
-                <span className="text-base font-semibold text-[#FCD34D]">{selectedOpname.jumlah_lebih}</span>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-500/25 p-3">
+                <span className="text-[#475569] dark:text-slate-400 block">Lebih</span>
+                <span className="text-base font-semibold text-amber-800 dark:text-amber-300">{selectedOpname.jumlah_lebih}</span>
               </div>
             </div>
 
@@ -2155,11 +2139,11 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
               {(selectedOpname.items || []).map((it) => (
                 <div
                   key={it.id}
-                  className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2 text-xs"
+                  className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <p className="font-medium text-[#F8FAFC]">{it.part_name}</p>
-                    <p className="text-[11px] font-mono text-[#71717A]">
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{it.part_name}</p>
+                    <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       {it.part_code} • Sistem {formatQty(it.qty_sistem)} → Fisik {formatQty(it.qty_fisik)} {it.unit}
                     </p>
                   </div>
@@ -2191,15 +2175,15 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           {selectedTakerTx.map((t) => (
             <div
               key={t.id}
-              className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-center justify-between gap-2 text-xs"
+              className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2 text-xs"
             >
               <div>
-                <p className="font-medium text-[#F8FAFC]">{t.master_spareparts?.part_name || '-'}</p>
-                <p className="text-[11px] text-[#71717A]">
+                <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{t.master_spareparts?.part_name || '-'}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   {formatDateId(t.tanggal_transaksi)} • Dok: {t.doc_no || '-'} • {t.area_mesin || '-'}
                 </p>
               </div>
-              <span className="font-mono font-semibold text-[#FCA5A5] tabular-nums">
+              <span className="font-mono font-semibold text-red-700 dark:text-red-300 tabular-nums">
                 -{formatQty(t.keluar)} {t.master_spareparts?.unit || ''}
               </span>
             </div>

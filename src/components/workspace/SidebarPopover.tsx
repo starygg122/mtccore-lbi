@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
 import { isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
+import { normalizeModuleTarget } from '../../lib/rbacCatalog';
+import { preloadModule, preloadModules } from '../../lib/modulePreloader';
 import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { useActivityOutstandings } from '../../hooks/useActivityFr43Queries';
 import { useWorkOrdersV4 } from '../../hooks/useMaintenanceQueries';
@@ -34,6 +35,7 @@ interface NavGroup {
   tagline: string;
   icon: FlaticonName;
   roles?: UserRole[];
+  extraModuleKeys?: ModuleKey[];
   directTab?: {
     tabId: string;
     moduleKey: ModuleKey;
@@ -43,15 +45,11 @@ interface NavGroup {
   subMenus?: SubMenuOption[];
 }
 
-/**
- * 8 Grup Menu Induk Terkonfirmasi (App Shell Zona 1 — Primary Luxury Rail ala Accurate).
- * Hak akses per submenu disaring secara dinamis oleh RBAC granular.
- */
 const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-utama',
     label: 'Utama',
-    tagline: 'Pusat komando KPI & status real-time fasilitas LBI',
+    tagline: 'Ringkasan KPI, suhu, energi, WO, PM, gudang & layout',
     icon: 'dashboard-panel',
     directTab: {
       tabId: 'tab-dashboard',
@@ -63,14 +61,22 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-maintenance',
     label: 'Maintenance Menu',
-    tagline: 'Activity, Work Order, Preventive PM, Monitoring Suhu & Energi, dan Lampu',
+    tagline: 'Activity, Work Order, Preventive PM, Monitoring Suhu & Lampu',
     icon: 'wrench-simple',
+    extraModuleKeys: [
+      'wo_new',
+      'pm_checklist',
+      'outstanding_activity',
+      'outstanding_wo',
+      'suhu_history',
+      'suhu_limits',
+    ],
     subMenus: [
       {
         tabId: 'tab-act-logbook',
         moduleKey: 'act_logbook',
         title: 'Activity (Logbook Shift)',
-        description: 'Logbook shift, multi-teknisi, potong stok, Outstanding & serah terima',
+        description: 'Logbook shift, pemakaian part, Outstanding & serah terima',
         icon: 'memo-pad',
         defaultSubTabTitle: 'Dashboard Activity',
       },
@@ -78,7 +84,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-wo-main',
         moduleKey: 'wo_list',
         title: 'Work Order (WO)',
-        description: 'Daftar WO, Outstanding WO, approval, tindakan perbaikan, TTD & FR.PMT.13',
+        description: 'Daftar WO, Outstanding WO, eksekusi, approval & FR.PMT.13',
         icon: 'wrench-simple',
         defaultSubTabTitle: 'Daftar Work Order',
       },
@@ -86,8 +92,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-pm-schedule',
         moduleKey: 'pm_schedule',
         title: 'Preventive (PM)',
-        description:
-          'Jadwal bulanan, Outstanding PM, History QR Monitoring, History PM, Revisi & Master Pengaturan PM',
+        description: 'Jadwal bulanan, Outstanding PM, QR Monitoring & history PM',
         icon: 'calendar-check',
         defaultSubTabTitle: 'Jadwal & Monitoring PM',
       },
@@ -95,7 +100,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-suhu-input',
         moduleKey: 'suhu_input',
         title: 'Monitoring Suhu & Energi',
-        description: 'Input Shift 1-3 (22/48 titik), Batas Min/Max & Riwayat Suhu & Foto',
+        description: 'Input Shift 1–3, batas Min/Max & riwayat foto',
         icon: 'thermometer-half',
         defaultSubTabTitle: 'Input Suhu & Energi',
       },
@@ -103,7 +108,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-lbi-monitoring',
         moduleKey: 'lbi_monitoring',
         title: 'Monitoring Lampu',
-        description: 'Inspeksi titik Layout LBI, wear >80% & history monitoring',
+        description: 'Inspeksi titik Layout LBI & riwayat penggantian',
         icon: 'bulb',
       },
     ],
@@ -125,7 +130,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-lbi-cad',
         moduleKey: 'lbi_cad',
         title: 'Edit Layout Web-CAD',
-        description: 'Editor partisi SVG, label ruang & titik komponen (Admin)',
+        description: 'Editor partisi, label ruang & titik komponen',
         icon: 'drafting-compass',
       },
     ],
@@ -133,21 +138,22 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-gudangku',
     label: 'Gudangku',
-    tagline: 'Pembelian PR/PO/RO, rating vendor, DIT/RIT & Accurate',
+    tagline: 'Belanja MTC, pembelian PR/PO/RO, permintaan & stok',
     icon: 'boxes',
+    extraModuleKeys: ['gdk_opname'],
     subMenus: [
       {
         tabId: 'tab-gdk-summary',
         moduleKey: 'gdk_summary',
         title: 'Money Expense & Gudangku',
-        description: 'Money Expense (Belanja MTC), Gudangku (Stok & Part MTC) & rating harga vendor',
+        description: 'Belanja MTC, stok part & rating harga vendor',
         icon: 'chart-histogram',
       },
       {
         tabId: 'tab-gdk-purchasing',
         moduleKey: 'gdk_purchasing',
         title: 'Pembelian (PR / PO / RO)',
-        description: 'Purchase Request, Purchase Order & Receiving Order atomik',
+        description: 'Purchase Request, Purchase Order & Receiving Order',
         icon: 'shopping-cart',
       },
       {
@@ -161,7 +167,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-gdk-new-item-pr',
         moduleKey: 'gdk_new_item_pr',
         title: 'Permintaan Barang Baru',
-        description: 'Form permintaan pembelian barang jenis baru (belum terdaftar di master stok), TTD digital & cetak A4 Landscape',
+        description: 'Pengajuan barang jenis baru, TTD digital & cetak A4',
         icon: 'document',
         defaultSubTabTitle: 'Form Barang Baru',
       },
@@ -169,14 +175,14 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-gdk-stock',
         moduleKey: 'gdk_stock',
         title: 'Inventory & Stok',
-        description: 'Stok aktual, cocokkan Accurate, mutasi, opname & pemakaian',
+        description: 'Stok aktual, cocokkan Accurate, mutasi & stock opname',
         icon: 'package',
       },
       {
         tabId: 'tab-master-uom',
         moduleKey: 'master_uom',
         title: 'Kategori & Satuan (UOM)',
-        description: 'List Kategori Sparepart, Kategori Aset & List Satuan (UOM)',
+        description: 'Kategori sparepart, kategori pekerjaan & satuan UOM',
         icon: 'layers',
         defaultSubTabTitle: 'Kategori & Satuan (UOM)',
       },
@@ -185,15 +191,16 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-database',
     label: 'Database',
-    tagline: '1 Master Data Terpadu: Master Data, Lokasi & Aset, Pengaturan & Utilitas',
+    tagline: 'Master sparepart, teknisi, lokasi, aset & pengaturan',
     icon: 'database',
+    extraModuleKeys: ['master_tool', 'master_vendor', 'gdk_merge', 'suhu_shift', 'sys_shift_rules'],
     subMenus: [
       {
         section: 'MASTER DATA',
         tabId: 'tab-gdk-sparepart',
         moduleKey: 'gdk_sparepart',
         title: '1. Sparepart',
-        description: 'List Sparepart, stok min/max & cetak QR 35x35 mm',
+        description: 'Daftar sparepart, konversi satuan, stok min/max & QR 35x35 mm',
         icon: 'package',
         defaultSubTabTitle: 'Daftar Master Sparepart',
       },
@@ -202,7 +209,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-master-tech',
         moduleKey: 'master_tech',
         title: '2. Teknisi & Shift',
-        description: 'Database Master Teknisi & Jam Operasional (Shift & Pengisian Menu)',
+        description: 'Master teknisi & jam operasional shift',
         icon: 'users',
       },
       {
@@ -210,39 +217,39 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-master-areas',
         moduleKey: 'master_areas',
         title: '3. Gedung',
-        description: 'Daftar Gedung induk (LBI 1, LBI 2 - Mandu, LBI 2 - Seaweed, Non-Gedung)',
+        description: 'Daftar gedung induk fasilitas LBI',
         icon: 'building',
       },
       {
         section: 'LOKASI & ASET',
         tabId: 'tab-master-rooms',
         moduleKey: 'master_rooms',
-        title: '5. Ruangan / Area',
-        description: 'Daftar Ruangan & Area per Gedung (kode otomatis RM01, RM02 tanpa strip)',
+        title: '4. Ruangan / Area',
+        description: 'Daftar ruangan & area per gedung (kode RM01, RM02)',
         icon: 'apps',
       },
       {
         section: 'LOKASI & ASET',
         tabId: 'tab-master-asset',
         moduleKey: 'master_asset',
-        title: '6. Alat / Mesin',
-        description: 'Kartu Mesin (EQP/XXX/YYYYMM/RMXX/AAA-XX/ME/GEDUNG), QR 50x50 mm & Alat MTC',
+        title: '5. Alat / Mesin',
+        description: 'Kartu mesin, QR 50x50 mm & master alat kerja MTC',
         icon: 'microchip',
       },
       {
         section: 'LOKASI & ASET',
         tabId: 'tab-master-initials',
         moduleKey: 'master_initials',
-        title: '7. Master Inisial Mesin',
-        description: 'Kamus 3 huruf kapital (CMP, BOI, ACU) untuk auto-lookup ID Equipment',
+        title: '6. Master Inisial Mesin',
+        description: 'Kamus inisial 3 huruf kapital untuk kode equipment',
         icon: 'tags',
       },
       {
         section: 'MASTER DATA',
         tabId: 'tab-master-signatures',
         moduleKey: 'master_signatures',
-        title: 'Master Tanda Tangan',
-        description: 'Database terpusat TTD PNG transparan (Pemohon, Head Dept, Teknisi, QC, User, Koor MTC)',
+        title: '7. Master Tanda Tangan',
+        description: 'Daftar TTD PNG transparan untuk dokumen MTC',
         icon: 'pencil',
       },
       {
@@ -250,7 +257,7 @@ const NAV_GROUPS: NavGroup[] = [
         tabId: 'tab-gdk-setting',
         moduleKey: 'gdk_setting',
         title: '8. Pengaturan Data',
-        description: 'Setting Gudangku & Jenis Aktivitas, Gabung Excel & Vendor',
+        description: 'Setting Gudangku, jenis aktivitas, gabung Excel & vendor',
         icon: 'settings-sliders',
       },
     ],
@@ -258,14 +265,14 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-inventaris-alat',
     label: 'Inventaris Alat',
-    tagline: 'Peminjaman, pengembalian & sinkronisasi alat kerja MTC',
+    tagline: 'Peminjaman & pengembalian alat kerja MTC',
     icon: 'tool-box',
     subMenus: [
       {
         tabId: 'tab-tool-loans',
         moduleKey: 'tool_loans',
         title: 'Peminjaman Alat',
-        description: 'Pinjam, kembalikan & tambah alat baru ke Master Alat',
+        description: 'Pinjam, kembalikan & registrasi alat ke Master Alat',
         icon: 'tool-box',
       },
     ],
@@ -273,21 +280,21 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-notifikasi',
     label: 'Notifikasi',
-    tagline: 'Pusat peringatan real-time lintas modul & TTD penanda',
+    tagline: 'Daftar notifikasi lintas modul & pengaturan penerima',
     icon: 'bell',
     subMenus: [
       {
         tabId: 'tab-notif-center',
         moduleKey: 'notif_center',
         title: 'Pusat Notifikasi',
-        description: 'Notifikasi real-time WO, PM, Gudangku & Laporan QR',
+        description: 'Notifikasi WO, PM, Gudangku & Laporan QR',
         icon: 'bell',
       },
       {
         tabId: 'tab-notif-setting',
         moduleKey: 'notif_setting',
         title: 'Setting Notifikasi',
-        description: 'Penerima notifikasi default & daftar TTD penanda',
+        description: 'Penerima default & daftar TTD penanda',
         icon: 'settings-sliders',
       },
     ],
@@ -295,36 +302,37 @@ const NAV_GROUPS: NavGroup[] = [
   {
     id: 'grp-sistem',
     label: 'Pengaturan Sistem & Akun',
-    tagline: 'Perangkat & Token, Manajemen Akun, WiFi & Geofencing, serta Log & Utilitas',
+    tagline: 'Perangkat, akun & RBAC, keamanan WiFi/GPS & log',
     icon: 'shield-check',
     roles: ['super_admin', 'admin'],
+    extraModuleKeys: ['sys_settings', 'sys_audit', 'sys_backup', 'sys_logs', 'sys_health'],
     subMenus: [
       {
         tabId: 'tab-sys-devices',
         moduleKey: 'sys_devices',
         title: '1. Perangkat & Token Teknisi',
-        description: 'Antrean approval perangkat baru, label HP Ops & status Aktif/Suspend',
+        description: 'Approval perangkat, label HP ops & status Aktif/Suspend',
         icon: 'microchip',
       },
       {
         tabId: 'tab-sys-users',
         moduleKey: 'sys_users',
         title: '2. Manajemen Akun & Device',
-        description: 'Akun, role, reset password & binding perangkat via Drag-Drop / Checklist',
+        description: 'Akun, role, hak akses RBAC & binding perangkat',
         icon: 'user-add',
       },
       {
         tabId: 'tab-sys-security',
         moduleKey: 'sys_security',
         title: '3. WiFi Kantor & Geofencing',
-        description: '3 saklar kunci teknisi, IP Public WiFi LBI & koordinat radius GPS',
+        description: 'Kunci akses teknisi, IP WiFi LBI & radius GPS',
         icon: 'map-marker',
       },
       {
         tabId: 'tab-sys-logs-utils',
         moduleKey: 'sys_logs_utils',
         title: '4. Log Akses & Utilitas Sistem',
-        description: 'Audit login/IP/GPS perangkat, pengaturan umum, backup & health',
+        description: 'Audit akses, pengaturan umum, backup & kesehatan data',
         icon: 'settings-sliders',
       },
     ],
@@ -337,47 +345,39 @@ interface SpotlightInfoCardProps {
   isOpenInTab: boolean;
 }
 
-/**
- * Kartu Spotlight Modul (MURNI INFORMASI / NON-CLICKABLE).
- * Tidak memiliki tombol navigasi dan tidak memicu aksi saat diklik.
- */
-const SpotlightInfoCard: React.FC<SpotlightInfoCardProps> = ({
-  sub,
-  groupTagline,
-  isOpenInTab,
-}) => (
-  <motion.div
-    key={sub.tabId}
-    initial={{ opacity: 0, x: -8, scale: 0.97 }}
-    animate={{ opacity: 1, x: 0, scale: 1 }}
-    exit={{ opacity: 0, x: -8, scale: 0.97 }}
-    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-    aria-hidden="true"
-    className="pointer-events-none select-none w-[min(272px,calc(100vw-4.5rem))] bg-[#0E1117] rounded-2xl border border-white/[0.10] shadow-[var(--shadow-luxury-popover)] p-4"
-  >
-    <div className="flex items-center justify-between gap-2">
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#E8C670]">
-        <FlaticonIcon name={sub.icon} variant="sr" size="xs" />
-        Info modul
-      </span>
-      {isOpenInTab && (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium mieruka-pill-normal">
-          Aktif di tab
+const SpotlightInfoCard: React.FC<SpotlightInfoCardProps> = React.memo(
+  ({ sub, groupTagline, isOpenInTab }) => (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none select-none w-[min(264px,calc(100vw-4.5rem))] bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/80 shadow-[var(--shadow-luxury-popover)] p-3.5"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+          <FlaticonIcon name={sub.icon} variant="sr" size="xs" />
+          Info modul
         </span>
-      )}
-    </div>
+        {isOpenInTab && (
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-medium mieruka-pill-normal">
+            Terbuka
+          </span>
+        )}
+      </div>
 
-    <div className="mt-2.5 space-y-1.5">
-      <h4 className="text-sm font-semibold text-[#F8FAFC] leading-snug">{sub.title}</h4>
-      <p className="text-xs text-[#A1A1AA] leading-relaxed">{sub.description}</p>
-      <p className="text-[11px] text-[#71717A] pt-2 border-t border-white/[0.06]">{groupTagline}</p>
+      <div className="mt-2 space-y-1">
+        <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">
+          {sub.title}
+        </h4>
+        <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
+          {sub.description}
+        </p>
+        <p className="text-[10px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
+          {groupTagline}
+        </p>
+      </div>
     </div>
-
-    <p className="mt-2.5 text-[11px] font-medium text-[#A1A1AA]">
-      Klik kotak ikon untuk membuka tab
-    </p>
-  </motion.div>
+  )
 );
+SpotlightInfoCard.displayName = 'SpotlightInfoCard';
 
 interface FloatingGroupPopoverProps {
   group: NavGroup;
@@ -397,11 +397,6 @@ interface FloatingGroupPopoverProps {
   onClose: () => void;
 }
 
-/**
- * Panel Grid Kotak Ikon + Nama Modul ala Accurate (terbuka saat klik ikon Primary Sidebar).
- * - Hover kotak ikon di dalam grid -> pop-up Spotlight Modul (non-clickable) di sisi kanan.
- * - Klik kotak ikon di dalam grid -> langsung buka modul ke Tab Bar.
- */
 const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
   group,
   anchorTop,
@@ -438,29 +433,25 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
     group.subMenus.length >= 5
       ? 'grid-cols-2 sm:grid-cols-3'
       : group.subMenus.length === 1
-      ? 'grid-cols-1'
-      : 'grid-cols-2';
+        ? 'grid-cols-1'
+        : 'grid-cols-2';
 
   const content = (
-    <motion.div
+    <div
       ref={(node) => {
         cardRef.current = node;
         popoverRef.current = node;
       }}
-      initial={{ opacity: 0, x: -8, scale: 0.98 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -8, scale: 0.98 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      style={{ top: `${Math.max(48, anchorTop)}px`, transformOrigin: 'left top' }}
-      className="fixed left-14 pl-2 z-[70] flex flex-col sm:flex-row items-start gap-2.5 max-w-[calc(100vw-4rem)] max-h-[calc(100vh-3.5rem)] overflow-y-auto sm:overflow-visible"
+      style={{ top: `${Math.max(48, anchorTop)}px` }}
+      className="fixed left-14 pl-2 z-[70] flex flex-col sm:flex-row items-start gap-2 max-w-[calc(100vw-4rem)] max-h-[calc(100vh-3.5rem)] overflow-y-auto sm:overflow-visible"
     >
-      {/* Grid Kotak Ikon + Nama Menu Saja */}
+      {/* Grid Kotak Ikon + Nama Menu */}
       <div
         onMouseLeave={() => setHoveredSub(null)}
-        className="w-[min(384px,calc(100vw-4.5rem))] max-h-[calc(100vh-4rem)] overflow-y-auto bg-[#181C26] text-[#F8FAFC] rounded-2xl shadow-[var(--shadow-luxury-popover)] border border-white/[0.10] p-3 lenis-scroller"
+        className="w-[min(384px,calc(100vw-4.5rem))] max-h-[calc(100vh-4rem)] overflow-y-auto bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc] rounded-xl shadow-[var(--shadow-luxury-popover)] border border-slate-200 dark:border-slate-700/80 p-3 lenis-scroller"
       >
-        <div className="px-1.5 pb-2.5 mb-2.5 border-b border-white/[0.08] flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#E8C670] flex items-center gap-1.5">
+        <div className="px-1 pb-2 mb-2 border-b border-slate-200 dark:border-slate-700/70 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
             <FlaticonIcon name={group.icon} variant="sr" size="sm" />
             {group.label}
           </span>
@@ -468,7 +459,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel menu"
-            className="luxury-tactile w-6 h-6 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] flex items-center justify-center text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer"
+            className="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="xs" />
           </button>
@@ -485,15 +476,19 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
               <button
                 key={sub.tabId}
                 type="button"
-                onMouseEnter={() => setHoveredSub(sub)}
-                onFocus={() => setHoveredSub(sub)}
+                onMouseEnter={() => {
+                  setHoveredSub(sub);
+                  preloadModule(sub.moduleKey);
+                }}
+                onFocus={() => {
+                  setHoveredSub(sub);
+                  preloadModule(sub.moduleKey);
+                }}
                 onClick={() => onSelectSub(sub)}
-                className={`luxury-tactile relative rounded-xl border p-3 flex flex-col items-center justify-center text-center gap-2 min-h-24 cursor-pointer transition-[transform,background-color,border-color] duration-[180ms] group ${
-                  isHovered
-                    ? 'bg-[#141821] border-[#D4AF37]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                    : isTabActive
-                    ? 'bg-[#141821] border-[#D4AF37]/35'
-                    : 'bg-[#141821]/80 border-white/[0.07] hover:border-[#D4AF37]/35 hover:bg-[#141821]'
+                className={`relative rounded-xl border p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-22 cursor-pointer transition-colors group ${
+                  isHovered || isTabActive
+                    ? 'bg-amber-50/70 dark:bg-[#1e293b] border-amber-400/70 dark:border-amber-500/45'
+                    : 'bg-slate-50 dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-amber-400/60 hover:bg-amber-50/40 dark:hover:bg-[#1e293b]'
                 }`}
               >
                 {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
@@ -511,8 +506,8 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                         onSelectPmOutstanding();
                       }
                     }}
-                    title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini — klik untuk buka Outstanding PM`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-500 text-white hover:bg-rose-400"
+                    title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-600 text-white hover:bg-rose-500"
                   >
                     {pmAlertCount}
                   </span>
@@ -532,8 +527,8 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                         onSelectActivityOutstanding();
                       }
                     }}
-                    title={`${outstandingCount} Outstanding Activity aktif — klik untuk buka Outstanding Activity`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis hover:brightness-110"
+                    title={`${outstandingCount} Outstanding Activity aktif`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
                   >
                     {outstandingCount}
                   </span>
@@ -553,40 +548,40 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                         onSelectWoOutstanding();
                       }
                     }}
-                    title={`${outstandingWoCount} Outstanding Work Order aktif — klik untuk buka Outstanding WO`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada hover:brightness-110"
+                    title={`${outstandingWoCount} Outstanding WO aktif`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
                   >
                     {outstandingWoCount}
                   </span>
                 )}
                 {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
                   <span
-                    title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                    title={`${pendingDevicesCount} perangkat menunggu approval`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
                   >
                     {pendingDevicesCount}
                   </span>
                 )}
                 {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
                   <span
-                    title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
+                    title={`${pendingNewItemPrCount} permintaan barang baru`}
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
                   >
                     {pendingNewItemPrCount}
                   </span>
                 )}
                 {alreadyOpen && (
                   <span
-                    title="Tab sedang terbuka"
+                    title="Tab terbuka"
                     className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-emerald-500"
                   />
                 )}
 
                 <span
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-colors duration-[180ms] ${
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors ${
                     isHovered || isTabActive
-                      ? 'luxury-btn-gold border-[#F3DC99]/40 text-[#0B0D12]'
-                      : 'bg-[#0E1117] border-white/[0.08] text-[#E8C670] group-hover:border-[#D4AF37]/35'
+                      ? 'bg-[#f59e0b] border-amber-500 text-[#0f172a]'
+                      : 'bg-white dark:bg-[#0f172a] border-slate-200 dark:border-slate-700 text-amber-700 dark:text-[#f59e0b] group-hover:border-amber-400'
                   }`}
                 >
                   <FlaticonIcon
@@ -599,8 +594,8 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                 <span
                   className={`text-[11px] font-medium leading-tight line-clamp-2 ${
                     isHovered || isTabActive
-                      ? 'text-[#F3DC99]'
-                      : 'text-[#F8FAFC] group-hover:text-[#F3DC99]'
+                      ? 'text-amber-900 dark:text-amber-300'
+                      : 'text-[#0f172a] dark:text-[#f8fafc]'
                   }`}
                 >
                   {sub.title}
@@ -610,22 +605,24 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
           };
 
           if (!hasSections) {
-            return <div className={`grid ${gridColsClass} gap-2`}>{group.subMenus.map(renderTile)}</div>;
+            return (
+              <div className={`grid ${gridColsClass} gap-2`}>{group.subMenus.map(renderTile)}</div>
+            );
           }
 
           const sections: Array<{ name: string; items: SubMenuOption[] }> = [];
           group.subMenus.forEach((sub) => {
-            const name = sub.section || 'LAINNYA';
+            const name = sub.section || 'Lainnya';
             const existing = sections.find((sec) => sec.name === name);
             if (existing) existing.items.push(sub);
             else sections.push({ name, items: [sub] });
           });
 
           return (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {sections.map((sec) => (
                 <div key={sec.name} className="space-y-1.5">
-                  <p className="text-[10px] font-semibold tracking-wider text-[#E8C670]/90 px-1">
+                  <p className="text-[10px] font-semibold text-slate-500 dark:text-amber-300/90 px-1">
                     {sec.name}
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -638,39 +635,30 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
         })()}
       </div>
 
-      {/* Pop-up Spotlight Modul Samping — HANYA muncul saat hover tile, NON-CLICKABLE */}
-      <AnimatePresence mode="wait">
-        {hoveredSub && (
-          <SpotlightInfoCard
-            sub={hoveredSub}
-            groupTagline={group.tagline}
-            isOpenInTab={tabs.some((t) => t.id === hoveredSub.tabId)}
-          />
-        )}
-      </AnimatePresence>
-    </motion.div>
+      {/* Hover Spotlight Non-Clickable (Instant 0ms) */}
+      {hoveredSub && (
+        <SpotlightInfoCard
+          sub={hoveredSub}
+          groupTagline={group.tagline}
+          isOpenInTab={tabs.some((t) => t.id === hoveredSub.tabId)}
+        />
+      )}
+    </div>
   );
 
   if (typeof document === 'undefined') return content;
   return createPortal(content, document.body);
 };
 
-/**
- * Zona 1 — Primary Luxury Rail & Unified Sidebar (ala Accurate):
- * 1. Hover ikon Primary Sidebar -> hanya tampil tooltip nama grup menu (panel grid tidak terbuka).
- * 2. Klik ikon Primary Sidebar -> baru membuka panel grid ikon + nama modul.
- * 3. Hover tile di dalam grid -> pop-up Spotlight Modul (murni info non-clickable). Klik tile untuk buka tab.
- */
-export const SidebarPopover: React.FC = () => {
-  const {
-    currentUser,
-    tabs,
-    activeTabId,
-    openTab,
-    setPendingPmNavigation,
-    setPendingActivitySection,
-    setPendingWoSection,
-  } = useTabStore();
+export const SidebarPopover: React.FC = React.memo(() => {
+  const currentUser = useTabStore((s) => s.currentUser);
+  const tabs = useTabStore((s) => s.tabs);
+  const activeTabId = useTabStore((s) => s.activeTabId);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingPmNavigation = useTabStore((s) => s.setPendingPmNavigation);
+  const setPendingActivitySection = useTabStore((s) => s.setPendingActivitySection);
+  const setPendingWoSection = useTabStore((s) => s.setPendingWoSection);
+
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const { data: shiftRules = [] } = useShiftRulesConfig();
@@ -683,26 +671,32 @@ export const SidebarPopover: React.FC = () => {
   );
 
   const { data: outstandings = [] } = useActivityOutstandings();
-  const outstandingCount = outstandings.filter(
-    (o) =>
-      o.status === 'Open' &&
-      isItemVisibleInShift(o.target_shift, activeShiftNo, isAdmin)
-  ).length;
+  const outstandingCount = useMemo(
+    () =>
+      outstandings.filter(
+        (o) => o.status === 'Open' && isItemVisibleInShift(o.target_shift, activeShiftNo, isAdmin)
+      ).length,
+    [outstandings, activeShiftNo, isAdmin]
+  );
 
   const { data: workOrders = [] } = useWorkOrdersV4();
-  const outstandingWoCount = workOrders.filter(
-    (w) =>
-      WORK_ORDER_OUTSTANDING_STATUSES.has(w.status) &&
-      isItemVisibleInShift(w.target_shift, activeShiftNo, isAdmin)
-  ).length;
+  const outstandingWoCount = useMemo(
+    () =>
+      workOrders.filter(
+        (w) =>
+          WORK_ORDER_OUTSTANDING_STATUSES.has(w.status) &&
+          isItemVisibleInShift(w.target_shift, activeShiftNo, isAdmin)
+      ).length,
+    [workOrders, activeShiftNo, isAdmin]
+  );
+
   const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
   const pmAlertCount = shiftPmAlerts.count;
-  const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(
-    isSuperAdmin(currentUser?.role)
-  );
+  const { data: pendingDevicesCount = 0 } = usePendingDevicesCount(isSuperAdmin(currentUser?.role));
   const { data: pendingNewItemPrCount = 0 } = usePendingNewItemPrCount(
     isAdminOrSuper(currentUser?.role)
   );
+
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [anchorTop, setAnchorTop] = useState<number>(52);
   const [hoveredRail, setHoveredRail] = useState<{
@@ -722,19 +716,27 @@ export const SidebarPopover: React.FC = () => {
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const { canViewModule } = useGranularRbac();
-  const activeTab = tabs.find((t) => t.id === activeTabId);
+  const activeTab = useMemo(() => tabs.find((t) => t.id === activeTabId), [tabs, activeTabId]);
+  const activeCanonicalModuleKey = useMemo(
+    () => (activeTab ? normalizeModuleTarget(activeTab.moduleKey).moduleKey : null),
+    [activeTab]
+  );
 
-  const visibleGroups = NAV_GROUPS.map((grp) => {
-    if (grp.directTab && !canViewModule(grp.directTab.moduleKey)) {
-      return null;
-    }
-    if (grp.subMenus) {
-      const allowedSubMenus = grp.subMenus.filter((sm) => canViewModule(sm.moduleKey));
-      if (allowedSubMenus.length === 0) return null;
-      return { ...grp, subMenus: allowedSubMenus };
-    }
-    return grp;
-  }).filter((g): g is NavGroup => g !== null);
+  const visibleGroups = useMemo(
+    () =>
+      NAV_GROUPS.map((grp) => {
+        if (grp.directTab && !canViewModule(grp.directTab.moduleKey)) {
+          return null;
+        }
+        if (grp.subMenus) {
+          const allowedSubMenus = grp.subMenus.filter((sm) => canViewModule(sm.moduleKey));
+          if (allowedSubMenus.length === 0) return null;
+          return { ...grp, subMenus: allowedSubMenus };
+        }
+        return grp;
+      }).filter((g): g is NavGroup => g !== null),
+    [canViewModule]
+  );
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -768,394 +770,374 @@ export const SidebarPopover: React.FC = () => {
     <aside
       ref={sidebarRef}
       aria-label="Primary Sidebar"
-      className={`relative bg-[#080A0E] text-[#A1A1AA] flex flex-col py-2.5 select-none shrink-0 z-40 border-r border-white/[0.08] overflow-hidden ${
+      className={`relative bg-white dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 flex flex-col py-2 select-none shrink-0 z-40 border-r border-slate-200 dark:border-slate-800 overflow-hidden ${
         isSidebarExpanded ? 'w-68' : 'w-14'
       }`}
     >
       {/* Brand Row */}
-      <div className="px-2 mb-3 flex items-center gap-2.5 shrink-0">
+      <div className="px-2 mb-2.5 flex items-center gap-2.5 shrink-0">
         <div
-          className="w-10 h-10 rounded-xl bg-[#141821] border border-[#D4AF37]/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] text-[#F3DC99] font-semibold text-xs flex items-center justify-center shrink-0"
+          className="w-10 h-10 rounded-lg bg-amber-50 dark:bg-[#152033] border border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 font-semibold text-xs flex items-center justify-center shrink-0"
           title="MTCCore LBI — PT Laukita Bersama Indonesia"
         >
           LBI
         </div>
         {isSidebarExpanded && (
-          <motion.div
-            initial={{ opacity: 0, x: -6 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="min-w-0 whitespace-nowrap"
-          >
-            <p className="text-xs font-semibold text-[#F8FAFC] leading-tight">
-              MTCCore <span className="text-[#E8C670]">LBI</span>
+          <div className="min-w-0 whitespace-nowrap">
+            <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-tight">
+              MTCCore <span className="text-amber-700 dark:text-[#f59e0b]">LBI</span>
             </p>
-            <p className="text-[10px] text-[#71717A] leading-tight tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight tabular-nums">
               {visibleGroups.length} grup menu
             </p>
-          </motion.div>
+          </div>
         )}
       </div>
 
-      {/* 9-Group Navigation */}
-      <LayoutGroup id="primary-sidebar-rail">
-        <nav className="flex-1 flex flex-col gap-1 w-full px-2 overflow-y-auto overflow-x-hidden py-0.5 lenis-scroller">
-          {visibleGroups.map((grp) => {
-            const isPopoverOpen = !isSidebarExpanded && openGroupId === grp.id;
-            const isGroupActive = grp.directTab
-              ? activeTab?.id === grp.directTab.tabId
-              : grp.subMenus?.some((sub) => sub.tabId === activeTab?.id);
-            const isAccOpen = isSidebarExpanded && expandedAccordionId === grp.id;
+      {/* 8-Group Navigation */}
+      <nav className="flex-1 flex flex-col gap-1 w-full px-2 overflow-y-auto overflow-x-hidden py-0.5 lenis-scroller">
+        {visibleGroups.map((grp) => {
+          const isPopoverOpen = !isSidebarExpanded && openGroupId === grp.id;
+          const isGroupActive = grp.directTab
+            ? activeTab?.id === grp.directTab.tabId ||
+              activeCanonicalModuleKey === grp.directTab.moduleKey
+            : Boolean(
+                grp.subMenus?.some(
+                  (sub) =>
+                    sub.tabId === activeTab?.id ||
+                    sub.moduleKey === activeTab?.moduleKey ||
+                    sub.moduleKey === activeCanonicalModuleKey
+                ) ||
+                  (activeTab && grp.extraModuleKeys?.includes(activeTab.moduleKey))
+              );
+          const isAccOpen = isSidebarExpanded && expandedAccordionId === grp.id;
 
-            return (
-              <div key={grp.id} className="relative w-full shrink-0">
-                <button
-                  type="button"
-                  onMouseEnter={(e) => {
-                    if (!isSidebarExpanded) {
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setHoveredRail({
-                        id: grp.id,
-                        label: grp.label,
-                        top: rect.top + rect.height / 2,
-                      });
+          return (
+            <div key={grp.id} className="relative w-full shrink-0">
+              <button
+                type="button"
+                onMouseEnter={(e) => {
+                  if (grp.directTab) {
+                    preloadModule(grp.directTab.moduleKey);
+                  } else if (grp.subMenus) {
+                    preloadModules(grp.subMenus.map((s) => s.moduleKey));
+                  }
+                  if (!isSidebarExpanded) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setHoveredRail({
+                      id: grp.id,
+                      label: grp.label,
+                      top: rect.top + rect.height / 2,
+                    });
+                  }
+                }}
+                onMouseLeave={() => {
+                  setHoveredRail((prev) => (prev?.id === grp.id ? null : prev));
+                }}
+                onClick={(e) => {
+                  setHoveredRail(null);
+                  if (grp.directTab) {
+                    openTab({
+                      id: grp.directTab.tabId,
+                      moduleKey: grp.directTab.moduleKey,
+                      title: grp.directTab.title,
+                      pinned: grp.directTab.pinned,
+                    });
+                    setOpenGroupId(null);
+                  } else if (isSidebarExpanded) {
+                    setExpandedAccordionId((prev) => (prev === grp.id ? null : grp.id));
+                  } else {
+                    setAnchorTop(e.currentTarget.getBoundingClientRect().top);
+                    setOpenGroupId((prev) => (prev === grp.id ? null : grp.id));
+                  }
+                }}
+                aria-label={grp.label}
+                className={`group w-full h-10 rounded-lg flex items-center cursor-pointer relative transition-colors border ${
+                  isSidebarExpanded ? 'pr-2.5 gap-2.5 justify-start' : 'justify-start'
+                } ${
+                  isGroupActive
+                    ? 'bg-amber-50 dark:bg-[#1e293b] text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-500/40'
+                    : isPopoverOpen || isAccOpen
+                      ? 'bg-slate-100 dark:bg-white/[0.08] text-[#0f172a] dark:text-[#f8fafc] border-amber-300/70 dark:border-amber-500/35'
+                      : 'text-[#475569] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-[#0f172a] dark:hover:text-[#f8fafc] border-transparent'
+                }`}
+              >
+                <span className="w-10 h-10 flex items-center justify-center shrink-0 relative">
+                  <FlaticonIcon
+                    name={grp.icon}
+                    variant={isGroupActive || isPopoverOpen ? 'sr' : 'rr'}
+                    size="lg"
+                    className={
+                      isGroupActive || isPopoverOpen ? 'text-amber-700 dark:text-[#f59e0b]' : ''
                     }
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredRail((prev) => (prev?.id === grp.id ? null : prev));
-                  }}
-                  onClick={(e) => {
-                    setHoveredRail(null);
-                    if (grp.directTab) {
-                      openTab({
-                        id: grp.directTab.tabId,
-                        moduleKey: grp.directTab.moduleKey,
-                        title: grp.directTab.title,
-                        pinned: grp.directTab.pinned,
-                      });
-                      setOpenGroupId(null);
-                    } else if (isSidebarExpanded) {
-                      setExpandedAccordionId((prev) => (prev === grp.id ? null : grp.id));
-                    } else {
-                      setAnchorTop(e.currentTarget.getBoundingClientRect().top);
-                      setOpenGroupId((prev) => (prev === grp.id ? null : grp.id));
-                    }
-                  }}
-                  aria-label={grp.label}
-                  className={`luxury-tactile group w-full h-10 rounded-xl flex items-center cursor-pointer relative transition-[transform,background-color,border-color,color] duration-[180ms] ${
-                    isSidebarExpanded ? 'pr-2.5 gap-2.5 justify-start' : 'justify-start'
-                  } ${
-                    isGroupActive
-                      ? 'text-[#F3DC99]'
-                      : isPopoverOpen || isAccOpen
-                      ? 'bg-white/[0.08] text-[#F8FAFC] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#F8FAFC] border border-transparent'
-                  }`}
-                >
-                  {isGroupActive && (
-                    <motion.span
-                      layoutId="primary-sidebar-active-pill"
-                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0 rounded-xl bg-[#141821] border border-[#D4AF37]/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] z-0"
-                    />
-                  )}
-
-                  <span className="w-10 h-10 flex items-center justify-center shrink-0 relative z-10">
-                    <FlaticonIcon
-                      name={grp.icon}
-                      variant={isGroupActive || isPopoverOpen ? 'sr' : 'rr'}
-                      size="lg"
-                      className={`transition-colors duration-150 ${
-                        isGroupActive || isPopoverOpen ? 'text-[#E8C670]' : ''
-                      }`}
-                    />
-                    {!isSidebarExpanded &&
-                      grp.id === 'grp-maintenance' &&
-                      outstandingCount + outstandingWoCount + pmAlertCount > 0 && (
-                        <span
-                          title={`${outstandingCount} Outstanding Activity · ${outstandingWoCount} Outstanding WO · ${pmAlertCount} PM H-2 s/d Hari Ini`}
-                          className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
-                        >
-                          {outstandingCount + outstandingWoCount + pmAlertCount > 99
-                            ? '99+'
-                            : outstandingCount + outstandingWoCount + pmAlertCount}
-                        </span>
-                      )}
-                    {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
+                  />
+                  {!isSidebarExpanded &&
+                    grp.id === 'grp-maintenance' &&
+                    outstandingCount + outstandingWoCount + pmAlertCount > 0 && (
                       <span
-                        title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
-                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                        title={`${outstandingCount} Outstanding Activity · ${outstandingWoCount} Outstanding WO · ${pmAlertCount} PM`}
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
                       >
-                        {pendingDevicesCount > 99 ? '99+' : pendingDevicesCount}
+                        {outstandingCount + outstandingWoCount + pmAlertCount > 99
+                          ? '99+'
+                          : outstandingCount + outstandingWoCount + pmAlertCount}
                       </span>
                     )}
-                    {!isSidebarExpanded &&
-                      grp.id === 'grp-gudangku' &&
-                      pendingNewItemPrCount > 0 && (
-                        <span
-                          title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
-                          className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
-                        >
-                          {pendingNewItemPrCount > 99 ? '99+' : pendingNewItemPrCount}
-                        </span>
-                      )}
-                    {!isSidebarExpanded && grp.subMenus && (
+                  {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
+                    <span
+                      title={`${pendingDevicesCount} perangkat menunggu approval`}
+                      className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                    >
+                      {pendingDevicesCount > 99 ? '99+' : pendingDevicesCount}
+                    </span>
+                  )}
+                  {!isSidebarExpanded &&
+                    grp.id === 'grp-gudangku' &&
+                    pendingNewItemPrCount > 0 && (
                       <span
-                        className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
-                          isGroupActive || isPopoverOpen ? 'bg-[#D4AF37]' : 'bg-[#71717A]'
-                        }`}
+                        title={`${pendingNewItemPrCount} permintaan barang baru`}
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                      >
+                        {pendingNewItemPrCount > 99 ? '99+' : pendingNewItemPrCount}
+                      </span>
+                    )}
+                  {!isSidebarExpanded && grp.subMenus && (
+                    <span
+                      className={`absolute right-1.5 bottom-1.5 w-1.5 h-1.5 rounded-full ${
+                        isGroupActive || isPopoverOpen
+                          ? 'bg-amber-600 dark:bg-[#f59e0b]'
+                          : 'bg-slate-400 dark:bg-slate-500'
+                      }`}
+                    />
+                  )}
+                </span>
+
+                {isSidebarExpanded && (
+                  <div className="flex-1 min-w-0 flex items-center justify-between gap-2 whitespace-nowrap">
+                    <span className="text-xs font-semibold truncate">{grp.label}</span>
+                    {grp.subMenus && (
+                      <FlaticonIcon
+                        name="angle-small-down"
+                        size="sm"
+                        className={`shrink-0 ${
+                          isGroupActive
+                            ? 'text-amber-700 dark:text-[#f59e0b]'
+                            : 'text-slate-400 dark:text-slate-500'
+                        } ${isAccOpen ? 'rotate-180' : ''}`}
                       />
                     )}
-                  </span>
+                  </div>
+                )}
+              </button>
 
-                  {isSidebarExpanded && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex-1 min-w-0 flex items-center justify-between gap-2 relative z-10 whitespace-nowrap"
-                    >
-                      <span className="text-xs font-semibold truncate">{grp.label}</span>
-                      {grp.subMenus && (
-                        <FlaticonIcon
-                          name="angle-small-down"
-                          size="sm"
-                          className={`transition-transform duration-200 shrink-0 ${
-                            isGroupActive ? 'text-[#E8C670]' : 'text-[#71717A]'
-                          } ${isAccOpen ? 'rotate-180' : ''}`}
-                        />
-                      )}
-                    </motion.div>
-                  )}
-                </button>
-
-                {/* Inline Submenu Grid Kotak Ringkas (Saat Expanded — Hover Spotlight Non-Clickable, Klik Buka Tab) */}
-                <AnimatePresence initial={false}>
-                  {isAccOpen && grp.subMenus && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                      onMouseLeave={() => setExpandedHoverSub(null)}
-                      className="mt-1.5 mb-2 pl-2.5 pr-0.5 grid grid-cols-2 gap-1.5 border-l border-[#D4AF37]/20 ml-5"
-                    >
-                      {grp.subMenus.map((sub) => {
-                        const isSubActive = activeTab?.id === sub.tabId;
-                        const alreadyOpen = tabs.some((t) => t.id === sub.tabId);
-                        return (
-                          <button
-                            key={sub.tabId}
-                            type="button"
-                            onMouseEnter={(e) => {
-                              setExpandedHoverSub({
-                                sub,
-                                tagline: grp.tagline,
-                                top: e.currentTarget.getBoundingClientRect().top,
-                              });
-                            }}
-                            onClick={() => {
-                              setExpandedHoverSub(null);
-                              openTab({
-                                id: sub.tabId,
-                                moduleKey: sub.moduleKey,
-                                title: sub.title,
-                                defaultSubTabTitle: sub.defaultSubTabTitle,
-                              });
-                            }}
-                            className={`luxury-tactile relative rounded-xl border p-2.5 flex flex-col items-center justify-center text-center gap-1.5 cursor-pointer transition-[transform,background-color,border-color,color] duration-[180ms] ${
-                              isSubActive
-                                ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                                : 'bg-[#0E1117] border-white/[0.06] text-[#A1A1AA] hover:bg-[#141821] hover:border-[#D4AF37]/35 hover:text-[#F8FAFC]'
-                            }`}
+              {/* Inline Submenu Grid (Expanded Mode) */}
+              {isAccOpen && grp.subMenus && (
+                <div
+                  onMouseLeave={() => setExpandedHoverSub(null)}
+                  className="mt-1.5 mb-2 pl-2.5 pr-0.5 grid grid-cols-2 gap-1.5 border-l border-amber-400/40 dark:border-amber-500/25 ml-5"
+                >
+                  {grp.subMenus.map((sub) => {
+                    const isSubActive =
+                      activeTab?.id === sub.tabId ||
+                      activeCanonicalModuleKey === sub.moduleKey;
+                    const alreadyOpen = tabs.some((t) => t.id === sub.tabId);
+                    return (
+                      <button
+                        key={sub.tabId}
+                        type="button"
+                        onMouseEnter={(e) => {
+                          preloadModule(sub.moduleKey);
+                          setExpandedHoverSub({
+                            sub,
+                            tagline: grp.tagline,
+                            top: e.currentTarget.getBoundingClientRect().top,
+                          });
+                        }}
+                        onClick={() => {
+                          setExpandedHoverSub(null);
+                          openTab({
+                            id: sub.tabId,
+                            moduleKey: sub.moduleKey,
+                            title: sub.title,
+                            defaultSubTabTitle: sub.defaultSubTabTitle,
+                          });
+                        }}
+                        className={`relative rounded-lg border p-2 flex flex-col items-center justify-center text-center gap-1 cursor-pointer transition-colors ${
+                          isSubActive
+                            ? 'bg-amber-50 dark:bg-[#1e293b] border-amber-400 dark:border-amber-500/45 text-amber-900 dark:text-amber-300'
+                            : 'bg-slate-50 dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-300 hover:bg-amber-50/50 dark:hover:bg-[#1e293b] hover:border-amber-400/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                        }`}
+                      >
+                        {alreadyOpen && (
+                          <span
+                            title="Tab terbuka"
+                            className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500"
+                          />
+                        )}
+                        {sub.moduleKey === 'act_logbook' && outstandingCount > 0 && (
+                          <span
+                            title={`${outstandingCount} Outstanding Activity aktif`}
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
                           >
-                            {alreadyOpen && (
-                              <span
-                                title="Tab terbuka"
-                                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
-                              />
-                            )}
-                            {sub.moduleKey === 'act_logbook' && outstandingCount > 0 && (
-                              <span
-                                title={`${outstandingCount} Outstanding Activity aktif`}
-                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
-                              >
-                                {outstandingCount}
-                              </span>
-                            )}
-                            {sub.moduleKey === 'wo_list' && outstandingWoCount > 0 && (
-                              <span
-                                title={`${outstandingWoCount} Outstanding WO aktif`}
-                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
-                              >
-                                {outstandingWoCount}
-                              </span>
-                            )}
-                            {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
-                              <span
-                                title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
-                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-500 text-white"
-                              >
-                                {pmAlertCount}
-                              </span>
-                            )}
-                            {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
-                              <span
-                                title={`${pendingDevicesCount} Antrean Perangkat PENDING`}
-                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
-                              >
-                                {pendingDevicesCount}
-                              </span>
-                            )}
-                            {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
-                              <span
-                                title={`${pendingNewItemPrCount} Permintaan Barang Baru Menunggu Verifikasi`}
-                                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-500 text-white"
-                              >
-                                {pendingNewItemPrCount}
-                              </span>
-                            )}
-                            <span
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
-                                isSubActive
-                                  ? 'luxury-btn-gold border-[#F3DC99]/40 text-[#0B0D12]'
-                                  : 'bg-[#D4AF37]/10 border-[#D4AF37]/20 text-[#E8C670]'
-                              }`}
-                            >
-                              <FlaticonIcon
-                                name={sub.icon}
-                                variant={isSubActive || alreadyOpen ? 'sr' : 'rr'}
-                                size="xs"
-                              />
-                            </span>
-                            <span className="text-[10px] font-semibold leading-tight line-clamp-2">
-                              {sub.title}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            );
-          })}
-        </nav>
-      </LayoutGroup>
+                            {outstandingCount}
+                          </span>
+                        )}
+                        {sub.moduleKey === 'wo_list' && outstandingWoCount > 0 && (
+                          <span
+                            title={`${outstandingWoCount} Outstanding WO aktif`}
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-waspada"
+                          >
+                            {outstandingWoCount}
+                          </span>
+                        )}
+                        {sub.moduleKey === 'pm_schedule' && pmAlertCount > 0 && (
+                          <span
+                            title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-600 text-white"
+                          >
+                            {pmAlertCount}
+                          </span>
+                        )}
+                        {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
+                          <span
+                            title={`${pendingDevicesCount} perangkat menunggu approval`}
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
+                          >
+                            {pendingDevicesCount}
+                          </span>
+                        )}
+                        {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
+                          <span
+                            title={`${pendingNewItemPrCount} permintaan barang baru`}
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
+                          >
+                            {pendingNewItemPrCount}
+                          </span>
+                        )}
+                        <span
+                          className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                            isSubActive
+                              ? 'bg-[#f59e0b] border-amber-500 text-[#0f172a]'
+                              : 'bg-white dark:bg-[#0f172a] border-slate-200 dark:border-slate-700 text-amber-700 dark:text-[#f59e0b]'
+                          }`}
+                        >
+                          <FlaticonIcon
+                            name={sub.icon}
+                            variant={isSubActive || alreadyOpen ? 'sr' : 'rr'}
+                            size="xs"
+                          />
+                        </span>
+                        <span className="text-[10px] font-medium leading-tight line-clamp-2">
+                          {sub.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
 
-      {/* Portaled Tooltip Nama Grup Saja saat Hover Ikon Primary Sidebar (Tanpa Buka Panel) */}
+      {/* Portaled Rail Hover Tooltip (Instant 0ms) */}
       {typeof document !== 'undefined' &&
+        !isSidebarExpanded &&
+        hoveredRail &&
+        openGroupId !== hoveredRail.id &&
         createPortal(
-          <AnimatePresence>
-            {!isSidebarExpanded && hoveredRail && openGroupId !== hoveredRail.id && (
-              <motion.div
-                key={hoveredRail.id}
-                initial={{ opacity: 0, x: -4, scale: 0.96 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -4, scale: 0.96 }}
-                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                style={{ top: hoveredRail.top, transform: 'translateY(-50%)' }}
-                className="pointer-events-none select-none fixed left-14 ml-2 z-[80] px-2.5 py-1.5 rounded-lg bg-[#181C26] border border-white/[0.10] shadow-[var(--shadow-luxury-popover)] text-xs font-medium text-[#F3DC99] whitespace-nowrap"
-              >
-                {hoveredRail.label}
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <div
+            style={{ top: hoveredRail.top, transform: 'translateY(-50%)' }}
+            className="pointer-events-none select-none fixed left-14 ml-2 z-[80] px-2.5 py-1 rounded-md bg-[#0f172a] dark:bg-[#1e293b] border border-slate-700 shadow-lg text-xs font-medium text-[#f8fafc] whitespace-nowrap"
+          >
+            {hoveredRail.label}
+          </div>,
           document.body
         )}
 
-      {/* Portaled Accurate Grid (Terbuka Saat Klik Ikon Rail) + Hover Spotlight Non-Clickable */}
-      <AnimatePresence>
-        {activeFloatingGroup && (
-          <FloatingGroupPopover
-            key={activeFloatingGroup.id}
-            group={activeFloatingGroup}
-            anchorTop={anchorTop}
-            tabs={tabs}
-            activeTabId={activeTabId}
-            outstandingCount={outstandingCount}
-            outstandingWoCount={outstandingWoCount}
-            pmAlertCount={pmAlertCount}
-            pendingDevicesCount={pendingDevicesCount}
-            pendingNewItemPrCount={pendingNewItemPrCount}
-            popoverRef={popoverRef}
-            onClose={() => setOpenGroupId(null)}
-            onSelectActivityOutstanding={() => {
-              setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
-              openTab({
-                id: 'tab-act-logbook',
-                moduleKey: 'act_logbook',
-                title: 'Activity (Logbook Shift)',
-                defaultSubTabTitle: 'Outstanding Activity',
-              });
-              setOpenGroupId(null);
-            }}
-            onSelectWoOutstanding={() => {
-              setPendingWoSection({ view: 'outstanding', nonce: Date.now() });
-              openTab({
-                id: 'tab-wo-main',
-                moduleKey: 'wo_list',
-                title: 'Work Order (WO)',
-                defaultSubTabTitle: 'Outstanding WO',
-              });
-              setOpenGroupId(null);
-            }}
-            onSelectPmOutstanding={() => {
-              setPendingPmNavigation({
-                view: 'outstanding',
-                outstandingFilter: 'h2_today',
-                nonce: Date.now(),
-              });
-              openTab({
-                id: 'tab-pm-schedule',
-                moduleKey: 'pm_schedule',
-                title: 'Preventive (PM)',
-                defaultSubTabTitle: 'Jadwal & Monitoring PM',
-              });
-              setOpenGroupId(null);
-            }}
-            onSelectSub={(sub) => {
-              openTab({
-                id: sub.tabId,
-                moduleKey: sub.moduleKey,
-                title: sub.title,
-                defaultSubTabTitle: sub.defaultSubTabTitle,
-              });
-              setOpenGroupId(null);
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {/* Portaled Module Grid Popover */}
+      {activeFloatingGroup && (
+        <FloatingGroupPopover
+          key={activeFloatingGroup.id}
+          group={activeFloatingGroup}
+          anchorTop={anchorTop}
+          tabs={tabs}
+          activeTabId={activeTabId}
+          outstandingCount={outstandingCount}
+          outstandingWoCount={outstandingWoCount}
+          pmAlertCount={pmAlertCount}
+          pendingDevicesCount={pendingDevicesCount}
+          pendingNewItemPrCount={pendingNewItemPrCount}
+          popoverRef={popoverRef}
+          onClose={() => setOpenGroupId(null)}
+          onSelectActivityOutstanding={() => {
+            setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
+            openTab({
+              id: 'tab-act-logbook',
+              moduleKey: 'act_logbook',
+              title: 'Activity (Logbook Shift)',
+              defaultSubTabTitle: 'Outstanding Activity',
+            });
+            setOpenGroupId(null);
+          }}
+          onSelectWoOutstanding={() => {
+            setPendingWoSection({ view: 'outstanding', nonce: Date.now() });
+            openTab({
+              id: 'tab-wo-main',
+              moduleKey: 'wo_list',
+              title: 'Work Order (WO)',
+              defaultSubTabTitle: 'Outstanding WO',
+            });
+            setOpenGroupId(null);
+          }}
+          onSelectPmOutstanding={() => {
+            setPendingPmNavigation({
+              view: 'outstanding',
+              outstandingFilter: 'h2_today',
+              nonce: Date.now(),
+            });
+            openTab({
+              id: 'tab-pm-schedule',
+              moduleKey: 'pm_schedule',
+              title: 'Preventive (PM)',
+              defaultSubTabTitle: 'Jadwal & Monitoring PM',
+            });
+            setOpenGroupId(null);
+          }}
+          onSelectSub={(sub) => {
+            openTab({
+              id: sub.tabId,
+              moduleKey: sub.moduleKey,
+              title: sub.title,
+              defaultSubTabTitle: sub.defaultSubTabTitle,
+            });
+            setOpenGroupId(null);
+          }}
+        />
+      )}
 
-      {/* Portaled Hover Spotlight Non-Clickable untuk Mode Sidebar Expanded */}
+      {/* Portaled Hover Spotlight for Expanded Mode */}
       {typeof document !== 'undefined' &&
+        isSidebarExpanded &&
+        expandedHoverSub &&
         createPortal(
-          <AnimatePresence mode="wait">
-            {isSidebarExpanded && expandedHoverSub && (
-              <motion.div
-                key={expandedHoverSub.sub.tabId}
-                initial={{ opacity: 0, x: -10, scale: 0.96 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -10, scale: 0.96 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                style={{
-                  top: `${Math.max(48, Math.min(expandedHoverSub.top, window.innerHeight - 220))}px`,
-                }}
-                className="fixed left-[17.5rem] z-[70] pointer-events-none"
-              >
-                <SpotlightInfoCard
-                  sub={expandedHoverSub.sub}
-                  groupTagline={expandedHoverSub.tagline}
-                  isOpenInTab={tabs.some((t) => t.id === expandedHoverSub.sub.tabId)}
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <div
+            style={{
+              top: `${Math.max(48, Math.min(expandedHoverSub.top, window.innerHeight - 200))}px`,
+            }}
+            className="fixed left-[17.5rem] z-[70] pointer-events-none"
+          >
+            <SpotlightInfoCard
+              sub={expandedHoverSub.sub}
+              groupTagline={expandedHoverSub.tagline}
+              isOpenInTab={tabs.some((t) => t.id === expandedHoverSub.sub.tabId)}
+            />
+          </div>,
           document.body
         )}
 
-      {/* Expand / Collapse Toggle Button */}
-      <div className="pt-2 px-2 border-t border-white/[0.08] w-full shrink-0">
+      {/* Expand / Collapse Toggle */}
+      <div className="pt-2 px-2 border-t border-slate-200 dark:border-slate-800 w-full shrink-0">
         <button
           type="button"
           onClick={() => {
@@ -1165,16 +1147,16 @@ export const SidebarPopover: React.FC = () => {
             setIsSidebarExpanded((prev) => !prev);
           }}
           aria-expanded={isSidebarExpanded}
-          title={isSidebarExpanded ? 'Ciutkan Sidebar' : 'Tampilkan Nama Menu'}
-          className={`luxury-tactile w-full h-10 rounded-xl flex items-center cursor-pointer transition-colors duration-[180ms] ${
+          title={isSidebarExpanded ? 'Ciutkan Sidebar' : 'Perluas Sidebar'}
+          className={`w-full h-9 rounded-lg flex items-center cursor-pointer transition-colors border ${
             isSidebarExpanded ? 'pr-2.5 gap-2.5 justify-start' : 'justify-start'
           } ${
             isSidebarExpanded
-              ? 'bg-[#141821] text-[#E8C670] border border-[#D4AF37]/25 hover:bg-[#181C26]'
-              : 'text-[#A1A1AA] hover:bg-white/[0.05] hover:text-[#F3DC99]'
+              ? 'bg-slate-100 dark:bg-[#152033] text-amber-800 dark:text-amber-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-[#1e293b]'
+              : 'border-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.06] hover:text-[#0f172a] dark:hover:text-amber-300'
           }`}
         >
-          <span className="w-10 h-10 flex items-center justify-center shrink-0">
+          <span className="w-10 h-9 flex items-center justify-center shrink-0">
             <FlaticonIcon
               name={isSidebarExpanded ? 'sidebar-flip' : 'sidebar'}
               variant={isSidebarExpanded ? 'sr' : 'rr'}
@@ -1182,17 +1164,12 @@ export const SidebarPopover: React.FC = () => {
             />
           </span>
           {isSidebarExpanded && (
-            <motion.span
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="text-xs font-semibold whitespace-nowrap truncate"
-            >
-              Ciutkan Sidebar
-            </motion.span>
+            <span className="text-xs font-medium whitespace-nowrap truncate">Ciutkan Sidebar</span>
           )}
         </button>
       </div>
     </aside>
   );
-};
+});
+
+SidebarPopover.displayName = 'SidebarPopover';

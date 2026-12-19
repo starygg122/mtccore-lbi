@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { SkeletonTableRows } from './SkeletonShimmer';
 import { EmptyState } from './EmptyState';
@@ -59,23 +59,67 @@ function defaultSortVal<T>(row: T, col: VirtualColumn<T>): string | number {
   return String(raw).toLowerCase();
 }
 
+interface TableRowItemProps<T> {
+  row: T;
+  rowIndex: number;
+  visibleColumns: VirtualColumn<T>[];
+  onRowClick?: (row: T) => void;
+  measureRef?: (node: HTMLTableRowElement | null) => void;
+  dataIndex?: number;
+}
+
+function TableRowInner<T>({
+  row,
+  rowIndex,
+  visibleColumns,
+  onRowClick,
+  measureRef,
+  dataIndex,
+}: TableRowItemProps<T>) {
+  return (
+    <tr
+      data-index={dataIndex}
+      ref={measureRef}
+      onClick={onRowClick ? () => onRowClick(row) : undefined}
+      className={`transition-colors duration-100 ${
+        onRowClick
+          ? 'hover:bg-amber-50/60 dark:hover:bg-[#1e293b] cursor-pointer'
+          : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
+      }`}
+    >
+      {visibleColumns.map((col) => (
+        <td
+          key={col.key}
+          className={`py-2 px-3 ${
+            col.align === 'right'
+              ? 'text-right'
+              : col.align === 'center'
+                ? 'text-center'
+                : 'text-left'
+          }`}
+        >
+          {col.render(row, rowIndex)}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+const MemoTableRow = React.memo(TableRowInner) as typeof TableRowInner;
+
 /**
- * Tabel universal bergaya Dark Luxury Obsidian dengan dukungan:
- * - Dual mode: Gulir (Scroll Virtualized) & Halaman (Page)
- * - Custom Baris per Halaman (default 15, input angka bebas)
- * - Pilih Kolom (Kolom X/Y)
- * - Sorting & Filter per Nama Kolom
+ * Tabel enterprise universal (Dual-Theme, Memoized, Virtualized Scroll & Pagination).
  */
-export function VirtualTable<T>({
+function VirtualTableInner<T>({
   data,
   columns,
   getRowKey,
-  estimateRowHeight = 48,
+  estimateRowHeight = 40,
   maxHeightClass = 'max-h-[540px]',
   isLoading = false,
   skeletonRows = 6,
-  emptyTitle = 'Belum ada data',
-  emptyDescription = 'Data akan tampil di sini setelah tersedia atau sesuai filter Anda.',
+  emptyTitle = 'Tidak ada data',
+  emptyDescription,
   emptyIcon = 'list',
   onRowClick,
   className = '',
@@ -84,6 +128,7 @@ export function VirtualTable<T>({
   showTableControls = true,
 }: VirtualTableProps<T>) {
   const parentRef = useRef<HTMLDivElement | null>(null);
+  const colMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [viewMode, setViewMode] = useState<'page' | 'scroll'>(defaultViewMode);
   const [pageSize, setPageSize] = useState<number>(defaultPageSize);
@@ -96,6 +141,24 @@ export function VirtualTable<T>({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
   const [openFilterKey, setOpenFilterKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!colMenuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (colMenuRef.current && !colMenuRef.current.contains(e.target as Node)) {
+        setColMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setColMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [colMenuOpen]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenCols[c.key]),
@@ -151,56 +214,64 @@ export function VirtualTable<T>({
     overscan: 8,
   });
 
-  const handleApplyPageSize = (raw: string) => {
+  const handleApplyPageSize = useCallback((raw: string) => {
     setPageSizeInput(raw);
     const n = parseInt(raw, 10);
     if (Number.isFinite(n) && n >= 1 && n <= 5000) {
       setPageSize(n);
       setCurrentPage(1);
     }
-  };
+  }, []);
 
-  const handleToggleSort = (col: VirtualColumn<T>, explicitDir?: 'asc' | 'desc') => {
-    if (col.sortable === false || col.key === 'actions' || col.key === 'select') return;
-    if (explicitDir) {
-      setSortKey(col.key);
-      setSortDir(explicitDir);
-    } else if (sortKey === col.key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortKey(col.key);
-      setSortDir('asc');
-    }
-    setCurrentPage(1);
-  };
+  const handleToggleSort = useCallback(
+    (col: VirtualColumn<T>, explicitDir?: 'asc' | 'desc') => {
+      if (col.sortable === false || col.key === 'actions' || col.key === 'select') return;
+      if (explicitDir) {
+        setSortKey(col.key);
+        setSortDir(explicitDir);
+      } else if (sortKey === col.key) {
+        setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+      } else {
+        setSortKey(col.key);
+        setSortDir('asc');
+      }
+      setCurrentPage(1);
+    },
+    [sortKey]
+  );
 
-  const toggleColumnVisibility = (key: string) => {
-    setHiddenCols((prev) => {
-      const nextHidden = !prev[key];
-      const nextCount = columns.filter((c) => !(c.key === key ? nextHidden : prev[c.key])).length;
-      if (nextCount < 1) return prev;
-      return { ...prev, [key]: nextHidden };
-    });
-  };
+  const toggleColumnVisibility = useCallback(
+    (key: string) => {
+      setHiddenCols((prev) => {
+        const nextHidden = !prev[key];
+        const nextCount = columns.filter(
+          (c) => !(c.key === key ? nextHidden : prev[c.key])
+        ).length;
+        if (nextCount < 1) return prev;
+        return { ...prev, [key]: nextHidden };
+      });
+    },
+    [columns]
+  );
 
   if (isLoading) {
     return (
       <div
-        className={`bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)] ${className}`}
+        className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)] ${className}`}
       >
         <table className="w-full text-left border-collapse text-xs tabular-nums">
           <thead>
-            <tr className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA]">
+            <tr className="bg-slate-50 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
               {visibleColumns.map((col) => (
                 <th
                   key={col.key}
                   style={col.width ? { width: col.width } : undefined}
-                  className={`py-3.5 px-4 font-semibold ${
+                  className={`py-2.5 px-3 font-semibold ${
                     col.align === 'right'
                       ? 'text-right'
                       : col.align === 'center'
-                      ? 'text-center'
-                      : 'text-left'
+                        ? 'text-center'
+                        : 'text-left'
                   }`}
                 >
                   {col.header}
@@ -208,7 +279,7 @@ export function VirtualTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
             <SkeletonTableRows rows={skeletonRows} columns={visibleColumns.length} />
           </tbody>
         </table>
@@ -238,20 +309,20 @@ export function VirtualTable<T>({
 
   return (
     <div
-      className={`bg-[#0E1117] rounded-2xl border border-white/[0.08] shadow-[var(--shadow-luxury-card)] overflow-hidden ${className}`}
+      className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] overflow-hidden ${className}`}
     >
       {showTableControls && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#12161F] border-b border-white/[0.08] text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-b border-slate-200 dark:border-slate-700/60 text-[11px]">
           <div className="flex flex-wrap items-center gap-2">
-            {/* Dual Mode Toggle: Halaman (Page) vs Gulir (Scroll) */}
-            <div className="inline-flex items-center rounded-lg bg-[#0B0D12] border border-white/[0.08] p-0.5">
+            {/* Dual Mode Toggle */}
+            <div className="inline-flex items-center rounded-lg bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5">
               <button
                 type="button"
                 onClick={() => setViewMode('page')}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
                   viewMode === 'page'
-                    ? 'bg-[#D4AF37] text-[#0B0D12]'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-[#f59e0b] text-[#0f172a] font-semibold'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 Halaman
@@ -259,10 +330,10 @@ export function VirtualTable<T>({
               <button
                 type="button"
                 onClick={() => setViewMode('scroll')}
-                className={`px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 rounded-md font-medium transition-colors cursor-pointer ${
                   viewMode === 'scroll'
-                    ? 'bg-[#D4AF37] text-[#0B0D12]'
-                    : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    ? 'bg-[#f59e0b] text-[#0f172a] font-semibold'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 Gulir
@@ -270,7 +341,7 @@ export function VirtualTable<T>({
             </div>
 
             {viewMode === 'page' && (
-              <div className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+              <div className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
                 <span>Baris:</span>
                 <input
                   type="number"
@@ -280,7 +351,7 @@ export function VirtualTable<T>({
                   onChange={(e) => handleApplyPageSize(e.target.value)}
                   onBlur={() => setPageSizeInput(String(safePageSize))}
                   aria-label="Baris per halaman"
-                  className="w-14 px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.10] text-[#F8FAFC] font-semibold text-center tabular-nums focus:outline-none focus:border-[#D4AF37]/50"
+                  className="w-14 px-2 py-0.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-300 dark:border-slate-700 text-[#0f172a] dark:text-[#f8fafc] font-semibold text-center tabular-nums focus:outline-none focus:border-amber-500"
                 />
                 <div className="hidden sm:inline-flex items-center gap-1">
                   {[15, 25, 50, 100].map((preset) => (
@@ -290,8 +361,8 @@ export function VirtualTable<T>({
                       onClick={() => handleApplyPageSize(String(preset))}
                       className={`px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer border ${
                         safePageSize === preset
-                          ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#E8C670]'
-                          : 'bg-[#0B0D12] border-white/[0.06] text-[#71717A] hover:text-[#CBD5E1]'
+                          ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-400/60 text-amber-800 dark:text-amber-300'
+                          : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-200'
                       }`}
                     >
                       {preset}
@@ -309,25 +380,27 @@ export function VirtualTable<T>({
                   setOpenFilterKey(null);
                   setCurrentPage(1);
                 }}
-                className="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[#FCD34D] font-medium cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/35 text-amber-800 dark:text-amber-300 font-medium cursor-pointer"
               >
-                Reset Filter Kolom ({activeColFilterEntries.length})
+                Reset Filter ({activeColFilterEntries.length})
               </button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[#94A3B8] tabular-nums">
+            <span className="text-[#475569] dark:text-slate-400 tabular-nums">
               {processedData.length.toLocaleString('id-ID')} baris
-              {processedData.length !== data.length ? ` (dari ${data.length.toLocaleString('id-ID')})` : ''}
+              {processedData.length !== data.length
+                ? ` / ${data.length.toLocaleString('id-ID')}`
+                : ''}
             </span>
 
-            {/* Pilih Kolom X/Y */}
-            <div className="relative">
+            {/* Pilih Kolom */}
+            <div ref={colMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setColMenuOpen((p) => !p)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[#CBD5E1] font-medium cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 hover:border-amber-400/60 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
               >
                 <FlaticonIcon name="list" size="xs" />
                 <span className="tabular-nums">
@@ -336,13 +409,15 @@ export function VirtualTable<T>({
               </button>
 
               {colMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-52 max-h-64 overflow-y-auto rounded-xl bg-[#181C26] border border-white/[0.12] shadow-[var(--shadow-luxury-popover)] p-2 z-30 space-y-1">
-                  <div className="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.08]">
-                    <span className="text-[10px] font-semibold text-[#E8C670]">Tampilkan Kolom</span>
+                <div className="absolute right-0 mt-1.5 w-52 max-h-64 overflow-y-auto rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700 shadow-[var(--shadow-luxury-popover)] p-2 z-30 space-y-0.5">
+                  <div className="flex items-center justify-between px-1.5 pb-1 mb-1 border-b border-slate-200 dark:border-slate-700/70">
+                    <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                      Tampilkan Kolom
+                    </span>
                     <button
                       type="button"
                       onClick={() => setHiddenCols({})}
-                      className="text-[10px] text-[#94A3B8] hover:text-white cursor-pointer"
+                      className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                     >
                       Semua
                     </button>
@@ -352,13 +427,13 @@ export function VirtualTable<T>({
                     return (
                       <label
                         key={c.key}
-                        className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-white/[0.05] text-xs text-[#E4E4E7] cursor-pointer"
+                        className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.05] text-xs text-slate-700 dark:text-slate-200 cursor-pointer"
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleColumnVisibility(c.key)}
-                          className="accent-[#D4AF37]"
+                          className="accent-amber-600 dark:accent-[#f59e0b]"
                         />
                         <span className="truncate">{c.header || c.key}</span>
                       </label>
@@ -378,10 +453,11 @@ export function VirtualTable<T>({
         } lenis-scroller`}
       >
         <table className="w-full text-left border-collapse text-xs tabular-nums">
-          <thead className="sticky top-0 z-10 bg-[#141821] border-b border-white/[0.08]">
-            <tr className="text-[#A1A1AA]">
+          <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/70">
+            <tr className="text-[#475569] dark:text-slate-300">
               {visibleColumns.map((col) => {
-                const isInteractive = col.key !== 'actions' && col.key !== 'select' && col.header.trim() !== '';
+                const isInteractive =
+                  col.key !== 'actions' && col.key !== 'select' && col.header.trim() !== '';
                 const canSort = col.sortable ?? isInteractive;
                 const canFilter = col.filterable ?? isInteractive;
                 const isSorted = sortKey === col.key;
@@ -391,21 +467,21 @@ export function VirtualTable<T>({
                   <th
                     key={col.key}
                     style={col.width ? { width: col.width } : undefined}
-                    className={`py-2.5 px-3.5 font-semibold whitespace-nowrap align-top ${
+                    className={`py-2 px-3 font-semibold whitespace-nowrap align-top ${
                       col.align === 'right'
                         ? 'text-right'
                         : col.align === 'center'
-                        ? 'text-center'
-                        : 'text-left'
+                          ? 'text-center'
+                          : 'text-left'
                     }`}
                   >
                     <div
-                      className={`inline-flex items-center gap-1.5 ${
+                      className={`inline-flex items-center gap-1 ${
                         col.align === 'right'
                           ? 'justify-end w-full'
                           : col.align === 'center'
-                          ? 'justify-center w-full'
-                          : ''
+                            ? 'justify-center w-full'
+                            : ''
                       }`}
                     >
                       {canSort ? (
@@ -413,10 +489,10 @@ export function VirtualTable<T>({
                           <button
                             type="button"
                             onClick={() => handleToggleSort(col)}
-                            className={`inline-flex items-center gap-1 hover:text-[#F8FAFC] cursor-pointer ${
-                              isSorted ? 'text-[#E8C670]' : ''
+                            className={`inline-flex items-center gap-1 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer ${
+                              isSorted ? 'text-amber-700 dark:text-amber-300' : ''
                             }`}
-                            title="Klik untuk urutkan naik/turun"
+                            title="Urutkan"
                           >
                             <span>{col.header}</span>
                           </button>
@@ -424,15 +500,15 @@ export function VirtualTable<T>({
                             <button
                               type="button"
                               aria-label={`Urutkan ${col.header} naik`}
-                              title="Urutkan Naik (A–Z / 0–xxx)"
+                              title="Naik"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleToggleSort(col, 'asc');
                               }}
                               className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
                                 isSorted && sortDir === 'asc'
-                                  ? 'text-[#E8C670]'
-                                  : 'text-[#52525B] hover:text-[#CBD5E1]'
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
                               }`}
                             >
                               ▲
@@ -440,15 +516,15 @@ export function VirtualTable<T>({
                             <button
                               type="button"
                               aria-label={`Urutkan ${col.header} turun`}
-                              title="Urutkan Turun (Z–A / xxx–0)"
+                              title="Turun"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleToggleSort(col, 'desc');
                               }}
                               className={`text-[8px] leading-[8px] px-0.5 cursor-pointer transition-colors ${
                                 isSorted && sortDir === 'desc'
-                                  ? 'text-[#E8C670]'
-                                  : 'text-[#52525B] hover:text-[#CBD5E1]'
+                                  ? 'text-amber-700 dark:text-amber-300'
+                                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
                               }`}
                             >
                               ▼
@@ -462,10 +538,14 @@ export function VirtualTable<T>({
                       {canFilter && (
                         <button
                           type="button"
-                          onClick={() => setOpenFilterKey((prev) => (prev === col.key ? null : col.key))}
-                          title={`Filter kolom ${col.header}`}
-                          className={`p-0.5 rounded hover:bg-white/[0.08] cursor-pointer ${
-                            hasFilter ? 'text-[#E8C670]' : 'text-[#64748B] hover:text-[#CBD5E1]'
+                          onClick={() =>
+                            setOpenFilterKey((prev) => (prev === col.key ? null : col.key))
+                          }
+                          title={`Filter ${col.header}`}
+                          className={`p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/[0.08] cursor-pointer ${
+                            hasFilter
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
                           }`}
                         >
                           <FlaticonIcon name="search" size="xs" />
@@ -482,9 +562,9 @@ export function VirtualTable<T>({
                             setColFilters((prev) => ({ ...prev, [col.key]: e.target.value }));
                             setCurrentPage(1);
                           }}
-                          placeholder={`Filter ${col.header}...`}
+                          placeholder={`Filter ${col.header}`}
                           autoFocus
-                          className="w-full min-w-[96px] px-2 py-1 rounded-lg bg-[#0B0D12] border border-[#D4AF37]/40 text-[11px] font-normal text-[#F8FAFC] focus:outline-none"
+                          className="w-full min-w-[96px] px-2 py-1 rounded-md bg-white dark:bg-[#0b1220] border border-amber-500/60 text-[11px] font-normal text-[#0f172a] dark:text-[#f8fafc] focus:outline-none"
                         />
                       </div>
                     )}
@@ -493,91 +573,70 @@ export function VirtualTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06] text-[#E4E4E7]">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60 text-slate-700 dark:text-slate-200">
             {viewMode === 'scroll' ? (
               <>
                 {paddingTop > 0 && (
                   <tr>
-                    <td colSpan={visibleColumns.length} style={{ height: `${paddingTop}px`, padding: 0 }} />
+                    <td
+                      colSpan={visibleColumns.length}
+                      style={{ height: `${paddingTop}px`, padding: 0 }}
+                    />
                   </tr>
                 )}
                 {virtualRows.map((vRow) => {
                   const row = displayData[vRow.index];
                   return (
-                    <tr
+                    <MemoTableRow
                       key={getRowKey(row, vRow.index)}
-                      data-index={vRow.index}
-                      ref={rowVirtualizer.measureElement}
-                      onClick={onRowClick ? () => onRowClick(row) : undefined}
-                      className={`transition-colors duration-150 ${
-                        onRowClick ? 'hover:bg-[#141821] cursor-pointer' : 'hover:bg-white/[0.03]'
-                      }`}
-                    >
-                      {visibleColumns.map((col) => (
-                        <td
-                          key={col.key}
-                          className={`py-3 px-3.5 ${
-                            col.align === 'right'
-                              ? 'text-right'
-                              : col.align === 'center'
-                              ? 'text-center'
-                              : 'text-left'
-                          }`}
-                        >
-                          {col.render(row, vRow.index)}
-                        </td>
-                      ))}
-                    </tr>
+                      row={row}
+                      rowIndex={vRow.index}
+                      dataIndex={vRow.index}
+                      measureRef={rowVirtualizer.measureElement}
+                      visibleColumns={visibleColumns}
+                      onRowClick={onRowClick}
+                    />
                   );
                 })}
                 {paddingBottom > 0 && (
                   <tr>
-                    <td colSpan={visibleColumns.length} style={{ height: `${paddingBottom}px`, padding: 0 }} />
+                    <td
+                      colSpan={visibleColumns.length}
+                      style={{ height: `${paddingBottom}px`, padding: 0 }}
+                    />
                   </tr>
                 )}
               </>
             ) : displayData.length === 0 ? (
               <tr>
-                <td colSpan={visibleColumns.length} className="py-8 text-center text-xs text-[#94A3B8]">
-                  Tidak ada baris yang cocok dengan filter kolom saat ini.
+                <td
+                  colSpan={visibleColumns.length}
+                  className="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                >
+                  Tidak ada baris sesuai filter
                 </td>
               </tr>
             ) : (
               displayData.map((row, idx) => (
-                <tr
+                <MemoTableRow
                   key={getRowKey(row, pageStartIdx + idx)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`transition-colors duration-150 ${
-                    onRowClick ? 'hover:bg-[#141821] cursor-pointer' : 'hover:bg-white/[0.03]'
-                  }`}
-                >
-                  {visibleColumns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={`py-3 px-3.5 ${
-                        col.align === 'right'
-                          ? 'text-right'
-                          : col.align === 'center'
-                          ? 'text-center'
-                          : 'text-left'
-                      }`}
-                    >
-                      {col.render(row, pageStartIdx + idx)}
-                    </td>
-                  ))}
-                </tr>
+                  row={row}
+                  rowIndex={pageStartIdx + idx}
+                  visibleColumns={visibleColumns}
+                  onRowClick={onRowClick}
+                />
               ))
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Pagination Footer (Mode Halaman) */}
+      {/* Pagination Footer */}
       {showTableControls && viewMode === 'page' && processedData.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-[#12161F] border-t border-white/[0.08] text-[11px] text-[#94A3B8]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
           <span className="tabular-nums">
-            Menampilkan {pageStartIdx + 1}–{Math.min(pageStartIdx + safePageSize, processedData.length)} dari{' '}
-            {processedData.length.toLocaleString('id-ID')} baris (Hal. {clampedPage}/{totalPages})
+            {pageStartIdx + 1}–{Math.min(pageStartIdx + safePageSize, processedData.length)} dari{' '}
+            {processedData.length.toLocaleString('id-ID')} · Hal. {clampedPage}/{totalPages}
           </span>
 
           <div className="flex items-center gap-1">
@@ -585,7 +644,7 @@ export function VirtualTable<T>({
               type="button"
               disabled={clampedPage <= 1}
               onClick={() => setCurrentPage(1)}
-              className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] disabled:opacity-40 hover:text-[#F8FAFC] cursor-pointer"
+              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
             >
               First
             </button>
@@ -593,9 +652,9 @@ export function VirtualTable<T>({
               type="button"
               disabled={clampedPage <= 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] disabled:opacity-40 hover:text-[#F8FAFC] cursor-pointer"
+              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
             >
-              Prev &lt;
+              Prev
             </button>
 
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
@@ -607,10 +666,10 @@ export function VirtualTable<T>({
                   key={pNum}
                   type="button"
                   onClick={() => setCurrentPage(pNum)}
-                  className={`px-2.5 py-1 rounded-lg border font-semibold tabular-nums cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-md border font-semibold tabular-nums cursor-pointer ${
                     pNum === clampedPage
-                      ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#CBD5E1] hover:text-white'
+                      ? 'bg-[#f59e0b] border-[#f59e0b] text-[#0f172a]'
+                      : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white'
                   }`}
                 >
                   {pNum}
@@ -622,15 +681,15 @@ export function VirtualTable<T>({
               type="button"
               disabled={clampedPage >= totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] disabled:opacity-40 hover:text-[#F8FAFC] cursor-pointer"
+              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
             >
-              Next &gt;
+              Next
             </button>
             <button
               type="button"
               disabled={clampedPage >= totalPages}
               onClick={() => setCurrentPage(totalPages)}
-              className="px-2 py-1 rounded-lg bg-[#0B0D12] border border-white/[0.08] disabled:opacity-40 hover:text-[#F8FAFC] cursor-pointer"
+              className="px-2 py-0.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
             >
               Last
             </button>
@@ -640,3 +699,5 @@ export function VirtualTable<T>({
     </div>
   );
 }
+
+export const VirtualTable = React.memo(VirtualTableInner) as typeof VirtualTableInner;

@@ -200,13 +200,13 @@ export const MasterSignatureModule: React.FC = () => {
   return (
     <div className="w-full px-4 sm:px-6 py-5 pb-20 space-y-5">
       {/* Header */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-[#F8FAFC] flex items-center gap-2.5">
-            <FlaticonIcon name="pencil" variant="sr" size="md" className="text-[#E8C670]" />
+          <h1 className="text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2.5">
+            <FlaticonIcon name="pencil" variant="sr" size="md" className="text-amber-700 dark:text-amber-300" />
             Master Database Tanda Tangan (All TTD)
           </h1>
-          <p className="text-xs text-[#A1A1AA] mt-1">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-1">
             Repositori TTD PNG transparan terpusat lintas modul (WO FR.PMT.13, PM, Activity Log).
             Dipakai ulang otomatis oleh Hybrid Signature Picker &amp; Export PDF.
           </p>
@@ -223,12 +223,12 @@ export const MasterSignatureModule: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <FlaticonIcon
             name="search"
             size="xs"
-            className="text-[#71717A] absolute left-3 top-2.5 pointer-events-none"
+            className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
           />
           <input
             type="text"
@@ -280,8 +280,8 @@ export const MasterSignatureModule: React.FC = () => {
         <div
           className={`rounded-xl px-4 py-2.5 text-xs border ${
             notice.type === 'ok'
-              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
-              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
           }`}
         >
           {notice.text}
@@ -290,7 +290,7 @@ export const MasterSignatureModule: React.FC = () => {
 
       {/* Grid Master Signatures */}
       {isLoading ? (
-        <div className="text-center py-10 text-xs text-[#A1A1AA]">
+        <div className="text-center py-10 text-xs text-[#475569] dark:text-slate-400">
           Memuat Master Tanda Tangan...
         </div>
       ) : filtered.length === 0 ? (
@@ -304,17 +304,17 @@ export const MasterSignatureModule: React.FC = () => {
           {filtered.map((rec) => (
             <div
               key={rec.id}
-              className={`bg-[#0E1117] rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+              className={`bg-white dark:bg-[#152033] rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
                 rec.is_active
-                  ? 'border-white/[0.08] hover:border-[#D4AF37]/35'
-                  : 'border-white/[0.04] opacity-65'
+                  ? 'border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
+                  : 'border-slate-200 dark:border-slate-700/60 opacity-65'
               }`}
             >
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#F8FAFC] truncate">{rec.full_name}</h3>
-                    <p className="text-[11px] text-[#A1A1AA] truncate">
+                    <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc] truncate">{rec.full_name}</h3>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                       {rec.department || 'Tanpa Divisi'}
                     </p>
                   </div>
@@ -325,7 +325,7 @@ export const MasterSignatureModule: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#D4AF37]/15 text-[#F3DC99] border border-[#D4AF37]/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
                     {rec.role_category}
                   </span>
                 </div>
@@ -344,25 +344,25 @@ export const MasterSignatureModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-white/[0.06]">
+              <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"
                   onClick={() => openEditModal(rec)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#141821] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-semibold text-[#F8FAFC] cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-slate-700/60 text-[11px] font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer flex items-center gap-1"
                 >
                   <FlaticonIcon name="edit" size="xs" /> Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => handleToggleActive(rec)}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#141821] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-semibold text-[#A1A1AA] hover:text-white cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-slate-200 dark:border-slate-700/60 text-[11px] font-semibold text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                 >
                   {rec.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDelete(rec)}
-                  className="px-2 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-semibold text-rose-300 cursor-pointer"
+                  className="px-2 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
                   title="Hapus Permanen"
                 >
                   <FlaticonIcon name="trash" size="xs" />
@@ -384,7 +384,7 @@ export const MasterSignatureModule: React.FC = () => {
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Nama Lengkap *
               </label>
               <input
@@ -397,7 +397,7 @@ export const MasterSignatureModule: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Divisi / Departemen
               </label>
               <input
@@ -411,7 +411,7 @@ export const MasterSignatureModule: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#A1A1AA] mb-1">
+            <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Kategori Role *
             </label>
             <select
@@ -435,8 +435,8 @@ export const MasterSignatureModule: React.FC = () => {
                 onClick={() => setInputTab('upload')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                   inputTab === 'upload'
-                    ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                    : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                 }`}
               >
                 Upload PNG Transparan
@@ -446,8 +446,8 @@ export const MasterSignatureModule: React.FC = () => {
                 onClick={() => setInputTab('canvas')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                   inputTab === 'canvas'
-                    ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                    : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                 }`}
               >
                 Gambar di Kanvas
@@ -455,7 +455,7 @@ export const MasterSignatureModule: React.FC = () => {
             </div>
 
             {inputTab === 'upload' ? (
-              <div className="rounded-2xl border border-dashed border-white/[0.15] bg-[#141821] p-4 text-center space-y-3">
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-[#1e293b] p-4 text-center space-y-3">
                 <input
                   ref={fileRef}
                   type="file"
@@ -472,7 +472,7 @@ export const MasterSignatureModule: React.FC = () => {
                     />
                   </div>
                 ) : (
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     Unggah file PNG transparan agar TTD tampil bersih tanpa bingkai di PDF.
                   </p>
                 )}
@@ -508,7 +508,7 @@ export const MasterSignatureModule: React.FC = () => {
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
             <TactileButton
               type="button"
               variant="secondary"

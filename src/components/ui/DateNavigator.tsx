@@ -1,5 +1,10 @@
 import React from 'react';
-import { formatDateIdStandard, formatMonthYearId, shiftIsoDate, shiftYearMonth } from '../../lib/dateFormat';
+import {
+  formatDateIdStandard,
+  formatMonthYearId,
+  shiftIsoDate,
+  shiftYearMonth,
+} from '../../lib/dateFormat';
 import { FlaticonIcon } from './FlaticonIcon';
 
 interface DateNavigatorProps {
@@ -15,10 +20,6 @@ interface DateNavigatorProps {
   className?: string;
 }
 
-/**
- * Kontrol navigasi tanggal/bulan interaktif dengan Date Picker + tombol panah < Prev dan > Next.
- * Menampilkan label dalam format baku "DD MM-Singkatan YYYY" atau "MM - Singkatan YYYY".
- */
 export const DateNavigator: React.FC<DateNavigatorProps> = ({
   value,
   onChange,
@@ -57,13 +58,17 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
 
   return (
     <div className={`inline-flex items-center gap-1 ${className}`}>
-      {label && <span className="text-[11px] font-medium text-[#94A3B8] mr-1">{label}</span>}
-      <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.10] overflow-hidden">
+      {label && (
+        <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 mr-1">
+          {label}
+        </span>
+      )}
+      <div className="inline-flex items-center rounded-lg bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 overflow-hidden">
         <button
           type="button"
           onClick={() => handleStep(-1)}
           title={mode === 'month' ? 'Bulan Sebelumnya' : 'Hari Sebelumnya'}
-          className="px-2 py-1.5 text-[#A1A1AA] hover:text-[#E8C670] hover:bg-white/[0.05] transition-colors cursor-pointer"
+          className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
         >
           <FlaticonIcon name="angle-small-left" size="sm" />
         </button>
@@ -78,7 +83,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
             aria-label={ariaLabel || label || (mode === 'month' ? 'Pilih Bulan' : 'Pilih Tanggal')}
             className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
           />
-          <span className="px-2.5 py-1.5 text-xs font-medium text-[#F8FAFC] tabular-nums whitespace-nowrap pointer-events-none select-none">
+          <span className="px-2.5 py-1.5 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap pointer-events-none select-none">
             {displayLabel}
           </span>
         </div>
@@ -87,7 +92,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
           type="button"
           onClick={() => handleStep(1)}
           title={mode === 'month' ? 'Bulan Berikutnya' : 'Hari Berikutnya'}
-          className="px-2 py-1.5 text-[#A1A1AA] hover:text-[#E8C670] hover:bg-white/[0.05] transition-colors cursor-pointer"
+          className="px-2 py-1.5 text-slate-500 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
         >
           <FlaticonIcon name="angle-small-right" size="sm" />
         </button>
@@ -97,7 +102,7 @@ export const DateNavigator: React.FC<DateNavigatorProps> = ({
             type="button"
             onClick={() => onChange('')}
             title="Reset filter tanggal"
-            className="px-2 py-1.5 border-l border-white/[0.08] text-[#71717A] hover:text-red-300 transition-colors cursor-pointer"
+            className="px-2 py-1.5 border-l border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-600 dark:hover:text-red-300 transition-colors cursor-pointer"
           >
             <FlaticonIcon name="cross-small" size="xs" />
           </button>

@@ -110,19 +110,19 @@ export const ShiftDraftBanner: React.FC = () => {
     <div
       role="region"
       aria-label="Notifikasi Draft Shift"
-      className="bg-[#f59e0b]/15 border-b border-[#f59e0b]/50 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-100 shrink-0 z-20"
+      className="bg-amber-50 dark:bg-[#f59e0b]/15 border-b border-amber-300 dark:border-[#f59e0b]/45 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 dark:text-amber-100 shrink-0 z-20"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <span className="w-6 h-6 rounded-lg bg-[#f59e0b] text-[#0f172a] flex items-center justify-center shrink-0">
+        <span className="w-6 h-6 rounded-md bg-[#f59e0b] text-[#0f172a] flex items-center justify-center shrink-0">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
         </span>
         <div className="min-w-0">
-          <span className="font-bold text-[#f59e0b]">
-            DRAFT Shift Anda ({drafts.length} item belum diselesaikan):
+          <span className="font-semibold text-amber-800 dark:text-[#f59e0b]">
+            Draft Shift ({drafts.length} belum selesai):
           </span>{' '}
-          <span className="text-amber-50 truncate">
+          <span className="text-amber-900 dark:text-amber-50 truncate">
             {primaryDraft.title}
-            {drafts.length > 1 ? ` (+${drafts.length - 1} draft lainnya)` : ''}
+            {drafts.length > 1 ? ` (+${drafts.length - 1} lainnya)` : ''}
           </span>
         </div>
       </div>
@@ -132,9 +132,9 @@ export const ShiftDraftBanner: React.FC = () => {
         onClick={() => handleResumeDraft(primaryDraft)}
         icon="edit"
         iconVariant="sr"
-        className="px-3.5 py-1.5 text-xs font-bold shrink-0"
+        className="px-3 py-1 text-xs font-semibold shrink-0"
       >
-        Lanjutkan Pengisian
+        Lanjutkan
       </TactileButton>
     </div>
   );

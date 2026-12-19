@@ -52,9 +52,9 @@ export const AnnouncementsBanner: React.FC = () => {
 
   return (
     <>
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/30 text-[#E8C670] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
             <FlaticonIcon name="megaphone" variant="sr" size="sm" />
           </div>
           {topItem ? (
@@ -65,17 +65,17 @@ export const AnnouncementsBanner: React.FC = () => {
                   dot
                   label={topItem.level === 'kritis' ? 'Peringatan Kritis' : topItem.level === 'waspada' ? 'Perhatian Shift' : 'Papan Info MTC'}
                 />
-                <span className="text-xs font-semibold text-[#F8FAFC] truncate">{topItem.judul}</span>
+                <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{topItem.judul}</span>
                 {activeItems.length > 1 && (
-                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     +{activeItems.length - 1} info lainnya
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#A1A1AA] truncate mt-0.5">{topItem.isi}</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate mt-0.5">{topItem.isi}</p>
             </div>
           ) : (
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Belum ada pengumuman shift atau safety aktif.
             </p>
           )}
@@ -121,9 +121,9 @@ export const AnnouncementsBanner: React.FC = () => {
           {canPost && (
             <form
               onSubmit={handleSave}
-              className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3"
+              className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3"
             >
-              <p className="text-xs font-semibold text-[#E8C670]">Terbitkan Pengumuman Baru</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Terbitkan Pengumuman Baru</p>
               <input
                 type="text"
                 required
@@ -142,7 +142,7 @@ export const AnnouncementsBanner: React.FC = () => {
               />
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#A1A1AA] block mb-1">Level Prioritas</label>
+                  <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Level Prioritas</label>
                   <select
                     value={level}
                     onChange={(e) => setLevel(e.target.value as 'info' | 'waspada' | 'kritis')}
@@ -154,7 +154,7 @@ export const AnnouncementsBanner: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#A1A1AA] block mb-1">Berlaku Sampai</label>
+                  <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Berlaku Sampai</label>
                   <input
                     type="date"
                     value={berlakuSampai}
@@ -180,12 +180,12 @@ export const AnnouncementsBanner: React.FC = () => {
 
           <div className="space-y-2.5">
             {activeItems.length === 0 ? (
-              <p className="text-xs text-[#71717A] text-center py-4">Tidak ada pengumuman aktif.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-4">Tidak ada pengumuman aktif.</p>
             ) : (
               activeItems.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2"
+                  className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <StatusBadge
@@ -193,13 +193,13 @@ export const AnnouncementsBanner: React.FC = () => {
                       dot
                       label={item.announcement_code}
                     />
-                    <span className="text-[11px] text-[#71717A] tabular-nums">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {new Date(item.created_at).toLocaleDateString('id-ID')}
                     </span>
                   </div>
-                  <h4 className="text-xs font-semibold text-[#F8FAFC]">{item.judul}</h4>
-                  <p className="text-xs text-[#A1A1AA] leading-relaxed">{item.isi}</p>
-                  <p className="text-[11px] text-[#71717A]">Oleh {item.created_by_name}</p>
+                  <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">{item.judul}</h4>
+                  <p className="text-xs text-[#475569] dark:text-slate-400 leading-relaxed">{item.isi}</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">Oleh {item.created_by_name}</p>
                 </div>
               ))
             )}

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase, getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
+import { useQueryCacheStore } from '../../stores/useQueryCacheStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
@@ -146,6 +147,7 @@ export const ShiftGateModal: React.FC = () => {
       // ignore
     }
     resetShiftSession();
+    useQueryCacheStore.getState().clearAll();
     logoutCurrent();
     qc.clear();
   };
@@ -155,12 +157,12 @@ export const ShiftGateModal: React.FC = () => {
   }
 
   const modalNode = (
-    <div className="fixed inset-0 z-[125] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-[125] bg-slate-900/45 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
       {/* 1. HARD CUTOFF MODAL */}
       {cutoffModalOpen && (
-        <div className="w-full max-w-md rounded-2xl bg-[#0E1117] border border-red-500/50 p-6 shadow-2xl space-y-4">
+        <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#152033] border border-red-500/50 p-6 shadow-2xl space-y-4">
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0">
               <FlaticonIcon name="clock" variant="sr" size="lg" />
             </div>
             <div>
@@ -168,9 +170,9 @@ export const ShiftGateModal: React.FC = () => {
               <h2 className="text-lg font-bold text-white mt-2">
                 Batas Waktu Pengisian Shift Habis
               </h2>
-              <p className="text-xs text-[#94a3b8] mt-1 leading-relaxed">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-1 leading-relaxed">
                 Seluruh form yang sedang dibuka telah disimpan otomatis sebagai{' '}
-                <strong className="text-[#f59e0b]">DRAFT</strong> milik shift Anda dan sesi akan keluar secara otomatis.
+                <strong className="text-amber-700 dark:text-[#f59e0b]">DRAFT</strong> milik shift Anda dan sesi akan keluar secara otomatis.
               </p>
             </div>
           </div>
@@ -189,14 +191,14 @@ export const ShiftGateModal: React.FC = () => {
 
       {/* 2. ZONA IRISAN 30 MENIT — PILIH SHIFT */}
       {!cutoffModalOpen && needsOverlapChoice && overlapOptions && (
-        <div className="w-full max-w-lg rounded-2xl bg-[#0E1117] border border-[#f59e0b]/45 p-6 shadow-2xl space-y-5">
-          <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+        <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 p-6 shadow-2xl space-y-5">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-3.5">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#f59e0b]/15 border border-[#f59e0b]/40 flex items-center justify-center text-[#f59e0b] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/70 dark:border-[#f59e0b]/50 flex items-center justify-center text-amber-700 dark:text-[#f59e0b] shrink-0">
                 <FlaticonIcon name="clock" variant="sr" size="lg" />
               </div>
               <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
                   Zona Irisan Pergantian Shift (30 Menit)
                 </span>
                 <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
@@ -208,7 +210,7 @@ export const ShiftGateModal: React.FC = () => {
               <button
                 type="button"
                 onClick={closeShiftSwitchModal}
-                className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                 aria-label="Tutup pilihan shift"
               >
                 <FlaticonIcon name="cross-small" size="sm" />
@@ -226,22 +228,22 @@ export const ShiftGateModal: React.FC = () => {
                   true
                 )
               }
-              className="w-full text-left rounded-xl border border-[#f59e0b]/40 bg-[#0f172a] hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
+              className="w-full text-left rounded-xl border border-amber-400/70 dark:border-[#f59e0b]/50 bg-slate-50 dark:bg-[#0f172a] hover:bg-slate-100 dark:hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#f59e0b] group-hover:text-amber-300">
+                <span className="text-sm font-bold text-amber-700 dark:text-[#f59e0b] group-hover:text-amber-300">
                   Lanjutkan Shift Sebelumnya
                 </span>
                 <div className="flex items-center gap-1.5">
                   {overlapOptions.previous.timeRangeLabel && (
-                    <span className="text-[10px] font-mono text-[#E4E4E7] bg-white/[0.06] px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-white/[0.05] px-2 py-0.5 rounded">
                       {overlapOptions.previous.timeRangeLabel}
                     </span>
                   )}
                   <StatusBadge tone="waspada" label={overlapOptions.previous.shiftName} />
                 </div>
               </div>
-              <p className="text-xs text-[#94a3b8] mt-1">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-1">
                 Tanggal Operasional:{' '}
                 <strong className="font-mono text-white">
                   {overlapOptions.previous.operationalDate}
@@ -259,22 +261,22 @@ export const ShiftGateModal: React.FC = () => {
                   true
                 )
               }
-              className="w-full text-left rounded-xl border border-[#38bdf8]/40 bg-[#0f172a] hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
+              className="w-full text-left rounded-xl border border-sky-300 dark:border-[#38bdf8]/45 bg-slate-50 dark:bg-[#0f172a] hover:bg-slate-100 dark:hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-[#38bdf8] group-hover:text-sky-300">
+                <span className="text-sm font-bold text-sky-700 dark:text-[#38bdf8] group-hover:text-sky-300">
                   Mulai Shift Baru
                 </span>
                 <div className="flex items-center gap-1.5">
                   {overlapOptions.next.timeRangeLabel && (
-                    <span className="text-[10px] font-mono text-[#E4E4E7] bg-white/[0.06] px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono text-slate-700 dark:text-slate-200 bg-slate-100/80 dark:bg-white/[0.05] px-2 py-0.5 rounded">
                       {overlapOptions.next.timeRangeLabel}
                     </span>
                   )}
                   <StatusBadge tone="normal" label={overlapOptions.next.shiftName} />
                 </div>
               </div>
-              <p className="text-xs text-[#94a3b8] mt-1">
+              <p className="text-xs text-[#475569] dark:text-slate-400 mt-1">
                 Tanggal Operasional:{' '}
                 <strong className="font-mono text-white">
                   {overlapOptions.next.operationalDate}
@@ -288,23 +290,23 @@ export const ShiftGateModal: React.FC = () => {
 
       {/* 3. PILIH TEKNISI BERJAGA (SHIFT_ACTIVE_SESSIONS) */}
       {!cutoffModalOpen && !needsOverlapChoice && needsTeamPicker && (
-        <div className="w-full max-w-xl rounded-2xl bg-[#0E1117] border border-[#f59e0b]/40 p-6 shadow-2xl space-y-4">
-          <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5">
+        <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 p-6 shadow-2xl space-y-4">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-3.5">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#38bdf8]/15 border border-[#38bdf8]/40 flex items-center justify-center text-[#38bdf8] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-[#38bdf8]/15 border border-sky-300 dark:border-[#38bdf8]/45 flex items-center justify-center text-sky-700 dark:text-[#38bdf8] shrink-0">
                 <FlaticonIcon name="users" variant="sr" size="lg" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone="gold" label={activeRule?.shift_name || activeShiftCode || 'Shift'} />
-                  <span className="font-mono text-xs text-[#94a3b8] tabular-nums">
+                  <span className="font-mono text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                     {operationalDate}
                   </span>
                 </div>
                 <h2 className="text-base sm:text-lg font-bold text-white mt-1">
                   Pilih Teknisi Berjaga
                 </h2>
-                <p className="text-xs text-[#94a3b8] mt-0.5">
+                <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
                   Pilih minimal 1 teknisi{isAdminBypassSlot ? '' : `, maksimal ${maxSlots} slot`}. Pilihan ini tersinkron otomatis ke seluruh HP operasional shift ini.
                 </p>
               </div>
@@ -314,7 +316,7 @@ export const ShiftGateModal: React.FC = () => {
               <button
                 type="button"
                 onClick={closeTeamModal}
-                className="w-8 h-8 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] flex items-center justify-center text-[#94a3b8] hover:text-white cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                 aria-label="Tutup"
               >
                 <FlaticonIcon name="cross-small" size="sm" />
@@ -327,7 +329,7 @@ export const ShiftGateModal: React.FC = () => {
               <FlaticonIcon
                 name="search"
                 size="sm"
-                className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
               />
               <input
                 type="text"
@@ -337,14 +339,14 @@ export const ShiftGateModal: React.FC = () => {
                 className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
               />
             </div>
-            <span className="px-3 py-2 rounded-xl bg-[#0f172a] border border-white/[0.08] text-xs font-mono tabular-nums text-[#f59e0b]">
+            <span className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 text-xs font-mono tabular-nums text-amber-700 dark:text-[#f59e0b]">
               {selectedTechIds.length}/{isAdminBypassSlot ? '∞' : maxSlots}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1 lenis-scroller">
             {filteredTechs.length === 0 ? (
-              <p className="col-span-full text-xs text-[#94a3b8] py-4 text-center">
+              <p className="col-span-full text-xs text-[#475569] dark:text-slate-400 py-4 text-center">
                 Belum ada teknisi aktif di Master Teknisi.
               </p>
             ) : (
@@ -357,13 +359,13 @@ export const ShiftGateModal: React.FC = () => {
                     onClick={() => toggleTechId(tech.id)}
                     className={`p-3 rounded-xl border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                       checked
-                        ? 'bg-[#f59e0b]/15 border-[#f59e0b]/60 text-white'
-                        : 'bg-[#0f172a] border-white/[0.08] text-[#cbd5e1] hover:border-white/[0.20]'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/70 dark:border-[#f59e0b]/50 text-amber-950 dark:text-white'
+                        : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate">{tech.nama}</p>
-                      <p className="text-[11px] text-[#94a3b8] truncate">
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                         {tech.jabatan} · {tech.divisi}
                       </p>
                     </div>
@@ -371,7 +373,7 @@ export const ShiftGateModal: React.FC = () => {
                       name={checked ? 'check-circle' : 'circle'}
                       variant={checked ? 'sr' : 'rr'}
                       size="md"
-                      className={checked ? 'text-[#f59e0b] shrink-0' : 'text-[#64748b] shrink-0'}
+                      className={checked ? 'text-amber-700 dark:text-[#f59e0b] shrink-0' : 'text-slate-500 dark:text-slate-400 shrink-0'}
                     />
                   </button>
                 );
@@ -380,12 +382,12 @@ export const ShiftGateModal: React.FC = () => {
           </div>
 
           {teamError && (
-            <div className="rounded-xl bg-red-500/15 border border-red-500/35 px-3 py-2 text-xs text-red-200">
+            <div className="rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 px-3 py-2 text-xs text-red-700 dark:text-red-300">
               {teamError}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.08]">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
             {teamModalOpen && activeTechnicianIds.length > 0 && (
               <TactileButton
                 variant="secondary"

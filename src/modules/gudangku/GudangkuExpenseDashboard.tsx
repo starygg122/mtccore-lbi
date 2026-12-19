@@ -531,7 +531,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-6 text-xs text-[#94A3B8]">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-6 text-xs text-[#475569] dark:text-slate-400">
         Memuat data Belanja MTC
       </div>
     );
@@ -540,20 +540,20 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
   return (
     <div className="space-y-4">
       {/* 1. HEADER FILTER TERSTRUKTUR (3 GRUP KONTROL PERIODE + SEMUA + PER TANGGAL REAL-TIME) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* 3 Grup Kontrol Periode */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* GRUP 1: Segmented Pill-Group "Rentang Cepat" */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 Rentang Cepat
               </span>
               <div
                 className={`inline-flex flex-wrap items-center rounded-xl p-0.5 border transition-colors ${
                   isQuickPresetActive
-                    ? 'bg-[#141821] border-[#D4AF37]/40'
-                    : 'bg-[#0B0D12] border-white/[0.08]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60'
                 }`}
               >
                 {QUICK_RANGE_PRESETS.map((p) => {
@@ -568,8 +568,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                       }}
                       className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                         active
-                          ? 'bg-[#D4AF37] text-[#0B0D12]'
-                          : 'text-[#94A3B8] hover:text-white hover:bg-white/[0.05]'
+                          ? 'bg-[#f59e0b] text-[#0B0D12]'
+                          : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                       }`}
                     >
                       {p.label}
@@ -581,29 +581,29 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
             {/* GRUP 2: Paired Selector "Bulan & Tahun" */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 Bulan &amp; Tahun
               </span>
               <div
                 className={`inline-flex items-center rounded-xl border overflow-hidden transition-colors ${
                   isMonthYearActive
-                    ? 'bg-[#141821] border-[#D4AF37]/55'
-                    : 'bg-[#0B0D12] border-white/[0.10]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60'
                 }`}
               >
                 <select
                   value={isMonthYearActive ? selectedMonthNum : 'all'}
                   onChange={(e) => handleMonthDropdownChange(e.target.value)}
                   aria-label="Pilih bulan"
-                  className="bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#F8FAFC] focus:outline-none cursor-pointer border-r border-white/[0.08]"
+                  className="bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] focus:outline-none cursor-pointer border-r border-slate-200 dark:border-slate-700/60"
                 >
-                  <option value="all" className="bg-[#0E1117] text-[#F8FAFC]">
+                  <option value="all" className="bg-white dark:bg-[#152033] text-[#0f172a] dark:text-[#f8fafc]">
                     Semua Bulan
                   </option>
                   {SHORT_MONTHS_ID.map((mon, idx) => {
                     const mm = String(idx + 1).padStart(2, '0');
                     return (
-                      <option key={mon} value={mm} className="bg-[#0E1117] text-[#F8FAFC]">
+                      <option key={mon} value={mm} className="bg-white dark:bg-[#152033] text-[#0f172a] dark:text-[#f8fafc]">
                         {mon}
                       </option>
                     );
@@ -613,10 +613,10 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   value={selectedYear}
                   onChange={(e) => handleYearDropdownChange(e.target.value)}
                   aria-label="Pilih tahun"
-                  className="bg-transparent px-2.5 py-1.5 text-xs font-semibold text-[#F3DC99] tabular-nums focus:outline-none cursor-pointer"
+                  className="bg-transparent px-2.5 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums focus:outline-none cursor-pointer"
                 >
                   {yearOptions.map((y) => (
-                    <option key={y} value={y} className="bg-[#0E1117] text-[#F8FAFC]">
+                    <option key={y} value={y} className="bg-white dark:bg-[#152033] text-[#0f172a] dark:text-[#f8fafc]">
                       {y}
                     </option>
                   ))}
@@ -626,7 +626,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
             {/* GRUP 3: Interactive Custom Date Range Picker "Rentang" */}
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-[#71717A] whitespace-nowrap">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">
                 Rentang
               </span>
               <DateRangePicker
@@ -650,8 +650,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               onClick={handleResetAllPeriod}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                 preset === 'all'
-                  ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                  : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-white/[0.22] hover:text-white'
+                  ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
+                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 hover:text-[#0f172a] dark:hover:text-white'
               }`}
               title="Reset periode untuk menampilkan akumulasi keseluruhan data"
             >
@@ -672,9 +672,9 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         </div>
 
         {/* Bar FILTER Kategori + Shortcut Operasional */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-700/60">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-[#94A3B8] mr-1">Filter:</span>
+            <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 mr-1">Filter:</span>
             {ALL_EXPENSE_CATEGORIES.map((cat) => {
               const active = selectedCategories.has(cat);
               const meta = EXPENSE_CATEGORY_META[cat];
@@ -685,8 +685,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   onClick={() => toggleCategory(cat)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
                     active
-                      ? 'bg-[#141821] text-[#F8FAFC]'
-                      : 'bg-[#0B0D12] border-white/[0.06] text-[#64748B] opacity-55 hover:opacity-80'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-[#0f172a] dark:text-[#f8fafc]'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 opacity-55 hover:opacity-80'
                   }`}
                   style={active ? { borderColor: `${meta.color}80` } : undefined}
                 >
@@ -701,7 +701,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 setSelectedCategories(new Set(ALL_EXPENSE_CATEGORIES));
                 setFocusCategory(null);
               }}
-              className="text-[11px] font-medium text-[#E8C670] hover:underline ml-1 cursor-pointer"
+              className="text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:underline ml-1 cursor-pointer"
             >
               Semua kategori
             </button>
@@ -761,7 +761,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             <FlaticonIcon
               name="search"
               size="sm"
-              className="text-[#64748B] absolute left-3 top-2 pointer-events-none"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-2 pointer-events-none"
             />
             <input
               type="text"
@@ -788,21 +788,21 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               }}
               className={`text-left rounded-2xl p-3.5 border transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#141821] border-[#D4AF37]/50 shadow-[var(--shadow-luxury-card)]'
-                  : 'bg-[#0E1117] border-white/[0.08] hover:border-white/[0.16]'
+                  ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-card)]'
+                  : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#E8C670]">{c.label}</span>
-                <span className="text-[10px] text-[#71717A] tabular-nums">{c.poCount} transaksi</span>
+                <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">{c.label}</span>
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">{c.poCount} transaksi</span>
               </div>
               <p
-                className="text-sm font-semibold text-[#F8FAFC] mt-1 tabular-nums"
+                className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 tabular-nums"
                 title={formatRupiah(c.total)}
               >
                 {formatCompactRupiah(c.total)}
               </p>
-              <p className="text-[10px] text-[#94A3B8] mt-1 tabular-nums">
+              <p className="text-[10px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums">
                 {c.rowCount} baris · {formatCompactRupiah(c.avgPerDay, true)}/hr
               </p>
             </button>
@@ -812,12 +812,12 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
       {/* Active Drill-Down / Highlight Banner */}
       {(focusCategory || focusPeriodKey) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/35 text-xs">
-          <span className="text-[#F3DC99] font-medium inline-flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs">
+          <span className="text-amber-800 dark:text-amber-300 font-medium inline-flex flex-wrap items-center gap-2">
             <span>Sorotan Interaktif Aktif:</span>
             {focusCategory && (
               <span
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold text-[#F8FAFC]"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold text-[#0f172a] dark:text-[#f8fafc]"
                 style={{
                   backgroundColor: EXPENSE_CATEGORY_META[focusCategory].badgeBg,
                   border: `1px solid ${EXPENSE_CATEGORY_META[focusCategory].color}70`,
@@ -831,7 +831,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               </span>
             )}
             {focusPeriodKey && (
-              <strong className="text-[#F8FAFC]">
+              <strong className="text-[#0f172a] dark:text-[#f8fafc]">
                 Periode {focusPeriodKey.length === 7 ? formatMonthYearId(focusPeriodKey) : focusPeriodKey}
               </strong>
             )}
@@ -842,7 +842,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               setFocusCategory(null);
               setFocusPeriodKey(null);
             }}
-            className="text-xs font-semibold text-[#E8C670] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
           >
             Reset Sorotan
           </button>
@@ -851,75 +851,75 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
       {/* 3. Ringkasan 6 KPI Utama Belanja MTC */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/30 p-4">
-          <p className="text-[11px] font-medium text-[#E8C670]">Total Belanja MTC</p>
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4">
+          <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">Total Belanja MTC</p>
           <p
-            className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums"
+            className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 tabular-nums"
             title={formatRupiah(kpi.totalBelanja)}
           >
             {formatCompactRupiah(kpi.totalBelanja)}
           </p>
           <p
-            className="text-[11px] text-[#94A3B8] mt-1 tabular-nums"
+            className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums"
             title={`Realisasi barang diterima: ${formatRupiah(kpi.totalReceivedValue)}`}
           >
             Realisasi diterima: {formatCompactRupiah(kpi.totalReceivedValue)}
           </p>
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-          <p className="text-[11px] font-medium text-[#94A3B8]">Jumlah Transaksi</p>
-          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Jumlah Transaksi</p>
+          <p className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 tabular-nums">
             {kpi.poCount.toLocaleString('id-ID')} PO
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums">
             {kpi.lineCount.toLocaleString('id-ID')} baris · {kpi.uniquePartCount} part unik
           </p>
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-          <p className="text-[11px] font-medium text-[#94A3B8]">Rata-rata per PO</p>
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Rata-rata per PO</p>
           <p
-            className="text-lg font-semibold text-emerald-300 mt-1 tabular-nums"
+            className="text-lg font-semibold text-emerald-700 dark:text-emerald-300 mt-1 tabular-nums"
             title={formatRupiah(kpi.avgPerPo)}
           >
             {formatCompactRupiah(kpi.avgPerPo)}
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums">
             Median: {formatCompactRupiah(kpi.medianPerPo)}
           </p>
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-          <p className="text-[11px] font-medium text-[#94A3B8]">Laju Belanja Rata-rata</p>
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Laju Belanja Rata-rata</p>
           <p
-            className="text-lg font-semibold text-sky-300 mt-1 tabular-nums"
+            className="text-lg font-semibold text-sky-700 dark:text-sky-300 mt-1 tabular-nums"
             title={formatRupiah(kpi.perMonth)}
           >
             {formatCompactRupiah(kpi.perMonth)}/bln
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 tabular-nums">
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums">
             {formatCompactRupiah(kpi.perDay, true)}/hr · {formatCompactRupiah(kpi.perWeek, true)}/mg
           </p>
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4">
-          <p className="text-[11px] font-medium text-[#94A3B8]">Vendor Aktif</p>
-          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
+          <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Vendor Aktif</p>
+          <p className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 tabular-nums">
             {kpi.vendorCount} Vendor
           </p>
-          <p className="text-[11px] text-[#94A3B8] mt-1 truncate" title={kpi.topVendorName}>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 truncate" title={kpi.topVendorName}>
             Terbesar: {kpi.topVendorName} ({kpi.topVendorPct}%)
           </p>
         </div>
 
-        <div className="bg-[#0E1117] rounded-2xl border border-amber-500/25 p-4">
-          <p className="text-[11px] font-medium text-[#FCD34D]">Order Belum Selesai</p>
-          <p className="text-lg font-semibold text-[#F8FAFC] mt-1 tabular-nums">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-500/25 p-4">
+          <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">Order Belum Selesai</p>
+          <p className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 tabular-nums">
             {kpi.pendingPoCount} PO · {kpi.openPrItems} PR
           </p>
           <p
-            className="text-[11px] text-[#94A3B8] mt-1 tabular-nums"
+            className="text-[11px] text-[#475569] dark:text-slate-400 mt-1 tabular-nums"
             title={formatRupiah(kpi.pendingPoValue)}
           >
             Nilai PO terbuka: {formatCompactRupiah(kpi.pendingPoValue)}
@@ -929,13 +929,13 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
       {/* 4. Grafik Tren Belanja MTC (Stacked Bar Kategori) + Panel Komposisi Kategori */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <div className="xl:col-span-8 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-8 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                 Grafik Tren Belanja MTC (Stacked Kategori)
               </p>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                 Setiap batang menampilkan komposisi warna kategori. Klik kategori di panel kanan untuk menyorot tanpa menyembunyikan sumbu waktu.
               </p>
             </div>
@@ -958,8 +958,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                     chartMode === m.id
-                      ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                      : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
+                      ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                   }`}
                 >
                   {m.label}
@@ -993,11 +993,11 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
         </div>
 
         {/* Panel Komposisi Kategori */}
-        <div className="xl:col-span-4 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+        <div className="xl:col-span-4 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Komposisi Kategori</p>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Komposisi Kategori</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                 Klik kategori untuk menyorot segmennya pada grafik
               </p>
             </div>
@@ -1005,7 +1005,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
               <button
                 type="button"
                 onClick={() => setFocusCategory(null)}
-                className="text-[11px] font-medium text-[#E8C670] hover:underline cursor-pointer shrink-0"
+                className="text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:underline cursor-pointer shrink-0"
               >
                 Lepas Sorotan
               </button>
@@ -1026,8 +1026,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                   }
                   className={`w-full text-left p-2.5 rounded-xl border cursor-pointer transition-opacity duration-200 ${
                     isFocused
-                      ? 'bg-[#141821]'
-                      : 'bg-[#0B0D12] border-white/[0.06] hover:border-white/[0.16]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b]'
+                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                   } ${isDimmedRow ? 'opacity-45 hover:opacity-80' : 'opacity-100'}`}
                   style={
                     isFocused
@@ -1044,17 +1044,17 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                         className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{ backgroundColor: meta.color }}
                       />
-                      <span className="font-semibold text-[#F8FAFC] truncate">{meta.label}</span>
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{meta.label}</span>
                     </span>
                     <span
-                      className="font-semibold text-[#F8FAFC] tabular-nums shrink-0"
+                      className="font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums shrink-0"
                       title={`Total penuh: ${formatRupiah(item.total)}`}
                     >
                       {formatCompactRupiah(item.total)}
                     </span>
                   </div>
 
-                  <div className="w-full h-1.5 rounded-full bg-[#181C26] mt-1.5 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-white dark:bg-[#182234] mt-1.5 overflow-hidden">
                     <div
                       className="h-full rounded-full"
                       style={{
@@ -1064,15 +1064,15 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-[#94A3B8] mt-1.5 tabular-nums">
+                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400 mt-1.5 tabular-nums">
                     <span>
-                      <span className="font-semibold text-[#E4E4E7]">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">
                         {formatPercentId(item.pctExact)}
                       </span>
                       {' · '}
                       {item.count.toLocaleString('id-ID')} baris
                     </span>
-                    <span className="text-[10px] text-[#71717A]">{item.poCount} PO</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">{item.poCount} PO</span>
                   </div>
                 </button>
               );
@@ -1084,46 +1084,46 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
       {/* 5. Panel Ranking Dinamis Mengikuti Filter Waktu Aktif */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <p className="text-xs font-semibold text-[#F8FAFC]">
+          <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
             Peringkat Belanja Dinamis
           </p>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[11px] text-[#A1A1AA] tabular-nums">
-            <FlaticonIcon name="calendar-check" size="xs" className="text-[#E8C670]" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
+            <FlaticonIcon name="calendar-check" size="xs" className="text-amber-700 dark:text-amber-300" />
             <span>Periode:</span>
-            <strong className="text-[#F3DC99] font-medium">{activePeriodBadge}</strong>
+            <strong className="text-amber-800 dark:text-amber-300 font-medium">{activePeriodBadge}</strong>
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Kolom 1: Pembelian Terbesar */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Pembelian Terbesar (Top 10)</p>
-              <p className="text-[11px] text-[#94A3B8]">Item bernilai tertinggi pada periode aktif</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Pembelian Terbesar (Top 10)</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">Item bernilai tertinggi pada periode aktif</p>
             </div>
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {topPurchases.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-6 text-center">
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
                   Belum ada transaksi belanja pada periode terpilih.
                 </p>
               ) : (
                 topPurchases.map((item, i) => (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
+                    className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2.5 text-xs space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] line-clamp-1">
                         {i + 1}. {item.namaBarang}
                       </span>
                       <span
-                        className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                        className="font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0"
                         title={formatRupiah(item.total)}
                       >
                         {formatCompactRupiah(item.total)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                    <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
                       <span className="truncate">
                         {item.nomorPo} · {item.vendor}
                       </span>
@@ -1136,31 +1136,31 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
           </div>
 
           {/* Kolom 2: Paling Sering Dibeli */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Paling Sering Dibeli</p>
-              <p className="text-[11px] text-[#94A3B8]">Frekuensi pembelian, total qty &amp; tgl terakhir</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Paling Sering Dibeli</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">Frekuensi pembelian, total qty &amp; tgl terakhir</p>
             </div>
             <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {mostFrequentParts.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-6 text-center">
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
                   Belum ada pembelian part pada periode terpilih.
                 </p>
               ) : (
                 mostFrequentParts.map((item, i) => (
                   <div
                     key={item.key}
-                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs space-y-1"
+                    className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2.5 text-xs space-y-1"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-[#F8FAFC] line-clamp-1">
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] line-clamp-1">
                         {i + 1}. {item.name}
                       </span>
-                      <span className="font-semibold text-emerald-300 tabular-nums shrink-0">
+                      <span className="font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums shrink-0">
                         {item.freq}× beli
                       </span>
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                    <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
                       <span>
                         Qty: {formatQty(item.totalQty)} {item.unit} ·{' '}
                         <span title={formatRupiah(item.totalVal)}>
@@ -1176,9 +1176,9 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
           </div>
 
           {/* Kolom 3: Ranking Lainnya (Tab Switcher) */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-[#E8C670]">Ranking Lainnya</p>
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Ranking Lainnya</p>
               <div className="flex flex-wrap gap-1 mt-2">
                 {(
                   [
@@ -1196,8 +1196,8 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                     onClick={() => setRankingTab(t.id)}
                     className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer transition-colors ${
                       rankingTab === t.id
-                        ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0D12]'
-                        : 'bg-[#0B0D12] border-white/[0.08] text-[#94A3B8] hover:text-white'
+                        ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                     }`}
                   >
                     {t.label}
@@ -1207,25 +1207,25 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
             </div>
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {otherRankingRows.length === 0 ? (
-                <p className="text-xs text-[#71717A] py-6 text-center">
+                <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
                   Belum ada data ranking pada periode terpilih.
                 </p>
               ) : (
                 otherRankingRows.map((row, i) => (
                   <div
                     key={`${row.label}-${i}`}
-                    className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 text-xs flex items-center justify-between gap-2"
+                    className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2.5 text-xs flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#F8FAFC] truncate">
+                      <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                         {i + 1}. {row.label}
                       </p>
-                      <p className="text-[10px] text-[#94A3B8] tabular-nums">
+                      <p className="text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
                         {row.sub} · {row.count} baris
                       </p>
                     </div>
                     <span
-                      className="font-semibold text-[#E8C670] tabular-nums shrink-0"
+                      className="font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0"
                       title={formatRupiah(row.total)}
                     >
                       {formatCompactRupiah(row.total)}

@@ -52,12 +52,12 @@ export const ShiftCountdown: React.FC<ShiftCountdownProps> = React.memo(
     }
 
     return (
-      <div className="text-xs text-[#A1A1AA] flex flex-wrap items-center gap-1.5">
-        <FlaticonIcon name="clock" size="sm" className="text-[#E8C670]" />
+      <div className="text-xs text-[#475569] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+        <FlaticonIcon name="clock" size="sm" className="text-amber-700 dark:text-amber-300" />
         <span>
-          {labelPrefix} <strong className="text-[#F8FAFC]">{deadlineStr} WIB</strong>
+          {labelPrefix} <strong className="text-[#0f172a] dark:text-[#f8fafc]">{deadlineStr} WIB</strong>
           {extendMinutes > 0 && (
-            <span className="text-[#E8C670] ml-1">(+{extendMinutes} mnt extend)</span>
+            <span className="text-amber-700 dark:text-amber-300 ml-1">(+{extendMinutes} mnt extend)</span>
           )}
         </span>
         <span>• sisa</span>
@@ -65,7 +65,7 @@ export const ShiftCountdown: React.FC<ShiftCountdownProps> = React.memo(
           className={`px-2 py-0.5 rounded font-mono font-bold ${
             expired
               ? 'mieruka-pill-kritis'
-              : 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/25'
+              : 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
           }`}
         >
           {text}

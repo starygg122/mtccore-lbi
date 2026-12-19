@@ -117,19 +117,19 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={isMachine ? 'Cetak Label QR Mesin 50x50 mm' : 'Cetak Label QR Sparepart 35x35 mm'}
     >
       {/* Toolbar Modal (Disembunyikan saat @media print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="no-print bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center">
             <FlaticonIcon name="qrcode" variant="sr" size="md" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#F8FAFC]">
+            <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
               {isMachine
                 ? 'Cetak Label QR Mesin (Presisi 50 × 50 mm)'
                 : 'Cetak Label QR Sparepart (Presisi 35 × 35 mm)'}
@@ -161,8 +161,8 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex flex-col lg:flex-row gap-5">
         {/* Pengaturan Jumlah Salinan per Item (no-print) */}
-        <div className="no-print lg:w-72 shrink-0 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 h-fit">
-          <p className="text-xs font-semibold text-[#E8C670]">
+        <div className="no-print lg:w-72 shrink-0 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 h-fit">
+          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
             Salinan per label
           </p>
           <div className="space-y-2 max-h-96 overflow-y-auto pr-1 lenis-scroller">
@@ -172,22 +172,22 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
                 <div
                   key={item.id}
                   title={isMachine ? `${item.code} — ${item.name}` : undefined}
-                  className="p-2.5 rounded-xl bg-[#141821] border border-white/[0.06] flex items-center justify-between gap-2"
+                  className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     {isMachine ? (
                       <>
-                        <p className="text-xs font-bold text-[#F3DC99] truncate">{item.name}</p>
-                        <p className="text-[11px] text-[#A1A1AA] truncate">
+                        <p className="text-xs font-bold text-amber-800 dark:text-amber-300 truncate">{item.name}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
                           {item.lokasi || 'LBI'}
                         </p>
                       </>
                     ) : (
                       <>
-                        <p className="text-xs font-mono font-bold text-[#F3DC99] truncate">
+                        <p className="text-xs font-mono font-bold text-amber-800 dark:text-amber-300 truncate">
                           {item.code}
                         </p>
-                        <p className="text-[11px] text-[#A1A1AA] truncate">{item.name}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">{item.name}</p>
                       </>
                     )}
                   </div>
@@ -208,7 +208,7 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
               );
             })}
           </div>
-          <p className="text-[10px] text-[#71717A] leading-relaxed">
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
             Pastikan skala cetak browser disetel ke <strong>100% (Actual Size)</strong> dan margin{' '}
             <strong>Default/Minimal</strong> agar ukuran fisik {isMachine ? '50×50 mm' : '35×35 mm'} akurat.
           </p>

@@ -114,7 +114,7 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
       return mergedData.headers.slice(0, 8).map((h) => ({
         key: h,
         header: h,
-        render: (r) => <span className="text-xs text-[#E4E4E7]">{r.values[h] || '-'}</span>,
+        render: (r) => <span className="text-xs text-slate-700 dark:text-slate-200">{r.values[h] || '-'}</span>,
       }));
     }, [mergedData.headers]);
 
@@ -207,21 +207,21 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Utilitas spreadsheet · Client-side XLSX
           </span>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Gabung Excel &amp; Ekspor Master Data
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Gabungkan beberapa file atau sheet `.xlsx`/`.csv` menjadi satu workbook rapi, atau ekspor master aktif.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="luxury-tactile px-4 py-2 rounded-xl bg-[#141821] border border-[#D4AF37]/35 hover:border-[#D4AF37]/60 text-xs font-bold text-[#F3DC99] cursor-pointer inline-flex items-center gap-1.5">
+          <label className="luxury-tactile px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer inline-flex items-center gap-1.5">
             <FlaticonIcon name="upload" size="sm" />
             <span>{parsing ? 'Membaca File...' : 'Pilih File Excel (.xlsx)'}</span>
             <input
@@ -246,8 +246,8 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
       </div>
 
       {/* Ekspor Snapshot Master Data */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
-        <p className="text-xs font-bold text-[#E8C670]">Ekspor Master Data Aktif ke Excel (.xlsx)</p>
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
+        <p className="text-xs font-bold text-amber-700 dark:text-amber-300">Ekspor Master Data Aktif ke Excel (.xlsx)</p>
         <div className="flex flex-wrap gap-2">
           <TactileButton
             variant="secondary"
@@ -294,15 +294,15 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
 
       {/* Daftar Sheet Terpilih */}
       {sheets.length > 0 && (
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-[#F8FAFC]">
+            <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">
               Sheet Terbaca ({sheets.length} sheet • Total {mergedData.rows.length} baris)
             </p>
             <button
               type="button"
               onClick={() => setSheets([])}
-              className="text-xs text-[#FCA5A5] hover:underline cursor-pointer font-semibold"
+              className="text-xs text-red-700 dark:text-red-300 hover:underline cursor-pointer font-semibold"
             >
               Bersihkan Semua
             </button>
@@ -313,8 +313,8 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
                 key={s.id}
                 className={`p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer ${
                   s.included
-                    ? 'bg-[#141821] border-[#D4AF37]/35'
-                    : 'bg-[#0B0D12] border-white/[0.06] opacity-60'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 opacity-60'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
@@ -328,11 +328,11 @@ export const GabungExcelModule: React.FC<Props> = ({ parentTab: _parentTab }) =>
                         )
                       )
                     }
-                    className="rounded accent-[#D4AF37]"
+                    className="rounded accent-amber-600 dark:accent-[#f59e0b]"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#F8FAFC] truncate">{s.sheetName}</p>
-                    <p className="text-[10px] text-[#A1A1AA] truncate">{s.fileName}</p>
+                    <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] truncate">{s.sheetName}</p>
+                    <p className="text-[10px] text-[#475569] dark:text-slate-400 truncate">{s.fileName}</p>
                   </div>
                 </div>
                 <StatusBadge tone="gold" icon={false} label={`${s.rows.length} brs`} />

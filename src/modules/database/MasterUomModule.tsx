@@ -219,7 +219,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'ID Kategori',
       width: '115px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.category_code || '-'}
         </span>
       ),
@@ -229,7 +229,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'Singkatan (Prefix)',
       width: '140px',
       render: (r) => (
-        <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/14 border border-[#D4AF37]/30 font-mono font-semibold text-xs text-[#F3DC99]">
+        <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono font-semibold text-xs text-amber-800 dark:text-amber-300">
           {r.kode_prefix || '-'}
         </span>
       ),
@@ -237,7 +237,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
     {
       key: 'kategori',
       header: 'Nama Kategori',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{r.kategori}</span>,
+      render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.kategori}</span>,
     },
     {
       key: 'lacak',
@@ -266,7 +266,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
               setSpForm(r);
               setSpDrawerOpen(true);
             }}
-            className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+            className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
           >
             Edit
           </button>
@@ -280,7 +280,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'ID UOM',
       width: '105px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#A1A1AA] tabular-nums">
+        <span className="font-mono font-semibold text-[#475569] dark:text-slate-400 tabular-nums">
           {r.uom_code || '-'}
         </span>
       ),
@@ -289,18 +289,18 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'kode',
       header: 'Simbol Satuan',
       width: '130px',
-      render: (r) => <span className="font-mono font-semibold text-[#E8C670]">{r.kode_satuan}</span>,
+      render: (r) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.kode_satuan}</span>,
     },
     {
       key: 'nama',
       header: 'Nama Satuan',
       width: '180px',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{r.nama_satuan}</span>,
+      render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.nama_satuan}</span>,
     },
     {
       key: 'desc',
       header: 'Deskripsi',
-      render: (r) => <span className="text-[#A1A1AA]">{r.deskripsi || '-'}</span>,
+      render: (r) => <span className="text-[#475569] dark:text-slate-400">{r.deskripsi || '-'}</span>,
     },
     {
       key: 'status',
@@ -328,7 +328,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
               setUomForm(r);
               setUomDrawerOpen(true);
             }}
-            className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+            className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
           >
             Edit
           </button>
@@ -342,7 +342,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       header: 'ID Kategori',
       width: '115px',
       render: (r) => (
-        <span className="font-mono font-semibold text-[#E8C670] tabular-nums">
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.category_code || '-'}
         </span>
       ),
@@ -350,7 +350,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
     {
       key: 'pekerjaan',
       header: 'Pekerjaan',
-      render: (r) => <span className="font-semibold text-[#F8FAFC]">{r.pekerjaan}</span>,
+      render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.pekerjaan}</span>,
     },
     {
       key: 'divisi',
@@ -362,7 +362,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       key: 'area',
       header: 'Area',
       width: '160px',
-      render: (r) => <span className="text-[#A1A1AA]">{r.area || '-'}</span>,
+      render: (r) => <span className="text-[#475569] dark:text-slate-400">{r.area || '-'}</span>,
     },
     {
       key: 'mesin',
@@ -370,7 +370,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
       width: '130px',
       align: 'center',
       render: (r) => (
-        <span className="font-mono font-bold text-[#E8C670]">
+        <span className="font-mono font-bold text-amber-700 dark:text-amber-300">
           {Array.isArray(r.daftar_mesin) ? r.daftar_mesin.length : 0} mesin
         </span>
       ),
@@ -396,7 +396,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
               });
               setAcDrawerOpen(true);
             }}
-            className="luxury-tactile px-3 py-1.5 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+            className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
           >
             Edit
           </button>
@@ -410,7 +410,6 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
         {!embedded ? (
           <SecondarySidebar
             title="Kategori & UOM"
-            subtitle="Master Referensi Kode"
             items={secItems}
             activeItemId={secView}
             onSelect={(id) => {
@@ -421,7 +420,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             onToggleCollapse={() => setSecCollapsed((p) => !p)}
           />
         ) : (
-          <div className="flex flex-wrap items-center gap-1.5 bg-[#0E1117] p-1.5 rounded-xl border border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-[#152033] p-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60">
             {secItems.map((it) => (
               <button
                 key={it.id}
@@ -432,14 +431,14 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
                 }}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors ${
                   secView === it.id
-                    ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/35'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC] border border-transparent'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] border border-transparent'
                 }`}
               >
                 <FlaticonIcon name={it.icon || 'layers'} size="xs" />
                 <span>{it.label}</span>
                 {typeof it.badge === 'number' && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-white/[0.06] text-[#E8C670] tabular-nums">
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-100/80 dark:bg-white/[0.05] text-amber-700 dark:text-amber-300 tabular-nums">
                     {it.badge}
                   </span>
                 )}
@@ -449,16 +448,16 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
         )}
 
         <div className="flex-1 min-w-0 w-full space-y-4">
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC]">
+              <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {secView === 'sparepart_cat'
                   ? 'Kategori Sparepart & Prefix Kode Barang'
                   : secView === 'uom'
                   ? 'Master Satuan (UOM)'
                   : 'Kategori Pekerjaan & Pengelompokan Mesin'}
               </h2>
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Referensi standar kategori, prefix otomatis (`FM`, `CS`, `EL`), satuan, dan kelompok mesin.
               </p>
             </div>
@@ -475,12 +474,12 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             )}
           </div>
 
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5">
             <div className="relative w-full sm:w-80">
               <FlaticonIcon
                 name="search"
                 size="sm"
-                className="text-[#71717A] absolute left-3 top-2.5"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
               />
               <input
                 type="text"
@@ -606,7 +605,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             badgeText={spForm.id ? 'Terkunci' : 'Auto'}
           />
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Kategori *
             </label>
             <input
@@ -619,10 +618,10 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
           </div>
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-semibold text-[#A1A1AA]">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                 Kode Singkatan Kategori (2–4 Huruf Kapital) *
               </label>
-              <span className="text-[10px] text-[#E8C670]">Wajib Unik</span>
+              <span className="text-[10px] text-amber-700 dark:text-amber-300">Wajib Unik</span>
             </div>
             <input
               type="text"
@@ -640,21 +639,21 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
               }`}
             />
             {duplicatePrefixCat ? (
-              <p className="text-[10px] text-red-300 mt-1">
+              <p className="text-[10px] text-red-700 dark:text-red-300 mt-1">
                 Singkatan sudah dipakai oleh kategori &ldquo;{duplicatePrefixCat.kategori}&rdquo;.
               </p>
             ) : (
-              <p className="text-[10px] text-[#71717A] mt-1">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                 Menjadi awalan otomatis Kode Barang (contoh: {spForm.kode_prefix || 'FM'}-001)
               </p>
             )}
           </div>
-          <label className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer pt-1">
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer pt-1">
             <input
               type="checkbox"
               checked={spForm.lacak_stok ?? true}
               onChange={(e) => setSpForm((s) => ({ ...s, lacak_stok: e.target.checked }))}
-              className="rounded accent-[#D4AF37]"
+              className="rounded accent-amber-600 dark:accent-[#f59e0b]"
             />
             Lacak Stok Gudang
           </label>
@@ -730,7 +729,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             badgeText={uomForm.id ? 'Terkunci' : 'Auto'}
           />
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Simbol Satuan *
             </label>
             <input
@@ -742,7 +741,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Satuan *
             </label>
             <input
@@ -754,7 +753,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Deskripsi</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Deskripsi</label>
             <input
               type="text"
               value={uomForm.deskripsi || ''}
@@ -840,7 +839,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             badgeText={acForm.id ? 'Terkunci' : 'Auto'}
           />
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Pekerjaan *
             </label>
             <input
@@ -851,7 +850,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Divisi</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Divisi</label>
             <select
               value={acForm.divisi}
               onChange={(e) => setAcForm((s) => ({ ...s, divisi: e.target.value as AssetDivisi }))}
@@ -863,7 +862,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Area</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Area</label>
             <input
               type="text"
               value={acForm.area}
@@ -872,7 +871,7 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Daftar Kode Mesin (pisahkan dengan koma)
             </label>
             <textarea

@@ -174,9 +174,9 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
         }}
         className={`luxury-input w-full px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-2 transition-colors ${
           disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-text'
-        } ${open ? 'border-[#D4AF37]/55 ring-1 ring-[#D4AF37]/25' : ''}`}
+        } ${open ? 'border-amber-400/60 dark:border-[#f59e0b]/40 ring-1 ring-[#D4AF37]/25' : ''}`}
       >
-        <FlaticonIcon name="search" size="xs" className="text-[#71717A] shrink-0" />
+        <FlaticonIcon name="search" size="xs" className="text-slate-500 dark:text-slate-400 shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -218,11 +218,11 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
             }
           }}
           placeholder={displayLabel || placeholder}
-          className="bg-transparent border-0 outline-none flex-1 min-w-0 text-xs font-semibold text-[#F8FAFC] placeholder:text-[#71717A] placeholder:font-normal"
+          className="bg-transparent border-0 outline-none flex-1 min-w-0 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] placeholder:text-[#71717A] placeholder:font-normal"
         />
 
         {activeCodeBadge && activeCodeBadge !== 'RM00' && (
-          <span className="px-1.5 py-0.5 rounded-md bg-[#D4AF37]/15 border border-[#D4AF37]/35 font-mono text-[10px] font-bold text-[#F3DC99] shrink-0">
+          <span className="px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300 shrink-0">
             {activeCodeBadge}
           </span>
         )}
@@ -232,7 +232,7 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
             type="button"
             onClick={handleClear}
             title="Kosongkan ruangan"
-            className="text-[#71717A] hover:text-[#F8FAFC] p-0.5 cursor-pointer shrink-0"
+            className="text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] p-0.5 cursor-pointer shrink-0"
           >
             <FlaticonIcon name="cross-small" size="xs" />
           </button>
@@ -241,14 +241,14 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
         <FlaticonIcon
           name={open ? 'angle-small-up' : 'angle-small-down'}
           size="xs"
-          className="text-[#71717A] shrink-0"
+          className="text-slate-500 dark:text-slate-400 shrink-0"
         />
       </div>
 
       {open && !disabled && (
-        <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-xl bg-[#181C26] border border-[#D4AF37]/30 shadow-[var(--shadow-luxury-popover)] overflow-hidden">
-          <div className="px-2.5 py-1.5 bg-[#0E1117] border-b border-white/[0.06] flex items-center justify-between gap-2 text-[10px]">
-            <span className="text-[#A1A1AA]">
+        <div className="absolute left-0 right-0 mt-1.5 z-50 rounded-xl bg-white dark:bg-[#182234] border border-amber-400/60 dark:border-[#f59e0b]/40 shadow-[var(--shadow-luxury-popover)] overflow-hidden">
+          <div className="px-2.5 py-1.5 bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[10px]">
+            <span className="text-[#475569] dark:text-slate-400">
               {hasBuildingSpecificRooms && !showAllBuildings
                 ? `Ruangan Gedung ${normalizedBldg} (${filteredRooms.length})`
                 : `Semua Ruangan (${filteredRooms.length})`}
@@ -260,16 +260,16 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
                   e.preventDefault();
                   setShowAllBuildings((prev) => !prev);
                 }}
-                className="text-[#E8C670] hover:underline font-semibold cursor-pointer"
+                className="text-amber-700 dark:text-amber-300 hover:underline font-semibold cursor-pointer"
               >
                 {showAllBuildings ? `Filter ${normalizedBldg}` : 'Lihat Semua Gedung'}
               </button>
             )}
           </div>
 
-          <div className="max-h-56 overflow-y-auto divide-y divide-white/[0.04]">
+          <div className="max-h-56 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700/60">
             {filteredRooms.length === 0 ? (
-              <div className="px-3 py-4 text-center text-[11px] text-[#71717A]">
+              <div className="px-3 py-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
                 Ruangan &ldquo;{query}&rdquo; tidak ditemukan. Tambah di Database → Ruangan / Area.
               </div>
             ) : (
@@ -291,25 +291,25 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
                     onMouseEnter={() => setHighlightedIdx(idx)}
                     className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#D4AF37]/16 text-[#F3DC99]'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300'
                         : isHighlighted
-                        ? 'bg-white/[0.06] text-[#F8FAFC]'
-                        : 'text-[#E4E4E7] hover:bg-white/[0.04]'
+                        ? 'bg-slate-100/80 dark:bg-white/[0.05] text-[#0f172a] dark:text-[#f8fafc]'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <div className="min-w-0 flex items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-[#E8C670] shrink-0">
+                      <span className="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300 shrink-0">
                         {normCode}
                       </span>
-                      <span className="text-[#71717A] shrink-0">-</span>
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">-</span>
                       <span className="text-xs font-medium truncate">{room.room_name}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0E1117] border border-white/[0.08] text-[#A1A1AA]">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                         {room.location_type === 'Area' ? 'Area' : 'Ruang'}
                       </span>
                       {(showAllBuildings || !hasBuildingSpecificRooms) && (
-                        <span className="text-[10px] font-mono text-[#71717A]">{bName}</span>
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{bName}</span>
                       )}
                     </div>
                   </button>

@@ -58,7 +58,7 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`Cetak QR ${record.nama}`}
@@ -132,16 +132,16 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
       `}</style>
 
       {/* Toolbar Preview (No Print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="no-print bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
             <FlaticonIcon name="qrcode" variant="sr" size="md" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#F8FAFC] truncate">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
               Cetak Kartu QR — {record.nama}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA] truncate">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
               Monitoring Jadwal PM
             </p>
           </div>

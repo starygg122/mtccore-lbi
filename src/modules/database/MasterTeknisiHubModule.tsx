@@ -33,15 +33,15 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({
 
   return (
     <div className="w-full">
-      <div className="px-3 sm:px-5 lg:px-6 pt-4 flex items-center gap-2 border-b border-white/[0.08] bg-[#0E1117]">
+      <div className="px-3 sm:px-5 lg:px-6 pt-4 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#152033]">
         {canViewList && (
           <button
             type="button"
             onClick={() => setActiveView('list')}
             className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeView === 'list'
-                ? 'border-[#D4AF37] text-[#F3DC99]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC]'
+                ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300'
+                : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
             }`}
           >
             <FlaticonIcon name="users" variant={activeView === 'list' ? 'sr' : 'rr'} size="sm" />
@@ -54,8 +54,8 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({
             onClick={() => setActiveView('shift')}
             className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeView === 'shift'
-                ? 'border-[#D4AF37] text-[#F3DC99]'
-                : 'border-transparent text-[#A1A1AA] hover:text-[#F8FAFC]'
+                ? 'border-amber-500 dark:border-[#f59e0b] text-amber-800 dark:text-amber-300'
+                : 'border-transparent text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
             }`}
           >
             <FlaticonIcon name="clock" variant={activeView === 'shift' ? 'sr' : 'rr'} size="sm" />

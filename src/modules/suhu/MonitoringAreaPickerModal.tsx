@@ -27,7 +27,7 @@ interface MonitoringAreaPickerModalProps {
 function renderZoneStatusPill(status: MonitoringZoneProgressStatus) {
   if (status === 'selesai') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 border border-emerald-500/45 text-emerald-300">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/45 text-emerald-700 dark:text-emerald-300">
         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
         Sudah Selesai
       </span>
@@ -35,14 +35,14 @@ function renderZoneStatusPill(status: MonitoringZoneProgressStatus) {
   }
   if (status === 'sedang_diisi') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-500/50 text-amber-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 border border-amber-500/50 text-amber-800 dark:text-amber-300">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
         Sedang Diisi
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/[0.06] border border-white/[0.12] text-[#A1A1AA]">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
       <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
       Belum Diisi
     </span>
@@ -86,13 +86,13 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
       }
     >
       <div className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs text-sky-200 flex items-start gap-2.5">
-          <FlaticonIcon name="refresh" variant="sr" size="sm" className="text-sky-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/25 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2.5">
+          <FlaticonIcon name="refresh" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
-            <p className="font-semibold text-[#F8FAFC]">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Sinkronisasi Real-Time Multi-Perangkat • Tanggal {logDate} (Shift {shift})
             </p>
-            <p className="leading-relaxed text-sky-200/90">
+            <p className="leading-relaxed text-sky-800 dark:text-sky-200/90">
               Pilih zona yang akan Anda kerjakan. Status <strong>Sedang Diisi</strong> /{' '}
               <strong>Sudah Selesai</strong> diperbarui langsung ke seluruh HP yang login pada akun
               ini, dan hasil Area Luar &amp; Area Dalam otomatis digabung tanpa saling menimpa.
@@ -106,17 +106,17 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
             type="button"
             disabled={areaLuarCount === 0}
             onClick={() => onSelectScope('Area Luar')}
-            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-[#0E1117] border border-sky-500/35 hover:border-sky-400/70 hover:bg-sky-500/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-white dark:bg-[#152033] border border-sky-500/35 hover:border-sky-400/70 hover:bg-sky-500/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-300 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/35 flex items-center justify-center text-sky-700 dark:text-sky-300 shrink-0">
                   <FlaticonIcon name="map-marker" variant="sr" size="md" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[#F8FAFC]">1. Area Luar</h4>
-                  <p className="text-xs text-[#A1A1AA]">
-                    <strong className="text-sky-300">{areaLuarCount} titik aktif</strong> (Container
+                  <h4 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">1. Area Luar</h4>
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
+                    <strong className="text-sky-700 dark:text-sky-300">{areaLuarCount} titik aktif</strong> (Container
                     Reefer, Cold Storage Luar, Panel &amp; Meter Energi, dll.)
                   </p>
                 </div>
@@ -124,7 +124,7 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
               {renderZoneStatusPill(areaLuarStatus)}
             </div>
             {(areaLuarStartedAt || areaLuarCompletedAt) && (
-              <p className="text-[11px] font-mono text-[#A1A1AA] mt-2 pl-11">
+              <p className="text-[11px] font-mono text-[#475569] dark:text-slate-400 mt-2 pl-11">
                 {areaLuarStartedAt ? `Mulai: ${formatIsoToWibHHMM(areaLuarStartedAt)} WIB` : ''}
                 {areaLuarCompletedAt
                   ? ` • Selesai: ${formatIsoToWibHHMM(areaLuarCompletedAt)} WIB`
@@ -138,17 +138,17 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
             type="button"
             disabled={areaDalamCount === 0}
             onClick={() => onSelectScope('Area Dalam')}
-            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-[#0E1117] border border-emerald-500/35 hover:border-emerald-400/70 hover:bg-emerald-500/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-white dark:bg-[#152033] border border-emerald-500/35 hover:border-emerald-400/70 hover:bg-emerald-500/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300 shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
                   <FlaticonIcon name="thermometer-half" variant="sr" size="md" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[#F8FAFC]">2. Area Dalam</h4>
-                  <p className="text-xs text-[#A1A1AA]">
-                    <strong className="text-emerald-300">{areaDalamCount} titik aktif</strong> (CHRM,
+                  <h4 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">2. Area Dalam</h4>
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
+                    <strong className="text-emerald-700 dark:text-emerald-300">{areaDalamCount} titik aktif</strong> (CHRM,
                     Chiller Daging, Panel CHD, Ruang Produksi, dll.)
                   </p>
                 </div>
@@ -156,7 +156,7 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
               {renderZoneStatusPill(areaDalamStatus)}
             </div>
             {(areaDalamStartedAt || areaDalamCompletedAt) && (
-              <p className="text-[11px] font-mono text-[#A1A1AA] mt-2 pl-11">
+              <p className="text-[11px] font-mono text-[#475569] dark:text-slate-400 mt-2 pl-11">
                 {areaDalamStartedAt ? `Mulai: ${formatIsoToWibHHMM(areaDalamStartedAt)} WIB` : ''}
                 {areaDalamCompletedAt
                   ? ` • Selesai: ${formatIsoToWibHHMM(areaDalamCompletedAt)} WIB`
@@ -170,19 +170,19 @@ export const MonitoringAreaPickerModal: React.FC<MonitoringAreaPickerModalProps>
             type="button"
             disabled={totalCount === 0}
             onClick={() => onSelectScope('Semua Area')}
-            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-[#0E1117] border border-[#D4AF37]/35 hover:border-[#F3DC99]/70 hover:bg-[#D4AF37]/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="luxury-tactile w-full text-left p-4 rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-[#F3DC99]/70 hover:bg-[#D4AF37]/[0.06] transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F3DC99] shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center text-amber-800 dark:text-amber-300 shrink-0">
                   <FlaticonIcon name="layers" variant="sr" size="md" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-[#F8FAFC]">
+                  <h4 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
                     3. Semua Area (Luar &amp; Dalam)
                   </h4>
-                  <p className="text-xs text-[#A1A1AA]">
-                    <strong className="text-[#F3DC99]">{totalCount} titik aktif</strong> — pengisian
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
+                    <strong className="text-amber-800 dark:text-amber-300">{totalCount} titik aktif</strong> — pengisian
                     lengkap seluruh zona sekaligus oleh 1 petugas.
                   </p>
                 </div>

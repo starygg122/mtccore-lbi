@@ -523,8 +523,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       width: '155px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-medium">{r.nomor_permintaan}</p>
-          <p className="text-[10px] text-[#71717A] font-mono">
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.nomor_permintaan}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
             {r.req_code} • {formatDateId(r.tanggal)}
           </p>
         </div>
@@ -535,8 +535,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       header: 'Teknisi & Area',
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{r.nama_teknisi}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_teknisi}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {r.area_departemen} • Shift {r.shift} {r.no_wo_mesin ? `• ${r.no_wo_mesin}` : ''}
           </p>
         </div>
@@ -549,11 +549,11 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         const hasNew = r.items.some((i) => i.barang_baru);
         return (
           <div>
-            <p className="text-[#E4E4E7] truncate max-w-xs">
+            <p className="text-slate-700 dark:text-slate-200 truncate max-w-xs">
               {r.items[0]?.nama_barang || '-'}
               {r.items.length > 1 ? ` (+${r.items.length - 1} item)` : ''}
             </p>
-            {hasNew && <span className="text-[10px] text-[#FCD34D]">Mengandung Barang Baru (Menunggu PR)</span>}
+            {hasNew && <span className="text-[10px] text-amber-800 dark:text-amber-300">Mengandung Barang Baru (Menunggu PR)</span>}
           </div>
         );
       },
@@ -586,8 +586,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       width: '150px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#F3DC99] font-medium">{r.req_line_code}</p>
-          <p className="text-[10px] text-[#71717A] font-mono">{r.nomorPermintaan}</p>
+          <p className="font-mono text-amber-800 dark:text-amber-300 font-medium">{r.req_line_code}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{r.nomorPermintaan}</p>
         </div>
       ),
     },
@@ -596,8 +596,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       header: 'Barang & Pemohon',
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] font-medium">{r.nama_barang}</p>
-          <p className="text-[11px] text-[#71717A]">
+          <p className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{r.nama_barang}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {r.namaTeknisi} • Qty {formatQty(r.qty)} {r.satuan}
             {r.barang_baru ? ` • Barang Baru (${r.nomor_pr_dibuat || 'Belum PR'})` : ''}
           </p>
@@ -610,8 +610,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       width: '150px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#E4E4E7]">{r.nomor_dit || '-'}</p>
-          <p className="text-[10px] text-[#71717A]">{formatDateId(r.tgl_dit)}</p>
+          <p className="font-mono text-slate-700 dark:text-slate-200">{r.nomor_dit || '-'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatDateId(r.tgl_dit)}</p>
         </div>
       ),
     },
@@ -621,8 +621,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       width: '150px',
       render: (r) => (
         <div>
-          <p className="font-mono text-[#E4E4E7]">{r.nomor_rit || '-'}</p>
-          <p className="text-[10px] text-[#71717A]">{formatDateId(r.tgl_rit)}</p>
+          <p className="font-mono text-slate-700 dark:text-slate-200">{r.nomor_rit || '-'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">{formatDateId(r.tgl_rit)}</p>
         </div>
       ),
     },
@@ -659,10 +659,9 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
   };
 
   return (
-    <div className="w-full p-4 lg:p-5 flex flex-col lg:flex-row gap-4 items-start">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 flex flex-col lg:flex-row gap-4 items-start">
       <SecondarySidebar
         title="Permintaan & Kalendar"
-        subtitle="Pengeluaran, DIT/RIT & Jadwal"
         items={secItems}
         activeItemId={section}
         onSelect={(id) => setSection(id as ReqSection)}
@@ -671,23 +670,14 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       />
 
       <div className="flex-1 min-w-0 w-full space-y-4 @container">
-        <header className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <h1 className="text-base font-semibold text-[#F8FAFC]">
-              {section === 'requests'
-                ? 'Permintaan Barang Teknisi'
-                : section === 'dit_rit'
-                ? 'Tracking DIT / RIT Barang Keluar'
-                : 'Kalendar Terpadu Gudangku'}
-            </h1>
-            <p className="text-xs text-[#A1A1AA]">
-              {section === 'requests'
-                ? 'Alur pengajuan teknisi -> persetujuan staff -> penyerahan TTD kanvas & potong stok atomik.'
-                : section === 'dit_rit'
-                ? 'Pantau progres dokumen DIT hingga selesai RIT tersinkron ke Pergerakan Stok.'
-                : 'Tampilan kalender interaktif mode DIT/RIT serta mode PR/PO/RO (estimasi tiba vs realisasi RO).'}
-            </p>
-          </div>
+        <header className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+            {section === 'requests'
+              ? 'Permintaan Barang'
+              : section === 'dit_rit'
+                ? 'Tracking DIT / RIT'
+                : 'Kalendar Terpadu'}
+          </h1>
           <div className="flex items-center gap-2">
             {section === 'requests' && canOperate && (
               <TactileButton
@@ -742,8 +732,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     onClick={() => setReqStatusFilter(st)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                       reqStatusFilter === st
-                        ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                        : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {st === 'all' ? 'Semua' : st}
@@ -754,7 +744,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -798,8 +788,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     onClick={() => setDitStatusFilter(st)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer border transition-colors ${
                       ditStatusFilter === st
-                        ? 'bg-[#141821] text-[#F3DC99] border-[#D4AF37]/35'
-                        : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {st === 'all' ? 'Semua' : st}
@@ -810,7 +800,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                 <FlaticonIcon
                   name="search"
                   size="sm"
-                  className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 />
                 <input
                   type="text"
@@ -845,15 +835,15 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         {/* SECTION 3: KALENDAR TERPADU */}
         {section === 'calendar' && (
           <div className="space-y-3">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 bg-[#0B0D12] p-1 rounded-xl border border-white/[0.08]">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-[#0b1220] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
                 <button
                   type="button"
                   onClick={() => setCalMode('dit_rit')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     calMode === 'dit_rit'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Mode DIT / RIT
@@ -863,8 +853,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   onClick={() => setCalMode('pr_po_ro')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                     calMode === 'pr_po_ro'
-                      ? 'bg-[#141821] text-[#F3DC99] border border-[#D4AF37]/30'
-                      : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   Mode PR / PO / RO
@@ -883,7 +873,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   }}
                   className="px-2.5 py-1.5 text-xs"
                 />
-                <span className="text-xs font-semibold text-[#F8FAFC] min-w-36 text-center tabular-nums">
+                <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] min-w-36 text-center tabular-nums">
                   {formatMonthYearId(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)}
                 </span>
                 <TactileButton
@@ -911,18 +901,18 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               </div>
             </div>
 
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden shadow-[var(--shadow-luxury-card)]">
-              <div className="grid grid-cols-7 border-b border-white/[0.08] bg-[#141821]">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
+              <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b]">
                 {DAY_HEADERS.map((d) => (
-                  <div key={d} className="py-2.5 text-center text-[11px] font-medium text-[#A1A1AA]">
+                  <div key={d} className="py-2.5 text-center text-[11px] font-medium text-[#475569] dark:text-slate-400">
                     {d}
                   </div>
                 ))}
               </div>
-              <div className="grid grid-cols-7 divide-x divide-y divide-white/[0.06]">
+              <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-700/60">
                 {calendarGridDays.map((cell, idx) => {
                   if (!cell.iso) {
-                    return <div key={`empty-${idx}`} className="min-h-24 bg-[#0B0D12]/50" />;
+                    return <div key={`empty-${idx}`} className="min-h-24 bg-slate-50/50 dark:bg-[#0b1220]/50" />;
                   }
                   const evs = calendarEventsByDate.get(cell.iso) || [];
                   const isToday = cell.iso === todayIso();
@@ -931,13 +921,13 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                       key={cell.iso}
                       type="button"
                       onClick={() => setSelectedCalDate(cell.iso)}
-                      className={`min-h-24 p-2 text-left flex flex-col gap-1 transition-colors cursor-pointer hover:bg-[#141821] ${
-                        isToday ? 'bg-[#D4AF37]/8' : ''
+                      className={`min-h-24 p-2 text-left flex flex-col gap-1 transition-colors cursor-pointer hover:bg-slate-100 dark:hover:bg-[#1e293b] ${
+                        isToday ? 'bg-amber-50 dark:bg-[#f59e0b]/15' : ''
                       }`}
                     >
                       <span
                         className={`text-[11px] font-mono tabular-nums ${
-                          isToday ? 'text-[#F3DC99] font-semibold' : 'text-[#A1A1AA]'
+                          isToday ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-[#475569] dark:text-slate-400'
                         }`}
                       >
                         {cell.day}
@@ -953,7 +943,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                                 ? 'mieruka-pill-waspada'
                                 : ev.tone === 'normal'
                                 ? 'mieruka-pill-normal'
-                                : 'bg-white/[0.06] text-[#E4E4E7] border-white/[0.10]'
+                                : 'bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700/60'
                             }`}
                           >
                             <span className="font-mono mr-1">{ev.tag}</span>
@@ -961,7 +951,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                           </div>
                         ))}
                         {evs.length > 3 && (
-                          <span className="text-[10px] text-[#71717A] pl-1">+{evs.length - 3} lainnya</span>
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 pl-1">+{evs.length - 3} lainnya</span>
                         )}
                       </div>
                     </button>
@@ -1016,7 +1006,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal *</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal *</label>
                     <input
                       type="date"
                       value={reqDate}
@@ -1025,7 +1015,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Teknisi Pengambil *</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Teknisi Pengambil *</label>
                     <select
                       value={reqTechId}
                       onChange={(e) => {
@@ -1044,7 +1034,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Prioritas</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Prioritas</label>
                     <select
                       value={reqPrioritas}
                       onChange={(e) => setReqPrioritas(e.target.value as 'Low' | 'Normal' | 'High' | 'Urgent')}
@@ -1057,7 +1047,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Area / Departemen</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Area / Departemen</label>
                     <input
                       type="text"
                       value={reqArea}
@@ -1066,7 +1056,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Shift</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
                     <select
                       value={reqShift}
                       onChange={(e) => setReqShift(Number(e.target.value))}
@@ -1078,7 +1068,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Mesin / No. WO (opsional)</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Mesin / No. WO (opsional)</label>
                     <select
                       value={reqAssetId}
                       onChange={(e) => {
@@ -1100,7 +1090,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">No. WO / Keterangan Mesin</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">No. WO / Keterangan Mesin</label>
                     <input
                       type="text"
                       value={reqWoMesin}
@@ -1110,7 +1100,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-[#A1A1AA] block mb-1">Tujuan / Keperluan</label>
+                    <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tujuan / Keperluan</label>
                     <input
                       type="text"
                       value={reqNotes}
@@ -1141,7 +1131,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">Daftar Barang ({reqLines.length})</h4>
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">Daftar Barang ({reqLines.length})</h4>
               <TactileButton
                 variant="secondary"
                 icon="plus"
@@ -1180,11 +1170,11 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   : null;
 
               return (
-                <div key={line.key} className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 space-y-2">
+                <div key={line.key} className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-mono text-[#E8C670]">Item #{idx + 1}</span>
+                    <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">Item #{idx + 1}</span>
                     <div className="flex items-center gap-3">
-                      <label className="flex items-center gap-1.5 text-[11px] text-[#FCD34D] cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-[11px] text-amber-800 dark:text-amber-300 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={line.barang_baru}
@@ -1202,7 +1192,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                               )
                             )
                           }
-                          className="accent-[#D4AF37]"
+                          className="accent-amber-600 dark:accent-[#f59e0b]"
                         />
                         Barang Baru (Menunggu PR)
                       </label>
@@ -1210,7 +1200,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                         <button
                           type="button"
                           onClick={() => setReqLines((prev) => prev.filter((x) => x.key !== line.key))}
-                          className="text-xs text-[#FCA5A5] hover:underline cursor-pointer"
+                          className="text-xs text-red-700 dark:text-red-300 hover:underline cursor-pointer"
                         >
                           Hapus
                         </button>
@@ -1329,7 +1319,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     />
                   </div>
                   {selectedSp && activeUomOpt && activeUomOpt.conversion_factor !== 1 && qtyBaseEquiv !== null && (
-                    <p className="text-[11px] text-[#E8C670] tabular-nums">
+                    <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
                       = <span className="font-semibold">{formatNumberId(qtyBaseEquiv, 2)} {selectedSp.unit}</span>
                     </p>
                   )}
@@ -1358,48 +1348,48 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       >
         {selectedReq && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3.5 text-xs grid grid-cols-2 gap-2">
+            <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 text-xs grid grid-cols-2 gap-2">
               <div>
-                <span className="text-[#71717A] block">Area / Shift</span>
-                <span className="text-[#F8FAFC]">
+                <span className="text-slate-500 dark:text-slate-400 block">Area / Shift</span>
+                <span className="text-[#0f172a] dark:text-[#f8fafc]">
                   {selectedReq.area_departemen} • Shift {selectedReq.shift}
                 </span>
               </div>
               <div>
-                <span className="text-[#71717A] block">No. WO / Mesin</span>
-                <span className="text-[#F8FAFC]">{selectedReq.no_wo_mesin || '-'}</span>
+                <span className="text-slate-500 dark:text-slate-400 block">No. WO / Mesin</span>
+                <span className="text-[#0f172a] dark:text-[#f8fafc]">{selectedReq.no_wo_mesin || '-'}</span>
               </div>
               <div className="col-span-2">
-                <span className="text-[#71717A] block">Tujuan / Keterangan</span>
-                <span className="text-[#E4E4E7]">{selectedReq.keterangan_tujuan || '-'}</span>
+                <span className="text-slate-500 dark:text-slate-400 block">Tujuan / Keterangan</span>
+                <span className="text-slate-700 dark:text-slate-200">{selectedReq.keterangan_tujuan || '-'}</span>
               </div>
               {selectedReq.alasan_tolak_batal && (
-                <div className="col-span-2 text-[#FCA5A5]">
+                <div className="col-span-2 text-red-700 dark:text-red-300">
                   Alasan Tolak/Batal: {selectedReq.alasan_tolak_batal}
                 </div>
               )}
             </div>
 
             <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Daftar Item ({selectedReq.items.length})
               </h4>
               {selectedReq.items.map((it) => (
                 <div
                   key={it.id}
-                  className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <p className="font-medium text-[#F8FAFC]">{it.nama_barang}</p>
-                    <p className="text-[11px] text-[#71717A] font-mono">
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{it.nama_barang}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                       {it.req_line_code} • {it.barang_baru ? 'Barang Baru (tidak potong stok)' : it.part_code}
                     </p>
                     {it.nomor_pr_dibuat && (
-                      <p className="text-[10px] text-[#6EE7B7]">PR Terbuat: {it.nomor_pr_dibuat}</p>
+                      <p className="text-[10px] text-emerald-700 dark:text-emerald-300">PR Terbuat: {it.nomor_pr_dibuat}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-semibold text-[#F3DC99] tabular-nums">
+                    <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                       {formatQty(it.qty)} {it.satuan}
                     </span>
                     <StatusBadge tone={ditRitTone(it.status_dit_rit)} label={it.status_dit_rit} />
@@ -1420,8 +1410,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
 
             {/* Panel Persetujuan Staff */}
             {canApprove && selectedReq.status === 'Diajukan' && (
-              <div className="bg-[#0E1117] rounded-xl border border-[#D4AF37]/30 p-4 space-y-3">
-                <h4 className="text-xs font-semibold text-[#F3DC99]">Persetujuan Staff Gudang</h4>
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3">
+                <h4 className="text-xs font-semibold text-amber-800 dark:text-amber-300">Persetujuan Staff Gudang</h4>
                 <SignatureCanvas
                   label="TTD Persetujuan"
                   signerName={currentUser?.full_name}
@@ -1462,8 +1452,8 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
 
             {/* Panel Penyerahan & Potong Stok Atomik */}
             {canApprove && selectedReq.status === 'Disetujui' && (
-              <div className="bg-[#0E1117] rounded-xl border border-emerald-500/35 p-4 space-y-3">
-                <h4 className="text-xs font-semibold text-[#6EE7B7]">
+              <div className="bg-white dark:bg-[#152033] rounded-xl border border-emerald-500/35 p-4 space-y-3">
+                <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   Penyerahan Barang & Pemotongan Stok Atomik
                 </h4>
                 <SignatureCanvas
@@ -1506,12 +1496,12 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                 ]
                   .filter((s) => Boolean(s.url))
                   .map((sig) => (
-                    <div key={sig.label} className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-2.5 text-center">
-                      <p className="text-[10px] text-[#A1A1AA] mb-1.5">TTD {sig.label}</p>
+                    <div key={sig.label} className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 text-center">
+                      <p className="text-[10px] text-[#475569] dark:text-slate-400 mb-1.5">TTD {sig.label}</p>
                       <div className="bg-[#F4F4F5] rounded-lg p-1.5 flex items-center justify-center h-16">
                         <img src={sig.url} alt={`TTD ${sig.label}`} className="max-h-14 object-contain" />
                       </div>
-                      <p className="text-[11px] text-[#F8FAFC] mt-1 truncate">{sig.name || '-'}</p>
+                      <p className="text-[11px] text-[#0f172a] dark:text-[#f8fafc] mt-1 truncate">{sig.name || '-'}</p>
                     </div>
                   ))}
               </div>
@@ -1547,7 +1537,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Nomor DIT</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Nomor DIT</label>
               <input
                 type="text"
                 value={editNomorDit}
@@ -1557,7 +1547,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               />
             </div>
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal DIT</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal DIT</label>
               <input
                 type="date"
                 value={editTglDit}
@@ -1566,7 +1556,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               />
             </div>
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Nomor RIT</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Nomor RIT</label>
               <input
                 type="text"
                 value={editNomorRit}
@@ -1576,7 +1566,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               />
             </div>
             <div>
-              <label className="text-[11px] text-[#A1A1AA] block mb-1">Tanggal RIT</label>
+              <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal RIT</label>
               <input
                 type="date"
                 value={editTglRit}
@@ -1585,7 +1575,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
               />
             </div>
           </div>
-          <p className="text-[11px] text-[#71717A] leading-relaxed">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
             Status otomatis berpindah: Belum DIT → Menunggu RIT (saat Nomor DIT terisi) → Selesai (saat Nomor DIT dan RIT terisi). Nomor DIT/RIT otomatis disinkronkan ke Pergerakan Stok.
           </p>
         </div>
@@ -1607,18 +1597,18 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
         {selectedCalDate && (
           <div className="space-y-2.5">
             {(calendarEventsByDate.get(selectedCalDate) || []).length === 0 ? (
-              <p className="text-xs text-[#71717A] py-6 text-center">
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
                 Tidak ada aktivitas tercatat pada tanggal ini.
               </p>
             ) : (
               (calendarEventsByDate.get(selectedCalDate) || []).map((ev) => (
                 <div
                   key={ev.id}
-                  className="bg-[#0E1117] rounded-xl border border-white/[0.08] p-3 flex items-start justify-between gap-2 text-xs"
+                  className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-start justify-between gap-2 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <p className="font-medium text-[#F8FAFC]">{ev.title}</p>
-                    <p className="text-[11px] text-[#A1A1AA]">{ev.subtitle}</p>
+                    <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{ev.title}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400">{ev.subtitle}</p>
                   </div>
                   <StatusBadge tone={ev.tone} label={ev.tag} />
                 </div>

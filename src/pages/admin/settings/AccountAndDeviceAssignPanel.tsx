@@ -373,7 +373,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
 
   if (!canView) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Manajemen Akun hanya untuk Admin &amp; Super Admin.
       </div>
     );
@@ -382,28 +382,28 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
             Sub-Menu 2 · Akun &amp; Binding Perangkat
           </span>
-          <h2 className="text-lg font-bold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-bold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Manajemen Akun &amp; Assignment Perangkat
           </h2>
-          <p className="text-xs text-[#94a3b8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Kelola akun pengguna, reset password, serta hubungkan akun ke perangkat APPROVED via Drag &amp; Drop atau Multi-Checklist.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl bg-[#0f172a] border border-white/[0.08] p-1">
+          <div className="inline-flex rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-1">
             <button
               type="button"
               onClick={() => setSubView('accounts')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 subView === 'accounts'
                   ? 'bg-[#f59e0b] text-[#0f172a]'
-                  : 'text-[#94a3b8] hover:text-white'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
               }`}
             >
               Daftar Akun ({users.length})
@@ -414,7 +414,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
                 subView === 'matrix'
                   ? 'bg-[#f59e0b] text-[#0f172a]'
-                  : 'text-[#94a3b8] hover:text-white'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
               }`}
             >
               Hak Akses Role (RBAC)
@@ -434,13 +434,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
       </div>
 
       {subView === 'accounts' && (
-        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
               <FlaticonIcon
                 name="search"
                 size="sm"
-                className="text-[#64748b] absolute left-3 top-2.5 pointer-events-none"
+                className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5 pointer-events-none"
               />
               <input
                 type="text"
@@ -450,16 +450,16 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                 className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
               />
             </div>
-            <p className="text-[11px] text-[#94a3b8]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Perangkat APPROVED tersedia dari Sub-Menu 1:{' '}
-              <strong className="text-[#f59e0b]">{approvedDevices.length} unit</strong>
+              <strong className="text-amber-700 dark:text-[#f59e0b]">{approvedDevices.length} unit</strong>
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+          <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#0f172a] border-b border-white/[0.08] text-[#94a3b8] uppercase text-[11px]">
+                <tr className="bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase text-[11px]">
                   <th className="py-3 px-4">Akun</th>
                   <th className="py-3 px-4">Role &amp; Departemen</th>
                   <th className="py-3 px-4">Perangkat Diizinkan</th>
@@ -467,12 +467,12 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {loadingUsers ? (
                   <SkeletonTableRows rows={5} columns={5} />
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-6 text-center text-[#94a3b8]">
+                    <td colSpan={5} className="p-6 text-center text-[#475569] dark:text-slate-400">
                       Tidak ada akun sesuai pencarian.
                     </td>
                   </tr>
@@ -485,8 +485,8 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                     return (
                       <tr key={u.id} className="hover:bg-white/[0.02]">
                         <td className="py-3 px-4">
-                          <p className="font-bold text-[#F8FAFC]">{u.full_name}</p>
-                          <p className="font-mono text-[11px] text-[#38bdf8]">@{u.username}</p>
+                          <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{u.full_name}</p>
+                          <p className="font-mono text-[11px] text-sky-700 dark:text-[#38bdf8]">@{u.username}</p>
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -494,7 +494,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                               tone={u.role === 'super_admin' ? 'gold' : 'normal'}
                               label={u.role}
                             />
-                            <span className="text-[11px] text-[#94a3b8]">{u.department}</span>
+                            <span className="text-[11px] text-[#475569] dark:text-slate-400">{u.department}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4">
@@ -506,12 +506,12 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                                 label={`${assignedCnt} Perangkat Khusus`}
                               />
                             ) : (
-                              <span className="text-[11px] text-[#94a3b8]">
+                              <span className="text-[11px] text-[#475569] dark:text-slate-400">
                                 Semua Perangkat APPROVED
                               </span>
                             )
                           ) : (
-                            <span className="text-[11px] text-[#38bdf8]">
+                            <span className="text-[11px] text-sky-700 dark:text-[#38bdf8]">
                               Bypass (Bebas Perangkat)
                             </span>
                           )}
@@ -558,13 +558,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
 
       {/* MATRIKS HAK AKSES ROLE GRANULAR (ADMIN & SUPER ADMIN) */}
       {subView === 'matrix' && canView && (
-        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#F8FAFC]">
+              <h3 className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
                 Hak Akses Granular per Menu &amp; Sub-Menu (CRUD)
               </h3>
-              <p className="text-[11px] text-[#94a3b8] mt-0.5">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                 Expand setiap menu utama untuk mengatur hak akses Lihat, Tambah, Edit, dan Hapus hingga level sub-menu.
               </p>
             </div>
@@ -612,8 +612,8 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   }}
                   className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${
                     active
-                      ? 'bg-[#D4AF37]/20 border-[#D4AF37]/55 text-[#F3DC99]'
-                      : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8] hover:text-white'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                   }`}
                 >
                   {r.nama_role}
@@ -623,7 +623,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
           </div>
 
           {matrixMsg && (
-            <div className="rounded-xl bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs text-emerald-200">
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
               {matrixMsg}
             </div>
           )}
@@ -672,7 +672,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
       >
         <form onSubmit={handleCreateAccount} className="space-y-4">
           <div>
-            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Username *
             </label>
             <input
@@ -685,7 +685,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Lengkap *
             </label>
             <input
@@ -699,7 +699,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">Role *</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Role *</label>
               <select
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as UserRole)}
@@ -713,7 +713,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Departemen
               </label>
               <input
@@ -725,7 +725,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jalur Approval
             </label>
             <select
@@ -741,7 +741,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Password Awal (Min. 6 Karakter) *
             </label>
             <input
@@ -792,13 +792,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   label: 'Profil Akun & Role',
                   icon: 'user',
                   content: (
-                    <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-4 space-y-3">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
+                    <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-[#38bdf8]">
                         1. Profil Akun &amp; Role
                       </h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Nama Lengkap
                           </label>
                           <input
@@ -809,7 +809,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Role
                           </label>
                           <select
@@ -825,7 +825,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           </select>
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Departemen
                           </label>
                           <input
@@ -837,7 +837,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                         </div>
                         <div className="flex items-end gap-3">
                           <div className="flex-1">
-                            <label className="text-[11px] font-semibold text-[#94a3b8] block mb-1">
+                            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                               Jalur Approval
                             </label>
                             <select
@@ -852,7 +852,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                               <option value="Facility">Facility</option>
                             </select>
                           </div>
-                          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#0f172a] border border-white/[0.08] text-xs cursor-pointer">
+                          <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 text-xs cursor-pointer">
                             <input
                               type="checkbox"
                               checked={editActive}
@@ -870,13 +870,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   label: `Assignment Perangkat (${assignedDeviceIds.length})`,
                   icon: 'smartphone',
                   content: (
-            <div className="rounded-2xl bg-[#0E1117] border border-[#f59e0b]/35 p-4 space-y-4">
+            <div className="rounded-2xl bg-white dark:bg-[#152033] border border-amber-400/70 dark:border-[#f59e0b]/50 p-4 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-[#f59e0b]">
                     2. Assignment Perangkat ke Akun (Drag &amp; Drop + Multi-Checklist)
                   </h3>
-                  <p className="text-[11px] text-[#94a3b8] mt-0.5">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">
                     {assignedDeviceIds.length > 0
                       ? `Akun ini terkunci hanya pada ${assignedDeviceIds.length} perangkat terpilih di bawah.`
                       : 'Jika kosong (0 dipilih), akun Teknisi menggunakan fallback semua perangkat APPROVED.'}
@@ -887,14 +887,14 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAssignedDeviceIds(approvedDevices.map((d) => d.id))}
-                      className="px-2.5 py-1 rounded-lg bg-[#38bdf8]/15 border border-[#38bdf8]/40 text-[#38bdf8] text-[11px] font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-[#38bdf8]/15 border border-sky-300 dark:border-[#38bdf8]/45 text-sky-700 dark:text-[#38bdf8] text-[11px] font-semibold cursor-pointer"
                     >
                       Pilih Semua
                     </button>
                     <button
                       type="button"
                       onClick={() => setAssignedDeviceIds([])}
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#cbd5e1] text-[11px] font-semibold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 text-[11px] font-semibold cursor-pointer"
                     >
                       Hapus Semua
                     </button>
@@ -903,13 +903,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
               </div>
 
               {!activeUser.auth_user_id && (
-                <div className="rounded-xl bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-xs text-amber-200">
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                   Akun ini belum memiliki tautan auth_user_id di Supabase Auth.
                 </div>
               )}
 
               {!isSA && (
-                <div className="rounded-xl bg-[#0f172a] border border-white/[0.08] px-3 py-2 text-[11px] text-[#94a3b8]">
+                <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 px-3 py-2 text-[11px] text-[#475569] dark:text-slate-400">
                   Hanya Super Admin yang dapat mengubah assignment perangkat akun.
                 </div>
               )}
@@ -927,16 +927,16 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                       setDraggedDeviceId(null);
                     }
                   }}
-                  className="rounded-xl bg-[#0f172a] border border-white/[0.08] p-3 space-y-2 min-h-40"
+                  className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3 space-y-2 min-h-40"
                 >
-                  <p className="text-[11px] font-bold text-[#94a3b8] flex items-center justify-between">
+                  <p className="text-[11px] font-bold text-[#475569] dark:text-slate-400 flex items-center justify-between">
                     <span>Perangkat Tersedia ({availablePoolDevices.length})</span>
-                    <span className="text-[10px] font-normal text-[#64748b]">
+                    <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
                       Tarik ke kanan -&gt;
                     </span>
                   </p>
                   {availablePoolDevices.length === 0 ? (
-                    <p className="text-[11px] text-[#64748b] py-6 text-center">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 py-6 text-center">
                       Semua perangkat APPROVED sudah diizinkan.
                     </p>
                   ) : (
@@ -947,15 +947,15 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           draggable={isSA}
                           onDragStart={() => setDraggedDeviceId(dev.id)}
                           onDragEnd={() => setDraggedDeviceId(null)}
-                          className={`rounded-lg border border-white/[0.08] bg-[#0E1117] p-2.5 flex items-center justify-between gap-2 ${
+                          className={`rounded-lg border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#152033] p-2.5 flex items-center justify-between gap-2 ${
                             isSA ? 'cursor-grab active:cursor-grabbing hover:border-[#38bdf8]/50' : ''
                           }`}
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                            <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                               {dev.device_label || '(Tanpa Label)'}
                             </p>
-                            <p className="font-mono text-[10px] text-[#38bdf8] truncate">
+                            <p className="font-mono text-[10px] text-sky-700 dark:text-[#38bdf8] truncate">
                               {dev.device_token}
                             </p>
                           </div>
@@ -963,7 +963,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => addDeviceAssignment(dev.id)}
-                              className="px-2 py-1 rounded-md bg-[#38bdf8]/15 text-[#38bdf8] text-[10px] font-semibold cursor-pointer shrink-0"
+                              className="px-2 py-1 rounded-md bg-sky-50 dark:bg-[#38bdf8]/15 text-sky-700 dark:text-[#38bdf8] text-[10px] font-semibold cursor-pointer shrink-0"
                             >
                               + Tambah
                             </button>
@@ -987,18 +987,18 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   }}
                   className={`rounded-xl border-2 border-dashed p-3 space-y-2 min-h-40 transition-colors ${
                     draggedDeviceId
-                      ? 'border-[#f59e0b] bg-[#f59e0b]/10'
-                      : 'border-[#f59e0b]/40 bg-[#0f172a]'
+                      ? 'border-[#f59e0b] bg-amber-50 dark:bg-[#f59e0b]/15'
+                      : 'border-amber-400/70 dark:border-[#f59e0b]/50 bg-slate-50 dark:bg-[#0f172a]'
                   }`}
                 >
-                  <p className="text-[11px] font-bold text-[#f59e0b] flex items-center justify-between">
+                  <p className="text-[11px] font-bold text-amber-700 dark:text-[#f59e0b] flex items-center justify-between">
                     <span>Perangkat Diizinkan untuk Akun Ini ({assignedPoolDevices.length})</span>
-                    <span className="text-[10px] font-normal text-[#94a3b8]">
+                    <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                       Drop Zone
                     </span>
                   </p>
                   {assignedPoolDevices.length === 0 ? (
-                    <p className="text-[11px] text-[#94a3b8] py-6 text-center">
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400 py-6 text-center">
                       Seret &amp; lepaskan kartu perangkat ke sini atau centang checklist di bawah.
                     </p>
                   ) : (
@@ -1009,13 +1009,13 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           draggable={isSA}
                           onDragStart={() => setDraggedDeviceId(dev.id)}
                           onDragEnd={() => setDraggedDeviceId(null)}
-                          className="rounded-lg border border-[#f59e0b]/45 bg-[#141821] p-2.5 flex items-center justify-between gap-2 cursor-grab"
+                          className="rounded-lg border border-amber-400/70 dark:border-[#f59e0b]/50 bg-slate-100 dark:bg-[#1e293b] p-2.5 flex items-center justify-between gap-2 cursor-grab"
                         >
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#f59e0b] truncate">
+                            <p className="text-xs font-semibold text-amber-700 dark:text-[#f59e0b] truncate">
                               {dev.device_label || '(Tanpa Label)'}
                             </p>
-                            <p className="font-mono text-[10px] text-[#cbd5e1] truncate">
+                            <p className="font-mono text-[10px] text-slate-700 dark:text-slate-300 truncate">
                               {dev.device_token} · Terdaftar{' '}
                               {dev.approved_at ? formatWibDateTimeLabel(dev.approved_at) : '-'}
                             </p>
@@ -1024,7 +1024,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => removeDeviceAssignment(dev.id)}
-                              className="px-2 py-1 rounded-md bg-red-500/15 text-red-300 text-[10px] font-semibold cursor-pointer shrink-0"
+                              className="px-2 py-1 rounded-md bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 text-[10px] font-semibold cursor-pointer shrink-0"
                             >
                               Hapus
                             </button>
@@ -1037,12 +1037,12 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
               </div>
 
               {/* Cara 2: Multi-Checklist Sinkron */}
-              <div className="pt-2 border-t border-white/[0.08] space-y-2">
-                <p className="text-[11px] font-semibold text-[#cbd5e1]">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 space-y-2">
+                <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
                   Multi-Checklist Perangkat APPROVED (Sinkron dengan Drag &amp; Drop):
                 </p>
                 {approvedDevices.length === 0 ? (
-                  <p className="text-[11px] text-[#64748b]">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Belum ada perangkat berstatus APPROVED di Sub-Menu 1.
                   </p>
                 ) : (
@@ -1054,8 +1054,8 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           key={dev.id}
                           className={`p-2.5 rounded-xl border text-xs flex items-center gap-2.5 cursor-pointer ${
                             checked
-                              ? 'bg-[#f59e0b]/15 border-[#f59e0b]/50 text-white'
-                              : 'bg-[#0f172a] border-white/[0.08] text-[#94a3b8]'
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/70 dark:border-[#f59e0b]/50 text-amber-950 dark:text-white'
+                              : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                           }`}
                         >
                           <input
@@ -1068,7 +1068,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                             <span className="font-semibold block truncate">
                               {dev.device_label || '(Tanpa Label)'}
                             </span>
-                            <span className="font-mono text-[10px] text-[#38bdf8] block truncate">
+                            <span className="font-mono text-[10px] text-sky-700 dark:text-[#38bdf8] block truncate">
                               {dev.device_token}
                             </span>
                           </div>
@@ -1093,10 +1093,10 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   icon: 'shield-check',
                   content: (
                     <div className="space-y-3">
-                      <div className="rounded-xl bg-[#0E1117] border border-white/[0.08] px-3.5 py-2.5 text-[11px] text-[#94a3b8]">
+                      <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-3.5 py-2.5 text-[11px] text-[#475569] dark:text-slate-400">
                         Atur pengecualian hak akses khusus untuk akun{' '}
-                        <strong className="text-[#F8FAFC]">@{activeUser.username}</strong> (role:{' '}
-                        <strong className="text-[#F3DC99]">{editRole}</strong>). Bila tidak diubah,
+                        <strong className="text-[#0f172a] dark:text-[#f8fafc]">@{activeUser.username}</strong> (role:{' '}
+                        <strong className="text-amber-800 dark:text-amber-300">{editRole}</strong>). Bila tidak diubah,
                         akun otomatis mengikuti default role-nya.
                       </div>
                       <GranularRbacTreeEditor
@@ -1155,7 +1155,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
         }
       >
         <form onSubmit={handleConfirmResetPassword} className="space-y-3">
-          <label className="text-[11px] font-semibold text-[#94a3b8] block">
+          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block">
             Password Baru (Minimal 6 karakter)
           </label>
           <input

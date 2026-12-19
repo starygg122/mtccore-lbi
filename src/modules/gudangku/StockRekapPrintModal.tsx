@@ -126,7 +126,7 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/85 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau Cetak Rekapitulasi Persediaan Sparepart Maintenance"
@@ -167,18 +167,18 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
       `}</style>
 
       {/* Toolbar Preview (Non-Print) */}
-      <div className="no-print shrink-0 bg-[#0E1117] border-b border-white/[0.1] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print shrink-0 bg-white dark:bg-[#152033] border-b border-white/[0.1] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 flex items-center justify-center text-[#E8C670]">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center text-amber-700 dark:text-amber-300">
             <FlaticonIcon name="print" variant="sr" size="sm" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-[#F8FAFC]">
+            <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Pratinjau Cetak — Rekapitulasi Persediaan Sparepart
             </h2>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               A4 Landscape · Margin 1 cm semua sisi · Fit to Width · Repeat Header ·{' '}
-              <strong className="text-[#F3DC99]">{options.rows.length} item</strong>
+              <strong className="text-amber-800 dark:text-amber-300">{options.rows.length} item</strong>
             </p>
           </div>
         </div>
@@ -213,7 +213,7 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[#E4E4E7] cursor-pointer transition-colors"
+            className="p-2 rounded-xl bg-slate-100/80 dark:bg-white/[0.05] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
             aria-label="Tutup Pratinjau"
           >
             <FlaticonIcon name="cross-small" size="md" />
@@ -222,7 +222,7 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
       </div>
 
       {/* Canvas Area */}
-      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-4 sm:p-6 bg-[#181C26]">
+      <div className="qr-print-scroll-body flex-1 overflow-y-auto p-4 sm:p-6 bg-white dark:bg-[#182234]">
         <div
           className="rekap-sheet print-sheet-white print-sheet-fluid global-print-page mx-auto shadow-2xl"
           style={{

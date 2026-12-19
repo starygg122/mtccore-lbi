@@ -188,15 +188,15 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
-      <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 sm:p-5 shadow-[var(--shadow-luxury-card)] flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-[11px] font-medium text-[#E8C670]">
+          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
             Konfigurasi Gudangku · Admin / Super Admin
           </span>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Setting Gudangku
           </h2>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Parameter tanggal mulai stok RO, izin stok minus, tarif PPN default, DIT/RIT, dan kop rekapitulasi.
           </p>
         </div>
@@ -230,14 +230,14 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
       ) : (
         <form
           onSubmit={handleSave}
-          className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 shadow-[var(--shadow-luxury-card)] grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+          className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 shadow-[var(--shadow-luxury-card)] grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
         >
           {SETTING_FIELDS.map((field) => (
             <div
               key={field.key}
-              className="p-3.5 rounded-xl bg-[#141821] border border-white/[0.06] space-y-1.5"
+              className="p-3.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 space-y-1.5"
             >
-              <label className="text-xs font-bold text-[#F8FAFC] block">{field.label}</label>
+              <label className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] block">{field.label}</label>
               {field.type === 'select' ? (
                 <select
                   disabled={!canEdit}
@@ -268,20 +268,20 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
                   className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                 />
               )}
-              <p className="text-[10px] text-[#71717A] leading-snug">{field.keterangan}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">{field.keterangan}</p>
             </div>
           ))}
         </form>
       )}
 
       {/* Pengaturan Master Jenis Aktivitas (FR.PMT.43-00) */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 shadow-[var(--shadow-luxury-card)] space-y-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 shadow-[var(--shadow-luxury-card)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Master Jenis Aktivitas (FR.PMT.43-00)
             </h3>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Opsi bawaan (Preventif, Perbaikan, WO, Audit) dan opsi tambahan (mis. Pengecekan, Monitoring) yang tampil di Form Activity.
             </p>
           </div>
@@ -322,8 +322,8 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
               key={t.id}
               className={`px-3 py-1.5 rounded-xl border text-xs flex items-center gap-2 ${
                 t.is_active
-                  ? 'bg-[#141821] border-[#D4AF37]/30 text-[#F8FAFC]'
-                  : 'bg-[#0B0D12] border-white/[0.06] text-[#71717A] line-through'
+                  ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
+                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 line-through'
               }`}
             >
               <span>{t.name}</span>
@@ -331,7 +331,7 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
                 <button
                   type="button"
                   onClick={() => saveActType.mutate({ id: t.id, is_active: !t.is_active })}
-                  className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                  className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                 >
                   {t.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                 </button>

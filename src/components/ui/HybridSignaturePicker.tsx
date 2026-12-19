@@ -199,31 +199,31 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
 
   return (
     <div
-      className={`bg-[#0E1117] rounded-2xl border ${
+      className={`bg-white dark:bg-[#152033] rounded-2xl border ${
         isSigned
           ? 'border-emerald-500/35'
           : isNA
-            ? 'border-white/[0.12]'
+            ? 'border-slate-200 dark:border-slate-700/60'
             : required
-              ? 'border-[#D4AF37]/30'
-              : 'border-white/[0.08]'
+              ? 'border-amber-400/60 dark:border-[#f59e0b]/40'
+              : 'border-slate-200 dark:border-slate-700/60'
       } ${compact ? 'p-3' : 'p-3.5'} space-y-2.5`}
     >
       {/* Header Slot */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-bold text-[#F8FAFC] truncate">{label}</span>
+          <span className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] truncate">{label}</span>
           {required ? (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">
               Wajib
             </span>
           ) : allowSkip ? (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30">
               Boleh Skip
             </span>
           ) : null}
           {isSigned && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
               Terisi
             </span>
           )}
@@ -250,7 +250,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
               className={`px-2 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer transition-colors ${
                 isNA
                   ? 'bg-slate-600/30 border-slate-400/50 text-white'
-                  : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA] hover:text-white'
+                  : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
               }`}
             >
               {isNA ? 'Status: N/A' : 'Tandai N/A'}
@@ -260,7 +260,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
             <button
               type="button"
               onClick={handleClear}
-              className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/10 border border-rose-500/25 text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
             >
               Hapus
             </button>
@@ -291,17 +291,17 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
       {!isNA && !isSigned && (
         <>
           {/* Switch Mode: Pilih Master vs Tambah Baru / Sekali Pakai */}
-          <div className="grid grid-cols-2 gap-1 bg-[#080A0E] p-1 rounded-xl border border-white/[0.06]">
+          <div className="grid grid-cols-2 gap-1 bg-white dark:bg-[#0b1220] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60">
             <button
               type="button"
               onClick={() => {
                 setMode('master');
                 setErrorMsg(null);
               }}
-              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 mode === 'master'
-                  ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
-                  : 'text-[#A1A1AA] hover:text-white'
+                  ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
               }`}
             >
               <FlaticonIcon name="search" size="xs" />
@@ -313,10 +313,10 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                 setMode('new');
                 setErrorMsg(null);
               }}
-              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                 mode === 'new'
-                  ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/40'
-                  : 'text-[#A1A1AA] hover:text-white'
+                  ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                  : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
               }`}
             >
               <FlaticonIcon name="pencil" size="xs" />
@@ -331,7 +331,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   <FlaticonIcon
                     name="search"
                     size="xs"
-                    className="text-[#71717A] absolute left-2.5 top-2.5 pointer-events-none"
+                    className="text-slate-500 dark:text-slate-400 absolute left-2.5 top-2.5 pointer-events-none"
                   />
                   <input
                     type="text"
@@ -350,8 +350,8 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   onClick={() => setShowAllRoles((v) => !v)}
                   className={`px-2 py-1.5 rounded-xl text-[10px] font-semibold border cursor-pointer whitespace-nowrap ${
                     showAllRoles
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                      : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                   }`}
                   title="Tampilkan seluruh kategori Master TTD"
                 >
@@ -360,13 +360,13 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
               </div>
 
               {dropdownOpen && (
-                <div className="rounded-xl border border-white/[0.12] bg-[#141821] max-h-48 overflow-y-auto divide-y divide-white/[0.06] shadow-xl">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] max-h-48 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-700/60 shadow-xl">
                   {isLoading ? (
-                    <div className="p-3 text-[11px] text-[#A1A1AA] text-center">
+                    <div className="p-3 text-[11px] text-[#475569] dark:text-slate-400 text-center">
                       Memuat Master TTD...
                     </div>
                   ) : filteredMaster.length === 0 ? (
-                    <div className="p-3 text-[11px] text-[#A1A1AA] text-center space-y-1.5">
+                    <div className="p-3 text-[11px] text-[#475569] dark:text-slate-400 text-center space-y-1.5">
                       <p>Tidak ada TTD &ldquo;{roleCategory}&rdquo; yang cocok.</p>
                       <button
                         type="button"
@@ -375,7 +375,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                           setNewName(search.trim());
                           setDropdownOpen(false);
                         }}
-                        className="text-[#E8C670] hover:underline font-semibold cursor-pointer"
+                        className="text-amber-700 dark:text-amber-300 hover:underline font-semibold cursor-pointer"
                       >
                         + Buat TTD baru untuk &ldquo;{search.trim() || roleCategory}&rdquo;
                       </button>
@@ -386,13 +386,13 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                         key={item.id}
                         type="button"
                         onClick={() => handleSelectMaster(item)}
-                        className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-white/[0.06] text-left cursor-pointer transition-colors"
+                        className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-100 dark:hover:bg-white/[0.08] text-left cursor-pointer transition-colors"
                       >
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                          <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                             {item.full_name}
                           </p>
-                          <p className="text-[10px] text-[#A1A1AA] truncate">
+                          <p className="text-[10px] text-[#475569] dark:text-slate-400 truncate">
                             {item.department || '-'} • {item.role_category}
                           </p>
                         </div>
@@ -413,7 +413,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
             <div className="space-y-2.5 pt-1">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#A1A1AA] mb-1">
+                  <label className="block text-[10px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                     Nama Lengkap *
                   </label>
                   <input
@@ -425,7 +425,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-semibold text-[#A1A1AA] mb-1">
+                  <label className="block text-[10px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                     Divisi / Departemen
                   </label>
                   <input
@@ -445,8 +445,8 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   onClick={() => setInputMethod('canvas')}
                   className={`px-2.5 py-1 rounded-lg border cursor-pointer font-semibold ${
                     inputMethod === 'canvas'
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                      : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   Gambar TTD (Kanvas)
@@ -456,8 +456,8 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   onClick={() => setInputMethod('upload')}
                   className={`px-2.5 py-1 rounded-lg border cursor-pointer font-semibold ${
                     inputMethod === 'upload'
-                      ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                      : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                   }`}
                 >
                   Upload PNG Transparan
@@ -482,7 +482,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                   }}
                 />
               ) : (
-                <div className="rounded-xl border border-dashed border-white/[0.15] bg-[#141821] p-3 text-center space-y-2">
+                <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-[#1e293b] p-3 text-center space-y-2">
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -512,17 +512,17 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
 
               {/* Checkbox Mode 2 vs Mode 3 */}
               {canSaveMaster && (
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-[#141821] rounded-xl px-3 py-2 border border-white/[0.08]">
-                  <label className="flex items-center gap-2 text-xs text-[#F8FAFC] cursor-pointer select-none">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-100 dark:bg-[#1e293b] rounded-xl px-3 py-2 border border-slate-200 dark:border-slate-700/60">
+                  <label className="flex items-center gap-2 text-xs text-[#0f172a] dark:text-[#f8fafc] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={saveToMaster}
                       onChange={(e) => setSaveToMaster(e.target.checked)}
-                      className="accent-[#D4AF37] w-3.5 h-3.5"
+                      className="accent-amber-600 dark:accent-[#f59e0b] w-3.5 h-3.5"
                     />
                     <span>
                       <strong>Simpan ke Master TTD</strong>{' '}
-                      <span className="text-[#A1A1AA] text-[10px]">
+                      <span className="text-[#475569] dark:text-slate-400 text-[10px]">
                         (kosongkan untuk sekali pakai)
                       </span>
                     </span>
@@ -544,7 +544,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
               )}
 
               {errorMsg && (
-                <p className="text-[11px] text-rose-400 font-medium">{errorMsg}</p>
+                <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{errorMsg}</p>
               )}
 
               <div className="flex justify-end gap-2">
@@ -614,14 +614,14 @@ export const MultiTechnicianSignaturePicker: React.FC<MultiTechnicianSignaturePi
   };
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-[#D4AF37]/25 bg-[#0B0E14] p-3.5">
+    <div className="space-y-2.5 rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#0b1220] p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-[#F3DC99] flex items-center gap-1.5">
+          <p className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
             <FlaticonIcon name="users" size="xs" />
             {label}
           </p>
-          <p className="text-[11px] text-[#A1A1AA]">
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">
             TTD Teknisi 1–{maxSigners} akan dirender sejajar horizontal pada PDF FR.PMT.13.
           </p>
         </div>
@@ -629,7 +629,7 @@ export const MultiTechnicianSignaturePicker: React.FC<MultiTechnicianSignaturePi
           <button
             type="button"
             onClick={() => setSlotCount((c) => Math.min(maxSigners, c + 1))}
-            className="px-2.5 py-1 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-[11px] font-semibold hover:bg-[#D4AF37]/25 cursor-pointer"
+            className="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-[11px] font-semibold hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 cursor-pointer"
           >
             + Tambah Teknisi ({slotCount}/{maxSigners})
           </button>
@@ -659,14 +659,14 @@ export const MultiTechnicianSignaturePicker: React.FC<MultiTechnicianSignaturePi
           return (
             <div key={idx} className="space-y-1">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider font-semibold text-[#A1A1AA]">
+                <span className="text-[10px] uppercase tracking-wider font-semibold text-[#475569] dark:text-slate-400">
                   Teknisi #{idx + 1} {idx === 0 ? '(Wajib)' : '(Opsional)'}
                 </span>
                 {idx > 0 && !cur && (
                   <button
                     type="button"
                     onClick={() => setSlotCount((c) => Math.max(1, c - 1))}
-                    className="text-[10px] text-rose-400 hover:underline cursor-pointer"
+                    className="text-[10px] text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     Tutup Slot
                   </button>

@@ -49,27 +49,27 @@ const STATUS_CHOICES: Array<{
   {
     id: 'Normal',
     label: 'Normal',
-    activeClass: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300',
+    activeClass: 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300',
   },
   {
     id: 'Waspada',
     label: 'Waspada',
-    activeClass: 'bg-amber-500/15 border-amber-500/50 text-amber-300',
+    activeClass: 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/50 text-amber-800 dark:text-amber-300',
   },
   {
     id: 'Bahaya',
     label: 'Bahaya',
-    activeClass: 'bg-red-500/15 border-red-500/50 text-[#FCA5A5]',
+    activeClass: 'bg-red-50 dark:bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300',
   },
   {
     id: 'OFF',
     label: 'OFF',
-    activeClass: 'bg-zinc-500/20 border-zinc-400/50 text-[#E4E4E7]',
+    activeClass: 'bg-zinc-500/20 border-zinc-400/50 text-slate-700 dark:text-slate-200',
   },
   {
     id: 'Rusak',
     label: 'Rusak',
-    activeClass: 'bg-red-500/20 border-red-400/60 text-red-200',
+    activeClass: 'bg-red-50 dark:bg-red-500/15 border-red-400/60 text-red-700 dark:text-red-300',
   },
 ];
 
@@ -372,16 +372,16 @@ const EditDetailInnerForm: React.FC<{
   return (
     <form id="monitoring-edit-detail-form" onSubmit={handleSubmit} className="space-y-4">
       {/* Pratinjau Nilai Lama vs Baru */}
-      <div className="p-3.5 rounded-2xl bg-[#0E1117] border border-white/[0.08] space-y-2.5">
+      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 space-y-2.5">
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <p className="text-[10px] text-[#71717A]">Data Asal</p>
-            <p className="font-semibold text-[#CBD5E1] truncate mt-0.5">{target.itemName}</p>
-            <p className="text-[10px] font-mono text-[#71717A] tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Data Asal</p>
+            <p className="font-semibold text-slate-700 dark:text-slate-300 truncate mt-0.5">{target.itemName}</p>
+            <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               {target.logDate} · Shift {target.shift}
             </p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="font-mono font-semibold text-[#CBD5E1] tabular-nums">
+              <span className="font-mono font-semibold text-slate-700 dark:text-slate-300 tabular-nums">
                 {formatPreviewOld(target)}
               </span>
               <StatusBadge
@@ -399,13 +399,13 @@ const EditDetailInnerForm: React.FC<{
             </div>
           </div>
           <div>
-            <p className="text-[10px] text-[#71717A]">Pratinjau Hasil Simpan</p>
-            <p className="font-semibold text-[#F8FAFC] truncate mt-0.5">{activeName}</p>
-            <p className="text-[10px] font-mono text-[#E8C670] tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Pratinjau Hasil Simpan</p>
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate mt-0.5">{activeName}</p>
+            <p className="text-[10px] font-mono text-amber-700 dark:text-amber-300 tabular-nums">
               {targetDate} · Shift {targetShift}
             </p>
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="font-mono font-semibold text-[#F3DC99] tabular-nums">
+              <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
                 {previewNewDisplay}
               </span>
               <StatusBadge
@@ -428,7 +428,7 @@ const EditDetailInnerForm: React.FC<{
       {/* Edit Tanggal & Shift */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#E4E4E7] block">Tanggal Monitoring</label>
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Tanggal Monitoring</label>
           <input
             type="date"
             value={targetDate}
@@ -442,7 +442,7 @@ const EditDetailInnerForm: React.FC<{
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-[#E4E4E7] block">Shift</label>
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Shift</label>
           <div className="grid grid-cols-3 gap-1.5">
             {[1, 2, 3].map((sh) => (
               <button
@@ -455,8 +455,8 @@ const EditDetailInnerForm: React.FC<{
                 }}
                 className={`py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                   targetShift === sh
-                    ? 'bg-[#D4AF37]/15 border-[#D4AF37]/50 text-[#F3DC99]'
-                    : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 Shift {sh}
@@ -469,10 +469,10 @@ const EditDetailInnerForm: React.FC<{
       {/* Ganti Titik / Item Tanpa Mengubah Nilai */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-xs font-medium text-[#E4E4E7]">
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
             Titik / Item Pengecekan ({target.category === 'energi' ? 'Energi' : 'Suhu'})
           </label>
-          <span className="text-[10px] text-[#71717A]">{activeGroup}</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400">{activeGroup}</span>
         </div>
         <select
           value={selectedItemId}
@@ -495,14 +495,14 @@ const EditDetailInnerForm: React.FC<{
             </optgroup>
           ))}
         </select>
-        <p className="text-[10px] text-[#71717A]">
+        <p className="text-[10px] text-slate-500 dark:text-slate-400">
           Ganti titik di dropdown jika petugas salah memilih posisi — nilai pengukuran di bawah tetap terjaga.
         </p>
       </div>
 
       {/* Pilihan Status */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#E4E4E7] block">Status Kondisi</label>
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Status Kondisi</label>
         <div className="grid grid-cols-5 gap-1.5">
           {STATUS_CHOICES.map((st) => (
             <button
@@ -516,7 +516,7 @@ const EditDetailInnerForm: React.FC<{
               className={`px-2 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition-colors ${
                 statusChoice === st.id
                   ? st.activeClass
-                  : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               {st.label}
@@ -528,11 +528,11 @@ const EditDetailInnerForm: React.FC<{
       {/* Input Angka Pengukuran */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-[#E4E4E7]">
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
             Angka / Nilai Pengukuran {activeUnit ? `(${activeUnit})` : ''}
           </label>
           {activeMinVal !== null && activeMaxVal !== null && (
-            <span className="text-[10px] font-mono text-[#71717A] tabular-nums">
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               Standar: {activeMinVal} s/d {activeMaxVal} {activeUnit}
             </span>
           )}
@@ -556,7 +556,7 @@ const EditDetailInnerForm: React.FC<{
 
       {/* Catatan Baris Item */}
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#E4E4E7] block">Catatan Titik (Opsional)</label>
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Catatan Titik (Opsional)</label>
         <input
           type="text"
           value={catatan}
@@ -568,8 +568,8 @@ const EditDetailInnerForm: React.FC<{
 
       {/* Alasan Koreksi (WAJIB) */}
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-[#F3DC99] block">
-          Alasan Koreksi / Catatan Edit <span className="text-red-400">*</span>
+        <label className="text-xs font-semibold text-amber-800 dark:text-amber-300 block">
+          Alasan Koreksi / Catatan Edit <span className="text-red-600 dark:text-red-400">*</span>
         </label>
         <textarea
           required
@@ -582,16 +582,16 @@ const EditDetailInnerForm: React.FC<{
           placeholder="Contoh: Salah pilih titik saat input atau koreksi angka stand meter..."
           className="luxury-input w-full px-3.5 py-2 rounded-xl text-xs resize-none"
         />
-        <p className="text-[10px] text-[#71717A] flex items-center gap-1.5">
-          <FlaticonIcon name="shield-check" size="xs" className="text-[#E8C670]" />
+        <p className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+          <FlaticonIcon name="shield-check" size="xs" className="text-amber-700 dark:text-amber-300" />
           Tercatat permanen ke Audit Log (nilai/lokasi lama → baru, pengubah: {currentUser?.full_name}).
         </p>
       </div>
 
       {/* Konfirmasi Konflik (Jika kombinasi Titik + Tanggal + Shift sudah terisi) */}
       {conflictPrompt && (
-        <div className="p-3.5 rounded-2xl bg-amber-500/12 border border-amber-400/50 space-y-2.5 text-xs">
-          <div className="flex items-start gap-2 text-[#FCD34D]">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-400/50 space-y-2.5 text-xs">
+          <div className="flex items-start gap-2 text-amber-800 dark:text-amber-300">
             <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold">Konflik Data Tujuan Ditemukan</p>
@@ -605,7 +605,7 @@ const EditDetailInnerForm: React.FC<{
             <button
               type="button"
               onClick={() => setConflictPrompt(null)}
-              className="px-3 py-1.5 rounded-lg bg-[#0E1117] border border-white/[0.12] text-[11px] font-medium text-[#E4E4E7] hover:text-white cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
             >
               Batal
             </button>
@@ -613,7 +613,7 @@ const EditDetailInnerForm: React.FC<{
               type="button"
               disabled={editMutation.isPending}
               onClick={() => void executeSave(true)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/60 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/35 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/60 text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/35 cursor-pointer"
             >
               {editMutation.isPending ? 'Menimpa...' : 'Ya, Timpa Data Tujuan'}
             </button>
@@ -622,13 +622,13 @@ const EditDetailInnerForm: React.FC<{
       )}
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.08]">
+      <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-700/60">
         <TactileButton
           type="button"
           variant="obsidian"
@@ -842,15 +842,15 @@ const AddDetailInnerForm: React.FC<{
   if (availableItems.length === 0) {
     return (
       <div className="space-y-4">
-        <div className="p-5 rounded-2xl bg-[#0E1117] border border-emerald-500/30 text-center space-y-2">
-          <FlaticonIcon name="check-circle" variant="sr" size="lg" className="text-emerald-400 mx-auto" />
-          <p className="text-sm font-semibold text-[#F8FAFC]">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#152033] border border-emerald-500/30 text-center space-y-2">
+          <FlaticonIcon name="check-circle" variant="sr" size="lg" className="text-emerald-700 dark:text-emerald-400 mx-auto" />
+          <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
             Semua Titik {category === 'energi' ? 'Energi' : 'Suhu'} Sudah Terinput
           </p>
-          <p className="text-xs text-[#A1A1AA]">
+          <p className="text-xs text-[#475569] dark:text-slate-400">
             Seluruh master titik aktif kategori {category === 'energi' ? 'Energi' : 'Suhu'} sudah memiliki data pada{' '}
-            <strong className="text-[#F8FAFC]">{logDate} Shift {shift}</strong>. Gunakan tombol{' '}
-            <strong className="text-[#F3DC99]">Edit Nilai</strong> pada baris yang ingin diubah.
+            <strong className="text-[#0f172a] dark:text-[#f8fafc]">{logDate} Shift {shift}</strong>. Gunakan tombol{' '}
+            <strong className="text-amber-800 dark:text-amber-300">Edit Nilai</strong> pada baris yang ingin diubah.
           </p>
         </div>
         <div className="flex justify-end">
@@ -870,20 +870,20 @@ const AddDetailInnerForm: React.FC<{
       }}
       className="space-y-4"
     >
-      <div className="p-3 rounded-xl bg-[#0E1117] border border-white/[0.08] flex items-center justify-between text-xs">
-        <span className="text-[#A1A1AA]">
+      <div className="p-3 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs">
+        <span className="text-[#475569] dark:text-slate-400">
           Sesi Target:{' '}
-          <strong className="font-mono text-[#F8FAFC]">
+          <strong className="font-mono text-[#0f172a] dark:text-[#f8fafc]">
             {logDate} · Shift {shift}
           </strong>
         </span>
-        <span className="px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#F3DC99] text-[10px] font-semibold">
+        <span className="px-2 py-0.5 rounded bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
           {availableItems.length} titik belum terisi
         </span>
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#E4E4E7] block">
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">
           Pilih Titik {category === 'energi' ? 'Energi' : 'Suhu'} yang Belum Terinput
         </label>
         <select
@@ -908,7 +908,7 @@ const AddDetailInnerForm: React.FC<{
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#E4E4E7] block">Status Kondisi</label>
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Status Kondisi</label>
         <div className="grid grid-cols-5 gap-1.5">
           {STATUS_CHOICES.map((st) => (
             <button
@@ -922,7 +922,7 @@ const AddDetailInnerForm: React.FC<{
               className={`px-2 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer transition-colors ${
                 statusChoice === st.id
                   ? st.activeClass
-                  : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               {st.label}
@@ -933,14 +933,14 @@ const AddDetailInnerForm: React.FC<{
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-[#E4E4E7]">
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-200">
             Nilai Pengukuran {selectedItem?.unit ? `(${selectedItem.unit})` : ''}
           </label>
           {selectedItem?.min_val !== null &&
             selectedItem?.min_val !== undefined &&
             selectedItem?.max_val !== null &&
             selectedItem?.max_val !== undefined && (
-              <span className="text-[10px] font-mono text-[#71717A] tabular-nums">
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                 Standar: {selectedItem.min_val} s/d {selectedItem.max_val} {selectedItem.unit}
               </span>
             )}
@@ -963,7 +963,7 @@ const AddDetailInnerForm: React.FC<{
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-[#E4E4E7] block">Catatan (Opsional)</label>
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">Catatan (Opsional)</label>
         <input
           type="text"
           value={catatan}
@@ -974,8 +974,8 @@ const AddDetailInnerForm: React.FC<{
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-[#F3DC99] block">
-          Alasan Penambahan Susulan <span className="text-red-400">*</span>
+        <label className="text-xs font-semibold text-amber-800 dark:text-amber-300 block">
+          Alasan Penambahan Susulan <span className="text-red-600 dark:text-red-400">*</span>
         </label>
         <input
           type="text"
@@ -991,22 +991,22 @@ const AddDetailInnerForm: React.FC<{
       </div>
 
       {conflictPrompt && (
-        <div className="p-3 rounded-xl bg-amber-500/12 border border-amber-400/50 text-xs space-y-2">
-          <p className="text-[#FCD34D]">
+        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-400/50 text-xs space-y-2">
+          <p className="text-amber-800 dark:text-amber-300">
             Titik <strong>{conflictPrompt.destLabel}</strong> baru saja terisi ({conflictPrompt.summary}). Timpa?
           </p>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setConflictPrompt(null)}
-              className="px-3 py-1 rounded bg-[#0E1117] border border-white/[0.10] text-[11px] cursor-pointer"
+              className="px-3 py-1 rounded bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 text-[11px] cursor-pointer"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={() => void executeAdd(true)}
-              className="px-3 py-1 rounded bg-amber-500/25 border border-amber-400/60 text-[11px] font-semibold text-amber-200 cursor-pointer"
+              className="px-3 py-1 rounded bg-amber-500/25 border border-amber-400/60 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer"
             >
               Timpa
             </button>
@@ -1015,13 +1015,13 @@ const AddDetailInnerForm: React.FC<{
       )}
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
           <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
           <span>{errorMsg}</span>
         </div>
       )}
 
-      <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.08]">
+      <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-200 dark:border-slate-700/60">
         <TactileButton type="button" variant="obsidian" onClick={onClose} className="px-4 py-2 text-xs">
           Batal
         </TactileButton>

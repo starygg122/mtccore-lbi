@@ -68,7 +68,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
   const temuanCount = countPmTemuan(payload.items);
 
   return createPortal(
-    <div className="qr-print-portal-root fixed inset-0 z-[130] bg-black/80 overflow-y-auto p-3 sm:p-6">
+    <div className="qr-print-portal-root fixed inset-0 z-[130] bg-slate-900/45 dark:bg-black/75 overflow-y-auto p-3 sm:p-6">
       <style>{`
         @media print {
           @page {
@@ -106,9 +106,9 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
       `}</style>
 
       {/* Toolbar Preview (tidak ikut tercetak) */}
-      <div className="no-print max-w-[285mm] mx-auto mb-3 bg-[#141821] border border-white/[0.12] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#F8FAFC]">
+      <div className="no-print max-w-[285mm] mx-auto mb-3 bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0f172a] dark:text-[#f8fafc]">
         <div className="flex items-center gap-2">
-          <FlaticonIcon name="print" variant="sr" size="sm" className="text-[#E8C670]" />
+          <FlaticonIcon name="print" variant="sr" size="sm" className="text-amber-700 dark:text-amber-300" />
           <span className="font-semibold">
             Preview Cetak A4 Landscape ({withPhoto ? 'Dengan Foto • Tinggi Baris 5 cm' : 'Tanpa Foto • Tinggi Otomatis'})
           </span>
@@ -512,28 +512,28 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
   const readyWithPhoto = pdfCache.with_photo;
 
   return (
-    <div className="bg-[#0E1117] rounded-2xl border border-emerald-500/35 p-4 sm:p-6 space-y-5 shadow-[var(--shadow-luxury-card)]">
+    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-emerald-500/35 p-4 sm:p-6 space-y-5 shadow-[var(--shadow-luxury-card)]">
       {/* Banner Header Sukses & Ringkasan */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-white/[0.08]">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-700/60">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <FlaticonIcon name="check-circle" variant="sr" size="xl" />
           </div>
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-semibold text-[#F8FAFC]">
+              <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {headingTitle}
               </h2>
-              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#141821] border border-[#D4AF37]/35 text-[#E8C670]">
+              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300">
                 {payload.historyCode}
               </span>
             </div>
-            <p className="text-xs text-[#A1A1AA]">
-              <strong className="text-[#F8FAFC]">{payload.machineName}</strong>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
+              <strong className="text-[#0f172a] dark:text-[#f8fafc]">{payload.machineName}</strong>
               {payload.assetCode ? ` (${payload.assetCode})` : ''} · {payload.areaLabel} ·{' '}
-              <span className="text-[#F3DC99] font-medium">{payload.frekuensi}</span>
+              <span className="text-amber-800 dark:text-amber-300 font-medium">{payload.frekuensi}</span>
             </p>
-            <p className="text-[11px] text-[#71717A] tabular-nums">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
               {formatPmDateDDMMYYYY(payload.tanggalIso)} • {formatPmTimeWib(payload.submittedAtIso)} ·{' '}
               {techStr} (Shift {payload.shift})
             </p>
@@ -560,13 +560,13 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       <div className="bg-emerald-500/[0.08] rounded-2xl border border-emerald-500/35 p-4 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <span className="text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1.5">
               <FlaticonIcon name="share" variant="sr" size="xs" />
               {isAdminLevel
                 ? 'Share Laporan PDF ke WhatsApp (Opsional — Mode Admin / Super Admin)'
                 : 'Langkah Wajib Teknisi — Bukti Sah Preventive Maintenance'}
             </span>
-            <p className="text-xs text-[#E4E4E7]">
+            <p className="text-xs text-slate-700 dark:text-slate-200">
               {isAdminLevel
                 ? 'Anda bebas memilih versi PDF Dengan Foto atau Tanpa Foto untuk dibagikan ke WhatsApp, atau cukup Print/Download saja.'
                 : 'Klik tombol di bawah untuk membagikan Bukti PM resmi (PDF Landscape + Foto 1:1) beserta ringkasan otomatis langsung ke WhatsApp.'}
@@ -575,14 +575,14 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
 
           {/* Pilihan Versi Share WA Khusus Admin & Super Admin */}
           {isAdminLevel && (
-            <div className="inline-flex items-center rounded-xl bg-[#0B0D12] border border-white/[0.1] p-0.5 text-xs shrink-0">
+            <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] p-0.5 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setAdminWaOption('with_photo')}
                 className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
                   adminWaOption === 'with_photo'
-                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/45'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 WA: Dengan Foto
@@ -592,8 +592,8 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
                 onClick={() => setAdminWaOption('without_photo')}
                 className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
                   adminWaOption === 'without_photo'
-                    ? 'bg-[#D4AF37]/20 text-[#F3DC99] border border-[#D4AF37]/45'
-                    : 'text-[#A1A1AA] hover:text-[#F8FAFC]'
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                 }`}
               >
                 WA: Tanpa Foto
@@ -603,14 +603,14 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
         </div>
 
         {/* Status Pre-Generate PDF */}
-        <div className="bg-[#0B0D12]/80 rounded-xl border border-white/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-[#CBD5E1] flex items-center gap-2">
+        <div className="bg-slate-50/80 dark:bg-[#0b1220]/80 rounded-xl border border-slate-200 dark:border-slate-700/60 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-slate-700 dark:text-slate-300 flex items-center gap-2">
             <FlaticonIcon
               name={isPreparing ? 'refresh' : 'document'}
               variant="sr"
               size="xs"
               spin={isPreparing}
-              className={isPreparing ? 'text-[#E8C670]' : 'text-emerald-400'}
+              className={isPreparing ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}
             />
             {isPreparing
               ? `Menyiapkan PDF Landscape & foto 1:1 (${photoProgress.done}/${photoProgress.total})...`
@@ -619,7 +619,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
                 : 'Dokumen PDF siap dibuat'}
           </span>
           {readyWithPhoto && (
-            <span className="font-mono text-[11px] text-[#A1A1AA] tabular-nums">
+            <span className="font-mono text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
               {(readyWithPhoto.blob.size / 1024).toFixed(0)} KB
             </span>
           )}
@@ -645,15 +645,15 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
 
       {/* Feedback / Error Banner */}
       {feedbackMsg && (
-        <div className="p-3 rounded-xl bg-sky-500/12 border border-sky-400/35 text-xs text-sky-200 flex items-start gap-2">
-          <FlaticonIcon name="check-circle" variant="sr" size="sm" className="text-sky-400 mt-0.5 shrink-0" />
+        <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/35 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2">
+          <FlaticonIcon name="check-circle" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 mt-0.5 shrink-0" />
           <span>{feedbackMsg}</span>
         </div>
       )}
 
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/40 text-xs text-red-200 flex items-start gap-2">
-          <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="text-red-400 mt-0.5 shrink-0" />
+        <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/40 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+          <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -663,24 +663,24 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       {/* =================================================================== */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5">
-            <FlaticonIcon name="print" variant="sr" size="xs" className="text-[#E8C670]" />
+          <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5">
+            <FlaticonIcon name="print" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
             Print &amp; Export PDF — Format Tabel A4 Landscape (Margin 1 cm • Fit to Width)
           </h3>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Opsi 1: PDF Dengan Foto */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-3 flex flex-col justify-between">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 flex flex-col justify-between">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#F8FAFC]">
+                <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Opsi 1: PDF Dengan Foto
                 </span>
                 <StatusBadge tone="gold" icon={false} label="Tinggi Baris 5 cm" />
               </div>
-              <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                Kolom: <span className="font-mono text-[#E4E4E7]">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket | Foto</span> (Foto 1:1 4.4×4.4 cm rata tengah di kolom paling kanan).
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
+                Kolom: <span className="font-mono text-slate-700 dark:text-slate-200">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket | Foto</span> (Foto 1:1 4.4×4.4 cm rata tengah di kolom paling kanan).
               </p>
             </div>
 
@@ -708,16 +708,16 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           </div>
 
           {/* Opsi 2: PDF Tanpa Foto */}
-          <div className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-3 flex flex-col justify-between">
+          <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 flex flex-col justify-between">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#F8FAFC]">
+                <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Opsi 2: PDF Tanpa Foto
                 </span>
                 <StatusBadge tone="neutral" icon={false} label="Hemat Kertas" />
               </div>
-              <p className="text-[11px] text-[#A1A1AA] leading-relaxed">
-                Kolom: <span className="font-mono text-[#E4E4E7]">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket</span> (tanpa kolom Foto, tinggi baris otomatis menyesuaikan teks).
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
+                Kolom: <span className="font-mono text-slate-700 dark:text-slate-200">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket</span> (tanpa kolom Foto, tinggi baris otomatis menyesuaikan teks).
               </p>
             </div>
 
@@ -746,12 +746,12 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       </div>
 
       {/* Preview Teks Ringkasan WhatsApp */}
-      <div className="rounded-xl border border-white/[0.08] bg-[#0B0D12] overflow-hidden">
-        <div className="flex items-center justify-between px-3.5 py-2 border-b border-white/[0.06]">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] overflow-hidden">
+        <div className="flex items-center justify-between px-3.5 py-2 border-b border-slate-200 dark:border-slate-700/60">
           <button
             type="button"
             onClick={() => setShowWaPreview((v) => !v)}
-            className="text-xs font-semibold text-[#E4E4E7] hover:text-[#F3DC99] flex items-center gap-1.5 cursor-pointer"
+            className="text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
           >
             <FlaticonIcon
               name={showWaPreview ? 'angle-small-down' : 'angle-small-up'}
@@ -762,7 +762,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           <button
             type="button"
             onClick={() => void handleCopySummary()}
-            className="text-[11px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+            className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
           >
             Salin Ringkasan
           </button>
@@ -776,7 +776,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
 
       {/* Tombol Navigasi Bawah */}
       {(onCloseOrBack || secondaryAction) && (
-        <div className="pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2">
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-end gap-2">
           {secondaryAction}
           {onCloseOrBack && (
             <TactileButton

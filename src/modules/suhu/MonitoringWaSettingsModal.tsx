@@ -170,28 +170,28 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
       }
     >
       <div className="space-y-4">
-        <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs text-sky-200 flex items-start gap-2.5">
-          <FlaticonIcon name="info" variant="sr" size="sm" className="text-sky-400 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/25 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2.5">
+          <FlaticonIcon name="info" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            Saat laporan monitoring memiliki minimal 1 temuan <strong className="text-red-300">ABNORMAL</strong>,
+            Saat laporan monitoring memiliki minimal 1 temuan <strong className="text-red-700 dark:text-red-300">ABNORMAL</strong>,
             sistem otomatis menambahkan teks tindak lanjut dan tag seluruh kontak dengan status{' '}
-            <strong className="text-emerald-300">Aktif</strong> dari database. Input nomor{' '}
-            <code className="font-mono text-[#F3DC99]">08xxx</code> atau{' '}
-            <code className="font-mono text-[#F3DC99]">+62 8xxx</code> otomatis dinormalisasi ke format{' '}
-            <code className="font-mono text-[#F3DC99]">628xxx</code>.
+            <strong className="text-emerald-700 dark:text-emerald-300">Aktif</strong> dari database. Input nomor{' '}
+            <code className="font-mono text-amber-800 dark:text-amber-300">08xxx</code> atau{' '}
+            <code className="font-mono text-amber-800 dark:text-amber-300">+62 8xxx</code> otomatis dinormalisasi ke format{' '}
+            <code className="font-mono text-amber-800 dark:text-amber-300">628xxx</code>.
           </p>
         </div>
 
         {formError && (
-          <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/45 text-xs text-[#FCA5A5] font-semibold flex items-center gap-2">
-            <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" className="text-red-400" />
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-red-700 dark:text-red-300 font-semibold flex items-center gap-2">
+            <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" className="text-red-600 dark:text-red-400" />
             <span>{formError}</span>
           </div>
         )}
 
         {/* Kalimat Ajakan Tindak Lanjut */}
         <div>
-          <label className="text-xs font-semibold text-[#E4E4E7] block mb-1.5">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1.5">
             Kalimat Ajakan Tindak Lanjut (`escalation_message`)
           </label>
           <input
@@ -204,8 +204,8 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
         </div>
 
         {/* Form Tambah Nomor WA Baru */}
-        <div className="p-3.5 rounded-2xl bg-[#0B0D12] border border-white/[0.08] space-y-2.5">
-          <p className="text-xs font-bold text-[#F3DC99] flex items-center gap-1.5">
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 space-y-2.5">
+          <p className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
             <FlaticonIcon name="plus-small" size="sm" />
             Tambah Kontak PIC Eskalasi Baru
           </p>
@@ -242,13 +242,13 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
         {/* Daftar Kontak Eskalasi */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-[#E4E4E7]">
+            <span className="font-bold text-slate-700 dark:text-slate-200">
               Daftar Kontak Eskalasi ({contacts.length} kontak · {activeCount} aktif)
             </span>
           </div>
 
           {contacts.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[#0B0D12] border border-white/[0.06] text-center text-xs text-[#71717A]">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-center text-xs text-slate-500 dark:text-slate-400">
               Belum ada nomor WA eskalasi. Tambahkan nomor baru di atas.
             </div>
           ) : (
@@ -258,8 +258,8 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
                   key={contact.id}
                   className={`p-3 rounded-xl border flex flex-wrap sm:flex-nowrap items-center gap-2.5 transition-colors ${
                     contact.is_active
-                      ? 'bg-[#0E1117] border-white/[0.08]'
-                      : 'bg-[#0B0D12]/60 border-white/[0.04] opacity-65'
+                      ? 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60'
+                      : 'bg-slate-50/60 dark:bg-[#0b1220]/60 border-slate-200 dark:border-slate-700/60 opacity-65'
                   }`}
                 >
                   <input
@@ -290,8 +290,8 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
                     }
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer shrink-0 ${
                       contact.is_active
-                        ? 'bg-emerald-500/20 border-emerald-500/45 text-emerald-300'
-                        : 'bg-zinc-800 border-white/10 text-[#A1A1AA]'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-zinc-800 border-white/10 text-[#475569] dark:text-slate-400'
                     }`}
                   >
                     {contact.is_active ? 'Aktif' : 'Nonaktif'}
@@ -300,7 +300,7 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
                     type="button"
                     onClick={() => handleDeleteContact(contact.id)}
                     title="Hapus kontak"
-                    className="w-8 h-8 rounded-lg bg-red-500/12 border border-red-500/30 hover:bg-red-500/25 text-red-300 flex items-center justify-center cursor-pointer shrink-0"
+                    className="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-500/30 hover:bg-red-500/25 text-red-700 dark:text-red-300 flex items-center justify-center cursor-pointer shrink-0"
                   >
                     <FlaticonIcon name="trash" size="xs" />
                   </button>
@@ -311,11 +311,11 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
         </div>
 
         {/* Preview Baris Tag Output */}
-        <div className="p-3 rounded-xl bg-[#0B0D12] border border-[#D4AF37]/25 space-y-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#E8C670]">
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
             Preview Baris Tag Eskalasi di WhatsApp
           </span>
-          <p className="text-xs font-mono text-[#F8FAFC] break-all">{previewLine}</p>
+          <p className="text-xs font-mono text-[#0f172a] dark:text-[#f8fafc] break-all">{previewLine}</p>
         </div>
       </div>
     </DraggableModal>

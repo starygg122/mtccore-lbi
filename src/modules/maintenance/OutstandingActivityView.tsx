@@ -202,23 +202,23 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
 
   return (
     <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] flex items-center gap-2">
-            <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-[#F59E0B]" />
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+            <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-amber-700 dark:text-[#f59e0b]" />
             Outstanding: Activity Maintenance
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold mieruka-pill-kritis tabular-nums">
               {visibleOpenCount} Open
             </span>
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Daftar pekerjaan Temporary, Serah Terima Shift, serta tugas ber-target shift dengan kontrol oper shift &amp; reschedule tanpa penalti KPI.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!canOverride && (
-            <div className="px-3 py-1.5 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[11px] text-[#F3DC99] flex items-center gap-2">
+            <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] text-amber-800 dark:text-amber-300 flex items-center gap-2">
               <FlaticonIcon name="clock" size="xs" />
               <span>
                 Filter Aktif: <strong>Shift {activeShiftNo}</strong> + Semua Shift
@@ -253,12 +253,12 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             </select>
           )}
 
-          <label className="flex items-center gap-1.5 text-xs text-[#A1A1AA] cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs text-[#475569] dark:text-slate-400 cursor-pointer">
             <input
               type="checkbox"
               checked={showDone}
               onChange={(e) => setShowDone(e.target.checked)}
-              className="accent-[#D4AF37] rounded cursor-pointer"
+              className="accent-amber-600 dark:accent-[#f59e0b] rounded cursor-pointer"
             />
             Tampilkan Done
           </label>
@@ -269,8 +269,8 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
         <div
           className={`rounded-xl px-4 py-2.5 text-xs border ${
             notice.type === 'ok'
-              ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-200'
-              : 'bg-rose-500/12 border-rose-500/35 text-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
           }`}
         >
           {notice.text}
@@ -278,7 +278,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
       )}
 
       {isLoading ? (
-        <div className="text-xs text-[#A1A1AA] py-8 text-center">
+        <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
           Memuat antrean Outstanding Activity...
         </div>
       ) : filtered.length === 0 ? (
@@ -317,12 +317,12 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             return (
               <div
                 key={o.id}
-                className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3 hover:border-[#D4AF37]/30 transition-colors"
+                className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-[#F3DC99]">
+                      <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
                         {o.outstanding_code}
                       </span>
                       <StatusBadge
@@ -341,8 +341,8 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                       />
                       {escBadge && <StatusBadge tone={escBadge.tone} label={escBadge.label} />}
                     </div>
-                    <h4 className="text-sm font-semibold text-[#F8FAFC] mt-1.5">{displayTitle}</h4>
-                    <p className="text-[11px] text-[#71717A]">
+                    <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1.5">{displayTitle}</h4>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {o.bagian} ·{' '}
                       {latest
                         ? `${latest.activity_code} · ${latest.tanggal} (Shift ${latest.shift})`
@@ -354,15 +354,15 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                   </div>
                 </div>
 
-                <div className="text-xs text-[#E4E4E7] bg-[#07080B] border border-white/[0.06] rounded-xl p-3 space-y-1.5">
+                <div className="text-xs text-slate-700 dark:text-slate-200 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl p-3 space-y-1.5">
                   <p>
-                    <span className="text-[#A1A1AA]">Isu / Catatan:</span> {displayIssue}
+                    <span className="text-[#475569] dark:text-slate-400">Isu / Catatan:</span> {displayIssue}
                   </p>
                   {latest?.pic_names && (
-                    <p className="text-[11px] text-[#A1A1AA]">PIC Terakhir: {latest.pic_names}</p>
+                    <p className="text-[11px] text-[#475569] dark:text-slate-400">PIC Terakhir: {latest.pic_names}</p>
                   )}
                   {o.escalation_reason && (
-                    <p className="text-[11px] text-[#FCD34D] border-t border-white/[0.06] pt-1.5">
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300 border-t border-slate-200 dark:border-slate-700/60 pt-1.5">
                       <strong>Kendala / Alasan ({o.escalated_by_name || 'Tim Shift'}):</strong>{' '}
                       {o.escalation_reason}
                     </p>
@@ -370,8 +370,8 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                 </div>
 
                 {canOverride && o.status === 'Open' && (
-                  <div className="flex flex-wrap items-center gap-2 bg-[#07080B] border border-white/[0.06] rounded-xl px-3 py-2 text-xs">
-                    <span className="text-[11px] text-[#A1A1AA] font-medium">Target Shift:</span>
+                  <div className="flex flex-wrap items-center gap-2 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 py-2 text-xs">
+                    <span className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Target Shift:</span>
                     <select
                       value={curTarget}
                       onChange={(e) =>
@@ -398,8 +398,8 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                  <span className="text-[11px] text-[#71717A] tabular-nums">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     Update: {String(o.updated_at || o.created_at).slice(0, 10)}
                   </span>
 

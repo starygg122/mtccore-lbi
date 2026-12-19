@@ -39,26 +39,26 @@ const STOCK_HEALTH_COLORS: Record<
   aman: {
     color: '#22C55E',
     label: 'Aman',
-    badgeClass: 'bg-green-500/15 text-green-300 border-green-500/35',
-    textClass: 'text-green-300',
+    badgeClass: 'bg-green-500/15 text-emerald-700 dark:text-emerald-300 border-green-500/35',
+    textClass: 'text-emerald-700 dark:text-emerald-300',
   },
   moderat: {
     color: '#3B82F6',
     label: 'Moderat',
-    badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-500/35',
-    textClass: 'text-blue-300',
+    badgeClass: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/35',
+    textClass: 'text-blue-700 dark:text-blue-300',
   },
   menipis: {
     color: '#F59E0B',
     label: 'Menipis',
-    badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
-    textClass: 'text-amber-300',
+    badgeClass: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35',
+    textClass: 'text-amber-800 dark:text-amber-300',
   },
   kritis: {
     color: '#EF4444',
     label: 'Kritis / Defisit',
-    badgeClass: 'bg-red-500/15 text-red-300 border-red-500/35',
-    textClass: 'text-red-300',
+    badgeClass: 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/35',
+    textClass: 'text-red-700 dark:text-red-300',
   },
 };
 
@@ -313,7 +313,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
     return {
       tone,
       primaryColor,
-      secondaryColor: stock <= 0 ? '#EF4444' : 'rgba(255,255,255,0.09)',
+      secondaryColor: stock <= 0 ? '#EF4444' : 'var(--chart-track)',
       filledPct,
       deficitPct: Math.max(0, 100 - filledPct),
       centerRatio: minRef > 0 ? `${formatQty(stock)} / ${formatQty(minRef)} ${unit}` : `${formatQty(stock)} ${unit}`,
@@ -545,82 +545,82 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
           {/* KPI 1: Total SKU / Jenis Barang MTC */}
-          <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Total SKU Barang MTC</span>
-              <span className="w-7 h-7 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[#E8C670] flex items-center justify-center">
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Total SKU Barang MTC</span>
+              <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center">
                 <FlaticonIcon name="boxes" variant="sr" size="sm" />
               </span>
             </div>
-            <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums">
+            <p className="text-2xl font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
               {stockAnalysis.totalSku.toLocaleString('id-ID')}
             </p>
-            <p className="text-[10px] text-[#71717A] tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
               {stockAnalysis.consumableSkuCount} Consumable · {stockAnalysis.sparepartSkuCount} Sparepart
             </p>
           </div>
 
           {/* KPI 2: Total Stok Fisik Barang & Alat MTC */}
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Total Stok Fisik &amp; Alat</span>
-              <span className="w-7 h-7 rounded-lg bg-blue-500/12 border border-blue-500/30 text-blue-300 flex items-center justify-center">
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Total Stok Fisik &amp; Alat</span>
+              <span className="w-7 h-7 rounded-lg bg-blue-500/12 border border-blue-500/30 text-blue-700 dark:text-blue-300 flex items-center justify-center">
                 <FlaticonIcon name="tool-box" variant="sr" size="sm" />
               </span>
             </div>
-            <p className="text-2xl font-semibold text-blue-300 tabular-nums">
+            <p className="text-2xl font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
               {formatQty(stockAnalysis.totalPhysicalCombined)}
             </p>
-            <p className="text-[10px] text-[#71717A] tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
               {formatQty(stockAnalysis.totalPhysicalParts)} barang ·{' '}
               {loadingTools ? '—' : `${formatQty(stockAnalysis.totalPhysicalTools)} alat (${stockAnalysis.totalToolTypes} jenis)`}
             </p>
           </div>
 
           {/* KPI 3: Status Aman */}
-          <div className="bg-[#0E1117] rounded-2xl border border-green-500/20 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-green-500/20 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Status Aman</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Status Aman</span>
               <span className="w-7 h-7 rounded-lg mieruka-pill-normal flex items-center justify-center">
                 <FlaticonIcon name="check-circle" variant="sr" size="sm" />
               </span>
             </div>
-            <p className="text-2xl font-semibold text-green-300 tabular-nums">
+            <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
               {stockAnalysis.amanCount.toLocaleString('id-ID')}
             </p>
-            <p className="text-[10px] text-[#71717A] tabular-nums">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
               {formatPercentId(stockAnalysis.amanPct)} SKU berada di atas min stok
             </p>
           </div>
 
           {/* KPI 4: Stok Menipis */}
-          <div className="bg-[#0E1117] rounded-2xl border border-amber-500/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-500/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Stok Menipis</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Stok Menipis</span>
               <span className="w-7 h-7 rounded-lg mieruka-pill-waspada flex items-center justify-center">
                 <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
               </span>
             </div>
-            <p className="text-2xl font-semibold text-amber-300 tabular-nums">
+            <p className="text-2xl font-semibold text-amber-800 dark:text-amber-300 tabular-nums">
               {stockAnalysis.menipisCount.toLocaleString('id-ID')}
             </p>
-            <p className="text-[10px] text-[#71717A]">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
               Stok tersedia ≤ batas minimum
             </p>
           </div>
 
           {/* KPI 5: Habis (0 Stok) */}
-          <div className="bg-[#0E1117] rounded-2xl border border-red-500/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/25 p-4 shadow-[var(--shadow-luxury-card)] space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#A1A1AA]">Habis (0 Stok)</span>
+              <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Habis (0 Stok)</span>
               <span className="w-7 h-7 rounded-lg mieruka-pill-kritis flex items-center justify-center">
                 <FlaticonIcon name="triangle-warning" variant="sr" size="sm" />
               </span>
             </div>
-            <p className="text-2xl font-semibold text-red-300 tabular-nums">
+            <p className="text-2xl font-semibold text-red-700 dark:text-red-300 tabular-nums">
               {stockAnalysis.habisCount.toLocaleString('id-ID')}
             </p>
-            <p className="text-[10px] text-[#71717A]">
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">
               Item terlacak dengan stok fisik 0
             </p>
           </div>
@@ -631,8 +631,8 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
       <div
         className={`rounded-2xl border p-4 shadow-[var(--shadow-luxury-card)] space-y-3 ${
           stockAnalysis.allCriticalConsumablesCount > 0
-            ? 'bg-[#0E1117] border-red-500/35'
-            : 'bg-[#0E1117] border-green-500/25'
+            ? 'bg-white dark:bg-[#152033] border-red-500/35'
+            : 'bg-white dark:bg-[#152033] border-green-500/25'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -652,16 +652,16 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
             </span>
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xs font-semibold text-[#F8FAFC]">
+                <h2 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                   Top 5 Consumable Kritis (Perlu Order)
                 </h2>
                 {stockAnalysis.allCriticalConsumablesCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/20 text-red-300 border border-red-500/40">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/40">
                     Stok Menipis — Perlu Order
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                 {stockAnalysis.allCriticalConsumablesCount > 5
                   ? `Menampilkan 5 dari ${stockAnalysis.allCriticalConsumablesCount} Consumable kritis, otomatis diprioritaskan berdasarkan frekuensi pengambilan teknisi tertinggi.`
                   : stockAnalysis.allCriticalConsumablesCount > 0
@@ -694,36 +694,36 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
               return (
                 <div
                   key={item.id}
-                  className={`rounded-xl bg-[#0B0D12] border p-3 flex flex-col justify-between gap-2 ${
+                  className={`rounded-xl bg-slate-50 dark:bg-[#0b1220] border p-3 flex flex-col justify-between gap-2 ${
                     isEmpty ? 'border-red-500/40' : 'border-amber-500/35'
                   }`}
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="font-mono text-[10px] text-[#E8C670]">
+                      <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
                         #{idx + 1} · {item.part_code}
                       </span>
                       <span
                         className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold border ${
                           isEmpty
-                            ? 'bg-red-500/20 text-red-300 border-red-500/40'
-                            : 'bg-amber-500/18 text-amber-300 border-amber-500/40'
+                            ? 'bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/40'
+                            : 'bg-amber-500/18 text-amber-800 dark:text-amber-300 border-amber-500/40'
                         }`}
                       >
                         {isEmpty ? 'Habis' : 'Perlu Order'}
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-[#F8FAFC] line-clamp-2" title={item.part_name}>
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] line-clamp-2" title={item.part_name}>
                       {item.part_name}
                     </p>
                   </div>
 
                   <div className="space-y-1.5">
                     <div className="flex items-baseline justify-between text-[11px] tabular-nums" title={stockDisp.tooltip}>
-                      <span className={isEmpty ? 'text-red-300 font-semibold' : 'text-amber-300 font-semibold'}>
+                      <span className={isEmpty ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-amber-800 dark:text-amber-300 font-semibold'}>
                         Sisa: {formatQty(item.avail)} {item.unit}
                       </span>
-                      <span className="text-[#94A3B8]">
+                      <span className="text-[#475569] dark:text-slate-400">
                         Min: {item.minStock > 0 ? `${formatQty(item.minStock)} ${item.unit}` : '—'}
                       </span>
                     </div>
@@ -733,7 +733,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                         style={{ width: `${pctOfMin}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                    <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
                       <span>Pakai: {item.usageFreq}× ({formatQty(item.totalKeluar)})</span>
                       <span className="truncate max-w-[78px]">Rak {item.rack_location || '-'}</span>
                     </div>
@@ -748,23 +748,23 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
       {/* 3. SPLIT VIEW: DAFTAR 10 BARANG STOK MINIM (KIRI) + 1 GRAFIK DONUT DINAMIS (KANAN) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         {/* Sisi Kiri: Daftar 10 Barang Stok Sedikit / Sering Dipakai */}
-        <div className="xl:col-span-7 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
+        <div className="xl:col-span-7 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-xs font-semibold text-[#E8C670]">
+              <h2 className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                 10 Barang Stok Minim &amp; Sering Dipakai
               </h2>
-              <p className="text-[11px] text-[#94A3B8]">
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
                 Klik salah satu item untuk menampilkan rasio kesehatan stok pada Grafik Donut di sebelah kanan.
               </p>
             </div>
-            <span className="text-[10px] text-[#71717A] tabular-nums">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
               {stockAnalysis.top10ThinItems.length} item prioritas
             </span>
           </div>
 
           {stockAnalysis.top10ThinItems.length === 0 ? (
-            <p className="text-xs text-[#71717A] py-8 text-center">
+            <p className="text-xs text-slate-500 dark:text-slate-400 py-8 text-center">
               Belum ada data master barang terlacak.
             </p>
           ) : (
@@ -779,8 +779,8 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                     onClick={() => setSelectedThinId(item.id)}
                     className={`w-full text-left rounded-xl p-2.5 border cursor-pointer transition-colors flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'bg-[#141821] border-[#D4AF37]/55'
-                        : 'bg-[#0B0D12] border-white/[0.06] hover:border-white/[0.16]'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
@@ -790,17 +790,17 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-mono text-[10px] text-[#71717A] tabular-nums">
+                          <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                             {idx + 1}.
                           </span>
-                          <p className="text-xs font-medium text-[#F8FAFC] truncate">
+                          <p className="text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] truncate">
                             {item.part_name}
                           </p>
                         </div>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-[#94A3B8] tabular-nums">
-                          <span className="font-mono text-[#E8C670]">{item.part_code}</span>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
+                          <span className="font-mono text-amber-700 dark:text-amber-300">{item.part_code}</span>
                           <span>·</span>
-                          <span className={item.isConsumable ? 'text-yellow-300' : 'text-green-300'}>
+                          <span className={item.isConsumable ? 'text-amber-700 dark:text-yellow-300' : 'text-emerald-700 dark:text-emerald-300'}>
                             {item.isConsumable ? 'Consumable' : item.jenis || 'Sparepart'}
                           </span>
                           <span>·</span>
@@ -827,12 +827,12 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
         </div>
 
         {/* Sisi Kanan: 1 Grafik Donut Dinamis Kesehatan Stok */}
-        <div className="xl:col-span-5 bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] flex flex-col justify-between gap-4">
+        <div className="xl:col-span-5 bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] flex flex-col justify-between gap-4">
           <div>
-            <h2 className="text-xs font-semibold text-[#E8C670]">
+            <h2 className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Kesehatan Stok Item Terpilih
             </h2>
-            <p className="text-[11px] text-[#94A3B8]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Visualisasi rasio sisa stok terhadap batas minimum / kapasitas ideal.
             </p>
           </div>
@@ -877,7 +877,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
 
                   {/* Rasio di Tengah Donut (mis. "1 / 2 pcs") */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-                    <span className="text-sm font-semibold text-[#F8FAFC] tabular-nums leading-tight">
+                    <span className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums leading-tight">
                       {donutModel.centerRatio}
                     </span>
                     <span
@@ -891,46 +891,46 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                 </div>
 
                 <div className="text-center space-y-0.5 max-w-full">
-                  <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                  <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
                     {activeThinItem.part_name}
                   </p>
-                  <p className="text-[11px] text-[#94A3B8] font-mono">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 font-mono">
                     {activeThinItem.part_code} · Rak {activeThinItem.rack_location || '-'}
                   </p>
                 </div>
               </div>
 
               {/* Detail Indikator & Legenda 4 Warna Kesehatan Stok */}
-              <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                 <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
-                  <div className="rounded-lg bg-[#0B0D12] border border-white/[0.06] px-2.5 py-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-2.5 py-2">
+                    <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: donutModel.primaryColor }}
                       />
                       Sisa
                     </span>
-                    <p className="font-semibold text-[#F8FAFC] mt-0.5 truncate" title={formatStockWithConversions(activeThinItem, activeThinItem.avail).tooltip}>
+                    <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5 truncate" title={formatStockWithConversions(activeThinItem, activeThinItem.avail).tooltip}>
                       {formatStockWithConversions(activeThinItem, activeThinItem.avail).compactSummary}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-[#0B0D12] border border-white/[0.06] px-2.5 py-2">
-                    <span className="inline-flex items-center gap-1.5 text-[#94A3B8]">
+                  <div className="rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-2.5 py-2">
+                    <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-slate-400">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: donutModel.secondaryColor }}
                       />
                       Pemakaian
                     </span>
-                    <p className="font-semibold text-[#F8FAFC] mt-0.5">
+                    <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
                       {activeThinItem.usageFreq}× ({formatQty(activeThinItem.totalKeluar)} {activeThinItem.unit})
                     </p>
                   </div>
                 </div>
 
                 {/* Legenda 4 Kode Warna Kesehatan */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#94A3B8] pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#475569] dark:text-slate-400 pt-1">
                   {(Object.keys(STOCK_HEALTH_COLORS) as StockHealthTone[]).map((tone) => (
                     <span key={tone} className="inline-flex items-center gap-1">
                       <span
@@ -944,7 +944,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
               </div>
             </>
           ) : (
-            <p className="text-xs text-[#71717A] py-12 text-center">
+            <p className="text-xs text-slate-500 dark:text-slate-400 py-12 text-center">
               Pilih item dari daftar sebelah kiri untuk melihat detail kesehatan stok.
             </p>
           )}
@@ -952,18 +952,18 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
       </div>
 
       {/* 4. ANALITIK & GRAFIK TREN PEMAKAIAN PART TERBANYAK */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)] space-y-4">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h2 className="text-xs font-semibold text-[#E8C670]">
+            <h2 className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               Tren Pemakaian Sparepart &amp; Consumable (Volume Keluar)
             </h2>
-            <p className="text-[11px] text-[#94A3B8]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Pantau lonjakan pengambilan part per interval waktu untuk perencanaan backup stock MTC.
             </p>
           </div>
 
-          <div className="inline-flex flex-wrap items-center rounded-xl bg-[#0B0D12] border border-white/[0.08] p-0.5">
+          <div className="inline-flex flex-wrap items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5">
             {(
               [
                 { id: 'today', label: 'Hari Ini' },
@@ -983,8 +983,8 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                 }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
                   usageInterval === opt.id
-                    ? 'bg-[#D4AF37] text-[#0B0D12]'
-                    : 'text-[#94A3B8] hover:text-white'
+                    ? 'bg-[#f59e0b] text-[#0B0D12]'
+                    : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -998,36 +998,36 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
           <div className="xl:col-span-8 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
+                <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
                   <span className="w-2.5 h-2.5 rounded-xs bg-green-500" />
                   Sparepart
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
+                <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
                   <span className="w-2.5 h-2.5 rounded-xs bg-yellow-500" />
                   Consumable
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#E4E4E7]">
+                <span className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
                   <span className="w-2.5 h-2.5 rounded-xs bg-blue-500" />
                   Tool / Lainnya
                 </span>
               </div>
 
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] tabular-nums">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 tabular-nums">
                 {activeUsageBucket ? (
                   <>
-                    <span className="font-semibold text-[#F3DC99]">{activeUsageBucket.fullLabel}</span>
-                    <span className="text-[#F8FAFC] font-semibold">
+                    <span className="font-semibold text-amber-800 dark:text-amber-300">{activeUsageBucket.fullLabel}</span>
+                    <span className="text-[#0f172a] dark:text-[#f8fafc] font-semibold">
                       {formatQty(activeUsageBucket.totalQty)} unit
                     </span>
-                    <span className="text-[#94A3B8]">({activeUsageBucket.txCount} ambil)</span>
+                    <span className="text-[#475569] dark:text-slate-400">({activeUsageBucket.txCount} ambil)</span>
                   </>
                 ) : (
                   <>
-                    <span className="text-[#94A3B8]">Total Interval:</span>
-                    <span className="font-semibold text-[#F8FAFC]">
+                    <span className="text-[#475569] dark:text-slate-400">Total Interval:</span>
+                    <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       {formatQty(usageAnalytics.periodTotalQty)} unit
                     </span>
-                    <span className="text-[#94A3B8]">({usageAnalytics.periodTxCount} transaksi)</span>
+                    <span className="text-[#475569] dark:text-slate-400">({usageAnalytics.periodTxCount} transaksi)</span>
                   </>
                 )}
               </div>
@@ -1036,7 +1036,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
             {loadingTx ? (
               <SkeletonCard />
             ) : (
-              <div className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2 overflow-x-auto">
+              <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2 overflow-x-auto">
                 <svg
                   viewBox={`0 0 ${uVw} ${uVh}`}
                   style={{ minWidth: uCount > 14 ? `${uVw}px` : undefined }}
@@ -1188,14 +1188,14 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
           {/* Sisi Kanan: Top Part Paling Sering Keluar (Referensi Backup Stock) */}
           <div className="xl:col-span-4 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#F8FAFC]">
+              <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Part Terbanyak Keluar (Backup Stock)
               </p>
               {selectedUsageBucketKey && (
                 <button
                   type="button"
                   onClick={() => setSelectedUsageBucketKey(null)}
-                  className="text-[10px] text-[#E8C670] hover:underline cursor-pointer"
+                  className="text-[10px] text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
                 >
                   Reset
                 </button>
@@ -1203,7 +1203,7 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
             </div>
 
             {usageAnalytics.topParts.length === 0 ? (
-              <div className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-6 text-center text-xs text-[#71717A]">
+              <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 Belum ada pengambilan part pada interval waktu terpilih.
               </div>
             ) : (
@@ -1215,28 +1215,28 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
                   return (
                     <div
                       key={part.id}
-                      className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2.5 space-y-1"
+                      className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-[#F8FAFC] font-medium">
-                          <span className="font-mono text-[#71717A] mr-1">{idx + 1}.</span>
+                        <span className="truncate text-[#0f172a] dark:text-[#f8fafc] font-medium">
+                          <span className="font-mono text-slate-500 dark:text-slate-400 mr-1">{idx + 1}.</span>
                           {part.partName}
                         </span>
-                        <span className="font-mono font-semibold text-[#F3DC99] shrink-0 tabular-nums">
+                        <span className="font-mono font-semibold text-amber-800 dark:text-amber-300 shrink-0 tabular-nums">
                           {formatQty(part.totalQty)} {part.unit}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden">
                         <div
                           className={`h-full rounded-full ${part.isConsumable ? 'bg-yellow-500' : 'bg-green-500'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="flex items-center justify-between text-[10px] text-[#94A3B8] tabular-nums">
+                      <div className="flex items-center justify-between text-[10px] text-[#475569] dark:text-slate-400 tabular-nums">
                         <span>
                           {part.freq}× keluar · {part.isConsumable ? 'Consumable' : 'Sparepart'}
                         </span>
-                        <span className={lowNow ? 'text-red-300 font-semibold' : 'text-[#71717A]'}>
+                        <span className={lowNow ? 'text-red-700 dark:text-red-300 font-semibold' : 'text-slate-500 dark:text-slate-400'}>
                           Sisa: {formatQty(part.currentStock)} {part.unit}
                         </span>
                       </div>

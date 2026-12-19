@@ -1,6 +1,5 @@
 import React, { useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 
 export type SlideOverSize = 'sm' | 'md' | 'lg' | 'xl';
@@ -26,9 +25,7 @@ interface SlideOverLayerProps {
 }
 
 /**
- * Zona 4 — Reusable Slide-Over Layer / Right Drawer (Dark Luxury Obsidian + Gold Hairline).
- * - GPU-only transition (`transform: translateX` + `opacity` backdrop, 240ms luxury curve).
- * - Mendukung guard dirty-state (poka-yoke) dan penutupan via ESC atau klik backdrop.
+ * Zona 4 — Reusable Right Slide-Over Drawer (Zero-Delay, Dual-Theme, Portal z-[100]).
  */
 export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
   open,
@@ -38,7 +35,7 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
   badge,
   size = 'lg',
   isDirty = false,
-  dirtyConfirmText = 'Ada perubahan yang belum disimpan. Yakin ingin menutup panel ini?',
+  dirtyConfirmText = 'Ada perubahan yang belum disimpan. Tutup panel ini?',
   footer,
   children,
 }) => {
@@ -60,77 +57,62 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, attemptClose]);
 
+  if (!open) return null;
+
   const content = (
-    <AnimatePresence>
-      {open && (
-        <div
-          className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
-        >
-          {/* Obsidian Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            onClick={attemptClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-[3px]"
-          />
+    <div
+      className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div
+        onClick={attemptClose}
+        className="fixed inset-0 bg-slate-900/40 dark:bg-black/70 backdrop-blur-[2px]"
+      />
 
-          {/* Right Slide-Over Panel (GPU translateX) */}
-          <motion.section
-            initial={{ opacity: 0.4, x: '100%' }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0.4, x: '100%' }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative z-10 w-full ${SIZE_CLASSES[size]} h-full bg-[#181C26] border-l border-[#D4AF37]/25 shadow-[var(--shadow-luxury-drawer)] flex flex-col will-change-transform`}
-          >
-            {/* Sticky Header */}
-            <header className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0E1117] flex items-start justify-between gap-3 shrink-0">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/12 text-[#E8C670] border border-[#D4AF37]/30 flex items-center justify-center shrink-0 mt-0.5">
-                  <FlaticonIcon name={icon} variant="sr" size="md" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-bold text-[#F8FAFC] truncate">{title}</h3>
-                    {isDirty && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold mieruka-pill-waspada">
-                        Belum Disimpan
-                      </span>
-                    )}
-                    {badge}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={attemptClose}
-                aria-label="Tutup panel"
-                className="luxury-tactile w-8 h-8 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC] flex items-center justify-center shrink-0 cursor-pointer"
-              >
-                <FlaticonIcon name="cross-small" size="md" />
-              </button>
-            </header>
-
-            {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-5 bg-[#0B0D12]/90 lenis-scroller">
-              {children}
+      <section
+        className={`relative z-10 w-full ${SIZE_CLASSES[size]} h-full bg-white dark:bg-[#182234] border-l border-slate-200 dark:border-slate-700/70 shadow-[var(--shadow-luxury-drawer)] flex flex-col`}
+      >
+        <header className="px-5 py-3 border-b border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#152033] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/35 flex items-center justify-center shrink-0">
+              <FlaticonIcon name={icon} variant="sr" size="md" />
             </div>
+            <div className="min-w-0 flex items-center gap-2 flex-wrap">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
+                {title}
+              </h3>
+              {isDirty && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold mieruka-pill-waspada">
+                  Belum Disimpan
+                </span>
+              )}
+              {badge}
+            </div>
+          </div>
 
-            {/* Optional Sticky Footer */}
-            {footer && (
-              <footer className="px-5 py-3 border-t border-white/[0.08] bg-[#0E1117] flex items-center justify-end gap-2 shrink-0">
-                {footer}
-              </footer>
-            )}
-          </motion.section>
+          <button
+            type="button"
+            onClick={attemptClose}
+            aria-label="Tutup panel"
+            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          >
+            <FlaticonIcon name="cross-small" size="md" />
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5 bg-[#f8fafc] dark:bg-[#0f172a] lenis-scroller">
+          {children}
         </div>
-      )}
-    </AnimatePresence>
+
+        {footer && (
+          <footer className="px-5 py-3 border-t border-slate-200 dark:border-slate-700/70 bg-white dark:bg-[#152033] flex items-center justify-end gap-2 shrink-0">
+            {footer}
+          </footer>
+        )}
+      </section>
+    </div>
   );
 
   if (typeof document === 'undefined') return content;

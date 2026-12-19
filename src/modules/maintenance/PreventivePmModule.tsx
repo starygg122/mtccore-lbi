@@ -225,7 +225,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       sortValue: (h) => h.history_code,
       filterValue: (h) => h.history_code,
       render: (h) => (
-        <span className="font-mono font-semibold text-[#E8C670]">{h.history_code}</span>
+        <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{h.history_code}</span>
       ),
     },
     {
@@ -236,7 +236,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       sortValue: (h) => h.tanggal || '',
       filterValue: (h) => `${formatDateIdStandard(h.tanggal)} ${h.tanggal}`,
       render: (h) => (
-        <span className="font-mono text-[#F8FAFC] tabular-nums">
+        <span className="font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
           {formatDateIdStandard(h.tanggal)}
         </span>
       ),
@@ -259,8 +259,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       filterValue: (h) => `${h.mesin} ${h.lokasi}`,
       render: (h) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">{h.mesin}</p>
-          <p className="text-[11px] text-[#A1A1AA]">{h.lokasi}</p>
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{h.mesin}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400">{h.lokasi}</p>
         </div>
       ),
     },
@@ -271,7 +271,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       sortable: true,
       sortValue: (h) => h.lokasi || '',
       filterValue: (h) => h.lokasi || '',
-      render: (h) => <span className="text-[#CBD5E1]">{h.lokasi}</span>,
+      render: (h) => <span className="text-slate-700 dark:text-slate-300">{h.lokasi}</span>,
     },
     {
       key: 'tek',
@@ -283,7 +283,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       filterValue: (h) =>
         [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '',
       render: (h) => (
-        <span className="text-[#E4E4E7]">
+        <span className="text-slate-700 dark:text-slate-200">
           {[h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ')}
         </span>
       ),
@@ -306,12 +306,12 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             label={h.hasil}
           />
           {h.no_wo && (
-            <span className="block font-mono text-[10px] text-[#FCD34D]">WO: {h.no_wo}</span>
+            <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300">WO: {h.no_wo}</span>
           )}
           {!canManage &&
             h.status === 'DRAFT' &&
             (h.shift_code || shiftNumberToCode(h.shift)) !== sessionShiftCode && (
-              <span className="block text-[10px] text-[#94a3b8]">Read-Only (Shift Lain)</span>
+              <span className="block text-[10px] text-[#475569] dark:text-slate-400">Read-Only (Shift Lain)</span>
             )}
         </div>
       ),
@@ -323,14 +323,14 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       align: 'center',
       render: (h) =>
         h.status === 'DRAFT' ? (
-          <span className="text-[11px] text-[#71717A]">Draft</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Draft</span>
         ) : (
           <button
             type="button"
             onClick={() =>
               setReportModalPayload(buildPmReportPayloadFromHistory(h, masterAssetsFull))
             }
-            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#141821] border border-[#D4AF37]/35 text-[#F3DC99] hover:border-[#D4AF37]/70 text-[11px] font-semibold cursor-pointer"
+            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-semibold cursor-pointer"
           >
             <FlaticonIcon name="print" variant="sr" size="xs" />
             <span>PDF / WA</span>
@@ -345,15 +345,15 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
       {/* Highlight Notifikasi PM Aktif Shift Berjalan — 1 baris tipis (Compact Alert Bar) */}
       {shiftPmAlerts.count > 0 && (
-        <div className="bg-amber-500/12 border border-amber-500/40 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <FlaticonIcon
               name="triangle-warning"
               variant="sr"
               size="xs"
-              className="text-amber-300 shrink-0"
+              className="text-amber-800 dark:text-amber-300 shrink-0"
             />
-            <span className="font-semibold text-amber-200 whitespace-nowrap">
+            <span className="font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
               PM Shift Aktif:
             </span>
             <span className="font-mono font-semibold text-white px-1.5 py-0.5 rounded bg-rose-500/85 tabular-nums leading-none">
@@ -383,13 +383,11 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       <div className="flex flex-col lg:flex-row gap-3 items-start">
         <SecondarySidebar
           title="Preventive (PM)"
-          subtitle="Jadwal & Monitoring"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => {
             const next = id as PmSecView;
             if (next === 'outstanding' && secView !== 'outstanding') {
-              // Default tampilan saat masuk Outstanding PM secara langsung = Today
               setOutstandingFilter('today');
             }
             setSecView(next);
@@ -481,12 +479,12 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           {/* 4. REVISI JADWAL PM (Full-Width + Modal Ajukan Revisi) */}
           {secView === 'revision' && revisionPerm.view && (
             <div className="space-y-3 w-full">
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-[#F8FAFC]">
+                  <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                     Daftar Pengajuan Revisi Jadwal PM ({revisions.length})
                   </h3>
-                  <p className="text-xs text-[#A1A1AA]">
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     Pergeseran jadwal preventive maintenance yang diajukan teknisi maupun disetujui Admin/SPV.
                   </p>
                 </div>
@@ -504,17 +502,17 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
               <div className="space-y-3">
                 {revisions.length === 0 ? (
-                  <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-8 text-center text-xs text-[#71717A]">
+                  <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Belum ada pengajuan revisi jadwal PM.
                   </div>
                 ) : (
                   revisions.map((r) => (
                     <div
                       key={r.id}
-                      className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2"
+                      className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                        <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                           {r.revision_code} · {r.mesin}
                         </span>
                         <StatusBadge
@@ -529,13 +527,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                           label={r.status_manual}
                         />
                       </div>
-                      <p className="text-xs text-[#A1A1AA]">
+                      <p className="text-xs text-[#475569] dark:text-slate-400">
                         {r.tgl_dalam_jendela} →{' '}
-                        <strong className="text-[#F8FAFC]">{r.tgl_revisi}</strong> ({r.frekuensi})
+                        <strong className="text-[#0f172a] dark:text-[#f8fafc]">{r.tgl_revisi}</strong> ({r.frekuensi})
                       </p>
-                      <p className="text-xs text-[#E4E4E7]">{r.alasan}</p>
+                      <p className="text-xs text-slate-700 dark:text-slate-200">{r.alasan}</p>
                       {canManage && revisionPerm.edit && r.status_manual === 'Menunggu Persetujuan' && (
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/[0.06]">
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                           <TactileButton
                             variant="danger"
                             onClick={() =>
@@ -612,7 +610,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               >
                 <div className="space-y-3 text-xs">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Kode / Nama Mesin *
                     </label>
                     <input
@@ -626,7 +624,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Lokasi</label>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
                       <select
                         value={revLokasi}
                         onChange={(e) => setRevLokasi(e.target.value)}
@@ -639,7 +637,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Frekuensi</label>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Frekuensi</label>
                       <select
                         value={revFreq}
                         onChange={(e) => setRevFreq(e.target.value as PmFrequency)}
@@ -655,7 +653,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal Awal</label>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Tanggal Awal</label>
                       <input
                         type="date"
                         value={revTglJendela}
@@ -664,7 +662,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Tanggal Revisi</label>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Tanggal Revisi</label>
                       <input
                         type="date"
                         value={revTglBaru}
@@ -674,7 +672,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Alasan Pergeseran Jadwal *
                     </label>
                     <textarea

@@ -309,12 +309,12 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
       isDirty={rawText.trim().length > 0 && !importMutation.isPending}
       dirtyConfirmText="Teks laporan WA yang ditempel belum disimpan ke database. Tutup modal ini?"
       footerLeft={
-        <div className="text-xs text-[#A1A1AA] tabular-nums">
+        <div className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
           {stats.readyCount > 0 ? (
             <span>
-              <strong className="text-[#F8FAFC]">{stats.readyCount}</strong> titik siap di-UPSERT
+              <strong className="text-[#0f172a] dark:text-[#f8fafc]">{stats.readyCount}</strong> titik siap di-UPSERT
               {stats.unmatchedCount > 0 && (
-                <span className="text-amber-300 ml-1.5">
+                <span className="text-amber-800 dark:text-amber-300 ml-1.5">
                   · {stats.unmatchedCount} baris belum cocok akan dilewati
                 </span>
               )}
@@ -350,13 +350,13 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
     >
       <div className="space-y-4">
         {/* Input Textarea Laporan WA */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="wa-report-textarea"
-              className="text-xs font-semibold text-[#F8FAFC] flex items-center gap-1.5"
+              className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5"
             >
-              <FlaticonIcon name="memo-pad" size="sm" className="text-[#E8C670]" />
+              <FlaticonIcon name="memo-pad" size="sm" className="text-amber-700 dark:text-amber-300" />
               <span>Teks Laporan WhatsApp Mentah</span>
             </label>
 
@@ -364,7 +364,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => handleTextChange(WA_SAMPLE_REPORT)}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#141821] text-[#E8C670] border border-[#D4AF37]/30 hover:border-[#D4AF37]/55 transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1e293b] text-amber-700 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors cursor-pointer"
               >
                 Muat Contoh
               </button>
@@ -372,7 +372,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#141821] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F8FAFC] transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc] transition-colors cursor-pointer"
                 >
                   Bersihkan
                 </button>
@@ -392,7 +392,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
         {/* Error Banner */}
         {errorBanner && (
-          <div className="p-3.5 rounded-xl bg-red-500/12 border border-red-500/35 text-xs text-red-300 flex items-start gap-2">
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
             <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="shrink-0 mt-0.5" />
             <span>{errorBanner}</span>
           </div>
@@ -400,13 +400,13 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
         {/* Header Terdeteksi & Pengaturan Tanggal/Shift */}
         {rows.length > 0 && (
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-semibold text-[#F8FAFC]">
+              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Header Terdeteksi &amp; Target Penyimpanan
               </h4>
               {detectedTime && (
-                <span className="text-[11px] font-mono tabular-nums text-[#A1A1AA] px-2 py-0.5 rounded-md bg-[#141821] border border-white/[0.08]">
+                <span className="text-[11px] font-mono tabular-nums text-[#475569] dark:text-slate-400 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60">
                   Jam WA: {detectedTime} WIB
                 </span>
               )}
@@ -414,7 +414,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+                <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                   Tanggal Monitoring
                 </label>
                 <input
@@ -427,7 +427,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
               {stats.hasSuhu && (
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Target Shift (Suhu &amp; Level)
                   </label>
                   <select
@@ -444,7 +444,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
               {stats.hasEnergi && (
                 <div>
-                  <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Target Shift (Energi Air, Gas &amp; kWh)
                   </label>
                   <select
@@ -461,35 +461,35 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
             </div>
 
             {/* Ringkasan Mieruka */}
-            <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-              <span className="px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.08] text-[#E4E4E7]">
+            <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200">
                 Terbaca: <strong>{rows.length}</strong>
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-[#6EE7B7]">
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                 Cocok: <strong>{stats.readyCount}</strong>
               </span>
               {stats.bahayaCount > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-red-500/12 border border-red-500/35 text-red-300">
+                <span className="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-500/15 border border-red-500/35 text-red-700 dark:text-red-300">
                   Bahaya / Rusak: <strong>{stats.bahayaCount}</strong>
                 </span>
               )}
               {stats.waspadaCount > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-amber-500/12 border border-amber-500/35 text-amber-300">
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 text-amber-800 dark:text-amber-300">
                   Waspada: <strong>{stats.waspadaCount}</strong>
                 </span>
               )}
               {stats.offCount > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.10] text-[#A1A1AA]">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                   OFF: <strong>{stats.offCount}</strong>
                 </span>
               )}
               {stats.emptyCount > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.10] text-[#A1A1AA]">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                   Kosong: <strong>{stats.emptyCount}</strong>
                 </span>
               )}
               {stats.unmatchedCount > 0 && (
-                <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/45 text-amber-200 font-semibold">
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-500/15 border border-amber-500/45 text-amber-800 dark:text-amber-300 font-semibold">
                   Belum Cocok: {stats.unmatchedCount}
                 </span>
               )}
@@ -499,13 +499,13 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
         {/* Banner Poka-Yoke untuk Baris Tidak Cocok / Duplikat */}
         {(stats.unmatchedCount > 0 || stats.duplicateRowIds.size > 0) && (
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-3">
+          <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2 min-w-0">
               <FlaticonIcon
                 name="triangle-warning"
                 variant="sr"
                 size="sm"
-                className="text-amber-400 shrink-0 mt-0.5"
+                className="text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
               />
               <div className="space-y-0.5">
                 {stats.unmatchedCount > 0 && (
@@ -525,7 +525,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
               <button
                 type="button"
                 onClick={handleIgnoreAllUnmatched}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/30 transition-colors cursor-pointer shrink-0"
+                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-colors cursor-pointer shrink-0"
               >
                 Abaikan Semua Tidak Cocok
               </button>
@@ -535,9 +535,9 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
         {/* Tabel Pratinjau Hasil Parsing */}
         {rows.length > 0 && (
-          <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-hidden">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
             {/* Tab Filter Pratinjau */}
-            <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#141821]/70 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/60 bg-slate-100/70 dark:bg-[#1e293b]/70 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
@@ -557,22 +557,22 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                     onClick={() => setPreviewFilter(f.id)}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer tabular-nums ${
                       previewFilter === f.id
-                        ? 'bg-[#181C26] text-[#F3DC99] border-[#D4AF37]/45'
-                        : 'bg-transparent text-[#A1A1AA] border-white/[0.06] hover:text-[#F8FAFC]'
+                        ? 'bg-white dark:bg-[#182234] text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-transparent text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                     }`}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-[#71717A] tabular-nums">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 Menampilkan {filteredRows.length} baris
               </span>
             </div>
 
             <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
               <table className="w-full text-left border-collapse text-xs">
-                <thead className="sticky top-0 z-10 bg-[#0B0D12] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+                <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                   <tr>
                     <th className="px-3 py-2.5 font-medium">Nama Asli di WA</th>
                     <th className="px-3 py-2.5 font-medium">Titik Database</th>
@@ -582,7 +582,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                     <th className="px-3 py-2.5 font-medium text-center">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.06]">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                   {filteredRows.map((row) => {
                     const isUnmatched = !row.matchedItemId && !row.ignored;
                     const isDup = stats.duplicateRowIds.has(row.rowId) && !row.ignored;
@@ -594,7 +594,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                         key={row.rowId}
                         className={`transition-colors ${
                           row.ignored
-                            ? 'opacity-45 bg-[#0B0D12]/60'
+                            ? 'opacity-45 bg-slate-50/60 dark:bg-[#0b1220]/60'
                             : isUnmatched
                             ? 'bg-red-500/[0.06]'
                             : hasIssue
@@ -605,30 +605,30 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                         {/* Nama Asli WA */}
                         <td className="px-3 py-2.5 align-top min-w-[175px]">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-[#F8FAFC] break-words">
+                            <span className="font-medium text-[#0f172a] dark:text-[#f8fafc] break-words">
                               {row.rawLabel}
                             </span>
                           </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-[#71717A]">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
                             <span>Brs {row.lineNumber}</span>
                             <span>·</span>
                             <span>S{targetShift}</span>
                             {row.rawValue && (
                               <>
                                 <span>·</span>
-                                <span className="text-[#A1A1AA] truncate max-w-[120px]">
+                                <span className="text-[#475569] dark:text-slate-400 truncate max-w-[120px]">
                                   {row.rawValue}
                                 </span>
                               </>
                             )}
                           </div>
                           {row.warning && !row.ignored && (
-                            <p className="mt-1 text-[10px] text-amber-300 leading-snug">
+                            <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-300 leading-snug">
                               {row.warning}
                             </p>
                           )}
                           {isDup && (
-                            <p className="mt-1 text-[10px] text-amber-300 leading-snug">
+                            <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-300 leading-snug">
                               Duplikat titik pada Shift {targetShift}
                             </p>
                           )}
@@ -640,10 +640,10 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                             value={row.matchedItemId || ''}
                             disabled={row.ignored}
                             onChange={(e) => handleManualRemap(row.rowId, e.target.value)}
-                            className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-[#0B0D12] border outline-none transition-colors ${
+                            className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-slate-50 dark:bg-[#0b1220] border outline-none transition-colors ${
                               isUnmatched
-                                ? 'border-red-500/60 text-red-200'
-                                : 'border-white/[0.10] text-[#F8FAFC] focus:border-[#D4AF37]/50'
+                                ? 'border-red-500/60 text-red-700 dark:text-red-300'
+                                : 'border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] focus:border-amber-500 dark:focus:border-[#f59e0b]'
                             }`}
                           >
                             <option value="">— Pilih Titik Database —</option>
@@ -658,7 +658,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                             ))}
                           </select>
                           {row.minVal !== null && row.maxVal !== null && !row.ignored && (
-                            <p className="mt-1 text-[10px] font-mono tabular-nums text-[#71717A]">
+                            <p className="mt-1 text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                               Std: {row.minVal} s/d {row.maxVal} {row.unit}
                             </p>
                           )}
@@ -667,16 +667,16 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                         {/* Nilai */}
                         <td className="px-3 py-2.5 align-top text-right whitespace-nowrap font-mono tabular-nums">
                           {row.isOff ? (
-                            <span className="text-[#A1A1AA] font-medium">OFF</span>
+                            <span className="text-[#475569] dark:text-slate-400 font-medium">OFF</span>
                           ) : row.value !== null ? (
-                            <span className="font-semibold text-[#F3DC99]">
+                            <span className="font-semibold text-amber-800 dark:text-amber-300">
                               {row.value.toLocaleString('id-ID', { maximumFractionDigits: 3 })}{' '}
-                              <span className="text-[10px] font-normal text-[#A1A1AA]">
+                              <span className="text-[10px] font-normal text-[#475569] dark:text-slate-400">
                                 {row.unit}
                               </span>
                             </span>
                           ) : (
-                            <span className="text-[#A1A1AA]">{row.valueText || '—'}</span>
+                            <span className="text-[#475569] dark:text-slate-400">{row.valueText || '—'}</span>
                           )}
                         </td>
 
@@ -702,7 +702,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                             disabled={row.ignored}
                             onChange={(e) => handleNoteChange(row.rowId, e.target.value)}
                             placeholder="Catatan..."
-                            className="w-full px-2 py-1 rounded-lg text-[11px] bg-[#0B0D12] border border-white/[0.08] text-[#E4E4E7] placeholder:text-[#52525B] focus:border-[#D4AF37]/45 outline-none"
+                            className="w-full px-2 py-1 rounded-lg text-[11px] bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 placeholder:text-[#52525B] focus:border-amber-500 dark:focus:border-[#f59e0b] outline-none"
                           />
                         </td>
 
@@ -713,8 +713,8 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                             onClick={() => handleToggleIgnore(row.rowId)}
                             className={`px-2 py-1 rounded-lg text-[10px] font-medium border transition-colors cursor-pointer ${
                               row.ignored
-                                ? 'bg-[#141821] text-[#E8C670] border-[#D4AF37]/35 hover:border-[#D4AF37]/60'
-                                : 'bg-white/[0.04] text-[#A1A1AA] border-white/[0.08] hover:text-[#F8FAFC]'
+                                ? 'bg-slate-100 dark:bg-[#1e293b] text-amber-700 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
+                                : 'bg-slate-100/80 dark:bg-white/[0.05] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                             }`}
                           >
                             {row.ignored ? 'Aktifkan' : 'Abaikan'}

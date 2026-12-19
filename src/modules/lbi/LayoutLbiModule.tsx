@@ -1643,7 +1643,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'code',
         header: 'Kode Laporan',
         width: '130px',
-        render: (r) => <span className="font-mono font-semibold text-[#F3DC99]">{r.report_code}</span>,
+        render: (r) => <span className="font-mono font-semibold text-amber-800 dark:text-amber-300">{r.report_code}</span>,
       },
       {
         key: 'date',
@@ -1669,7 +1669,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         key: 'inspector',
         header: 'Pemeriksa',
         width: '130px',
-        render: (r) => <span className="text-xs text-[#CBD5E1]">{r.inspector_name}</span>,
+        render: (r) => <span className="text-xs text-slate-700 dark:text-slate-300">{r.inspector_name}</span>,
       },
       {
         key: 'summary',
@@ -1677,9 +1677,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         width: '130px',
         render: (r) => (
           <span className="font-mono text-xs tabular-nums">
-            <span className="text-emerald-400">{r.normal_count}</span> /{' '}
-            <span className="text-amber-300">{r.warning_count}</span> /{' '}
-            <span className="text-rose-400">{r.broken_count}</span>
+            <span className="text-emerald-700 dark:text-emerald-400">{r.normal_count}</span> /{' '}
+            <span className="text-amber-800 dark:text-amber-300">{r.warning_count}</span> /{' '}
+            <span className="text-rose-600 dark:text-rose-400">{r.broken_count}</span>
           </span>
         ),
       },
@@ -1701,8 +1701,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         width: '160px',
         render: (r) => (
           <div>
-            <p className="font-mono text-xs font-semibold text-[#F3DC99]">{r.replacement_code}</p>
-            <p className="text-[11px] text-[#A1A1AA]">{getActionTypeLabel(r.action_type)}</p>
+            <p className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">{r.replacement_code}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">{getActionTypeLabel(r.action_type)}</p>
           </div>
         ),
       },
@@ -1712,8 +1712,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         width: '160px',
         render: (r) => (
           <div className="text-xs">
-            <p className="font-mono font-semibold text-[#60A5FA]">{r.item_code}</p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="font-mono font-semibold text-blue-700 dark:text-blue-300">{r.item_code}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               {r.lbi_areas?.title || '-'} · {r.room_name || '-'}
             </p>
           </div>
@@ -1725,8 +1725,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         width: '220px',
         render: (r) => (
           <div className="text-xs">
-            <p className="text-[#F8FAFC] truncate">{r.reason || '-'}</p>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[#0f172a] dark:text-[#f8fafc] truncate">{r.reason || '-'}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               {r.sparepart_code ? `${r.sparepart_code} (${r.qty_used})` : 'Tanpa part'} ·{' '}
               {r.performed_by_name}
             </p>
@@ -1740,7 +1740,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
   const loadingInitial = areasLoading || (shapesLoading && activeShapes.length === 0);
 
   return (
-    <div className="h-full w-full overflow-hidden flex flex-col bg-[#07080B] text-[#F8FAFC] select-none">
+    <div className="h-full w-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc] select-none">
       {/* Floating Toast Auto-Dismiss */}
       {createPortal(
         <AnimatePresence>
@@ -1755,8 +1755,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               <div
                 className={`rounded-xl px-4 py-2.5 text-xs font-medium border shadow-2xl flex items-center gap-2.5 ${
                   toastMsg.type === 'ok'
-                    ? 'bg-[#0E1B16]/95 border-emerald-500/40 text-emerald-200'
-                    : 'bg-[#1F0F14]/95 border-rose-500/45 text-rose-200'
+                    ? 'bg-[#0E1B16]/95 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-[#1F0F14]/95 border-rose-500/45 text-rose-700 dark:text-rose-300'
                 }`}
               >
                 <FlaticonIcon
@@ -1784,7 +1784,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
        * ==================================================================== */}
       <div
         ref={popoverBarRef}
-        className="shrink-0 border-b border-white/[0.08] bg-[#0B0E14] px-3 py-2 space-y-1.5 z-40"
+        className="shrink-0 border-b border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] px-3 py-2 space-y-1.5 z-40"
       >
         {/* BARIS 1: Area Tabs + Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1806,14 +1806,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
                       isActive
                         ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                        : 'bg-[#141821] text-[#CBD5E1] border-white/[0.10] hover:border-white/[0.22]'
+                        : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                   >
                     <FlaticonIcon name="map-marker" variant={isActive ? 'sr' : 'rr'} size="xs" />
                     <span>{ar.title}</span>
                     <span
                       className={`font-mono text-[10.5px] px-1.5 py-0.5 rounded-full tabular-nums ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-white/[0.06] text-[#A1A1AA]'
+                        isActive ? 'bg-white/20 text-white' : 'bg-slate-100/80 dark:bg-white/[0.05] text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       {itemCountByAreaKey[ar.area_key] ?? 0}
@@ -1823,14 +1823,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     <FlaticonIcon
                       name="angle-small-right"
                       size="xs"
-                      className="text-[#52525B]"
+                      className="text-slate-400 dark:text-slate-500"
                     />
                   )}
                 </React.Fragment>
               );
             })}
             {!canOpenCad && (
-              <span className="ml-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-500/15 border border-amber-500/30 text-amber-300">
+              <span className="ml-1 px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-50 dark:bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300">
                 View-only denah
               </span>
             )}
@@ -1865,7 +1865,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelMonitoring}
-                    className="px-2 py-1 rounded-lg bg-[#181C26] hover:bg-[#222836] text-[#CBD5E1] text-[11px] font-medium border border-white/[0.10] cursor-pointer"
+                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#182234] hover:bg-[#222836] text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700/60 cursor-pointer"
                   >
                     Batal
                   </button>
@@ -1879,20 +1879,20 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={enterEditLayout}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-[#F8FAFC] text-xs font-semibold cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] text-xs font-semibold cursor-pointer transition-colors"
                 >
-                  <FlaticonIcon name="drafting-compass" variant="sr" size="xs" className="text-amber-400" />
+                  <FlaticonIcon name="drafting-compass" variant="sr" size="xs" className="text-amber-700 dark:text-amber-400" />
                   <span>Edit Layout</span>
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-amber-400/50 bg-amber-500/15">
-                  <span className="text-[11px] font-bold text-amber-200 mr-1">Web-CAD</span>
+                <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-500/15">
+                  <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300 mr-1">Web-CAD</span>
                   <button
                     type="button"
                     disabled={undoStack.length === 0}
                     onClick={handleUndo}
                     title="Undo (Ctrl+Z)"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#141821] hover:bg-[#1E2432] border border-white/[0.12] text-xs text-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 cursor-pointer"
                   >
                     <FlaticonIcon name="arrow-left" size="xs" />
                     {undoStack.length > 0 && (
@@ -1904,7 +1904,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     disabled={redoStack.length === 0}
                     onClick={handleRedo}
                     title="Redo (Ctrl+Y)"
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#141821] hover:bg-[#1E2432] border border-white/[0.12] text-xs text-[#F8FAFC] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs text-[#0f172a] dark:text-[#f8fafc] disabled:opacity-40 cursor-pointer"
                   >
                     <FlaticonIcon name="arrow-right" size="xs" />
                   </button>
@@ -1948,9 +1948,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               type="button"
               onClick={() => setMasterModalOpen(true)}
               title="Master Data Jenis Lampu & Rekapitulasi Populasi Stok"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
             >
-              <FlaticonIcon name="database" variant="sr" size="xs" className="text-emerald-400" />
+              <FlaticonIcon name="database" variant="sr" size="xs" className="text-emerald-700 dark:text-emerald-400" />
               <span>Master</span>
             </button>
 
@@ -1961,9 +1961,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 setReportsTab('inspections');
                 setReportsDrawerOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-xs font-semibold text-[#F8FAFC] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
             >
-              <FlaticonIcon name="document" size="xs" className="text-[#A1A1AA]" />
+              <FlaticonIcon name="document" size="xs" className="text-[#475569] dark:text-slate-400" />
               <span>Laporan</span>
               {inspectionReports.length > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-violet-600 text-white text-[10px] font-mono tabular-nums">
@@ -1980,7 +1980,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 setReportsDrawerOpen(true);
               }}
               title="Riwayat Penggantian / Perbaikan Seluruh Area"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-[#CBD5E1] cursor-pointer"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 cursor-pointer"
             >
               <FlaticonIcon name="time-past" size="xs" />
             </button>
@@ -1991,7 +1991,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 type="button"
                 onClick={() => setTypoModalOpen(true)}
                 title="Font & ukuran teks global"
-                className="inline-flex items-center justify-center px-2.5 h-8 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-xs font-bold text-[#F8FAFC] cursor-pointer"
+                className="inline-flex items-center justify-center px-2.5 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
               >
                 Aa
               </button>
@@ -2013,21 +2013,21 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 type="button"
                 onClick={() => setOpenPopover((p) => (p === 'more' ? null : 'more'))}
                 title="Menu Lainnya (Export JSON)"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#141821] hover:bg-[#1C2230] border border-white/[0.12] text-[#CBD5E1] cursor-pointer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 <FlaticonIcon name="settings-sliders" size="xs" />
               </button>
               {openPopover === 'more' && (
-                <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-[#141821] border border-white/[0.12] shadow-2xl py-1.5 z-50 text-xs">
+                <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 shadow-2xl py-1.5 z-50 text-xs">
                   <button
                     type="button"
                     onClick={() => {
                       handleExportJson();
                       setOpenPopover(null);
                     }}
-                    className="w-full px-3.5 py-2 text-left hover:bg-white/[0.06] flex items-center gap-2 font-medium text-[#F8FAFC] cursor-pointer"
+                    className="w-full px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center gap-2 font-medium text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                   >
-                    <FlaticonIcon name="disk" size="xs" className="text-[#E8C670]" />
+                    <FlaticonIcon name="disk" size="xs" className="text-amber-700 dark:text-amber-300" />
                     <span>Export lbi_layout_lighting_db.json</span>
                   </button>
                   {canOpenCad && (
@@ -2037,9 +2037,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         setOpenPopover(null);
                         setMasterModalOpen(true);
                       }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-white/[0.06] flex items-center gap-2 font-medium text-[#F8FAFC] cursor-pointer"
+                      className="w-full px-3.5 py-2 text-left hover:bg-slate-100 dark:hover:bg-white/[0.08] flex items-center gap-2 font-medium text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                     >
-                      <FlaticonIcon name="database" size="xs" className="text-emerald-400" />
+                      <FlaticonIcon name="database" size="xs" className="text-emerald-700 dark:text-emerald-400" />
                       <span>Impor / Sinkron JSON Denah</span>
                     </button>
                   )}
@@ -2050,9 +2050,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         </div>
 
         {/* BARIS 2: Chip 6 Layer + Search + Dropdown Ruangan + Zoom Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#71717A] mr-0.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-0.5">
               Layer
             </span>
             {LBI_LAYERS.map((ly) => {
@@ -2071,27 +2071,38 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     soloLayer(ly.key);
                   }}
                   title={`${isOn ? 'Sembunyikan' : 'Tampilkan'} ${ly.label} · klik 2x = layer ini saja`}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                  style={{
-                    borderColor: isOn ? `${ly.accentHex}99` : 'rgba(255,255,255,0.10)',
-                    backgroundColor: isOn ? `${ly.accentHex}1F` : '#11151E',
-                    color: isOn ? '#F8FAFC' : '#A1A1AA',
-                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed ${
+                    isOn
+                      ? ''
+                      : 'bg-slate-100 dark:bg-[#152033] border-slate-200 dark:border-slate-700/70'
+                  }`}
+                  style={
+                    isOn
+                      ? { borderColor: `${ly.accentHex}99`, backgroundColor: `${ly.accentHex}1F` }
+                      : undefined
+                  }
                 >
                   <span
-                    className="w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px]"
-                    style={{
-                      backgroundColor: isOn ? ly.accentHex : 'rgba(255,255,255,0.08)',
-                      color: isOn ? '#07080B' : 'transparent',
-                    }}
+                    className={`w-3.5 h-3.5 rounded-full flex items-center justify-center ${
+                      isOn ? 'text-[#0f172a]' : 'bg-slate-200 dark:bg-white/[0.08] text-transparent'
+                    }`}
+                    style={isOn ? { backgroundColor: ly.accentHex } : undefined}
                   >
-                    ✓
+                    {isOn && <FlaticonIcon name="check" size="xs" />}
                   </span>
                   <span style={{ color: ly.accentHex }}>
                     <FlaticonIcon name={ly.icon} variant={isOn ? 'sr' : 'rr'} size="xs" />
                   </span>
-                  <span>{ly.shortLabel}</span>
-                  <span className="font-mono text-[10.5px] px-1.5 rounded-full bg-black/25 tabular-nums">
+                  <span
+                    className={
+                      isOn
+                        ? 'text-[#0f172a] dark:text-[#f8fafc]'
+                        : 'text-[#475569] dark:text-slate-400'
+                    }
+                  >
+                    {ly.shortLabel}
+                  </span>
+                  <span className="font-mono text-[10.5px] px-1.5 rounded-full bg-slate-200/80 dark:bg-black/25 text-slate-700 dark:text-slate-200 tabular-nums">
                     {count}
                   </span>
                 </button>
@@ -2101,7 +2112,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               <button
                 type="button"
                 onClick={selectAllLayers}
-                className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#141821] hover:bg-[#1E2432] border border-white/[0.10] text-[#CBD5E1] cursor-pointer"
+                className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 cursor-pointer"
               >
                 Semua
               </button>
@@ -2114,7 +2125,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               <FlaticonIcon
                 name="search"
                 size="xs"
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#71717A] pointer-events-none"
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 pointer-events-none"
               />
               <input
                 type="text"
@@ -2140,25 +2151,25 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             </select>
 
             {/* Kontrol Zoom (Ctrl+Scroll | - | 85% | + | Reset) */}
-            <div className="inline-flex items-center gap-1 rounded-xl bg-[#141821] border border-white/[0.10] px-2 py-0.5 text-xs">
-              <span className="text-[10px] font-mono text-[#71717A] hidden xl:inline mr-0.5">
+            <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 px-2 py-0.5 text-xs">
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400 hidden xl:inline mr-0.5">
                 Ctrl+Scroll
               </span>
               <button
                 type="button"
                 onClick={() => setCanvasZoom((z) => Math.max(0.35, Number((z - 0.1).toFixed(2))))}
-                className="w-6 h-6 rounded-md hover:bg-white/[0.08] font-bold text-[#F8FAFC] cursor-pointer"
+                className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.08] font-bold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                 title="Zoom out"
               >
                 -
               </button>
-              <span className="font-mono font-semibold w-10 text-center tabular-nums text-[#F3DC99]">
+              <span className="font-mono font-semibold w-10 text-center tabular-nums text-amber-800 dark:text-amber-300">
                 {Math.round(canvasZoom * 100)}%
               </span>
               <button
                 type="button"
                 onClick={() => setCanvasZoom((z) => Math.min(2.6, Number((z + 0.1).toFixed(2))))}
-                className="w-6 h-6 rounded-md hover:bg-white/[0.08] font-bold text-[#F8FAFC] cursor-pointer"
+                className="w-6 h-6 rounded-md hover:bg-slate-100 dark:hover:bg-white/[0.08] font-bold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                 title="Zoom in"
               >
                 +
@@ -2166,7 +2177,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               <button
                 type="button"
                 onClick={resetCanvasView}
-                className="px-2 py-0.5 rounded-lg bg-[#1E2432] hover:bg-[#283042] text-[11px] font-medium text-[#CBD5E1] cursor-pointer ml-0.5"
+                className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] text-[11px] font-medium text-slate-700 dark:text-slate-300 cursor-pointer ml-0.5"
               >
                 Reset
               </button>
@@ -2175,7 +2186,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         </div>
 
         {/* BARIS 3: Status Filter + Merk & Watt + Legenda + Label + Titik */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/[0.06] text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200 dark:border-slate-700/60 text-[11px]">
           <div className="flex flex-wrap items-center gap-1.5">
             {/* Stat Pills */}
             <button
@@ -2183,8 +2194,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               onClick={() => setConditionFilter('all')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                 conditionFilter === 'all'
-                  ? 'bg-[#1D283A] border-[#38BDF8]/60 text-[#F8FAFC]'
-                  : 'bg-[#11151E] border-white/[0.08] text-[#A1A1AA] hover:text-[#F8FAFC]'
+                  ? 'bg-slate-100 dark:bg-[#1e293b] border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]'
+                  : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
               }`}
             >
               <span className="text-[10px] uppercase">Total</span>
@@ -2195,8 +2206,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               onClick={() => setConditionFilter((c) => (c === 'normal' ? 'all' : 'normal'))}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                 conditionFilter === 'normal'
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                  : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -2208,8 +2219,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               onClick={() => setConditionFilter((c) => (c === 'warning' ? 'all' : 'warning'))}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                 conditionFilter === 'warning'
-                  ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                  : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                  ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-400 text-amber-800 dark:text-amber-300'
+                  : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-amber-400" />
@@ -2221,8 +2232,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               onClick={() => setConditionFilter((c) => (c === 'broken' ? 'all' : 'broken'))}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                 conditionFilter === 'broken'
-                  ? 'bg-rose-500/20 border-rose-400 text-rose-200'
-                  : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                  ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400 text-rose-700 dark:text-rose-300'
+                  : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-rose-500" />
@@ -2238,15 +2249,15 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   onClick={() => setOpenPopover((p) => (p === 'merk' ? null : 'merk'))}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                     brandWattFilter !== 'ALL' || openPopover === 'merk'
-                      ? 'bg-[#1D283A] border-[#38BDF8]/60 text-[#F8FAFC]'
-                      : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]'
+                      : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
                   }`}
                 >
-                  <FlaticonIcon name="package" size="xs" className="text-[#A1A1AA]" />
+                  <FlaticonIcon name="package" size="xs" className="text-[#475569] dark:text-slate-400" />
                   <span>
                     {brandWattFilter !== 'ALL' ? brandWattFilter : 'Merk & Watt'}
                   </span>
-                  <span className="font-mono text-[10px] px-1.5 rounded bg-white/[0.08] tabular-nums">
+                  <span className="font-mono text-[10px] px-1.5 rounded bg-slate-100/80 dark:bg-white/[0.05] tabular-nums">
                     {merkBreakdown.length} jenis
                   </span>
                   <FlaticonIcon name="angle-small-down" size="xs" />
@@ -2255,7 +2266,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => setBrandWattFilter('ALL')}
-                    className="w-5 h-5 rounded-full hover:bg-rose-500/20 text-rose-400 inline-flex items-center justify-center cursor-pointer"
+                    className="w-5 h-5 rounded-full hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center cursor-pointer"
                     title="Hapus filter merk"
                   >
                     <FlaticonIcon name="cross-small" size="xs" />
@@ -2264,15 +2275,15 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               </div>
 
               {openPopover === 'merk' && (
-                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-[#141821] border border-white/[0.12] shadow-2xl p-2.5 z-50 text-xs">
-                  <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
-                    <span className="font-semibold text-[#F8FAFC]">
+                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-2.5 z-50 text-xs">
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700/60">
+                    <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                       Merk &amp; Watt · {merkScopeAll ? '3 Area' : activeArea?.title}
                     </span>
                     <button
                       type="button"
                       onClick={() => setMerkScopeAll((v) => !v)}
-                      className="text-[11px] font-semibold text-[#60A5FA] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
                     >
                       {merkScopeAll ? 'Area ini saja' : 'Lihat 3 area'}
                     </button>
@@ -2305,14 +2316,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer disabled:cursor-default ${
                             brandWattFilter === b.key
                               ? 'bg-[#2563EB]/20 text-white'
-                              : 'hover:bg-white/[0.06]'
+                              : 'hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                           }`}
                         >
                           <span className="flex-1 min-w-0 truncate">
-                            <strong className="text-[#F8FAFC]">{b.brand}</strong>{' '}
-                            <span className="font-mono text-[#60A5FA]">{b.watt}</span>
+                            <strong className="text-[#0f172a] dark:text-[#f8fafc]">{b.brand}</strong>{' '}
+                            <span className="font-mono text-blue-700 dark:text-blue-300">{b.watt}</span>
                           </span>
-                          <span className="w-14 h-1.5 rounded-full bg-white/[0.08] overflow-hidden shrink-0">
+                          <span className="w-14 h-1.5 rounded-full bg-slate-100/80 dark:bg-white/[0.05] overflow-hidden shrink-0">
                             <span
                               className="block h-full bg-[#3B82F6]"
                               style={{
@@ -2337,17 +2348,17 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 onClick={() => setOpenPopover((p) => (p === 'legend' ? null : 'legend'))}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                   openPopover === 'legend'
-                    ? 'bg-[#1D283A] border-[#38BDF8]/60 text-[#F8FAFC]'
-                    : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]'
+                    : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
                 }`}
               >
-                <FlaticonIcon name="layers" size="xs" className="text-[#A1A1AA]" />
+                <FlaticonIcon name="layers" size="xs" className="text-[#475569] dark:text-slate-400" />
                 <span>Legenda</span>
                 <FlaticonIcon name="angle-small-down" size="xs" />
               </button>
 
               {openPopover === 'legend' && (
-                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-[#141821] border border-white/[0.12] shadow-2xl p-3 z-50 text-xs space-y-2.5 max-h-96 overflow-y-auto">
+                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-3 z-50 text-xs space-y-2.5 max-h-96 overflow-y-auto">
                   {LBI_LAYERS.filter((l) => visibleLayers.has(l.key)).map((ly) => (
                     <div key={ly.key}>
                       <div
@@ -2363,13 +2374,13 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             <span className="w-10 h-6 rounded bg-white border border-slate-300 flex items-center justify-center shrink-0 overflow-hidden">
                               <LbiItemSymbol itemType={t.value} condition="normal" scale={0.78} />
                             </span>
-                            <span className="text-[#CBD5E1] text-[11px]">{t.label}</span>
+                            <span className="text-slate-700 dark:text-slate-300 text-[11px]">{t.label}</span>
                           </div>
                         ))}
                       </div>
                     </div>
                   ))}
-                  <p className="pt-2 border-t border-white/[0.08] text-[10.5px] text-[#A1A1AA]">
+                  <p className="pt-2 border-t border-slate-200 dark:border-slate-700/60 text-[10.5px] text-[#475569] dark:text-slate-400">
                     Warna simbol: merah/hijau/biru = Normal, kuning = Warning (&gt;=80%), hitam/merah gelap = Mati / Rusak.
                   </p>
                 </div>
@@ -2383,8 +2394,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 onClick={() => setOpenPopover((p) => (p === 'label' ? null : 'label'))}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                   !showItemLabels || !showRoomLabels || openPopover === 'label'
-                    ? 'bg-[#1D283A] border-[#38BDF8]/60 text-[#F8FAFC]'
-                    : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]'
+                    : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
                 }`}
               >
                 <FlaticonIcon
@@ -2393,14 +2404,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 />
                 <span>Label</span>
                 {(!showItemLabels || !showRoomLabels) && (
-                  <span className="font-mono text-[10px] px-1 rounded bg-white/[0.08]">
+                  <span className="font-mono text-[10px] px-1 rounded bg-slate-100/80 dark:bg-white/[0.05]">
                     {!showItemLabels && !showRoomLabels ? 'off' : 'sebagian'}
                   </span>
                 )}
                 <FlaticonIcon name="angle-small-down" size="xs" />
               </button>
               {openPopover === 'label' && (
-                <div className="absolute left-0 mt-1.5 w-64 rounded-xl bg-[#141821] border border-white/[0.12] shadow-2xl p-3 z-50 text-xs space-y-2">
+                <div className="absolute left-0 mt-1.5 w-64 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-3 z-50 text-xs space-y-2">
                   <label className="flex items-center gap-2 font-medium cursor-pointer">
                     <input
                       type="checkbox"
@@ -2419,14 +2430,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                     <span>Teks / nama ruangan</span>
                   </label>
-                  <div className="flex gap-1.5 pt-1.5 border-t border-white/[0.08]">
+                  <div className="flex gap-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
                     <button
                       type="button"
                       onClick={() => {
                         setShowItemLabels(false);
                         setShowRoomLabels(false);
                       }}
-                      className="flex-1 py-1 rounded-lg bg-[#1E2432] hover:bg-[#283042] text-[11px] cursor-pointer"
+                      className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] text-[11px] cursor-pointer"
                     >
                       Sembunyikan semua
                     </button>
@@ -2436,7 +2447,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         setShowItemLabels(true);
                         setShowRoomLabels(true);
                       }}
-                      className="flex-1 py-1 rounded-lg bg-[#1E2432] hover:bg-[#283042] text-[11px] cursor-pointer"
+                      className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] text-[11px] cursor-pointer"
                     >
                       Tampilkan semua
                     </button>
@@ -2452,21 +2463,21 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 onClick={() => setOpenPopover((p) => (p === 'titik' ? null : 'titik'))}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold cursor-pointer ${
                   hideAllPoints || hiddenRoomsSet.size > 0 || openPopover === 'titik'
-                    ? 'bg-[#1D283A] border-[#38BDF8]/60 text-[#F8FAFC]'
-                    : 'bg-[#11151E] border-white/[0.08] text-[#CBD5E1]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-sky-300 dark:border-[#38bdf8]/45 text-[#0f172a] dark:text-[#f8fafc]'
+                    : 'bg-slate-50 dark:bg-[#182336] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300'
                 }`}
               >
                 <FlaticonIcon name="bulb" size="xs" />
                 <span>Titik</span>
                 {(hideAllPoints || hiddenRoomsSet.size > 0) && (
-                  <span className="font-mono text-[10px] px-1 rounded bg-white/[0.08]">
+                  <span className="font-mono text-[10px] px-1 rounded bg-slate-100/80 dark:bg-white/[0.05]">
                     {hideAllPoints ? 'off' : `${hiddenRoomsSet.size} ruang off`}
                   </span>
                 )}
                 <FlaticonIcon name="angle-small-down" size="xs" />
               </button>
               {openPopover === 'titik' && (
-                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-[#141821] border border-white/[0.12] shadow-2xl p-3 z-50 text-xs space-y-2">
+                <div className="absolute left-0 mt-1.5 w-80 max-w-[92vw] rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-3 z-50 text-xs space-y-2">
                   <label className="flex items-center gap-2 font-semibold cursor-pointer">
                     <input
                       type="checkbox"
@@ -2476,10 +2487,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                     <span>Tampilkan titik di denah</span>
                   </label>
-                  <div className={`border-t border-white/[0.08] pt-2 ${hideAllPoints ? 'opacity-50' : ''}`}>
+                  <div className={`border-t border-slate-200 dark:border-slate-700/60 pt-2 ${hideAllPoints ? 'opacity-50' : ''}`}>
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="font-semibold">Per ruangan · {activeArea?.title}</span>
-                      <span className="font-mono text-[#A1A1AA] tabular-nums">
+                      <span className="font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                         {Math.max(0, roomPointList.length - hiddenRoomsSet.size)}/{roomPointList.length}
                       </span>
                     </div>
@@ -2497,7 +2508,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         type="button"
                         disabled={hideAllPoints}
                         onClick={() => setAllRoomsHidden(false)}
-                        className="flex-1 py-1 rounded-lg bg-[#1E2432] hover:bg-[#283042] text-[11px] cursor-pointer disabled:opacity-40"
+                        className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] text-[11px] cursor-pointer disabled:opacity-40"
                       >
                         Tampil semua
                       </button>
@@ -2505,7 +2516,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         type="button"
                         disabled={hideAllPoints}
                         onClick={() => setAllRoomsHidden(true)}
-                        className="flex-1 py-1 rounded-lg bg-[#1E2432] hover:bg-[#283042] text-[11px] cursor-pointer disabled:opacity-40"
+                        className="flex-1 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] hover:bg-slate-100 dark:hover:bg-[#1e293b] text-[11px] cursor-pointer disabled:opacity-40"
                       >
                         Sembunyi semua
                       </button>
@@ -2527,7 +2538,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                                 soloVisibleRoom(r.name);
                               }}
                               title="Klik dua kali = tampilkan ruangan ini saja"
-                              className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-white/[0.06] cursor-pointer"
+                              className="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.08] cursor-pointer"
                             >
                               <input
                                 type="checkbox"
@@ -2538,17 +2549,17 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                               />
                               <span
                                 className={`flex-1 truncate ${
-                                  isOff ? 'text-[#71717A] line-through' : 'text-[#F8FAFC]'
+                                  isOff ? 'text-slate-500 dark:text-slate-400 line-through' : 'text-[#0f172a] dark:text-[#f8fafc]'
                                 }`}
                               >
                                 {r.name}
                               </span>
-                              <span className="font-mono text-[#A1A1AA] tabular-nums">{r.count}</span>
+                              <span className="font-mono text-[#475569] dark:text-slate-400 tabular-nums">{r.count}</span>
                             </label>
                           );
                         })}
                     </div>
-                    <p className="text-[10px] text-[#71717A] mt-2">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-2">
                       Klik 2x nama ruangan untuk menampilkan ruangan tersebut saja.
                     </p>
                   </div>
@@ -2560,8 +2571,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
         {/* BARIS 4 (KHUSUS EDIT LAYOUT): WEB-CAD TOOL BAR (Persis Screenshot 1 + Grid Snap!) */}
         {mode === 'cad' && (
-          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/12 border border-amber-400/40 text-xs">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-300 mr-1">
+          <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-400/40 text-xs">
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mr-1">
               Web-CAD Tool:
             </span>
             {(
@@ -2579,8 +2590,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 onClick={() => setCadTool(tool.id)}
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                   cadTool === tool.id
-                    ? 'bg-[#0F172A] text-white border-[#38BDF8]'
-                    : 'bg-[#141821] text-[#CBD5E1] border-white/[0.12] hover:border-white/[0.25]'
+                    ? 'bg-sky-50 dark:bg-[#0f172a] text-sky-900 dark:text-white border-sky-500 dark:border-[#38BDF8]'
+                    : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
                 <FlaticonIcon name={tool.icon} size="xs" />
@@ -2602,14 +2613,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
                 cadTool === 'eraser'
                   ? 'bg-rose-600 text-white border-rose-400'
-                  : 'bg-[#141821] text-rose-400 border-rose-500/35 hover:bg-rose-500/15'
+                  : 'bg-slate-100 dark:bg-[#1e293b] text-rose-600 dark:text-rose-400 border-rose-500/35 hover:bg-rose-500/15'
               }`}
             >
               <FlaticonIcon name="trash" size="xs" />
               <span>Hapus Garis</span>
             </button>
 
-            <label className="inline-flex items-center gap-1.5 ml-1 text-[11px] font-semibold text-amber-200 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 ml-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={magnetSnap}
@@ -2620,7 +2631,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             </label>
 
             <label
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-200 ml-1"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 ml-1"
               title="Snap posisi objek sesuai grid blueprint 24px"
             >
               <span>Grid:</span>
@@ -2636,7 +2647,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               </select>
             </label>
 
-            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-200 ml-1">
+            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 ml-1">
               <span>Titik baru:</span>
               <select
                 value={cadTargetLayer}
@@ -2661,7 +2672,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
         {/* Kanvas Blueprint 1320 x 820 */}
         <div className="flex-1 min-w-0 h-full overflow-hidden relative">
           {loadingInitial ? (
-            <div className="h-full w-full rounded-2xl bg-[#0E1117] border border-white/[0.08] p-6 flex flex-col items-center justify-center gap-3">
+            <div className="h-full w-full rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-6 flex flex-col items-center justify-center gap-3">
               <SkeletonBlock className="w-3/4 h-8 rounded-xl" />
               <SkeletonBlock className="w-full flex-1 rounded-xl" />
             </div>
@@ -2737,18 +2748,18 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
          * PANEL KANAN — MODE WEB-CAD (Panduan / Multi-Select / Shape / Room / Point)
          * ================================================================== */}
         {mode === 'cad' && (
-          <aside className="w-[300px] xl:w-[340px] shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0E1117] border border-white/[0.10] p-4 space-y-3 text-xs">
+          <aside className="w-[300px] xl:w-[340px] shrink-0 h-full overflow-y-auto rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 text-xs">
             {/* A. MULTI-SELECT (>1 objek) */}
             {cadSelections.length > 1 && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                  <span className="font-bold uppercase tracking-wide text-[#F3DC99]">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2">
+                  <span className="font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                     {cadSelections.length} Objek Terpilih
                   </span>
                   <button
                     type="button"
                     onClick={() => setCadSelections([])}
-                    className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                    className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                   >
                     <FlaticonIcon name="cross-small" size="sm" />
                   </button>
@@ -2756,32 +2767,32 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="flex flex-wrap gap-1.5 text-[11px]">
                   {selectedItemsGroup.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold">
                       {selectedItemsGroup.length} titik
                     </span>
                   )}
                   {cadSelections.filter((s) => s.kind === 'room').length > 0 && (
-                    <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 font-semibold">
                       {cadSelections.filter((s) => s.kind === 'room').length} teks ruang
                     </span>
                   )}
                   {cadSelections.filter((s) => s.kind === 'shape').length > 0 && (
-                    <span className="px-2 py-0.5 rounded-md bg-white/10 text-[#CBD5E1] font-semibold">
+                    <span className="px-2 py-0.5 rounded-md bg-white/10 text-slate-700 dark:text-slate-300 font-semibold">
                       {cadSelections.filter((s) => s.kind === 'shape').length} objek CAD
                     </span>
                   )}
                 </div>
 
-                <p className="text-[11px] text-[#A1A1AA]">
+                <p className="text-[11px] text-[#475569] dark:text-slate-400">
                   Seret salah satu objek terpilih untuk menggeser semuanya. Tombol panah = geser halus (Shift+panah 10 px).
                 </p>
 
                 {selectedItemsGroup.length > 0 && (
-                  <div className="rounded-xl bg-[#141821] border border-white/[0.08] p-3 space-y-3">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3 space-y-3">
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-[#CBD5E1] font-medium">Ukuran simbol grup</span>
-                        <span className="font-mono font-bold text-[#F3DC99]">{groupScalePct}%</span>
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">Ukuran simbol grup</span>
+                        <span className="font-mono font-bold text-amber-800 dark:text-amber-300">{groupScalePct}%</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <input
@@ -2795,7 +2806,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             const ids = new Set(selectedItemsGroup.map((i) => i.id));
                             updateManyItems(ids, (it) => ({ ...it, scale: nextScale }));
                           }}
-                          className="flex-1 accent-[#D4AF37]"
+                          className="flex-1 accent-amber-600 dark:accent-[#f59e0b]"
                         />
                         <button
                           type="button"
@@ -2803,7 +2814,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             const ids = new Set(selectedItemsGroup.map((i) => i.id));
                             updateManyItems(ids, (it) => ({ ...it, scale: 1 }));
                           }}
-                          className="px-2 py-1 rounded bg-[#1E2432] text-[10.5px] cursor-pointer"
+                          className="px-2 py-1 rounded bg-slate-100 dark:bg-[#1e293b] text-[10.5px] cursor-pointer"
                         >
                           Default
                         </button>
@@ -2812,8 +2823,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-[#CBD5E1] font-medium">Rotasi grup</span>
-                        <span className="font-mono font-bold text-[#F3DC99]">
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">Rotasi grup</span>
+                        <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
                           {groupRotationDeg}°
                         </span>
                       </div>
@@ -2828,7 +2839,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           const ids = new Set(selectedItemsGroup.map((i) => i.id));
                           updateManyItems(ids, (it) => ({ ...it, rotation: rot }));
                         }}
-                        className="w-full accent-[#D4AF37]"
+                        className="w-full accent-amber-600 dark:accent-[#f59e0b]"
                       />
                       <div className="grid grid-cols-5 gap-1 mt-1.5">
                         {[0, 45, 90, -45, -90].map((deg) => (
@@ -2842,7 +2853,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             className={`py-1 rounded font-mono text-[10.5px] border cursor-pointer ${
                               groupRotationDeg === deg
                                 ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                                : 'bg-[#0E1117] text-[#CBD5E1] border-white/[0.10]'
+                                : 'bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                             }`}
                           >
                             {deg}°
@@ -2852,7 +2863,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     </div>
 
                     <div>
-                      <label className="text-[#CBD5E1] font-medium block mb-1">
+                      <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                         Pindahkan ke ruangan
                       </label>
                       <div className="flex gap-1.5">
@@ -2883,7 +2894,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     </div>
 
                     <div>
-                      <label className="text-[#CBD5E1] font-medium block mb-1">
+                      <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                         Terapkan master spesifikasi ke grup
                       </label>
                       <select
@@ -2925,7 +2936,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => deleteSelections(cadSelections)}
-                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FlaticonIcon name="trash" size="xs" />
                   <span>Hapus Semua yang Terpilih</span>
@@ -2936,14 +2947,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             {/* B. SINGLE SHAPE (Garis / Kotak / Pintu / Pensil) */}
             {selectedShapeObj && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                  <span className="font-bold uppercase tracking-wide text-[#F3DC99]">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2">
+                  <span className="font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                     Properti Objek CAD ({selectedShapeObj.shape_type})
                   </span>
                   <button
                     type="button"
                     onClick={() => setCadSelections([])}
-                    className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                    className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                   >
                     <FlaticonIcon name="cross-small" size="sm" />
                   </button>
@@ -2952,7 +2963,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 {selectedShapeObj.shape_type === 'rect' && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[#A1A1AA] block mb-1">Lebar (W)</label>
+                      <label className="text-[#475569] dark:text-slate-400 block mb-1">Lebar (W)</label>
                       <input
                         type="number"
                         value={Math.round(selectedShapeObj.w)}
@@ -2965,7 +2976,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="text-[#A1A1AA] block mb-1">Tinggi (H)</label>
+                      <label className="text-[#475569] dark:text-slate-400 block mb-1">Tinggi (H)</label>
                       <input
                         type="number"
                         value={Math.round(selectedShapeObj.h)}
@@ -2981,11 +2992,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 )}
 
                 {selectedShapeObj.shape_type === 'door' && (
-                  <div className="space-y-3 rounded-xl bg-[#141821] border border-white/[0.08] p-3">
+                  <div className="space-y-3 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3">
                     <div>
                       <div className="flex justify-between mb-1">
-                        <span className="text-[#CBD5E1] font-medium">Lebar pintu (px)</span>
-                        <span className="font-mono font-bold text-[#F3DC99]">
+                        <span className="text-slate-700 dark:text-slate-300 font-medium">Lebar pintu (px)</span>
+                        <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
                           {doorSize(selectedShapeObj)} px
                         </span>
                       </div>
@@ -3001,7 +3012,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                               size: Number(e.target.value),
                             })
                           }
-                          className="flex-1 accent-[#D4AF37]"
+                          className="flex-1 accent-amber-600 dark:accent-[#f59e0b]"
                         />
                         <input
                           type="number"
@@ -3030,7 +3041,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             className={`py-1 rounded text-[10.5px] font-semibold border cursor-pointer ${
                               doorSize(selectedShapeObj) === p.sz
                                 ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                                : 'bg-[#0E1117] text-[#CBD5E1] border-white/[0.10]'
+                                : 'bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                             }`}
                           >
                             {p.lbl}
@@ -3040,7 +3051,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     </div>
 
                     <div>
-                      <span className="text-[#CBD5E1] font-medium block mb-1">
+                      <span className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                         Rotasi arah bukaan pintu
                       </span>
                       <div className="grid grid-cols-4 gap-1">
@@ -3054,7 +3065,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             className={`py-1 rounded font-mono text-[10.5px] border cursor-pointer ${
                               (selectedShapeObj.rotation || 0) === deg
                                 ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                                : 'bg-[#0E1117] text-[#CBD5E1] border-white/[0.10]'
+                                : 'bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                             }`}
                           >
                             {deg}°
@@ -3062,7 +3073,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         ))}
                       </div>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[#A1A1AA]">Bebas:</span>
+                        <span className="text-[#475569] dark:text-slate-400">Bebas:</span>
                         <input
                           type="number"
                           min={0}
@@ -3075,11 +3086,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           }
                           className="luxury-input w-20 rounded-lg px-2 py-1 font-mono"
                         />
-                        <span className="text-[#71717A]">derajat</span>
+                        <span className="text-slate-500 dark:text-slate-400">derajat</span>
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 font-semibold text-[#F8FAFC] cursor-pointer">
+                    <label className="flex items-center gap-2 font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={Boolean(selectedShapeObj.flip)}
@@ -3095,18 +3106,18 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[#A1A1AA] block mb-1">Warna garis</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-1">Warna garis</label>
                     <input
                       type="color"
                       value={selectedShapeObj.stroke || '#1e293b'}
                       onChange={(e) =>
                         updateSelectedShape(selectedShapeObj.id, { stroke: e.target.value })
                       }
-                      className="w-full h-8 rounded-lg bg-[#141821] border border-white/[0.12] cursor-pointer"
+                      className="w-full h-8 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 cursor-pointer"
                     />
                   </div>
                   <div>
-                    <label className="text-[#A1A1AA] block mb-1">Tebal garis</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-1">Tebal garis</label>
                     <input
                       type="number"
                       step={0.5}
@@ -3123,7 +3134,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 font-medium text-[#CBD5E1] cursor-pointer">
+                <label className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(selectedShapeObj.dashed)}
@@ -3138,7 +3149,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => deleteSelections([{ kind: 'shape', id: selectedShapeObj.id }])}
-                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FlaticonIcon name="trash" size="xs" />
                   <span>Hapus Garis / Objek Ini</span>
@@ -3149,21 +3160,21 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             {/* C. SINGLE ROOM LABEL */}
             {selectedRoomObj && (
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
-                  <span className="font-bold uppercase tracking-wide text-[#F3DC99]">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2">
+                  <span className="font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                     Properti Teks Ruangan
                   </span>
                   <button
                     type="button"
                     onClick={() => setCadSelections([])}
-                    className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                    className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                   >
                     <FlaticonIcon name="cross-small" size="sm" />
                   </button>
                 </div>
 
                 <div>
-                  <label className="text-[#A1A1AA] block mb-1">Nama Ruangan</label>
+                  <label className="text-[#475569] dark:text-slate-400 block mb-1">Nama Ruangan</label>
                   <input
                     type="text"
                     value={selectedRoomObj.name}
@@ -3176,7 +3187,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[#A1A1AA] block mb-1">Ukuran Font (px)</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-1">Ukuran Font (px)</label>
                     <input
                       type="number"
                       min={6}
@@ -3191,7 +3202,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[#A1A1AA] block mb-1">Rotasi (°)</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-1">Rotasi (°)</label>
                     <input
                       type="number"
                       value={selectedRoomObj.rotation || 0}
@@ -3214,7 +3225,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       className={`py-1 rounded font-mono text-[10.5px] border cursor-pointer ${
                         (selectedRoomObj.rotation || 0) === deg
                           ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                          : 'bg-[#141821] text-[#CBD5E1] border-white/[0.10]'
+                          : 'bg-slate-100 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                       }`}
                     >
                       {deg}°
@@ -3225,7 +3236,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => deleteSelections([{ kind: 'room', id: selectedRoomObj.id }])}
-                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FlaticonIcon name="trash" size="xs" />
                   <span>Hapus Teks Ruangan</span>
@@ -3236,7 +3247,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             {/* D. SINGLE ITEM (Titik Komponen) */}
             {selectedItemObj && (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between border-b border-white/[0.08] pb-2">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-9 h-7 rounded bg-white border border-slate-300 flex items-center justify-center shrink-0 overflow-hidden">
                       <LbiItemSymbol
@@ -3245,14 +3256,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         scale={0.78}
                       />
                     </span>
-                    <span className="font-mono font-bold text-[#F3DC99] truncate">
+                    <span className="font-mono font-bold text-amber-800 dark:text-amber-300 truncate">
                       {selectedItemObj.item_code}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setCadSelections([])}
-                    className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                    className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                   >
                     <FlaticonIcon name="cross-small" size="sm" />
                   </button>
@@ -3260,7 +3271,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Kode / ID</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Kode / ID</label>
                     <input
                       type="text"
                       value={selectedItemObj.item_code}
@@ -3271,7 +3282,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Ruangan</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Ruangan</label>
                     <input
                       type="text"
                       list="lbi-cad-room-list"
@@ -3286,7 +3297,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Layer</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Layer</label>
                     <select
                       value={selectedItemObj.layer_key}
                       onChange={(e) => {
@@ -3307,7 +3318,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Simbol</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Simbol</label>
                     <select
                       value={selectedItemObj.item_type}
                       onChange={(e) =>
@@ -3325,7 +3336,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[#A1A1AA] block mb-0.5">Master Spesifikasi</label>
+                  <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Master Spesifikasi</label>
                   <select
                     value={selectedItemObj.master_spec_id || ''}
                     onChange={(e) => {
@@ -3359,7 +3370,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Merk</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Merk</label>
                     <input
                       type="text"
                       value={selectedItemObj.brand}
@@ -3370,7 +3381,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[#A1A1AA] block mb-0.5">Watt / Spek</label>
+                    <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Watt / Spek</label>
                     <input
                       type="text"
                       value={selectedItemObj.watt}
@@ -3383,11 +3394,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 </div>
 
                 {/* Skala & Rotasi Simbol */}
-                <div className="rounded-xl bg-[#141821] border border-white/[0.08] p-2.5 space-y-2.5">
+                <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2.5">
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-[#CBD5E1]">Ukuran simbol</span>
-                      <span className="font-mono font-bold text-[#F3DC99]">
+                      <span className="text-slate-700 dark:text-slate-300">Ukuran simbol</span>
+                      <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
                         {Math.round((Number(selectedItemObj.scale) || 1) * 100)}%
                       </span>
                     </div>
@@ -3402,13 +3413,13 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           scale: Number(e.target.value) / 100,
                         })
                       }
-                      className="w-full accent-[#D4AF37]"
+                      className="w-full accent-amber-600 dark:accent-[#f59e0b]"
                     />
                   </div>
                   <div>
                     <div className="flex justify-between mb-1">
-                      <span className="text-[#CBD5E1]">Rotasi simbol</span>
-                      <span className="font-mono font-bold text-[#F3DC99]">
+                      <span className="text-slate-700 dark:text-slate-300">Rotasi simbol</span>
+                      <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
                         {normalizeRotation(selectedItemObj.rotation)}°
                       </span>
                     </div>
@@ -3423,7 +3434,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           rotation: Number(e.target.value),
                         })
                       }
-                      className="w-full accent-[#D4AF37]"
+                      className="w-full accent-amber-600 dark:accent-[#f59e0b]"
                     />
                     <div className="grid grid-cols-5 gap-1 mt-1">
                       {[0, 45, 90, -45, -90].map((deg) => (
@@ -3436,7 +3447,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           className={`py-0.5 rounded font-mono text-[10px] border cursor-pointer ${
                             normalizeRotation(selectedItemObj.rotation) === deg
                               ? 'bg-[#2563EB] text-white border-[#3B82F6]'
-                              : 'bg-[#0E1117] text-[#CBD5E1] border-white/[0.10]'
+                              : 'bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700/60'
                           }`}
                         >
                           {deg}°
@@ -3449,13 +3460,13 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 {/* Parameter AC Unit / Air Curtain + Kartu Mesin */}
                 {(selectedItemObj.layer_key === 'ac_unit' ||
                   selectedItemObj.layer_key === 'air_curtain') && (
-                  <div className="rounded-xl bg-[#141821] border border-[#D4AF37]/30 p-2.5 space-y-2">
-                    <p className="text-[10.5px] font-semibold text-[#F3DC99] uppercase">
+                  <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 p-2.5 space-y-2">
+                    <p className="text-[10.5px] font-semibold text-amber-800 dark:text-amber-300 uppercase">
                       Parameter {getLayerLabel(selectedItemObj.layer_key)} &amp; Kartu Mesin
                     </p>
                     <div className="grid grid-cols-3 gap-1.5">
                       <div>
-                        <label className="text-[10px] text-[#A1A1AA] block">Kapasitas</label>
+                        <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Kapasitas</label>
                         <input
                           type="text"
                           value={String(selectedItemObj.extra_props?.kapasitas || '')}
@@ -3471,7 +3482,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-[#A1A1AA] block">Freon</label>
+                        <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Freon</label>
                         <input
                           type="text"
                           value={String(selectedItemObj.extra_props?.freon || '')}
@@ -3487,7 +3498,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-[#A1A1AA] block">Jadwal PM</label>
+                        <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Jadwal PM</label>
                         <input
                           type="text"
                           value={String(selectedItemObj.extra_props?.jadwal_pm || '')}
@@ -3504,7 +3515,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       </div>
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#A1A1AA] block mb-0.5">
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                         Tautkan ke Master Aset (Kartu Mesin)
                       </label>
                       <select
@@ -3525,7 +3536,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#A1A1AA] block mb-0.5">
+                      <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                         Tautkan ke Jadwal PM
                       </label>
                       <select
@@ -3550,7 +3561,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-3 gap-1.5">
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Pasang</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Pasang</label>
                     <input
                       type="date"
                       value={selectedItemObj.installed_at}
@@ -3561,7 +3572,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Jam/Hari</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Jam/Hari</label>
                     <input
                       type="number"
                       min={0}
@@ -3576,7 +3587,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Target Jam</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Target Jam</label>
                     <input
                       type="number"
                       min={0}
@@ -3593,7 +3604,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
                 <div className="grid grid-cols-3 gap-1.5">
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Status</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Status</label>
                     <select
                       value={selectedItemObj.status}
                       onChange={(e) => {
@@ -3611,7 +3622,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Pcs</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Pcs</label>
                     <input
                       type="number"
                       min={1}
@@ -3625,7 +3636,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block">Rusak</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Rusak</label>
                     <input
                       type="number"
                       min={0}
@@ -3642,7 +3653,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[10px] text-[#A1A1AA] block mb-0.5">
+                  <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                     Sparepart Gudangku
                   </label>
                   <select
@@ -3666,7 +3677,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => deleteSelections([{ kind: 'item', id: selectedItemObj.id }])}
-                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <FlaticonIcon name="trash" size="xs" />
                   <span>Hapus Titik Ini</span>
@@ -3676,60 +3687,60 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
 
             {/* E. PANDUAN WEB-CAD (Saat 0 Objek Terpilih — Persis Screenshot 1) */}
             {cadSelections.length === 0 && (
-              <div className="space-y-2.5 text-[#CBD5E1] leading-relaxed">
-                <div className="font-bold uppercase tracking-wide text-[#F3DC99] border-b border-white/[0.08] pb-2">
+              <div className="space-y-2.5 text-slate-700 dark:text-slate-300 leading-relaxed">
+                <div className="font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300 border-b border-slate-200 dark:border-slate-700/60 pb-2">
                   Panduan Web-CAD
                 </div>
                 <p>
-                  <strong className="text-[#F8FAFC]">Layer:</strong> yang bisa diedit hanya titik
-                  layer yang <strong className="text-[#F8FAFC]">tampil</strong>. Sembunyikan layer
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Layer:</strong> yang bisa diedit hanya titik
+                  layer yang <strong className="text-[#0f172a] dark:text-[#f8fafc]">tampil</strong>. Sembunyikan layer
                   lain lewat chip layer supaya tidak ikut terpilih / tergeser.
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Pilih/Geser:</strong> tekan lalu seret titik,
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Pilih/Geser:</strong> tekan lalu seret titik,
                   teks ruangan, atau garis untuk memindahkan (otomatis snap mengikuti{' '}
-                  <strong className="text-amber-300">
+                  <strong className="text-amber-800 dark:text-amber-300">
                     {gridSnapPx > 1 ? `Grid ${gridSnapPx}px` : 'Bebas 1px'}
                   </strong>
                   ). Klik dobel area kosong untuk menambah titik baru di layer{' '}
-                  <strong className="text-[#F8FAFC]">{getLayerLabel(cadTargetLayer)}</strong>.
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">{getLayerLabel(cadTargetLayer)}</strong>.
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Pilih banyak:</strong> seret kotak dari area
-                  kosong denah, atau <strong className="text-[#F8FAFC]">Shift+klik</strong> objek
-                  satu per satu. <strong className="text-[#F8FAFC]">Ctrl+A</strong> pilih semua,{' '}
-                  <strong className="text-[#F8FAFC]">Delete</strong> hapus,{' '}
-                  <strong className="text-[#F8FAFC]">panah</strong> geser halus,{' '}
-                  <strong className="text-[#F8FAFC]">Esc</strong> batal pilih.
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Pilih banyak:</strong> seret kotak dari area
+                  kosong denah, atau <strong className="text-[#0f172a] dark:text-[#f8fafc]">Shift+klik</strong> objek
+                  satu per satu. <strong className="text-[#0f172a] dark:text-[#f8fafc]">Ctrl+A</strong> pilih semua,{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Delete</strong> hapus,{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">panah</strong> geser halus,{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Esc</strong> batal pilih.
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Garis / Kotak:</strong> tekan di titik awal,
-                  seret, lepas di titik akhir. <strong className="text-emerald-400">Magnet Snap</strong>{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Garis / Kotak:</strong> tekan di titik awal,
+                  seret, lepas di titik akhir. <strong className="text-emerald-700 dark:text-emerald-400">Magnet Snap</strong>{' '}
                   menempelkan ujung ke sudut garis terdekat{' '}
-                  <strong className="text-[#F8FAFC]">dan ke ujung pintu</strong> (titik hijau).
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">dan ke ujung pintu</strong> (titik hijau).
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Pintu:</strong> klik sekali untuk menaruh pintu.
-                  Pilih pintu lalu seret <strong className="text-[#F8FAFC]">kotak putih</strong> di
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Pintu:</strong> klik sekali untuk menaruh pintu.
+                  Pilih pintu lalu seret <strong className="text-[#0f172a] dark:text-[#f8fafc]">kotak putih</strong> di
                   ujung daunnya untuk memperbesar / memperkecil; atur juga di panel kanan (lebar,
                   rotasi, balik arah).
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Rotasi titik:</strong> pilih titik lalu atur
-                  rotasi di panel kanan, atau tekan <strong className="text-[#F8FAFC]">R</strong> /{' '}
-                  <strong className="text-[#F8FAFC]">Shift+R</strong> (15° per tekan).
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Rotasi titik:</strong> pilih titik lalu atur
+                  rotasi di panel kanan, atau tekan <strong className="text-[#0f172a] dark:text-[#f8fafc]">R</strong> /{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Shift+R</strong> (15° per tekan).
                 </p>
                 <p>
-                  <strong className="text-[#F8FAFC]">Kontrol Navigasi:</strong>{' '}
-                  <strong className="text-[#F3DC99]">Ctrl + Scroll</strong> Zoom In/Out,{' '}
-                  <strong className="text-[#F3DC99]">Shift + Scroll</strong> geser kiri/kanan, dan{' '}
-                  <strong className="text-[#F3DC99]">Klik &amp; Drag Scroll (Tombol Tengah)</strong>{' '}
+                  <strong className="text-[#0f172a] dark:text-[#f8fafc]">Kontrol Navigasi:</strong>{' '}
+                  <strong className="text-amber-800 dark:text-amber-300">Ctrl + Scroll</strong> Zoom In/Out,{' '}
+                  <strong className="text-amber-800 dark:text-amber-300">Shift + Scroll</strong> geser kiri/kanan, dan{' '}
+                  <strong className="text-amber-800 dark:text-amber-300">Klik &amp; Drag Scroll (Tombol Tengah)</strong>{' '}
                   murni menggeser denah tanpa memindahkan objek di bawahnya.
                 </p>
-                <p className="text-[#A1A1AA] pt-1 border-t border-white/[0.08]">
+                <p className="text-[#475569] dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-slate-700/60">
                   Semua perubahan baru tersimpan setelah menekan{' '}
-                  <strong className="text-emerald-400">Simpan</strong>.{' '}
-                  <strong className="text-rose-400">Cancel</strong> mengembalikan denah seperti
+                  <strong className="text-emerald-700 dark:text-emerald-400">Simpan</strong>.{' '}
+                  <strong className="text-rose-600 dark:text-rose-400">Cancel</strong> mengembalikan denah seperti
                   sebelum diedit.
                 </p>
               </div>
@@ -3747,19 +3758,19 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
          * PANEL KANAN — MODE MONITORING KELILING
          * ================================================================== */}
         {mode === 'inspect' && (
-          <aside className="w-[310px] xl:w-[360px] shrink-0 h-full overflow-y-auto rounded-2xl bg-[#0E1117] border border-violet-500/35 p-3.5 space-y-3 text-xs">
-            <div className="space-y-2 border-b border-white/[0.08] pb-3">
+          <aside className="w-[310px] xl:w-[360px] shrink-0 h-full overflow-y-auto rounded-2xl bg-white dark:bg-[#152033] border border-violet-500/35 p-3.5 space-y-3 text-xs">
+            <div className="space-y-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-violet-300 uppercase tracking-wide">
+                <span className="font-bold text-violet-700 dark:text-violet-300 uppercase tracking-wide">
                   Lembar Monitoring
                 </span>
-                <span className="font-mono font-bold text-[#F3DC99] tabular-nums">
+                <span className="font-mono font-bold text-amber-800 dark:text-amber-300 tabular-nums">
                   {monProgress.checked}/{monProgress.total}
                 </span>
               </div>
-              <div className="h-2 rounded-full bg-[#141821] overflow-hidden border border-white/[0.06]">
+              <div className="h-2 rounded-full bg-slate-100 dark:bg-[#1e293b] overflow-hidden border border-slate-200 dark:border-slate-700/60">
                 <div
-                  className="h-full bg-emerald-500 transition-all"
+                  className="h-full bg-emerald-500 transition-colors"
                   style={{
                     width: `${
                       monProgress.total > 0
@@ -3783,7 +3794,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <button
                   type="button"
                   onClick={handleMarkAllMonVisibleNormal}
-                  className="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-semibold cursor-pointer"
+                  className="px-2 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 font-semibold cursor-pointer"
                 >
                   Semua Tampil Normal
                 </button>
@@ -3812,10 +3823,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     onClick={() => setActiveMonItemId(it.id)}
                     className={`rounded-xl p-2.5 border transition-colors cursor-pointer space-y-2 ${
                       isFocused
-                        ? 'bg-[#171D2A] border-[#38BDF8]/60'
+                        ? 'bg-[#171D2A] border-sky-300 dark:border-[#38bdf8]/45'
                         : isChecked
                         ? 'bg-emerald-500/[0.06] border-emerald-500/30'
-                        : 'bg-[#141821] border-white/[0.08]'
+                        : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -3834,11 +3845,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           }
                           className="accent-emerald-500"
                         />
-                        <span className="font-mono font-bold text-[#F8FAFC] truncate">
+                        <span className="font-mono font-bold text-[#0f172a] dark:text-[#f8fafc] truncate">
                           {it.item_code}
                         </span>
                       </label>
-                      <span className="text-[10.5px] text-[#A1A1AA] truncate">
+                      <span className="text-[10.5px] text-[#475569] dark:text-slate-400 truncate">
                         {it.room_name || '-'}
                       </span>
                     </div>
@@ -3864,7 +3875,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           className={`py-1 rounded-lg text-[10.5px] font-semibold border cursor-pointer ${
                             status === st.val && isChecked
                               ? `${st.cls} border-transparent`
-                              : 'bg-[#0E1117] text-[#A1A1AA] border-white/[0.08]'
+                              : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
                           }`}
                         >
                           {st.lbl}
@@ -3875,7 +3886,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     {/* Checklist detail saat titik difokuskan */}
                     {isFocused && (
                       <div
-                        className="pt-2 border-t border-white/[0.08] space-y-1.5"
+                        className="pt-2 border-t border-slate-200 dark:border-slate-700/60 space-y-1.5"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {lyMeta.checklist.map((chk) => {
@@ -3883,7 +3894,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           if (chk.type === 'number') {
                             return (
                               <div key={chk.id} className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] text-[#CBD5E1]">{chk.label}</span>
+                                <span className="text-[11px] text-slate-700 dark:text-slate-300">{chk.label}</span>
                                 <div className="flex items-center gap-1">
                                   <input
                                     type="number"
@@ -3899,14 +3910,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                                     }
                                     className="luxury-input w-16 rounded px-1.5 py-0.5 font-mono text-[11px]"
                                   />
-                                  <span className="text-[10px] text-[#71717A]">{chk.unit}</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400">{chk.unit}</span>
                                 </div>
                               </div>
                             );
                           }
                           return (
                             <div key={chk.id} className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-[#CBD5E1] leading-snug">
+                              <span className="text-[11px] text-slate-700 dark:text-slate-300 leading-snug">
                                 {chk.label}
                               </span>
                               <div className="flex items-center gap-1 shrink-0">
@@ -3930,7 +3941,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                                         ? ans === 'OK'
                                           ? 'bg-emerald-600 text-white'
                                           : 'bg-rose-600 text-white'
-                                        : 'bg-[#0E1117] text-[#A1A1AA] border border-white/[0.10]'
+                                        : 'bg-white dark:bg-[#152033] text-[#475569] dark:text-slate-400 border border-slate-200 dark:border-slate-700/60'
                                     }`}
                                   >
                                     {ans}
@@ -3962,14 +3973,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
       {/* ====================================================================
        * BAR PETUNJUK BAWAH (Persis LBI_App.html — 1 baris tipis)
        * ==================================================================== */}
-      <div className="shrink-0 border-t border-white/[0.08] bg-[#0B0E14] px-3 py-1.5 flex items-center justify-between gap-3 text-[11px] text-[#A1A1AA]">
+      <div className="shrink-0 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] px-3 py-1.5 flex items-center justify-between gap-3 text-[11px] text-[#475569] dark:text-slate-400">
         <p className="truncate">
-          <strong className="text-[#F8FAFC]">Ctrl+Scroll</strong> zoom ·{' '}
-          <strong className="text-[#F8FAFC]">Shift+Scroll</strong> geser kiri/kanan ·{' '}
-          <strong className="text-[#F8FAFC]">Klik &amp; Drag Scroll (Tengah)</strong> murni geser denah tanpa geser objek ·{' '}
+          <strong className="text-[#0f172a] dark:text-[#f8fafc]">Ctrl+Scroll</strong> zoom ·{' '}
+          <strong className="text-[#0f172a] dark:text-[#f8fafc]">Shift+Scroll</strong> geser kiri/kanan ·{' '}
+          <strong className="text-[#0f172a] dark:text-[#f8fafc]">Klik &amp; Drag Scroll (Tengah)</strong> murni geser denah tanpa geser objek ·{' '}
           Klik chip layer (2x = solo) · Klik titik untuk detail &amp; ganti komponen.
         </p>
-        <span className="shrink-0 font-mono text-[10.5px] text-[#71717A] hidden md:inline">
+        <span className="shrink-0 font-mono text-[10.5px] text-slate-500 dark:text-slate-400 hidden md:inline">
           {activeArea ? `LAYOUT ${activeArea.title.toUpperCase()}` : ''}
         </span>
       </div>
@@ -4118,12 +4129,12 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedReport(null)}
-                    className="inline-flex items-center gap-1.5 text-xs text-[#60A5FA] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-blue-700 dark:text-blue-300 hover:underline cursor-pointer"
                   >
                     <FlaticonIcon name="arrow-left" size="xs" />
                     <span>Kembali ke daftar laporan</span>
                   </button>
-                  <span className="font-mono text-xs text-[#F3DC99]">
+                  <span className="font-mono text-xs text-amber-800 dark:text-amber-300">
                     {selectedReport.report_code}
                   </span>
                 </div>
@@ -4131,10 +4142,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 {reportDetailLoading ? (
                   <SkeletonBlock className="h-40 w-full rounded-xl" />
                 ) : (
-                  <div className="rounded-xl border border-white/[0.08] overflow-hidden">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="bg-[#0E1117] border-b border-white/[0.08] text-[#A1A1AA]">
+                        <tr className="bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
                           <th className="px-3 py-2 text-left">Kode</th>
                           <th className="px-3 py-2 text-left">Ruangan</th>
                           <th className="px-3 py-2 text-center">Kondisi</th>
@@ -4142,20 +4153,20 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           <th className="px-3 py-2 text-left">Catatan</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/[0.06]">
+                      <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                         {reportDetailItems.map((it) => {
                           const cm = CONDITION_META[it.condition_status] ?? CONDITION_META.normal;
                           return (
                             <tr key={it.id}>
                               <td className="px-3 py-2 font-mono font-semibold">{it.item_code}</td>
-                              <td className="px-3 py-2 text-[#CBD5E1]">{it.room_name || '-'}</td>
+                              <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{it.room_name || '-'}</td>
                               <td className="px-3 py-2 text-center">
                                 <StatusBadge tone={cm.tone} label={cm.label} />
                               </td>
                               <td className="px-3 py-2 text-right font-mono tabular-nums">
                                 {formatNumberId(it.wear_pct, 1)}%
                               </td>
-                              <td className="px-3 py-2 text-[#A1A1AA]">{it.note || '-'}</td>
+                              <td className="px-3 py-2 text-[#475569] dark:text-slate-400">{it.note || '-'}</td>
                             </tr>
                           );
                         })}

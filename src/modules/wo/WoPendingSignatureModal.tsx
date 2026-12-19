@@ -93,26 +93,26 @@ export const WoPendingSignatureModal: React.FC<WoPendingSignatureModalProps> = (
       size="xl"
     >
       <div className="space-y-4">
-        <div className="rounded-xl bg-[#141821] border border-white/[0.08] p-3 text-xs text-[#E4E4E7] flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3 text-xs text-slate-700 dark:text-slate-200 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-semibold text-[#F8FAFC]">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               {wo.master_assets?.asset_name || wo.objek_non_mesin || wo.departemen}
             </p>
-            <p className="text-[11px] text-[#A1A1AA] mt-0.5 line-clamp-2">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 line-clamp-2">
               {wo.action_taken || wo.problem_description}
             </p>
           </div>
           {wo.outstanding_shift ? (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35">
               Outstanding Shift {wo.outstanding_shift}
             </span>
           ) : null}
         </div>
 
-        <p className="text-[11px] text-[#A1A1AA] flex items-center gap-1.5">
-          <FlaticonIcon name="info" size="xs" className="text-[#E8C670]" />
+        <p className="text-[11px] text-[#475569] dark:text-slate-400 flex items-center gap-1.5">
+          <FlaticonIcon name="info" size="xs" className="text-amber-700 dark:text-amber-300" />
           Jika seluruh slot TTD (QC, User, &amp; Koor Maintenance) sudah lengkap atau ditandai N/A,
-          status WO otomatis berubah menjadi <strong className="text-emerald-300">Completed / Closed</strong>{' '}
+          status WO otomatis berubah menjadi <strong className="text-emerald-700 dark:text-emerald-300">Completed / Closed</strong>{' '}
           dan siap cetak PDF FR.PMT.13.
         </p>
 
@@ -150,12 +150,12 @@ export const WoPendingSignatureModal: React.FC<WoPendingSignatureModalProps> = (
         </div>
 
         {errMsg && (
-          <div className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-3.5 py-2 text-xs text-rose-200">
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-500/35 px-3.5 py-2 text-xs text-rose-700 dark:text-rose-300">
             {errMsg}
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-white/[0.08]">
+        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
           <TactileButton
             type="button"
             variant="secondary"

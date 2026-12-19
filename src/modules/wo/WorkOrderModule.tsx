@@ -883,8 +883,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       width: '125px',
       render: (w) => (
         <div>
-          <span className="font-mono font-semibold text-[#E8C670]">{w.wo_number}</span>
-          <span className="block text-[10px] text-[#71717A]">{w.sumber || 'Manual'}</span>
+          <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{w.wo_number}</span>
+          <span className="block text-[10px] text-slate-500 dark:text-slate-400">{w.sumber || 'Manual'}</span>
         </div>
       ),
     },
@@ -893,12 +893,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       header: 'Mesin / Objek',
       render: (w) => (
         <div>
-          <p className="font-semibold text-[#F8FAFC]">
+          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
             {w.master_assets
               ? `${w.master_assets.asset_code} — ${w.master_assets.asset_name}`
               : w.objek_non_mesin || '-'}
           </p>
-          <p className="text-[11px] text-[#A1A1AA] truncate max-w-md">{w.problem_description}</p>
+          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate max-w-md">{w.problem_description}</p>
         </div>
       ),
     },
@@ -907,7 +907,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       header: 'Teknisi',
       width: '150px',
       render: (w) => (
-        <span className="text-[#E4E4E7]">
+        <span className="text-slate-700 dark:text-slate-200">
           {w.multi_pic.length > 0
             ? w.multi_pic.map((p) => p.nama).join(', ')
             : w.technician?.full_name || '-'}
@@ -920,7 +920,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       width: '120px',
       align: 'center',
       render: (w) => (
-        <span className="font-mono text-[11px] tabular-nums text-[#E8C670]">
+        <span className="font-mono text-[11px] tabular-nums text-amber-700 dark:text-amber-300">
           {w.menit_kerja}m / {w.menit_tunggu}m
         </span>
       ),
@@ -937,7 +937,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
             label={w.status === 'DRAFT' ? 'DRAFT (Belum Lengkap)' : w.status}
           />
           {!canApprove && w.status === 'DRAFT' && w.shift_code && w.shift_code !== sessionShiftCode && (
-            <span className="block text-[10px] text-[#94a3b8]">Read-Only (Shift Lain)</span>
+            <span className="block text-[10px] text-[#475569] dark:text-slate-400">Read-Only (Shift Lain)</span>
           )}
         </div>
       ),
@@ -964,13 +964,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   ];
 
   return (
-    <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4">
       <AnnouncementsBanner />
 
       <div className="flex flex-col lg:flex-row gap-4 items-start">
         <SecondarySidebar
-          title="Work Order v4"
-          subtitle="8-Stage Lifecycle"
+          title="Work Order"
           items={secItems}
           activeItemId={secView}
           onSelect={(id) => setSecView(id as WoSecView)}
@@ -991,41 +990,41 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           {secView === 'dashboard' && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 @xl:grid-cols-4 gap-3">
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)]">
-                  <p className="text-[11px] text-[#A1A1AA]">Menunggu Approval</p>
-                  <p className="text-2xl font-semibold text-[#FCD34D] tabular-nums mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Menunggu Approval</p>
+                  <p className="text-2xl font-semibold text-amber-800 dark:text-amber-300 tabular-nums mt-1">
                     {counts.approval}
                   </p>
                 </div>
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)]">
-                  <p className="text-[11px] text-[#A1A1AA]">Sedang Dikerjakan</p>
-                  <p className="text-2xl font-semibold text-[#E8C670] tabular-nums mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Sedang Dikerjakan</p>
+                  <p className="text-2xl font-semibold text-amber-700 dark:text-amber-300 tabular-nums mt-1">
                     {counts.execution}
                   </p>
                 </div>
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)]">
-                  <p className="text-[11px] text-[#A1A1AA]">Siap Closing SPV</p>
-                  <p className="text-2xl font-semibold text-[#6EE7B7] tabular-nums mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Siap Closing SPV</p>
+                  <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums mt-1">
                     {counts.closing}
                   </p>
                 </div>
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 shadow-[var(--shadow-luxury-card)]">
-                  <p className="text-[11px] text-[#A1A1AA]">Verified / Closed</p>
-                  <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums mt-1">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)]">
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400">Verified / Closed</p>
+                  <p className="text-2xl font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums mt-1">
                     {counts.verified}
                   </p>
                 </div>
               </div>
 
               {/* Laporan Masalah QR Masuk */}
-              <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#F8FAFC] flex items-center gap-2">
-                      <FlaticonIcon name="qrcode" variant="sr" size="sm" className="text-[#E8C670]" />
+                    <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+                      <FlaticonIcon name="qrcode" variant="sr" size="sm" className="text-amber-700 dark:text-amber-300" />
                       Laporan Masalah QR Masuk
                     </h3>
-                    <p className="text-xs text-[#A1A1AA]">
+                    <p className="text-xs text-[#475569] dark:text-slate-400">
                       Laporan dari scan QR mesin di lantai pabrik siap dikerahkan menjadi Work Order + Activity Log.
                     </p>
                   </div>
@@ -1037,7 +1036,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 </div>
 
                 {newQrReports.length === 0 ? (
-                  <p className="text-xs text-[#71717A] py-3">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
                     Tidak ada laporan masalah QR baru yang menunggu pengerahan tim.
                   </p>
                 ) : (
@@ -1045,10 +1044,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     {newQrReports.map((rep) => (
                       <div
                         key={rep.id}
-                        className="bg-[#141821] rounded-xl border border-white/[0.08] p-3.5 space-y-2.5"
+                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                          <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                             {rep.report_code} · {rep.id_mesin}
                           </span>
                           <StatusBadge
@@ -1057,11 +1056,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                             label={rep.status_mesin}
                           />
                         </div>
-                        <p className="text-xs font-semibold text-[#F8FAFC]">{rep.nama_mesin}</p>
-                        <p className="text-xs text-[#A1A1AA] line-clamp-2">{rep.deskripsi}</p>
-                        <div className="flex items-center justify-between pt-2 border-t border-white/[0.06] text-[11px] text-[#71717A]">
+                        <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">{rep.nama_mesin}</p>
+                        <p className="text-xs text-[#475569] dark:text-slate-400 line-clamp-2">{rep.deskripsi}</p>
+                        <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-slate-500 dark:text-slate-400">
                           <span>
-                            Pelapor: <strong className="text-[#E4E4E7]">{rep.nama_pelapor}</strong> ({rep.departemen})
+                            Pelapor: <strong className="text-slate-700 dark:text-slate-200">{rep.nama_pelapor}</strong> ({rep.departemen})
                           </span>
                           <ShiftTechnicianSelector
                 mode="multi"
@@ -1106,12 +1105,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           {secView === 'input' && woInputPerm.view && woInputPerm.create && (
             <form
               onSubmit={handleCreateWo}
-              className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4 shadow-[var(--shadow-luxury-card)]"
+              className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4 shadow-[var(--shadow-luxury-card)]"
             >
-              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-3">
                 <div>
-                  <h3 className="text-base font-semibold text-[#F8FAFC]">Buat Work Order Baru</h3>
-                  <p className="text-xs text-[#A1A1AA]">
+                  <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Buat Work Order Baru</h3>
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     Laporan masuk berstatus Approval hingga Admin MTC menetapkan tim teknisi.
                   </p>
                 </div>
@@ -1120,7 +1119,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Mesin / Aset (Opsional jika Non-Mesin)
                   </label>
                   <select
@@ -1141,7 +1140,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Objek Non-Mesin (Jika bukan mesin terdaftar)
                   </label>
                   <input
@@ -1158,7 +1157,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:col-span-2">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Hari &amp; Tanggal Permohonan *
                     </label>
                     <input
@@ -1172,7 +1171,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Jam Permohonan (Auto-Detect Shift) *
                     </label>
                     <div className="flex items-center gap-2">
@@ -1185,13 +1184,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         }}
                         className="luxury-input flex-1 px-3 py-2.5 rounded-xl text-xs"
                       />
-                      <span className="px-2.5 py-2 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] text-xs font-bold whitespace-nowrap">
+                      <span className="px-2.5 py-2 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-xs font-bold whitespace-nowrap">
                         Shift {detectedReqShift}
                       </span>
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Departement / Divisi *
                     </label>
                     <input
@@ -1218,7 +1217,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Prioritas</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Prioritas</label>
                     <select
                       value={newPriority}
                       onChange={(e) => {
@@ -1234,7 +1233,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     </select>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Target Selesai</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Target Selesai</label>
                     <input
                       type="date"
                       value={newTargetSelesai}
@@ -1250,7 +1249,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
               {!newAssetId && (
                 <div>
-                  <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Lokasi WO</label>
+                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi WO</label>
                   <select
                     value={newLokasiWo}
                     onChange={(e) => {
@@ -1268,7 +1267,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
               )}
 
               <div>
-                <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                   Deskripsi Kerusakan / Keluhan *
                 </label>
                 <textarea
@@ -1285,10 +1284,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
               </div>
 
               {/* Penugasan Teknisi & Target Shift */}
-              <div className="bg-[#141821] rounded-2xl border border-white/[0.08] p-4 space-y-3">
+              <div className="bg-slate-100 dark:bg-[#1e293b] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                   <div>
-                    <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Target Shift Pengerjaan
                     </label>
                     <select
@@ -1304,13 +1303,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       <option value={2}>Khusus Shift 2</option>
                       <option value={3}>Khusus Shift 3</option>
                     </select>
-                    <p className="text-[10px] text-[#71717A] mt-1">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                       Default Semua Shift agar langsung muncul di daftar WO teknisi, kecuali dibatasi ke shift tertentu.
                     </p>
                   </div>
 
                   <div className="pt-1 sm:pt-5">
-                    <label className="flex items-start gap-2.5 cursor-pointer select-none rounded-xl border border-[#D4AF37]/25 bg-[#0E1117]/80 px-3 py-2.5 hover:border-[#D4AF37]/50 transition-colors">
+                    <label className="flex items-start gap-2.5 cursor-pointer select-none rounded-xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-white/80 dark:bg-[#152033]/80 px-3 py-2.5 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors">
                       <input
                         type="checkbox"
                         checked={skipTeknisi}
@@ -1323,17 +1322,17 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                           }
                           setInputDirty(true);
                         }}
-                        className="mt-0.5 h-4 w-4 rounded accent-[#D4AF37] cursor-pointer shrink-0"
+                        className="mt-0.5 h-4 w-4 rounded accent-amber-600 dark:accent-[#f59e0b] cursor-pointer shrink-0"
                       />
                       <span className="space-y-0.5">
-                        <span className="block text-xs font-semibold text-[#F3DC99]">
+                        <span className="block text-xs font-semibold text-amber-800 dark:text-amber-300">
                           {isSuperAdmin
                             ? 'Skip Penugasan & Teknisi Pelaksana (Super Admin)'
                             : isAdminRole
                             ? 'Skip Teknisi (Opsional — boleh dikosongkan dulu)'
                             : 'Skip Teknisi Pelaksana WO (Pilih nanti)'}
                         </span>
-                        <span className="block text-[10px] text-[#A1A1AA] leading-relaxed">
+                        <span className="block text-[10px] text-[#475569] dark:text-slate-400 leading-relaxed">
                           {isSuperAdmin
                             ? 'Tercentang otomatis. WO langsung masuk daftar WO teknisi. Hilangkan centang jika ingin memilih teknisi.'
                             : isAdminRole
@@ -1346,7 +1345,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 </div>
 
                 {!skipTeknisi && (
-                  <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+                  <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                     <ShiftTechnicianSelector
                       mode="multi"
                       label={
@@ -1363,7 +1362,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                     {canApprove && (
                       <div>
-                        <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                        <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                           Langsung Tugaskan Teknisi (Opsional, Super Admin dikecualikan)
                         </label>
                         <select
@@ -1389,13 +1388,13 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
               {/* Area Foto Permohonan (Foto 1 Wajib, Foto 2 Opsional -> Auto-Center jika kosong) */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#E8C670]">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Area Foto Permohonan (FR.PMT.13 — Foto 1 Wajib, Foto 2 Opsional)
                 </p>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-[#141821] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-2.5">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
-                      FOTO 1 <span className="text-rose-400">* (Wajib)</span>
+                  <div className="bg-slate-100 dark:bg-[#1e293b] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-2.5">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                      FOTO 1 <span className="text-rose-600 dark:text-rose-400">* (Wajib)</span>
                     </p>
                     <ImageFileUploader
                       label="Unggah Foto 1 Permohonan"
@@ -1423,9 +1422,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     />
                   </div>
 
-                  <div className="bg-[#141821] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
-                    <p className="text-xs font-semibold text-[#F8FAFC]">
-                      FOTO 2 <span className="text-[#A1A1AA] font-normal">(Opsional — otomatis center jika kosong)</span>
+                  <div className="bg-slate-100 dark:bg-[#1e293b] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
+                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                      FOTO 2 <span className="text-[#475569] dark:text-slate-400 font-normal">(Opsional — otomatis center jika kosong)</span>
                     </p>
                     <ImageFileUploader
                       label="Unggah Foto 2 Permohonan (Opsional)"
@@ -1457,7 +1456,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
               {/* Area TTD Permohonan (3 Kolom Hybrid Signature Picker) */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#E8C670]">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Tanda Tangan Permohonan Divisi (Hybrid Picker: Master / Simpan Baru / Sekali Pakai)
                 </p>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -1524,22 +1523,22 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 .map((wo) => (
                   <div
                     key={wo.id}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                        <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                           {wo.wo_number}
                         </span>
                         <StatusBadge tone={priorityTone(wo.priority)} label={wo.priority} />
-                        <span className="text-[11px] text-[#71717A]">{wo.lokasi_wo}</span>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400">{wo.lokasi_wo}</span>
                       </div>
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {wo.master_assets
                           ? `${wo.master_assets.asset_code} — ${wo.master_assets.asset_name}`
                           : wo.objek_non_mesin}
                       </p>
-                      <p className="text-xs text-[#A1A1AA]">{wo.problem_description}</p>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">{wo.problem_description}</p>
                     </div>
 
                     <TactileButton
@@ -1559,7 +1558,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </div>
                 ))}
               {counts.approval === 0 && (
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-8 text-center text-xs text-[#71717A]">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Tidak ada Work Order yang menunggu persetujuan.
                 </div>
               )}
@@ -1578,11 +1577,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 .map((wo) => (
                   <div
                     key={wo.id}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]"
+                    className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]"
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                        <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                           {wo.wo_number}
                         </span>
                         <StatusBadge tone={woStatusTone(wo.status)} dot label={wo.status} />
@@ -1591,17 +1590,17 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                           tone={wo.target_shift && wo.target_shift > 0 ? 'waspada' : 'neutral'}
                           label={formatTargetShiftLabel(wo.target_shift)}
                         />
-                        <span className="text-[11px] font-mono text-[#A1A1AA] tabular-nums">
+                        <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                           Kerja {wo.menit_kerja}m · Tunggu {wo.menit_tunggu}m
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {wo.master_assets
                           ? `${wo.master_assets.asset_code} — ${wo.master_assets.asset_name}`
                           : wo.objek_non_mesin}
                       </p>
-                      <p className="text-xs text-[#A1A1AA]">{wo.problem_description}</p>
-                      <p className="text-[11px] text-[#71717A]">
+                      <p className="text-xs text-[#475569] dark:text-slate-400">{wo.problem_description}</p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
                         PIC:{' '}
                         {wo.multi_pic.length > 0
                           ? wo.multi_pic.map((p) => p.nama).join(', ')
@@ -1651,7 +1650,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </div>
                 ))}
               {counts.execution === 0 && (
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-8 text-center text-xs text-[#71717A]">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Semua Work Order aktif sudah selesai dikerjakan.
                 </div>
               )}
@@ -1666,21 +1665,21 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 .map((wo) => (
                   <div
                     key={wo.id}
-                    className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#E8C670]">
+                        <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
                           {wo.wo_number}
                         </span>
                         <StatusBadge tone="normal" dot label="Done — Siap Verified" />
                       </div>
-                      <p className="text-xs font-semibold text-[#F8FAFC]">
+                      <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                         {wo.master_assets
                           ? `${wo.master_assets.asset_code} — ${wo.master_assets.asset_name}`
                           : wo.objek_non_mesin}
                       </p>
-                      <p className="text-xs text-[#A1A1AA]">Tindakan: {wo.action_taken}</p>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">Tindakan: {wo.action_taken}</p>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -1708,7 +1707,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </div>
                 ))}
               {counts.closing === 0 && (
-                <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-8 text-center text-xs text-[#71717A]">
+                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                   Belum ada WO berstatus Done yang menunggu verifikasi SPV.
                 </div>
               )}
@@ -1721,10 +1720,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           {/* 6. HISTORY & CETAK FR.PMT.13 */}
           {secView === 'history' && (
             <div className="space-y-3">
-              <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                   <div className="relative w-full sm:w-72">
-                    <FlaticonIcon name="search" size="sm" className="text-[#71717A] absolute left-3 top-2.5" />
+                    <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
                     <input
                       type="text"
                       value={search}
@@ -1807,15 +1806,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       >
         {qrAssignTarget && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 text-xs space-y-1.5">
-              <p className="text-[#A1A1AA]">
-                Pelapor: <strong className="text-[#F8FAFC]">{qrAssignTarget.nama_pelapor}</strong> ({qrAssignTarget.departemen})
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 text-xs space-y-1.5">
+              <p className="text-[#475569] dark:text-slate-400">
+                Pelapor: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{qrAssignTarget.nama_pelapor}</strong> ({qrAssignTarget.departemen})
               </p>
-              <p className="text-[#F8FAFC]">{qrAssignTarget.deskripsi}</p>
+              <p className="text-[#0f172a] dark:text-[#f8fafc]">{qrAssignTarget.deskripsi}</p>
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">Prioritas WO</label>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Prioritas WO</label>
               <select
                 value={qrAssignPriority}
                 onChange={(e) => setQrAssignPriority(e.target.value as WoPriority)}
@@ -1828,7 +1827,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
                 Pilih Teknisi Pelaksana (1–3 orang, Super Admin dikecualikan)
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1 lenis-scroller">
@@ -1839,8 +1838,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       key={t.id}
                       className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 cursor-pointer ${
                         checked
-                          ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                          : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                          ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       <input
@@ -1914,15 +1913,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       >
         {approvalTarget && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 text-xs space-y-1.5">
-              <p className="font-semibold text-[#F8FAFC]">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 text-xs space-y-1.5">
+              <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {approvalTarget.master_assets?.asset_name || approvalTarget.objek_non_mesin}
               </p>
-              <p className="text-[#A1A1AA]">{approvalTarget.problem_description}</p>
+              <p className="text-[#475569] dark:text-slate-400">{approvalTarget.problem_description}</p>
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
                 Assign Teknisi (1–3 teknisi aktif)
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto lenis-scroller">
@@ -1933,8 +1932,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       key={t.id}
                       className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 cursor-pointer ${
                         checked
-                          ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F3DC99]'
-                          : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                          ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       <input
@@ -1964,7 +1963,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
             />
 
             <div>
-              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Alasan Penolakan (Jika memilih Tolak WO)
               </label>
               <input
@@ -2016,21 +2015,21 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   icon: 'wrench-simple',
                   content: (
                     <div className="space-y-4">
-                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-3.5 text-xs space-y-1">
+                      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 text-xs space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#F8FAFC]">
+                          <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                             {execTarget.master_assets
                               ? `${execTarget.master_assets.asset_code} — ${execTarget.master_assets.asset_name}`
                               : execTarget.objek_non_mesin}
                           </span>
                           <StatusBadge tone={priorityTone(execTarget.priority)} label={execTarget.priority} />
                         </div>
-                        <p className="text-[#A1A1AA]">{execTarget.problem_description}</p>
+                        <p className="text-[#475569] dark:text-slate-400">{execTarget.problem_description}</p>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Tindakan Perbaikan *
                           </label>
                           <textarea
@@ -2043,7 +2042,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         </div>
                         <div className="space-y-2.5">
                           <div>
-                            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                               Kategori Penyebab
                             </label>
                             <input
@@ -2056,7 +2055,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                           </div>
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                                 RCA / Detail
                               </label>
                               <input
@@ -2067,7 +2066,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                               />
                             </div>
                             <div>
-                              <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                                 Downtime (menit)
                               </label>
                               <input
@@ -2086,7 +2085,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Tanggal Pelaksanaan *
                           </label>
                           <input
@@ -2097,7 +2096,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                           />
                         </div>
                         <div>
-                          <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Pelaksanaan (Tim / Shift) *
                           </label>
                           <input
@@ -2112,7 +2111,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                       {/* 6 Slot Foto Pelaksanaan (Before 1-2, Action 1-2, After 1-2) */}
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold text-[#E8C670]">
+                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                           Area Foto Pelaksanaan (Auto-Collapse di PDF jika Foto 2 opsional kosong)
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -2134,16 +2133,16 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                             return (
                               <div
                                 key={cfg.slot}
-                                className={`bg-[#0E1117] rounded-2xl border ${
-                                  cfg.required ? 'border-[#D4AF37]/25' : 'border-white/[0.08]'
+                                className={`bg-white dark:bg-[#152033] rounded-2xl border ${
+                                  cfg.required ? 'border-amber-400/60 dark:border-[#f59e0b]/40' : 'border-slate-200 dark:border-slate-700/60'
                                 } p-3 space-y-2`}
                               >
-                                <p className="text-xs font-semibold text-[#F8FAFC]">
+                                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                                   {cfg.label}{' '}
                                   {cfg.required ? (
-                                    <span className="text-rose-400">*</span>
+                                    <span className="text-rose-600 dark:text-rose-400">*</span>
                                   ) : (
-                                    <span className="text-[10px] text-[#A1A1AA] font-normal">
+                                    <span className="text-[10px] text-[#475569] dark:text-slate-400 font-normal">
                                       (Opsional)
                                     </span>
                                   )}
@@ -2196,8 +2195,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   content: (
                     <div className="space-y-4">
                       {/* Multi-Sparepart Atomik */}
-                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-3">
-                        <p className="text-xs font-semibold text-[#E8C670]">
+                      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
+                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                           Pemakaian Sparepart (Potong Stok Atomik Gudangku)
                         </p>
                         {(() => {
@@ -2348,7 +2347,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                 </TactileButton>
                               </div>
                               {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
-                                <p className="text-[11px] text-[#E8C670] tabular-nums">
+                                <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
                                   Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
                                 </p>
                               )}
@@ -2366,19 +2365,19 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                               return (
                                 <div
                                   key={`${ep.sparepart_id}-${ep.satuan}-${idx}`}
-                                  className="flex items-center justify-between bg-[#141821] px-3 py-2 rounded-xl text-xs"
+                                  className="flex items-center justify-between bg-slate-100 dark:bg-[#1e293b] px-3 py-2 rounded-xl text-xs"
                                 >
-                                  <span className="text-[#F8FAFC]">
-                                    <strong className="font-mono text-[#E8C670]">{sp?.part_code}</strong> ·{' '}
+                                  <span className="text-[#0f172a] dark:text-[#f8fafc]">
+                                    <strong className="font-mono text-amber-700 dark:text-amber-300">{sp?.part_code}</strong> ·{' '}
                                     {sp?.part_name}
                                   </span>
                                   <div className="flex items-center gap-3">
                                     <div className="text-right font-mono tabular-nums">
-                                      <span className="text-[#6EE7B7]">
+                                      <span className="text-emerald-700 dark:text-emerald-300">
                                         {formatNumberId(ep.qty, 2)} {ep.satuan || sp?.unit}
                                       </span>
                                       {sp && opt && opt.conversion_factor !== 1 && baseDeduct !== null && (
-                                        <span className="block text-[10px] text-[#A1A1AA]">
+                                        <span className="block text-[10px] text-[#475569] dark:text-slate-400">
                                           → -{formatNumberId(baseDeduct, 2)} {sp.unit}
                                         </span>
                                       )}
@@ -2388,7 +2387,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                       onClick={() =>
                                         setExecParts((prev) => prev.filter((_, i) => i !== idx))
                                       }
-                                      className="text-red-400 hover:text-red-300 cursor-pointer"
+                                      className="text-red-600 dark:text-red-400 hover:text-red-300 cursor-pointer"
                                     >
                                       <FlaticonIcon name="trash" size="xs" />
                                     </button>
@@ -2401,23 +2400,23 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       </div>
 
                       {/* Hygiene Clearance Checklist (FR.PMT.13) */}
-                      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 space-y-2.5">
+                      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold text-[#E8C670]">
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                             Serah Terima — Hygiene Clearance Checklist
                           </p>
-                          <span className="text-[10px] text-[#A1A1AA]">
+                          <span className="text-[10px] text-[#475569] dark:text-slate-400">
                             Yes/Good = V · No = X
                           </span>
                         </div>
-                        <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] overflow-hidden">
+                        <div className="divide-y divide-slate-200 dark:divide-slate-700/60 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
                           {execHygiene.map((item, idx) => (
                             <div
                               key={item.id}
-                              className="px-3 py-2 bg-[#141821]/60 flex items-center justify-between gap-3 text-xs"
+                              className="px-3 py-2 bg-slate-100/60 dark:bg-[#1e293b]/60 flex items-center justify-between gap-3 text-xs"
                             >
-                              <span className="text-[#F8FAFC]">
-                                <span className="text-[#71717A] font-mono mr-2">{idx + 1}.</span>
+                              <span className="text-[#0f172a] dark:text-[#f8fafc]">
+                                <span className="text-slate-500 dark:text-slate-400 font-mono mr-2">{idx + 1}.</span>
                                 {item.label}
                               </span>
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -2432,8 +2431,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                   }
                                   className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
                                     item.value === 'yes'
-                                      ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
-                                      : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                                      ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400/60 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                                   }`}
                                 >
                                   Yes/Good (V)
@@ -2449,8 +2448,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                   }
                                   className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
                                     item.value === 'no'
-                                      ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
-                                      : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA]'
+                                      ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-700 dark:text-rose-300'
+                                      : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                                   }`}
                                 >
                                   No (X)
@@ -2469,12 +2468,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       />
 
                       <div className="space-y-2">
-                        <p className="text-[11px] text-[#A1A1AA]">
-                          TTD <strong className="text-[#F8FAFC]">QC</strong>,{' '}
-                          <strong className="text-[#F8FAFC]">User</strong>, dan{' '}
-                          <strong className="text-[#F8FAFC]">Koor Maintenance</strong> boleh di-skip
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                          TTD <strong className="text-[#0f172a] dark:text-[#f8fafc]">QC</strong>,{' '}
+                          <strong className="text-[#0f172a] dark:text-[#f8fafc]">User</strong>, dan{' '}
+                          <strong className="text-[#0f172a] dark:text-[#f8fafc]">Koor Maintenance</strong> boleh di-skip
                           sementara jika belum di lokasi — status WO akan tercatat sebagai{' '}
-                          <strong className="text-amber-300">Outstanding (Pending TTD) Shift {activeShiftNo}</strong>.
+                          <strong className="text-amber-800 dark:text-amber-300">Outstanding (Pending TTD) Shift {activeShiftNo}</strong>.
                         </p>
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
                           <HybridSignaturePicker
@@ -2560,11 +2559,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       >
         {closingTarget && (
           <div className="space-y-4">
-            <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 text-xs space-y-1.5">
-              <p className="font-semibold text-[#F8FAFC]">
+            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 text-xs space-y-1.5">
+              <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {closingTarget.master_assets?.asset_name || closingTarget.objek_non_mesin}
               </p>
-              <p className="text-[#A1A1AA]">Tindakan: {closingTarget.action_taken}</p>
+              <p className="text-[#475569] dark:text-slate-400">Tindakan: {closingTarget.action_taken}</p>
             </div>
             <SignatureCanvas
               label="Tanda Tangan Koordinator / SPV MTC *"

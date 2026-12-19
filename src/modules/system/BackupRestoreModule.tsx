@@ -74,7 +74,7 @@ export const BackupRestoreModule: React.FC = () => {
   if (!isAllowed) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Modul Backup &amp; Restore Terproteksi khusus untuk Super Admin.
         </div>
       </div>
@@ -220,7 +220,7 @@ export const BackupRestoreModule: React.FC = () => {
       key: 'code',
       header: 'Kode Snapshot',
       width: '190px',
-      render: (r) => <span className="font-mono font-semibold text-[#E8C670]">{r.snapshot_code}</span>,
+      render: (r) => <span className="font-mono font-semibold text-amber-700 dark:text-amber-300">{r.snapshot_code}</span>,
     },
     {
       key: 'type',
@@ -244,7 +244,7 @@ export const BackupRestoreModule: React.FC = () => {
       header: 'Domain & Ukuran',
       width: '150px',
       render: (r) => (
-        <span className="font-mono text-[#CBD5E1]">
+        <span className="font-mono text-slate-700 dark:text-slate-300">
           {r.domain} · {formatBytes(r.file_size_bytes)}
         </span>
       ),
@@ -254,8 +254,8 @@ export const BackupRestoreModule: React.FC = () => {
       header: 'Catatan',
       render: (r) => (
         <div>
-          <p className="text-[#F8FAFC] line-clamp-1">{r.notes || '-'}</p>
-          <p className="text-[10px] text-[#71717A]">Oleh {r.created_by_name || 'Super Admin'}</p>
+          <p className="text-[#0f172a] dark:text-[#f8fafc] line-clamp-1">{r.notes || '-'}</p>
+          <p className="text-[10px] text-slate-500 dark:text-slate-400">Oleh {r.created_by_name || 'Super Admin'}</p>
         </div>
       ),
     },
@@ -264,7 +264,7 @@ export const BackupRestoreModule: React.FC = () => {
       header: 'Waktu',
       width: '150px',
       render: (r) => (
-        <span className="text-[11px] font-mono text-[#A1A1AA]">
+        <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400">
           {new Date(r.created_at).toLocaleString('id-ID', {
             day: '2-digit',
             month: 'short',
@@ -285,12 +285,12 @@ export const BackupRestoreModule: React.FC = () => {
           <button
             type="button"
             onClick={() => void handleDownloadStoredSnapshot(r)}
-            className="luxury-tactile px-2.5 py-1 rounded-lg bg-[#141821] border border-white/[0.10] hover:border-[#D4AF37]/40 text-[11px] text-[#F3DC99] cursor-pointer"
+            className="luxury-tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] text-amber-800 dark:text-amber-300 cursor-pointer"
           >
             Unduh JSON
           </button>
         ) : (
-          <span className="text-[11px] text-[#71717A]">Lokal</span>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Lokal</span>
         ),
     },
   ];
@@ -303,32 +303,28 @@ export const BackupRestoreModule: React.FC = () => {
     : [];
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20 space-y-5">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5">
-        <p className="text-xs font-medium text-[#E8C670]">Keamanan Data &amp; Disaster Recovery</p>
-        <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-          Backup Snapshot &amp; Restore Terproteksi (`PRE_RESTORE`)
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4">
+      <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3">
+        <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+          Backup &amp; Restore
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-0.5">
-          Bucket `cmms-backups` bersifat private khusus Super Admin. Setiap proses Restore otomatis mencadangkan snapshot `PRE_RESTORE` terlebih dahulu dan mewajibkan konfirmasi ketik `RESTORE`.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Panel 1: Backup Snapshot */}
-        <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-4">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#141821] border border-[#D4AF37]/30 text-[#E8C670] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <FlaticonIcon name="disk" variant="sr" size="md" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#F8FAFC]">Buat Backup Snapshot Penuh</h2>
-              <p className="text-xs text-[#A1A1AA]">Unduh lokal (JSON / Excel multi-sheet) &amp; simpan ke Storage.</p>
+              <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Buat Backup Snapshot Penuh</h2>
+              <p className="text-xs text-[#475569] dark:text-slate-400">Unduh lokal (JSON / Excel multi-sheet) &amp; simpan ke Storage.</p>
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] font-medium text-[#A1A1AA] block mb-1.5">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1.5">
               Catatan Snapshot (Opsional)
             </label>
             <input
@@ -366,36 +362,36 @@ export const BackupRestoreModule: React.FC = () => {
         </div>
 
         {/* Panel 2: Restore Terproteksi */}
-        <div className="bg-[#0E1117] rounded-2xl border border-amber-500/30 p-5 space-y-4">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-500/30 p-5 space-y-4">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl mieruka-pill-waspada flex items-center justify-center">
               <FlaticonIcon name="triangle-warning" variant="sr" size="md" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-[#F8FAFC]">Restore Data Terproteksi</h2>
-              <p className="text-xs text-[#A1A1AA]">
+              <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Restore Data Terproteksi</h2>
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Wajib membuat auto-backup `PRE_RESTORE` dan mengetik kata kunci `RESTORE`.
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-[11px] font-medium text-[#A1A1AA] block">
+            <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block">
               1. Pilih File Snapshot Backup (`.json`)
             </label>
             <input
               type="file"
               accept=".json,application/json"
               onChange={(e) => void handleSelectRestoreFile(e)}
-              className="block w-full text-xs text-[#A1A1AA] file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/[0.10] file:bg-[#141821] file:text-[#F3DC99] file:text-xs file:font-medium file:cursor-pointer"
+              className="block w-full text-xs text-[#475569] dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/[0.10] file:bg-[#141821] file:text-[#F3DC99] file:text-xs file:font-medium file:cursor-pointer"
             />
           </div>
 
           {restorePayload && (
-            <div className="rounded-xl bg-[#141821] border border-white/[0.08] p-3.5 space-y-3 text-xs">
+            <div className="rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[#F8FAFC] truncate">{restoreFileName}</span>
-                <span className="text-[11px] text-[#E8C670] tabular-nums">
+                <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{restoreFileName}</span>
+                <span className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
                   {restoreTableSummary.length} tabel terbaca
                 </span>
               </div>
@@ -403,14 +399,14 @@ export const BackupRestoreModule: React.FC = () => {
                 {restoreTableSummary.map((t) => (
                   <span
                     key={t.name}
-                    className="px-2 py-0.5 rounded bg-[#0E1117] border border-white/[0.06] font-mono text-[10px] text-[#CBD5E1]"
+                    className="px-2 py-0.5 rounded bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 font-mono text-[10px] text-slate-700 dark:text-slate-300"
                   >
                     {t.name}: {t.count}
                   </span>
                 ))}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700/60">
                 <input
                   type="text"
                   value={restoreNotes}
@@ -419,7 +415,7 @@ export const BackupRestoreModule: React.FC = () => {
                   className="luxury-input w-full px-3 py-2 rounded-lg text-xs"
                 />
                 <div>
-                  <label className="text-[11px] font-semibold text-[#FCD34D] block mb-1">
+                  <label className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 block mb-1">
                     2. Ketik <span className="font-mono">RESTORE</span> untuk mengonfirmasi:
                   </label>
                   <input
@@ -452,7 +448,7 @@ export const BackupRestoreModule: React.FC = () => {
 
       {/* Riwayat Snapshot */}
       <div className="space-y-2">
-        <p className="text-xs font-semibold text-[#E8C670]">
+        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
           Riwayat Snapshot &amp; PRE_RESTORE ({snapshots.length})
         </p>
         <VirtualTable
@@ -462,7 +458,7 @@ export const BackupRestoreModule: React.FC = () => {
           isLoading={isLoading}
           maxHeightClass="max-h-96"
           emptyTitle="Belum ada riwayat snapshot"
-          emptyDescription="Snapshot manual, ekspor domain, maupun auto-backup PRE_RESTORE akan tercatat di sini."
+          emptyDescription="Belum ada snapshot backup"
           emptyIcon="disk"
         />
       </div>

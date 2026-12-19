@@ -116,7 +116,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-black/80 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`Stiker QR A4 — ${areaSummaryLabel}`}
@@ -181,16 +181,16 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
       `}</style>
 
       {/* Toolbar Preview (No-Print) */}
-      <div className="no-print bg-[#0E1117] border-b border-white/[0.08] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <div className="no-print bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/35 text-[#F3DC99] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#F8FAFC] truncate">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
               Stiker QR A4 Mesin / Aset — {areaSummaryLabel}
             </h3>
-            <p className="text-[11px] text-[#A1A1AA]">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">
               {assets.length} aset · {pages.length} lembar A4 (12 stiker/halaman · QR, gedung &amp; nama mesin)
             </p>
           </div>
@@ -200,7 +200,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#141821] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F8FAFC] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
           >
             <X className="w-3.5 h-3.5" />
             Tutup
@@ -209,7 +209,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
             type="button"
             onClick={handleDownloadPdf}
             disabled={generating || downloadingPdf || assets.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#141821] border border-[#D4AF37]/40 text-[#F3DC99] hover:bg-[#D4AF37]/15 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             {downloadingPdf ? 'Membuat PDF...' : 'Unduh PDF (A4)'}
@@ -218,7 +218,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
             type="button"
             onClick={handlePrint}
             disabled={generating || printing || assets.length === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-br from-[#F3DC99] via-[#D4AF37] to-[#A67C2E] text-[#0B0D12] hover:brightness-105 active:scale-[0.98] disabled:opacity-50 cursor-pointer transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-[#f59e0b] hover:bg-[#d97706] dark:hover:bg-[#fbbf24] text-[#0B0D12] hover:brightness-105 active:scale-[0.98] disabled:opacity-50 cursor-pointer transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             {printing ? 'Menyiapkan...' : 'Cetak A4'}
@@ -229,7 +229,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
       {/* Lembar Pratinjau Putih A4 */}
       <div className="qr-print-scroll-body flex-1 overflow-auto p-4 sm:p-6">
         {assets.length === 0 ? (
-          <div className="max-w-md mx-auto bg-[#0E1117] border border-white/[0.08] rounded-2xl p-8 text-center text-xs text-[#A1A1AA]">
+          <div className="max-w-md mx-auto bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-2xl p-8 text-center text-xs text-[#475569] dark:text-slate-400">
             Tidak ada mesin/aset pada cakupan area yang dipilih.
           </div>
         ) : (

@@ -74,7 +74,7 @@ export interface InteractiveAreaLineChartProps {
   emptyMessage?: string;
 }
 
-export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> = ({
+export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> = React.memo(({
   series,
   height = 280,
   unit = '',
@@ -85,7 +85,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
   renderActiveTooltip,
   yTickFormatter,
   valueFormatter,
-  emptyMessage = 'Belum ada titik data pada rentang waktu yang dipilih.',
+  emptyMessage = 'Belum ada data pada rentang waktu ini',
 }) => {
   const uid = useId().replace(/:/g, '');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -131,12 +131,9 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
     return (
       <div
         style={{ minHeight: `${height}px` }}
-        className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] flex flex-col items-center justify-center p-6 text-center"
+        className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 flex flex-col items-center justify-center p-6 text-center"
       >
-        <p className="text-xs font-medium text-[#A1A1AA]">{emptyMessage}</p>
-        <p className="text-[11px] text-[#71717A] mt-1">
-          Ubah durasi rentang waktu, status, atau pilih ruangan/titik lain untuk menampilkan kurva.
-        </p>
+        <p className="text-xs font-medium text-[#475569] dark:text-slate-400">{emptyMessage}</p>
       </div>
     );
   }
@@ -167,7 +164,10 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
           {series.map((s) => (
-            <span key={s.key} className="inline-flex items-center gap-1.5 text-[#CBD5E1] font-medium">
+            <span
+              key={s.key}
+              className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium"
+            >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: s.color }}
@@ -176,14 +176,14 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
             </span>
           ))}
           {maxThreshold !== null && (
-            <span className="inline-flex items-center gap-1.5 text-[#FCA5A5]">
-              <span className="w-3 border-t border-dashed border-red-400" />
+            <span className="inline-flex items-center gap-1.5 text-red-700 dark:text-red-300">
+              <span className="w-3 border-t border-dashed border-red-500 dark:border-red-400" />
               Max {maxThreshold} {unit}
             </span>
           )}
           {minThreshold !== null && (
-            <span className="inline-flex items-center gap-1.5 text-sky-300">
-              <span className="w-3 border-t border-dashed border-sky-400" />
+            <span className="inline-flex items-center gap-1.5 text-sky-700 dark:text-sky-300">
+              <span className="w-3 border-t border-dashed border-sky-600 dark:border-sky-400" />
               Min {minThreshold} {unit}
             </span>
           )}
@@ -193,8 +193,8 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
           renderActiveTooltip ? (
             renderActiveTooltip(activeIdx)
           ) : (
-            <div className="inline-flex flex-wrap items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 text-[11px] tabular-nums">
-              <span className="font-mono text-[#E8C670]">{activeXLabel}</span>
+            <div className="inline-flex flex-wrap items-center gap-2.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/50 dark:border-amber-500/35 text-[11px] tabular-nums">
+              <span className="font-mono text-amber-800 dark:text-amber-300">{activeXLabel}</span>
               {series.map((s) => {
                 const pt = s.points[activeIdx];
                 const valStr =
@@ -205,11 +205,13 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                           s.unit ?? unit ? ` ${s.unit ?? unit}` : ''
                         }`
                     : pt?.status === 'OFF'
-                    ? 'OFF'
-                    : '—';
+                      ? 'OFF'
+                      : '—';
                 return (
-                  <span key={s.key} className="text-[#F8FAFC] font-semibold">
-                    <span className="text-[#A1A1AA] font-normal mr-1">{s.label}:</span>
+                  <span key={s.key} className="text-[#0f172a] dark:text-[#f8fafc] font-semibold">
+                    <span className="text-[#475569] dark:text-slate-400 font-normal mr-1">
+                      {s.label}:
+                    </span>
                     {valStr}
                   </span>
                 );
@@ -220,7 +222,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
       </div>
 
       {/* SVG Canvas */}
-      <div className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2 overflow-hidden">
+      <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2 overflow-hidden">
         <svg
           viewBox={`0 0 ${vw} ${vh}`}
           className="w-full h-auto block select-none"
@@ -258,14 +260,14 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                   y1={y}
                   x2={vw - padR}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 4"
                 />
                 <text
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#71717A"
+                  fill="var(--chart-axis)"
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
@@ -292,7 +294,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                 x={vw - padR - 4}
                 y={yFor(maxThreshold) - 4}
                 textAnchor="end"
-                fill="#FCA5A5"
+                fill="var(--chart-max-text)"
                 fontSize="9.5"
                 fontWeight="600"
               >
@@ -307,7 +309,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                 y1={yFor(minThreshold)}
                 x2={vw - padR}
                 y2={yFor(minThreshold)}
-                stroke="#38BDF8"
+                stroke="#0284c7"
                 strokeWidth="1.25"
                 strokeDasharray="6 4"
                 opacity="0.85"
@@ -316,7 +318,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                 x={vw - padR - 4}
                 y={yFor(minThreshold) + 11}
                 textAnchor="end"
-                fill="#7DD3FC"
+                fill="var(--chart-min-text)"
                 fontSize="9.5"
                 fontWeight="600"
               >
@@ -332,7 +334,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
               y1={padT}
               x2={xFor(activeIdx)}
               y2={padT + plotH}
-              stroke="rgba(212, 175, 55, 0.45)"
+              stroke="var(--chart-crosshair)"
               strokeWidth="1.2"
               strokeDasharray="3 3"
             />
@@ -379,8 +381,8 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                           cx={pt.x}
                           cy={pt.y}
                           r={isSel ? 8 : 6.5}
-                          fill="rgba(212, 175, 55, 0.22)"
-                          stroke="#D4AF37"
+                          fill="var(--chart-select-bg)"
+                          stroke="#f59e0b"
                           strokeWidth="1.25"
                         />
                       )}
@@ -389,7 +391,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                         cy={pt.y}
                         r={isSel || isHov ? 4.2 : count > 40 ? 2.4 : 3.2}
                         fill={dotFill}
-                        stroke="#0B0D12"
+                        stroke="var(--chart-dot-stroke)"
                         strokeWidth="1.4"
                       />
                     </g>
@@ -408,7 +410,7 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
                 x={xFor(idx)}
                 y={vh - 10}
                 textAnchor={idx === 0 ? 'start' : idx === count - 1 ? 'end' : 'middle'}
-                fill={activeIdx === idx ? '#F3DC99' : '#71717A'}
+                fill={activeIdx === idx ? 'var(--chart-axis-active)' : 'var(--chart-axis)'}
                 fontSize="10"
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
               >
@@ -441,7 +443,8 @@ export const InteractiveAreaLineChart: React.FC<InteractiveAreaLineChartProps> =
       </div>
     </div>
   );
-};
+});
+InteractiveAreaLineChart.displayName = 'InteractiveAreaLineChart';
 
 // ============================================================================
 // 2. INTERACTIVE BAR CHART (GROUPED & STACKED)
@@ -464,7 +467,7 @@ export interface InteractiveBarChartProps {
   emptyMessage?: string;
 }
 
-export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
+export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = React.memo(({
   categories,
   series,
   mode = 'grouped',
@@ -472,7 +475,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
   unit = '',
   selectedIndex = null,
   onSelectIndex,
-  emptyMessage = 'Belum ada data untuk ditampilkan pada grafik batang.',
+  emptyMessage = 'Belum ada data',
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const count = categories.length;
@@ -502,7 +505,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
     return (
       <div
         style={{ minHeight: `${height}px` }}
-        className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] flex items-center justify-center p-6 text-xs text-[#71717A]"
+        className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 flex items-center justify-center p-6 text-xs text-slate-500 dark:text-slate-400"
       >
         {emptyMessage}
       </div>
@@ -526,18 +529,23 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div className="flex flex-wrap items-center gap-3">
           {series.map((s) => (
-            <span key={s.key} className="inline-flex items-center gap-1.5 text-[#CBD5E1] font-medium">
+            <span
+              key={s.key}
+              className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium"
+            >
               <span className="w-2.5 h-2.5 rounded-xs" style={{ backgroundColor: s.color }} />
               {s.label}
             </span>
           ))}
         </div>
         {activeIdx !== null && categories[activeIdx] && (
-          <div className="inline-flex flex-wrap items-center gap-2.5 px-2.5 py-1 rounded-lg bg-[#141821] border border-[#D4AF37]/30 tabular-nums">
-            <span className="font-semibold text-[#F3DC99]">{categories[activeIdx]}</span>
+          <div className="inline-flex flex-wrap items-center gap-2.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/50 dark:border-amber-500/35 tabular-nums">
+            <span className="font-semibold text-amber-800 dark:text-amber-300">
+              {categories[activeIdx]}
+            </span>
             {series.map((s) => (
-              <span key={s.key} className="text-[#F8FAFC]">
-                <span className="text-[#A1A1AA] mr-1">{s.label}:</span>
+              <span key={s.key} className="text-[#0f172a] dark:text-[#f8fafc]">
+                <span className="text-[#475569] dark:text-slate-400 mr-1">{s.label}:</span>
                 {fmtAxisNum(s.values[activeIdx] || 0)}
                 {unit ? ` ${unit}` : ''}
               </span>
@@ -546,7 +554,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
         )}
       </div>
 
-      <div className="w-full rounded-xl bg-[#0B0D12] border border-white/[0.06] p-2 overflow-hidden">
+      <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2 overflow-hidden">
         <svg
           viewBox={`0 0 ${vw} ${vh}`}
           className="w-full h-auto block select-none"
@@ -561,14 +569,14 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
                   y1={y}
                   x2={vw - padR}
                   y2={y}
-                  stroke="rgba(255,255,255,0.07)"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 4"
                 />
                 <text
                   x={padL - 8}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#71717A"
+                  fill="var(--chart-axis)"
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
@@ -599,8 +607,8 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
                     width={Math.max(8, slotW - 6)}
                     height={plotH}
                     rx="6"
-                    fill={isSel ? 'rgba(212, 175, 55, 0.10)' : 'rgba(255, 255, 255, 0.04)'}
-                    stroke={isSel ? 'rgba(212, 175, 55, 0.45)' : 'none'}
+                    fill={isSel ? 'var(--chart-select-bg)' : 'var(--chart-hover-bg)'}
+                    stroke={isSel ? 'var(--chart-select-border)' : 'none'}
                     strokeWidth="1"
                   />
                 )}
@@ -662,7 +670,7 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
                   x={x0 + slotW / 2}
                   y={vh - 12}
                   textAnchor="middle"
-                  fill={isSel || isHov ? '#F3DC99' : '#A1A1AA'}
+                  fill={isSel || isHov ? 'var(--chart-axis-active)' : 'var(--chart-subtext)'}
                   fontSize="10"
                 >
                   {cat.length > 13 ? `${cat.slice(0, 12)}…` : cat}
@@ -674,7 +682,8 @@ export const InteractiveBarChart: React.FC<InteractiveBarChartProps> = ({
       </div>
     </div>
   );
-};
+});
+InteractiveBarChart.displayName = 'InteractiveBarChart';
 
 // ============================================================================
 // 3. INTERACTIVE DONUT / RING CHART (ADAPTASI AI ENERGY DASHBOARD)
@@ -697,14 +706,14 @@ export interface InteractiveDonutChartProps {
   valueFormatter?: (v: number) => string;
 }
 
-export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
+export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = React.memo(({
   segments,
   centerValue,
   centerLabel,
   size = 164,
   selectedKey = null,
   onSelectKey,
-  valueFormatter = (v) => v.toLocaleString('id-ID'),
+  valueFormatter = (v: number) => v.toLocaleString('id-ID'),
 }) => {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const activeKey = hoveredKey ?? selectedKey;
@@ -744,7 +753,7 @@ export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="rgba(255,255,255,0.06)"
+            stroke="var(--chart-track)"
             strokeWidth={strokeW}
           />
           {arcs.map((arc) => {
@@ -772,10 +781,10 @@ export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-          <span className="text-lg font-semibold tabular-nums text-[#F8FAFC] leading-tight">
+          <span className="text-lg font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc] leading-tight">
             {activeSeg ? valueFormatter(activeSeg.value) : centerValue}
           </span>
-          <span className="text-[10px] text-[#A1A1AA] mt-0.5 truncate max-w-full">
+          <span className="text-[10px] text-[#475569] dark:text-slate-400 mt-0.5 truncate max-w-full">
             {activeSeg ? activeSeg.label : centerLabel}
           </span>
         </div>
@@ -794,8 +803,8 @@ export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
               onClick={() => onSelectKey?.(arc.key)}
               className={`w-full px-2.5 py-1.5 rounded-lg border text-left flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer ${
                 isAct
-                  ? 'bg-[#141821] border-[#D4AF37]/45 text-[#F8FAFC]'
-                  : 'bg-[#0B0D12]/60 border-white/[0.06] text-[#CBD5E1] hover:border-white/[0.14]'
+                  ? 'bg-amber-50 dark:bg-[#1e293b] border-amber-400 dark:border-amber-500/45 text-[#0f172a] dark:text-[#f8fafc]'
+                  : 'bg-slate-50 dark:bg-[#0b1220]/70 border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <span className="inline-flex items-center gap-2 min-w-0">
@@ -805,9 +814,11 @@ export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
                 />
                 <span className="truncate font-medium">{arc.label}</span>
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-[#A1A1AA] shrink-0">
-                <strong className="text-[#F8FAFC]">{valueFormatter(arc.value)}</strong> (
-                {arc.pct.toFixed(0)}%)
+              <span className="font-mono tabular-nums text-[11px] text-[#475569] dark:text-slate-400 shrink-0">
+                <strong className="text-[#0f172a] dark:text-[#f8fafc]">
+                  {valueFormatter(arc.value)}
+                </strong>{' '}
+                ({arc.pct.toFixed(0)}%)
               </span>
             </button>
           );
@@ -815,7 +826,8 @@ export const InteractiveDonutChart: React.FC<InteractiveDonutChartProps> = ({
       </div>
     </div>
   );
-};
+});
+InteractiveDonutChart.displayName = 'InteractiveDonutChart';
 
 // ============================================================================
 // 4. INDUSTRIAL RADIAL GAUGE (ADAPTASI AI ENERGY / SYNTEK TELEMETRY)
@@ -830,7 +842,7 @@ export interface IndustrialRadialGaugeProps {
   size?: number;
 }
 
-export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = ({
+export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = React.memo(({
   value,
   max = 100,
   label,
@@ -858,7 +870,7 @@ export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = ({
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
-          stroke="rgba(255,255,255,0.08)"
+          stroke="var(--chart-track)"
           strokeWidth="12"
           strokeLinecap="round"
         />
@@ -885,7 +897,7 @@ export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = ({
               y1={y1}
               x2={x2}
               y2={y2}
-              stroke="rgba(255,255,255,0.28)"
+              stroke="var(--chart-tick)"
               strokeWidth="1.5"
             />
           );
@@ -895,7 +907,7 @@ export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = ({
           x={cx}
           y={cy - 14}
           textAnchor="middle"
-          fill="#F8FAFC"
+          fill="var(--chart-text)"
           fontSize="22"
           fontWeight="600"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
@@ -903,14 +915,19 @@ export const IndustrialRadialGauge: React.FC<IndustrialRadialGaugeProps> = ({
           {clamped.toLocaleString('id-ID', { maximumFractionDigits: 1 })}
           {unit}
         </text>
-        <text x={cx} y={cy + 6} textAnchor="middle" fill="#A1A1AA" fontSize="11">
+        <text x={cx} y={cy + 6} textAnchor="middle" fill="var(--chart-subtext)" fontSize="11">
           {label}
         </text>
       </svg>
-      {sublabel && <p className="text-[11px] text-[#71717A] -mt-1 tabular-nums text-center">{sublabel}</p>}
+      {sublabel && (
+        <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-1 tabular-nums text-center">
+          {sublabel}
+        </p>
+      )}
     </div>
   );
-};
+});
+IndustrialRadialGauge.displayName = 'IndustrialRadialGauge';
 
 // ============================================================================
 // 5. MINI SPARKLINE METRIC CARD (ADAPTASI TODAY / MONTH / YEAR TELEMETRY)
@@ -924,7 +941,7 @@ export interface MiniSparklineCardProps {
   onClick?: () => void;
 }
 
-export const MiniSparklineCard: React.FC<MiniSparklineCardProps> = ({
+export const MiniSparklineCard: React.FC<MiniSparklineCardProps> = React.memo(({
   title,
   value,
   subtitle,
@@ -947,14 +964,22 @@ export const MiniSparklineCard: React.FC<MiniSparklineCardProps> = ({
   return (
     <div
       onClick={onClick}
-      className={`bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex items-center justify-between gap-3 ${
-        onClick ? 'cursor-pointer hover:border-[#D4AF37]/40 transition-colors' : ''
+      className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 shadow-[var(--shadow-luxury-card)] flex items-center justify-between gap-3 ${
+        onClick ? 'cursor-pointer hover:border-amber-400/70 dark:hover:border-amber-500/45 transition-colors' : ''
       }`}
     >
       <div className="min-w-0">
-        <p className="text-[11px] font-medium text-[#A1A1AA] truncate">{title}</p>
-        <p className="text-xl font-semibold tabular-nums text-[#F8FAFC] mt-1 truncate">{value}</p>
-        {subtitle && <p className="text-[11px] text-[#71717A] mt-0.5 truncate">{subtitle}</p>}
+        <p className="text-[11px] font-medium text-[#475569] dark:text-slate-400 truncate">
+          {title}
+        </p>
+        <p className="text-xl font-semibold tabular-nums text-[#0f172a] dark:text-[#f8fafc] mt-1 truncate">
+          {value}
+        </p>
+        {subtitle && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            {subtitle}
+          </p>
+        )}
       </div>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0">
         <path
@@ -968,4 +993,5 @@ export const MiniSparklineCard: React.FC<MiniSparklineCardProps> = ({
       </svg>
     </div>
   );
-};
+});
+MiniSparklineCard.displayName = 'MiniSparklineCard';

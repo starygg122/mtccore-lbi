@@ -152,8 +152,8 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
                 onClick={() => handleSelectSlot(s.key)}
                 className={`p-3 rounded-xl border text-left transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   active
-                    ? 'bg-[#141821] border-[#D4AF37]/50 text-[#F3DC99]'
-                    : 'bg-[#0E1117] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]'
+                    ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
@@ -166,14 +166,14 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
                     <StatusBadge tone="neutral" icon={false} label="Belum" />
                   )}
                 </div>
-                <p className="text-[10px] text-[#71717A] mt-1 line-clamp-1">{s.subtitle}</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">{s.subtitle}</p>
               </button>
             );
           })}
         </div>
 
         {!hasTek || !hasQc || !hasUser ? (
-          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-xs text-[#FCD34D] flex items-center gap-2">
+          <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/30 rounded-xl px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
             <FlaticonIcon name="lock" variant="sr" size="sm" />
             <span>
               <strong>Gate Approval:</strong> Koordinator baru dapat menandatangani setelah TTD Teknisi, QC, dan User lengkap.
@@ -183,12 +183,12 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
 
         {/* Daftar Pengecekan QC (6 Item Baku FR.PMT.43-00) */}
         {activeSlot === 'qc' && (
-          <div className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 space-y-3">
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-semibold text-[#E8C670]">
+              <h4 className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                 Daftar Pengecekan QC (Wajib diisi sebelum TTD QC)
               </h4>
-              <span className="text-[10px] text-[#A1A1AA]">Not OK wajib isi Keterangan</span>
+              <span className="text-[10px] text-[#475569] dark:text-slate-400">Not OK wajib isi Keterangan</span>
             </div>
 
             <div className="space-y-2">
@@ -197,13 +197,13 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
                   key={item.no}
                   className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center gap-2.5 ${
                     item.status === 'Not OK'
-                      ? 'bg-red-500/10 border-red-500/35'
-                      : 'bg-[#141821] border-white/[0.08]'
+                      ? 'bg-red-50 dark:bg-red-500/15 border-red-500/35'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60'
                   }`}
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-[#F8FAFC]">
-                      <span className="font-mono text-[#E8C670] mr-1.5">{item.no}.</span>
+                    <p className="text-xs font-medium text-[#0f172a] dark:text-[#f8fafc]">
+                      <span className="font-mono text-amber-700 dark:text-amber-300 mr-1.5">{item.no}.</span>
                       {item.label}
                     </p>
                     <input
@@ -235,7 +235,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                         item.status === 'OK'
                           ? 'mieruka-pill-normal'
-                          : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       OK
@@ -250,7 +250,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
                         item.status === 'Not OK'
                           ? 'mieruka-pill-kritis'
-                          : 'bg-[#0B0D12] border-white/[0.08] text-[#A1A1AA]'
+                          : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       Not OK
@@ -265,7 +265,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
         {/* Input Nama Penanda Tangan & Canvas TTD */}
         <div className="space-y-3">
           <div>
-            <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1">
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Nama Lengkap Penanda Tangan ({activeSlot.toUpperCase()}) *
             </label>
             <input
@@ -284,7 +284,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
           </div>
 
           {errorMsg && (
-            <p className="text-xs text-[#FCA5A5] bg-red-500/12 border border-red-500/35 rounded-xl px-3 py-2 flex items-center gap-1.5">
+            <p className="text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 border border-red-500/35 rounded-xl px-3 py-2 flex items-center gap-1.5">
               <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
               {errorMsg}
             </p>

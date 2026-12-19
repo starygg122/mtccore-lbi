@@ -479,7 +479,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
   if (!isAdminLevel) {
     return (
-      <div className="p-6 rounded-2xl bg-[#0E1117] border border-red-500/35 text-xs text-[#FCA5A5]">
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 text-xs text-red-700 dark:text-red-300">
         Akses ditolak: hanya Super Admin dan Admin yang dapat mengakses Setting Suhu &amp; Energi.
       </div>
     );
@@ -493,11 +493,11 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           <div className="flex items-center gap-2 mb-1">
             <StatusBadge tone="waspada" label="Super Admin & Admin" icon="shield-check" />
           </div>
-          <h2 className="text-xl font-bold text-[#F8FAFC]">Setting Suhu &amp; Energi</h2>
-          <p className="text-xs text-[#A1A1AA]">
-            Pisahkan <strong className="text-[#E4E4E7]">Urutan Pengisian Teknisi</strong> (di tab
+          <h2 className="text-xl font-bold text-[#0f172a] dark:text-[#f8fafc]">Setting Suhu &amp; Energi</h2>
+          <p className="text-xs text-[#475569] dark:text-slate-400">
+            Pisahkan <strong className="text-slate-700 dark:text-slate-200">Urutan Pengisian Teknisi</strong> (di tab
             Suhu / Energi Rutin / Energi Shift 3) dari{' '}
-            <strong className="text-[#F3DC99]">Urutan Laporan WA &amp; PDF</strong> (di tab Semua
+            <strong className="text-amber-800 dark:text-amber-300">Urutan Laporan WA &amp; PDF</strong> (di tab Semua
             &amp; Master Grup).
           </p>
         </div>
@@ -554,19 +554,19 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       </div>
 
       {/* Info Mode Urutan Aktif */}
-      <div className="px-4 py-3 rounded-2xl bg-[#0E1117] border border-sky-500/25 text-xs text-[#CBD5E1] flex items-start gap-2.5">
-        <FlaticonIcon name="info" variant="sr" size="sm" className="text-sky-400 shrink-0 mt-0.5" />
+      <div className="px-4 py-3 rounded-2xl bg-white dark:bg-[#152033] border border-sky-500/25 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
+        <FlaticonIcon name="info" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {filterCat === 'all' ? (
             <>
-              <strong className="text-[#F3DC99]">Tab Semua (Urutan Master Laporan WA &amp; PDF):</strong>{' '}
+              <strong className="text-amber-800 dark:text-amber-300">Tab Semua (Urutan Master Laporan WA &amp; PDF):</strong>{' '}
               Menampilkan urutan global <code className="font-mono">report_order</code> untuk output
               WhatsApp &amp; PDF. Mengubah urutan di sini tidak memengaruhi urutan pengisian
               teknisi.
             </>
           ) : (
             <>
-              <strong className="text-emerald-300">
+              <strong className="text-emerald-700 dark:text-emerald-300">
                 Tab{' '}
                 {filterCat === 'suhu'
                   ? 'Suhu'
@@ -584,7 +584,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       </div>
 
       {orderDirty && (
-        <div className="px-4 py-2.5 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-[#FCD34D] flex items-center justify-between gap-3">
+        <div className="px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-semibold">
             <FlaticonIcon name="triangle-warning" variant="sr" size="md" />
             <span>
@@ -597,14 +597,14 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       )}
 
       {feedback && (
-        <div className="px-4 py-2.5 rounded-xl bg-emerald-500/12 border border-emerald-500/35 text-xs text-[#6EE7B7] font-medium flex items-center gap-2">
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-2">
           <FlaticonIcon name="check-circle" variant="sr" size="md" />
           <span>{feedback}</span>
         </div>
       )}
 
       {/* Sub-Tab Kategori + Badge Counter Area Luar vs Area Dalam */}
-      <div className="bg-[#0E1117] p-3 rounded-2xl border border-white/[0.08] space-y-3">
+      <div className="bg-white dark:bg-[#152033] p-3 rounded-2xl border border-slate-200 dark:border-slate-700/60 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             {(
@@ -623,18 +623,18 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   onClick={() => setFilterCat(f.key)}
                   className={`luxury-tactile px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer flex items-center gap-2 ${
                     active
-                      ? 'bg-[#D4AF37]/15 text-[#F3DC99] border-[#D4AF37]/45'
-                      : 'bg-[#141821] text-[#A1A1AA] border-white/[0.06] hover:text-[#F8FAFC]'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border-amber-400/60 dark:border-[#f59e0b]/40'
+                      : 'bg-slate-100 dark:bg-[#1e293b] text-[#475569] dark:text-slate-400 border-slate-200 dark:border-slate-700/60 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                   }`}
                 >
                   <span>
                     {f.label} ({f.stat.total})
                   </span>
                   <span className="inline-flex items-center gap-1 text-[10px] font-mono">
-                    <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">
+                    <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/25">
                       Luar {f.stat.luar}
                     </span>
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/25">
                       Dalam {f.stat.dalam}
                     </span>
                   </span>
@@ -647,7 +647,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             <FlaticonIcon
               name="search"
               size="sm"
-              className="text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             />
             <input
               type="text"
@@ -661,9 +661,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       </div>
 
       {/* Tabel Setting Suhu & Energi */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] overflow-x-auto shadow-[var(--shadow-luxury-card)]">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#141821] border-b border-white/[0.08] text-[#A1A1AA] uppercase">
+          <thead className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 uppercase">
             <tr>
               <th className="py-3 px-3 w-24">
                 {filterCat === 'all' ? 'No. Laporan' : 'No. Input'}
@@ -681,8 +681,8 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     title="Urutkan Nama Titik (Master / A-Z / Z-A)"
                     className={`px-2 py-0.5 rounded-md text-[10px] font-bold border normal-case cursor-pointer transition ${
                       nameSort !== 'order'
-                        ? 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#F3DC99]'
-                        : 'bg-[#0B0D12] border-white/[0.10] text-[#CBD5E1] hover:border-[#D4AF37]/35'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                        : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
                     }`}
                   >
                     {nameSort === 'az'
@@ -700,7 +700,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     value={filterZone}
                     onChange={(e) => setFilterZone(e.target.value as ZoneFilter)}
                     aria-label="Filter Zona Area"
-                    className="luxury-input px-2 py-0.5 rounded-md text-[10px] font-bold normal-case text-[#F3DC99]"
+                    className="luxury-input px-2 py-0.5 rounded-md text-[10px] font-bold normal-case text-amber-800 dark:text-amber-300"
                   >
                     <option value="all">Semua Zona</option>
                     <option value="Area Luar">Area Luar</option>
@@ -716,7 +716,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               <th className="py-3 px-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.06]">
+          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
             {filteredItems.map((it, idx) => {
               const isDragging = draggingId === it.id;
               const isDragTarget = dragOverId === it.id && draggingId !== it.id;
@@ -751,23 +751,23 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     !it.is_active
                       ? 'opacity-55 bg-[#090B0F]'
                       : isDragging
-                      ? 'bg-[#D4AF37]/12 opacity-80'
+                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 opacity-80'
                       : isDragTarget
-                      ? 'bg-[#141821] border-t-2 border-[#D4AF37]'
+                      ? 'bg-slate-100 dark:bg-[#1e293b] border-t-2 border-amber-500 dark:border-[#f59e0b]'
                       : hasEdit
                       ? 'bg-[#D4AF37]/[0.04]'
-                      : 'hover:bg-white/[0.03]'
+                      : 'hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                   }`}
                 >
                   <td className="py-2.5 px-3 align-top">
                     <div className="flex items-center gap-1">
                       <span
                         title="Tarik untuk urutkan (Drag & Drop)"
-                        className="cursor-grab active:cursor-grabbing text-[#71717A] hover:text-[#E8C670] p-1"
+                        className="cursor-grab active:cursor-grabbing text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 p-1"
                       >
                         <FlaticonIcon name="menu-dots-vertical" size="sm" />
                       </span>
-                      <span className="font-mono font-bold text-[11px] text-[#F3DC99] w-6 text-center">
+                      <span className="font-mono font-bold text-[11px] text-amber-800 dark:text-amber-300 w-6 text-center">
                         {it.displayOrder}
                       </span>
                       <div className="flex flex-col">
@@ -776,7 +776,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           disabled={idx === 0}
                           onClick={() => moveItemByDelta(it.id, -1)}
                           title="Naikkan urutan"
-                          className="luxury-tactile p-0.5 rounded text-[#A1A1AA] hover:text-[#F3DC99] disabled:opacity-25 cursor-pointer"
+                          className="luxury-tactile p-0.5 rounded text-[#475569] dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-25 cursor-pointer"
                         >
                           <FlaticonIcon name="angle-small-up" size="xs" />
                         </button>
@@ -785,7 +785,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           disabled={idx === filteredItems.length - 1}
                           onClick={() => moveItemByDelta(it.id, 1)}
                           title="Turunkan urutan"
-                          className="luxury-tactile p-0.5 rounded text-[#A1A1AA] hover:text-[#F3DC99] disabled:opacity-25 cursor-pointer"
+                          className="luxury-tactile p-0.5 rounded text-[#475569] dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-25 cursor-pointer"
                         >
                           <FlaticonIcon name="angle-small-down" size="xs" />
                         </button>
@@ -800,26 +800,26 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                       value={it.name}
                       onChange={(e) => updateDraft(it.id, { name: e.target.value })}
                       aria-label={`Nama titik ${it.code}`}
-                      className="luxury-input w-full px-2.5 py-1.5 rounded-lg font-semibold text-xs text-[#F8FAFC]"
+                      className="luxury-input w-full px-2.5 py-1.5 rounded-lg font-semibold text-xs text-[#0f172a] dark:text-[#f8fafc]"
                     />
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                       <span
                         className={`px-1.5 py-0.5 rounded font-semibold border ${
                           it.area_zone === 'Area Luar'
-                            ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
-                            : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                            ? 'bg-sky-50 dark:bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-300'
+                            : 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
                         }`}
                       >
                         {it.area_zone}
                       </span>
-                      <span className="text-[#CBD5E1]">
+                      <span className="text-slate-700 dark:text-slate-300">
                         {it.group_name}
                         {it.unit ? ` · ${it.unit}` : ''}
                       </span>
-                      <span className="text-white/[0.15]">|</span>
+                      <span className="text-slate-300 dark:text-white/20">|</span>
                       {isEditingCode ? (
                         <div className="inline-flex items-center gap-1">
-                          <span className="text-[#A1A1AA]">ID:</span>
+                          <span className="text-[#475569] dark:text-slate-400">ID:</span>
                           <input
                             type="text"
                             value={effectiveCode}
@@ -829,26 +829,26 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                                 [it.id]: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
                               }))
                             }
-                            className="luxury-input w-28 px-1.5 py-0.5 rounded font-mono text-[10px] text-[#F3DC99]"
+                            className="luxury-input w-28 px-1.5 py-0.5 rounded font-mono text-[10px] text-amber-800 dark:text-amber-300"
                           />
                           <button
                             type="button"
                             onClick={() => setEditingCodeId(null)}
-                            className="text-[#A1A1AA] hover:text-white cursor-pointer"
+                            className="text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white cursor-pointer"
                           >
                             Selesai
                           </button>
                         </div>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[#71717A]">
-                          <code className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] font-mono text-[#CBD5E1]">
+                        <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
+                          <code className="px-1.5 py-0.5 rounded bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 font-mono text-slate-700 dark:text-slate-300">
                             {effectiveCode}
                           </code>
                           {isSuperAdmin && (
                             <button
                               type="button"
                               onClick={() => setEditingCodeId(it.id)}
-                              className="text-[#E8C670] hover:underline cursor-pointer ml-0.5"
+                              className="text-amber-700 dark:text-amber-300 hover:underline cursor-pointer ml-0.5"
                             >
                               Ubah ID
                             </button>
@@ -862,7 +862,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   <td className="py-2.5 px-3 space-y-2 align-top">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <div
-                        className="inline-flex items-center rounded-lg border border-white/[0.10] bg-[#0B0D12] p-0.5"
+                        className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] p-0.5"
                         role="group"
                         aria-label={`Zona Area ${it.name}`}
                       >
@@ -876,9 +876,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                               className={`px-2 py-1 rounded-md text-[10px] font-bold transition cursor-pointer ${
                                 active
                                   ? zone === 'Area Luar'
-                                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
-                                    : 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
-                                  : 'text-[#71717A] hover:text-[#E4E4E7]'
+                                    ? 'bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-400/50'
+                                    : 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-400/50'
+                                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                               }`}
                             >
                               {zone}
@@ -917,14 +917,14 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           value={it.group_name}
                           onChange={(e) => updateDraft(it.id, { group_name: e.target.value })}
                           placeholder="Nama grup baru..."
-                          className="luxury-input flex-1 px-2.5 py-1 rounded-lg text-[11px] text-[#F3DC99]"
+                          className="luxury-input flex-1 px-2.5 py-1 rounded-lg text-[11px] text-amber-800 dark:text-amber-300"
                         />
                         <button
                           type="button"
                           onClick={() =>
                             setCustomGroupInputById((prev) => ({ ...prev, [it.id]: false }))
                           }
-                          className="text-[10px] text-[#A1A1AA] hover:text-white px-1.5 cursor-pointer"
+                          className="text-[10px] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white px-1.5 cursor-pointer"
                         >
                           List
                         </button>
@@ -941,7 +941,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           }
                         }}
                         aria-label={`Master Grup ${it.name}`}
-                        className="luxury-input w-full px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#E4E4E7]"
+                        className="luxury-input w-full px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-200"
                       >
                         {!groupInMaster && (
                           <option value="__custom__">{it.group_name || '(Pilih Grup)'}</option>
@@ -969,7 +969,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           })
                         }
                         aria-label={`Urutan WA/PDF ${it.name}`}
-                        className="luxury-input w-16 p-1.5 rounded-lg text-center font-mono font-bold text-xs text-[#F3DC99]"
+                        className="luxury-input w-16 p-1.5 rounded-lg text-center font-mono font-bold text-xs text-amber-800 dark:text-amber-300"
                       />
                     </td>
                   )}
@@ -988,7 +988,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         className="luxury-input w-16 p-1.5 rounded-lg text-right font-semibold text-xs"
                       />
                     ) : (
-                      <span className="text-[#71717A]">—</span>
+                      <span className="text-slate-500 dark:text-slate-400">—</span>
                     )}
                   </td>
 
@@ -1006,7 +1006,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         className="luxury-input w-16 p-1.5 rounded-lg text-right font-semibold text-xs"
                       />
                     ) : (
-                      <span className="text-[#71717A]">—</span>
+                      <span className="text-slate-500 dark:text-slate-400">—</span>
                     )}
                   </td>
 
@@ -1022,7 +1022,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         className="luxury-input w-16 p-1.5 rounded-lg text-right text-xs"
                       />
                     ) : (
-                      <span className="text-[#71717A]">—</span>
+                      <span className="text-slate-500 dark:text-slate-400">—</span>
                     )}
                   </td>
 
@@ -1032,7 +1032,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                       checked={it.is_active}
                       onChange={(e) => updateDraft(it.id, { is_active: e.target.checked })}
                       aria-label={`Aktifkan ${it.name}`}
-                      className="accent-[#D4AF37] w-4 h-4 cursor-pointer"
+                      className="accent-amber-600 dark:accent-[#f59e0b] w-4 h-4 cursor-pointer"
                     />
                   </td>
 
@@ -1070,7 +1070,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               <tr>
                 <td
                   colSpan={filterCat === 'all' ? 9 : 8}
-                  className="py-10 text-center text-xs text-[#71717A]"
+                  className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
                 >
                   Tidak ada titik ukur yang sesuai dengan filter saat ini.
                 </td>
@@ -1090,14 +1090,14 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
       >
         <form onSubmit={handleCreateNewItem} className="space-y-4">
           {addError && (
-            <div className="p-3 rounded-xl bg-red-500/12 border border-red-500/45 text-xs text-[#FCA5A5] font-semibold">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-red-700 dark:text-red-300 font-semibold">
               {addError}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Nama Titik *
               </label>
               <input
@@ -1111,7 +1111,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Kode Sistem / ID Unik
               </label>
               <input
@@ -1128,7 +1128,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Kategori *
               </label>
               <select
@@ -1152,10 +1152,10 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Zona Area *
               </label>
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0B0D12] border border-white/[0.10]">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
                 {(['Area Luar', 'Area Dalam'] as const).map((z) => (
                   <button
                     key={z}
@@ -1164,9 +1164,9 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     className={`py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                       newZone === z
                         ? z === 'Area Luar'
-                          ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
-                          : 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
-                        : 'text-[#71717A] hover:text-[#E4E4E7]'
+                          ? 'bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-400/50'
+                          : 'bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-400/50'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
                     }`}
                   >
                     {z}
@@ -1176,7 +1176,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Master Grup Laporan *
               </label>
               {newGroupIsCustom ? (
@@ -1195,7 +1195,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                       setNewGroupIsCustom(false);
                       setNewGroup(masterGroupNames[0] || newZone);
                     }}
-                    className="text-xs text-[#A1A1AA] hover:text-white px-2 cursor-pointer"
+                    className="text-xs text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-white px-2 cursor-pointer"
                   >
                     List
                   </button>
@@ -1226,7 +1226,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Satuan
               </label>
               <input
@@ -1239,7 +1239,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Tipe Input
               </label>
               <select
@@ -1254,23 +1254,23 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
 
             <div className="flex items-end pb-2 gap-4">
-              <label className="flex items-center gap-2 text-xs text-[#E4E4E7] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newIsActive}
                   onChange={(e) => setNewIsActive(e.target.checked)}
-                  className="accent-[#D4AF37] w-4 h-4"
+                  className="accent-amber-600 dark:accent-[#f59e0b] w-4 h-4"
                 />
                 Status Aktif
               </label>
 
               {newCatPreset !== 'suhu' && newTipeInput === 'angka' && (
-                <label className="flex items-center gap-2 text-xs text-[#E4E4E7] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={newKumulatif}
                     onChange={(e) => setNewKumulatif(e.target.checked)}
-                    className="accent-[#D4AF37]"
+                    className="accent-amber-600 dark:accent-[#f59e0b]"
                   />
                   Kumulatif
                 </label>
@@ -1281,7 +1281,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
           {newTipeInput === 'angka' ? (
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                   Min (Opsional)
                 </label>
                 <input
@@ -1294,7 +1294,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                   Max (Opsional)
                 </label>
                 <input
@@ -1307,7 +1307,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                   Margin (±)
                 </label>
                 <input
@@ -1322,7 +1322,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
             </div>
           ) : (
             <div>
-              <label className="text-xs font-semibold text-[#E4E4E7] block mb-1">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Opsi Pilihan (pisahkan dengan koma)
               </label>
               <input

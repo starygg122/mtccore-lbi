@@ -290,44 +290,44 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
     >
       <div className="space-y-4">
         {/* Heading Konfirmasi Utama */}
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0 mt-0.5">
-            <FlaticonIcon name="check-circle" variant="sr" size="lg" className="text-emerald-400" />
+        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0 mt-0.5">
+            <FlaticonIcon name="check-circle" variant="sr" size="lg" className="text-emerald-700 dark:text-emerald-400" />
           </div>
           <div className="space-y-1 min-w-0">
-            <p className="text-sm font-bold text-[#F8FAFC] leading-snug">{headingText}</p>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc] leading-snug">{headingText}</p>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Shift {payload.shift} • Tanggal{' '}
-              <strong className="text-[#E4E4E7]">{summary.dateStr}</strong> • Waktu Monitoring{' '}
-              <strong className="text-[#F3DC99] font-mono">{summary.timeRangeStr}</strong>
+              <strong className="text-slate-700 dark:text-slate-200">{summary.dateStr}</strong> • Waktu Monitoring{' '}
+              <strong className="text-amber-800 dark:text-amber-300 font-mono">{summary.timeRangeStr}</strong>
               {payload.mode === 'Test' && (
-                <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                <span className="ml-2 inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/40">
                   Mode Latihan
                 </span>
               )}
             </p>
-            <p className="text-xs text-[#A1A1AA]">
-              PIC: <strong className="text-[#E4E4E7]">{summary.picStr}</strong>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
+              PIC: <strong className="text-slate-700 dark:text-slate-200">{summary.picStr}</strong>
             </p>
           </div>
         </div>
 
         {/* Badge Peringatan Merah jika ada temuan ABNORMAL */}
         {summary.abnormalCount > 0 ? (
-          <div className="p-4 rounded-2xl bg-red-500/12 border border-red-500/45 space-y-2.5">
+          <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/25 border border-red-500/60 text-xs font-bold text-red-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/25 border border-red-500/60 text-xs font-bold text-red-700 dark:text-red-300">
                   <FlaticonIcon
                     name="triangle-warning"
                     variant="sr"
                     size="sm"
-                    className="text-red-400"
+                    className="text-red-600 dark:text-red-400"
                   />
                   PERINGATAN: {summary.abnormalCount} Temuan ABNORMAL
                 </span>
               </div>
-              <span className="text-[11px] font-semibold text-red-300">
+              <span className="text-[11px] font-semibold text-red-700 dark:text-red-300">
                 Auto-tag eskalasi WA aktif
               </span>
             </div>
@@ -342,7 +342,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
                     {it.groupName} — {it.name}
                   </span>
                   <span className="font-mono text-[11px]">
-                    <strong className="text-red-300">{formatActualValueWithUnit(it, 'OFF')}</strong>{' '}
+                    <strong className="text-red-700 dark:text-red-300">{formatActualValueWithUnit(it, 'OFF')}</strong>{' '}
                     <span className="text-red-200/75">
                       (Std: {formatStandardThreshold(it.minVal, it.maxVal, it.unit)})
                     </span>
@@ -352,7 +352,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
             </ul>
           </div>
         ) : (
-          <div className="p-3 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 flex items-center justify-between gap-2 text-xs text-emerald-300">
+          <div className="p-3 rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 flex items-center justify-between gap-2 text-xs text-emerald-700 dark:text-emerald-300">
             <span className="font-semibold flex items-center gap-1.5">
               <FlaticonIcon name="shield-check" variant="sr" size="sm" />
               Seluruh titik monitoring dalam kondisi NORMAL (tidak ada eskalasi tag WA).
@@ -365,9 +365,9 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
         )}
 
         {/* Status Pembuatan PDF */}
-        <div className="p-3.5 rounded-xl bg-[#0B0D12] border border-white/[0.08] space-y-2">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 space-y-2">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#E4E4E7] flex items-center gap-2">
+            <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
               <FlaticonIcon
                 name={pdfGenerating ? 'refresh' : pdfResult ? 'check-circle' : 'document'}
                 variant="sr"
@@ -375,10 +375,10 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
                 spin={pdfGenerating}
                 className={
                   pdfGenerating
-                    ? 'text-[#E8C670]'
+                    ? 'text-amber-700 dark:text-amber-300'
                     : pdfResult
-                    ? 'text-emerald-400'
-                    : 'text-[#A1A1AA]'
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-[#475569] dark:text-slate-400'
                 }
               />
               {pdfGenerating
@@ -388,23 +388,23 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
                 : 'Menunggu pembuatan PDF...'}
             </span>
             {pdfResult && (
-              <span className="text-[11px] font-mono text-[#A1A1AA] shrink-0">
+              <span className="text-[11px] font-mono text-[#475569] dark:text-slate-400 shrink-0">
                 {(pdfResult.blob.size / 1024 / 1024).toFixed(2)} MB
               </span>
             )}
           </div>
 
           {pdfGenerating && (
-            <div className="w-full h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-slate-100/80 dark:bg-white/[0.05] rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#D4AF37] to-[#F3DC99] transition-all duration-200"
+                className="h-full bg-[#f59e0b] transition-colors duration-200"
                 style={{ width: `${Math.max(12, progressPct)}%` }}
               />
             </div>
           )}
 
           {pdfError && (
-            <p className="text-xs font-semibold text-[#FCA5A5] flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
               <FlaticonIcon name="shield-exclamation" variant="sr" size="sm" />
               {pdfError}
             </p>
@@ -412,19 +412,19 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
         </div>
 
         {shareFeedback && (
-          <div className="p-3 rounded-xl bg-sky-500/12 border border-sky-400/35 text-xs text-sky-200 flex items-start gap-2">
-            <FlaticonIcon name="check-circle" variant="sr" size="sm" className="text-sky-400 mt-0.5" />
+          <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/35 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2">
+            <FlaticonIcon name="check-circle" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 mt-0.5" />
             <span>{shareFeedback}</span>
           </div>
         )}
 
         {/* Preview Teks WA (Opsional buka/tutup + Salin Teks) */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#0B0D12] overflow-hidden">
-          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.06]">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] overflow-hidden">
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-700/60">
             <button
               type="button"
               onClick={() => setShowTextPreview((v) => !v)}
-              className="text-xs font-semibold text-[#E4E4E7] hover:text-[#F3DC99] flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
             >
               <FlaticonIcon
                 name={showTextPreview ? 'angle-small-down' : 'angle-small-right'}
@@ -435,7 +435,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
             <button
               type="button"
               onClick={() => void handleCopyTextOnly()}
-              className="text-[11px] font-semibold text-[#E8C670] hover:underline cursor-pointer"
+              className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
             >
               Salin Teks
             </button>

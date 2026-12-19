@@ -93,47 +93,47 @@ export const PmStandaloneChecklistPage: React.FC<PmStandaloneChecklistPageProps>
   );
 
   return (
-    <div className="min-h-dvh h-dvh w-full overflow-y-auto overflow-x-hidden bg-[#07080B] text-[#F8FAFC] flex flex-col lenis-scroller">
+    <div className="min-h-dvh h-dvh w-full overflow-y-auto overflow-x-hidden bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc] flex flex-col lenis-scroller">
       <ShiftGateModal />
 
       {/* Top Sticky Bar Standalone Checklist */}
-      <header className="sticky top-0 z-30 bg-[#080A0E]/95 backdrop-blur-md border-b border-white/[0.08] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/60 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#F3DC99] flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
             <FlaticonIcon name="clipboard-list-check" variant="sr" size="md" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-[#E8C670]">
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                 Input Preventive Maintenance · Tab Independen
               </span>
               {resolvedAsset?.asset_code && (
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#141821] border border-white/[0.08] text-[#CBD5E1]">
+                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
                   {resolvedAsset.asset_code}
                 </span>
               )}
             </div>
-            <h1 className="text-sm font-semibold text-[#F8FAFC] truncate">
+            <h1 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
               {resolvedAsset?.asset_name || resolvedPlan?.mesin || route.machineId || 'Mesin PM'}
             </h1>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#0f172a] border border-white/[0.08] text-[11px] font-mono tabular-nums text-[#cbd5e1]">
-            <span className="text-[#38bdf8] font-bold">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
+            <span className="text-sky-700 dark:text-[#38bdf8] font-bold">
               {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}
             </span>
-            <span className="text-[#64748b]">·</span>
+            <span className="text-slate-500 dark:text-slate-400">·</span>
             <span>{operationalDate || wibDate}</span>
-            <span className="text-[#64748b]">·</span>
-            <span className="text-[#f59e0b] font-semibold">{serverWibTimeFull} WIB</span>
+            <span className="text-slate-500 dark:text-slate-400">·</span>
+            <span className="text-amber-700 dark:text-[#f59e0b] font-semibold">{serverWibTimeFull} WIB</span>
           </div>
 
           <button
             type="button"
             onClick={() => openTeamModal(true)}
-            className="luxury-tactile h-8 px-2.5 rounded-lg border bg-[#0E1117] border-[#38bdf8]/35 text-[#38bdf8] hover:bg-[#141821] flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold"
+            className="luxury-tactile h-8 px-2.5 rounded-lg border bg-white dark:bg-[#152033] border-sky-300 dark:border-[#38bdf8]/45 text-sky-700 dark:text-[#38bdf8] hover:bg-slate-100 dark:hover:bg-[#1e293b] flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold"
           >
             <FlaticonIcon name="users" size="sm" />
             <span>Tim Shift ({activeTechnicians.length})</span>
@@ -143,7 +143,7 @@ export const PmStandaloneChecklistPage: React.FC<PmStandaloneChecklistPageProps>
             <button
               type="button"
               onClick={openShiftSwitchModal}
-              className="luxury-tactile h-8 px-2.5 rounded-lg border bg-[#f59e0b]/20 border-[#f59e0b]/60 text-[#f59e0b] hover:bg-[#f59e0b]/30 flex items-center gap-1.5 cursor-pointer text-[11px] font-bold"
+              className="luxury-tactile h-8 px-2.5 rounded-lg border bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/70 dark:border-[#f59e0b]/50 text-amber-700 dark:text-[#f59e0b] hover:bg-[#f59e0b]/30 flex items-center gap-1.5 cursor-pointer text-[11px] font-bold"
             >
               <FlaticonIcon name="clock" variant="sr" size="sm" />
               <span>Ganti Shift</span>

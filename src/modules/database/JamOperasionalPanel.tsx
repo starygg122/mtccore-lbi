@@ -173,7 +173,7 @@ export const JamOperasionalPanel: React.FC = () => {
   if (!canEdit) {
     return (
       <div className="w-full px-3 sm:px-5 lg:px-6 py-4">
-        <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-red-200">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
           Akses terbatas. Pengaturan Jam Operasional Shift &amp; Pengisian Menu hanya tersedia untuk Admin / Super Admin.
         </div>
       </div>
@@ -327,39 +327,39 @@ export const JamOperasionalPanel: React.FC = () => {
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 space-y-5 pb-16">
       {/* Compact Header Bar */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-semibold text-[#F8FAFC] flex items-center gap-2">
-            <FlaticonIcon name="clock" size="md" className="text-[#E8C670]" />
+          <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
+            <FlaticonIcon name="clock" size="md" className="text-amber-700 dark:text-amber-300" />
             Jam Operasional Shift &amp; Pengisian Menu
           </h2>
-          <p className="text-xs text-[#A1A1AA] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Atur jam shift utama (acuan zona irisan 30 menit) dan jendela pengisian khusus 4 modul operasional dalam 1 halaman ringkas.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl bg-[#07080B] border border-white/[0.08] px-3 py-2 text-xs">
+        <div className="flex items-center gap-2 rounded-xl bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 px-3 py-2 text-xs">
           <StatusBadge tone={isSynced ? 'normal' : 'waspada'} label={isSynced ? 'Server WIB' : 'Sync'} />
-          <span className="font-mono text-[#E4E4E7] tabular-nums">{wibDate}</span>
-          <span className="font-mono font-bold text-[#F3DC99] tabular-nums">{wibTimeFull}</span>
+          <span className="font-mono text-slate-700 dark:text-slate-200 tabular-nums">{wibDate}</span>
+          <span className="font-mono font-bold text-amber-800 dark:text-amber-300 tabular-nums">{wibTimeFull}</span>
         </div>
       </div>
 
       {/* SECTION 1: JAM SHIFT */}
-      <section className="bg-[#0E1117] rounded-2xl border border-[#D4AF37]/25 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+      <section className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[10px] font-bold uppercase tracking-wider text-[#F3DC99]">
+              <span className="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
                 Section 1
               </span>
-              <h3 className="text-sm sm:text-base font-semibold text-[#F8FAFC]">Jam Shift</h3>
+              <h3 className="text-sm sm:text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">Jam Shift</h3>
             </div>
-            <p className="text-[11px] text-[#A1A1AA] mt-1">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1">
               Menetapkan jam kerja Shift 1–3 (termasuk zona irisan 30 menit) &amp; kuota slot teknisi. Saat waktu WIB masuk ke zona irisan, pilihan 2 shift di modal teknisi otomatis mengikuti konfigurasi ini.
             </p>
           </div>
-          {loadingRules && <span className="text-xs text-[#A1A1AA]">Memuat Jam Shift...</span>}
+          {loadingRules && <span className="text-xs text-[#475569] dark:text-slate-400">Memuat Jam Shift...</span>}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -371,11 +371,11 @@ export const JamOperasionalPanel: React.FC = () => {
             return (
               <div
                 key={code}
-                className="rounded-xl bg-[#07080B] border border-white/[0.08] p-3.5 space-y-3"
+                className="rounded-xl bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#F3DC99] text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
                       S{idx + 1}
                     </span>
                     <input
@@ -391,7 +391,7 @@ export const JamOperasionalPanel: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block mb-1">Jam Mulai</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Jam Mulai</label>
                     <input
                       type="time"
                       value={rule.work_start}
@@ -400,7 +400,7 @@ export const JamOperasionalPanel: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block mb-1">Jam Selesai</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Jam Selesai</label>
                     <input
                       type="time"
                       value={rule.work_end}
@@ -409,7 +409,7 @@ export const JamOperasionalPanel: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] text-[#A1A1AA] block mb-1">Max Slot Tek.</label>
+                    <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-1">Max Slot Tek.</label>
                     <input
                       type="number"
                       min={1}
@@ -423,9 +423,9 @@ export const JamOperasionalPanel: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] bg-[#0E1117] border border-white/[0.06] rounded-lg px-2.5 py-1.5">
-                  <span className="text-[#71717A]">{ov.label}:</span>
-                  <span className="font-mono text-[#E4E4E7] tabular-nums">{ov.range}</span>
+                <div className="flex items-center justify-between text-[11px] bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-lg px-2.5 py-1.5">
+                  <span className="text-slate-500 dark:text-slate-400">{ov.label}:</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-200 tabular-nums">{ov.range}</span>
                 </div>
               </div>
             );
@@ -435,7 +435,7 @@ export const JamOperasionalPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="text-xs min-h-[20px]">
             {sec1Msg && (
-              <span className={sec1Msg.type === 'ok' ? 'text-[#6EE7B7]' : 'text-[#FCA5A5]'}>
+              <span className={sec1Msg.type === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>
                 {sec1Msg.text}
               </span>
             )}
@@ -453,18 +453,18 @@ export const JamOperasionalPanel: React.FC = () => {
       </section>
 
       {/* SECTION 2: JAM PENGISIAN MENU */}
-      <section className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+      <section className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.10] text-[10px] font-bold uppercase tracking-wider text-[#E4E4E7]">
+              <span className="px-2 py-0.5 rounded-md bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200 dark:border-slate-700/60 text-[10px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
                 Section 2
               </span>
-              <h3 className="text-sm sm:text-base font-semibold text-[#F8FAFC]">
+              <h3 className="text-sm sm:text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Jam Pengisian Menu
               </h3>
             </div>
-            <p className="text-[11px] text-[#A1A1AA] mt-1">
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-1">
               Jendela mulai isi, selesai isi, dan batas extend/waktu edit (menit) per shift khusus untuk 4 modul operasional.
             </p>
           </div>
@@ -475,7 +475,7 @@ export const JamOperasionalPanel: React.FC = () => {
                 key={sNo}
                 type="button"
                 onClick={() => handleSyncShiftToModuleRow(sNo)}
-                className="px-2.5 py-1 rounded-lg bg-[#07080B] border border-white/[0.08] hover:border-[#D4AF37]/40 text-[11px] text-[#A1A1AA] hover:text-[#F3DC99] cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] text-[#475569] dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 cursor-pointer transition-colors"
                 title={`Salin Jam Mulai & Jam Selesai Shift ${sNo} ke semua modul Shift ${sNo}`}
               >
                 Samakan S{sNo} ke Jam Shift
@@ -484,16 +484,16 @@ export const JamOperasionalPanel: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-white/[0.08]">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/60">
           <table className="w-full text-xs text-left min-w-[880px]">
             <thead>
-              <tr className="bg-[#07080B] border-b border-white/[0.08] text-[11px] text-[#A1A1AA]">
+              <tr className="bg-[#f8fafc] dark:bg-[#0f172a] border-b border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
                 <th className="py-2.5 px-3 font-semibold w-[220px]">Menu / Modul (4 Modul)</th>
                 {[1, 2, 3].map((shiftNo) => (
                   <th key={shiftNo} className="py-2.5 px-3 font-semibold">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[#F3DC99]">Shift {shiftNo}</span>
-                      <span className="text-[10px] font-mono text-[#71717A]">
+                      <span className="text-amber-800 dark:text-amber-300">Shift {shiftNo}</span>
+                      <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
                         {shiftDrafts[`SHIFT_${shiftNo}` as ShiftCode]?.work_start || '--:--'} -{' '}
                         {shiftDrafts[`SHIFT_${shiftNo}` as ShiftCode]?.work_end || '--:--'}
                       </span>
@@ -502,17 +502,17 @@ export const JamOperasionalPanel: React.FC = () => {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.06]">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {MODULE_META.map((mod) => (
-                <tr key={mod.key} className="bg-[#0E1117]/60 hover:bg-white/[0.02]">
+                <tr key={mod.key} className="bg-white/60 dark:bg-[#152033]/60 hover:bg-white/[0.02]">
                   <td className="py-3 px-3 align-top">
                     <div className="flex items-start gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-[#D4AF37]/10 border border-[#D4AF37]/25 flex items-center justify-center shrink-0 mt-0.5">
-                        <FlaticonIcon name={mod.icon} size="xs" className="text-[#E8C670]" />
+                      <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center shrink-0 mt-0.5">
+                        <FlaticonIcon name={mod.icon} size="xs" className="text-amber-700 dark:text-amber-300" />
                       </div>
                       <div>
-                        <p className="font-semibold text-[#F8FAFC] leading-tight">{mod.label}</p>
-                        <p className="text-[11px] text-[#71717A] mt-0.5 leading-snug">
+                        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-tight">{mod.label}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                           {mod.subtitle}
                         </p>
                       </div>
@@ -523,7 +523,7 @@ export const JamOperasionalPanel: React.FC = () => {
                     const cell = moduleDrafts[shiftNo]?.module_windows?.[mod.key];
                     if (!cell) {
                       return (
-                        <td key={shiftNo} className="py-3 px-3 text-[#71717A]">
+                        <td key={shiftNo} className="py-3 px-3 text-slate-500 dark:text-slate-400">
                           Memuat...
                         </td>
                       );
@@ -536,12 +536,12 @@ export const JamOperasionalPanel: React.FC = () => {
                         <div
                           className={`rounded-xl border p-2.5 space-y-2 ${
                             cell.enabled
-                              ? 'bg-[#07080B] border-white/[0.08]'
-                              : 'bg-[#07080B]/40 border-white/[0.04] opacity-60'
+                              ? 'bg-[#f8fafc] dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/60'
+                              : 'bg-[#f8fafc]/40 dark:bg-[#0f172a]/40 border-slate-200 dark:border-slate-700/60 opacity-60'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#E4E4E7] cursor-pointer">
+                            <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={cell.enabled}
@@ -550,18 +550,18 @@ export const JamOperasionalPanel: React.FC = () => {
                                     enabled: e.target.checked,
                                   })
                                 }
-                                className="accent-[#D4AF37] rounded cursor-pointer"
+                                className="accent-amber-600 dark:accent-[#f59e0b] rounded cursor-pointer"
                               />
                               <span>{cell.enabled ? 'Aktif' : 'Nonaktif'}</span>
                             </label>
-                            <span className="text-[10px] font-mono text-[#E8C670] tabular-nums">
+                            <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300 tabular-nums">
                               Batas {autoDeadline}
                             </span>
                           </div>
 
                           <div className="grid grid-cols-3 gap-1.5">
                             <div>
-                              <span className="text-[10px] text-[#71717A] block mb-0.5">Mulai</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Mulai</span>
                               <input
                                 type="time"
                                 disabled={!cell.enabled}
@@ -575,7 +575,7 @@ export const JamOperasionalPanel: React.FC = () => {
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-[#71717A] block mb-0.5">Selesai</span>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Selesai</span>
                               <input
                                 type="time"
                                 disabled={!cell.enabled}
@@ -589,7 +589,7 @@ export const JamOperasionalPanel: React.FC = () => {
                               />
                             </div>
                             <div>
-                              <span className="text-[10px] text-[#71717A] block mb-0.5">
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">
                                 Extend (m)
                               </span>
                               <input
@@ -623,7 +623,7 @@ export const JamOperasionalPanel: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="text-xs min-h-[20px]">
             {sec2Msg && (
-              <span className={sec2Msg.type === 'ok' ? 'text-[#6EE7B7]' : 'text-[#FCA5A5]'}>
+              <span className={sec2Msg.type === 'ok' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-700 dark:text-red-300'}>
                 {sec2Msg.text}
               </span>
             )}

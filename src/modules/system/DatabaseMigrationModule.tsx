@@ -89,7 +89,7 @@ export const DatabaseMigrationModule: React.FC = () => {
 
   if (!isSA) {
     return (
-      <div className="rounded-2xl bg-[#0E1117] border border-red-500/35 p-6 text-xs text-[#FCA5A5]">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300">
         Akses ditolak. Panel Migrasi &amp; Input Database Fase 7 hanya tersedia untuk Super Admin.
       </div>
     );
@@ -147,15 +147,15 @@ export const DatabaseMigrationModule: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Header Panel */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs font-medium text-[#E8C670]">
+          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
             Fase 7 · Pipeline Migrasi &amp; Input Database Terverifikasi
           </p>
-          <h2 className="text-lg font-semibold text-[#F8FAFC] mt-0.5">
+          <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
             Migrasi Database Warisan ke Supabase
           </h2>
-          <p className="text-xs text-[#94A3B8] mt-0.5">
+          <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
             Impor langsung file Excel (`CMMS MTC Database.xlsx`, `Gudangku - Upd merged CostCo.xlsx`) &amp; JSON denah (`lbi_layout_lighting_db.json`) secara idempoten tanpa duplikasi.
           </p>
         </div>
@@ -190,20 +190,20 @@ export const DatabaseMigrationModule: React.FC = () => {
           <SkeletonCard lines={3} />
         </div>
       ) : summaryQuery.error ? (
-        <div className="rounded-2xl bg-[#0E1117] border border-amber-500/35 p-4 text-xs text-[#FCD34D] space-y-1.5">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-amber-500/35 p-4 text-xs text-amber-800 dark:text-amber-300 space-y-1.5">
           <p className="font-semibold">RPC Fase 7 (`rpc_phase7_migration_summary`) belum terpasang di Supabase.</p>
-          <p className="text-[#CBD5E1]">
-            Jalankan file <code className="px-1.5 py-0.5 rounded bg-[#0B0D12] text-[#E8C670]">supabase/migrations/20261219_phase7_legacy_cleanup_and_indexes.sql</code> di Supabase SQL Editor terlebih dahulu, lalu klik Segarkan Hitungan.
+          <p className="text-slate-700 dark:text-slate-300">
+            Jalankan file <code className="px-1.5 py-0.5 rounded bg-slate-50 dark:bg-[#0b1220] text-amber-700 dark:text-amber-300">supabase/migrations/20261219_phase7_legacy_cleanup_and_indexes.sql</code> di Supabase SQL Editor terlebih dahulu, lalu klik Segarkan Hitungan.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Populasi Tabel Live vs Target Warisan
               </h3>
-              <p className="text-xs text-[#94A3B8] tabular-nums">
+              <p className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                 Terakhir diperiksa:{' '}
                 {summaryQuery.data?.checked_at
                   ? new Date(summaryQuery.data.checked_at).toLocaleString('id-ID')
@@ -234,26 +234,26 @@ export const DatabaseMigrationModule: React.FC = () => {
               return (
                 <div
                   key={item.key}
-                  className="rounded-xl bg-[#0B0D12] border border-white/[0.06] p-3 space-y-1.5"
+                  className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-medium text-[#94A3B8] truncate">
+                    <span className="text-[10px] font-medium text-[#475569] dark:text-slate-400 truncate">
                       {item.group}
                     </span>
                     <span
                       className={`text-[10px] font-semibold tabular-nums ${
-                        isReady ? 'text-[#6EE7B7]' : live > 0 ? 'text-[#FCD34D]' : 'text-[#94A3B8]'
+                        isReady ? 'text-emerald-700 dark:text-emerald-300' : live > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-[#475569] dark:text-slate-400'
                       }`}
                     >
                       {pct}%
                     </span>
                   </div>
-                  <p className="text-xs font-medium text-[#F8FAFC] truncate" title={item.label}>
+                  <p className="text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] truncate" title={item.label}>
                     {item.label}
                   </p>
-                  <p className="text-sm font-semibold text-[#E8C670] tabular-nums">
+                  <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
                     {live.toLocaleString('id-ID')}{' '}
-                    <span className="text-[11px] font-normal text-[#64748B]">
+                    <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400">
                       / {item.target.toLocaleString('id-ID')}
                     </span>
                   </p>
@@ -265,16 +265,16 @@ export const DatabaseMigrationModule: React.FC = () => {
       )}
 
       {/* Impor Langsung File Excel / JSON */}
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-4">
+      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">
+            <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
               Impor Langsung ke Database dari Website
             </h3>
-            <p className="text-xs text-[#94A3B8] mt-0.5">
-              Pilih salah satu file warisan: <code className="text-[#CBD5E1]">CMMS MTC Database.xlsx</code>,{' '}
-              <code className="text-[#CBD5E1]">Gudangku - Upd merged CostCo.xlsx</code>, atau{' '}
-              <code className="text-[#CBD5E1]">lbi_layout_lighting_db.json</code>.
+            <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">
+              Pilih salah satu file warisan: <code className="text-slate-700 dark:text-slate-300">CMMS MTC Database.xlsx</code>,{' '}
+              <code className="text-slate-700 dark:text-slate-300">Gudangku - Upd merged CostCo.xlsx</code>, atau{' '}
+              <code className="text-slate-700 dark:text-slate-300">lbi_layout_lighting_db.json</code>.
             </p>
           </div>
           <div>
@@ -302,15 +302,15 @@ export const DatabaseMigrationModule: React.FC = () => {
         )}
 
         {inspected && (
-          <div className="rounded-xl bg-[#0B0D12] border border-[#D4AF37]/25 p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+          <div className="rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/60 pb-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/30 flex items-center justify-center text-[#E8C670]">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center text-amber-700 dark:text-amber-300">
                   <FlaticonIcon name="database" size="sm" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-[#F8FAFC]">{inspected.fileName}</p>
-                  <p className="text-[11px] text-[#94A3B8] tabular-nums">
+                  <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">{inspected.fileName}</p>
+                  <p className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
                     {inspected.kindLabel} · {(inspected.fileSizeBytes / 1024).toFixed(1)} KB
                   </p>
                 </div>
@@ -326,8 +326,8 @@ export const DatabaseMigrationModule: React.FC = () => {
                     key={dom.id}
                     className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
                       checked
-                        ? 'bg-[#141821] border-[#D4AF37]/40'
-                        : 'bg-[#0E1117] border-white/[0.06] opacity-75'
+                        ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40'
+                        : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 opacity-75'
                     }`}
                   >
                     <input
@@ -335,16 +335,16 @@ export const DatabaseMigrationModule: React.FC = () => {
                       checked={checked}
                       disabled={importing}
                       onChange={() => toggleDomain(dom.id)}
-                      className="mt-0.5 accent-[#D4AF37]"
+                      className="mt-0.5 accent-amber-600 dark:accent-[#f59e0b]"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#F8FAFC]">{dom.label}</span>
-                        <span className="text-[11px] font-semibold text-[#E8C670] tabular-nums shrink-0">
+                        <span className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">{dom.label}</span>
+                        <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
                           {dom.rowCount.toLocaleString('id-ID')} baris
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#94A3B8] mt-0.5">{dom.description}</p>
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5">{dom.description}</p>
                     </div>
                   </label>
                 );
@@ -352,16 +352,16 @@ export const DatabaseMigrationModule: React.FC = () => {
             </div>
 
             {progress && (
-              <div className="space-y-1.5 rounded-xl bg-[#141821] border border-white/[0.08] p-3">
+              <div className="space-y-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 p-3">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#F8FAFC] font-medium">{progress.stepLabel}</span>
-                  <span className="text-[#E8C670] font-semibold tabular-nums">
+                  <span className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{progress.stepLabel}</span>
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold tabular-nums">
                     {progress.completedSteps + 1} / {progress.totalSteps}
                   </span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#07080B] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#f8fafc] dark:bg-[#0f172a] overflow-hidden">
                   <div
-                    className="h-full bg-[#D4AF37] transition-[width] duration-200"
+                    className="h-full bg-[#f59e0b] transition-[width] duration-200"
                     style={{
                       width: `${Math.round(((progress.completedSteps + 0.5) / progress.totalSteps) * 100)}%`,
                     }}
@@ -376,20 +376,20 @@ export const DatabaseMigrationModule: React.FC = () => {
 
             {importResults.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-[#6EE7B7]">
+                <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   Impor selesai — seluruh cache workspace telah disegarkan otomatis.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {importResults.map((res) => (
                     <div
                       key={res.domainId}
-                      className="rounded-xl bg-[#0E1117] border border-emerald-500/25 px-3 py-2 flex items-center justify-between gap-2"
+                      className="rounded-xl bg-white dark:bg-[#152033] border border-emerald-500/25 px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#F8FAFC] truncate">{res.label}</p>
-                        <p className="text-[11px] text-[#94A3B8] truncate">{res.detail}</p>
+                        <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">{res.label}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">{res.detail}</p>
                       </div>
-                      <span className="text-xs font-semibold text-[#6EE7B7] tabular-nums shrink-0">
+                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums shrink-0">
                         +{res.insertedOrUpdated.toLocaleString('id-ID')}
                       </span>
                     </div>
@@ -415,15 +415,15 @@ export const DatabaseMigrationModule: React.FC = () => {
 
       {/* Ringkasan Kesehatan Data Pasca-Impor */}
       {healthQuery.data && (
-        <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5 space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+              <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Hasil Pemeriksaan Kesehatan Data Pasca-Impor
               </h3>
-              <p className="text-xs text-[#94A3B8] tabular-nums">
+              <p className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                 {healthQuery.data.total_checks} aturan diperiksa · Skor Kesehatan:{' '}
-                <span className="text-[#E8C670] font-semibold">
+                <span className="text-amber-700 dark:text-amber-300 font-semibold">
                   {healthQuery.data.health_score}%
                 </span>
               </p>

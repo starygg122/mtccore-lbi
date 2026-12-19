@@ -1,17 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react';
+import React, { useState } from 'react';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
-import { useTabScroll } from '../layout/tabScrollContext';
-import { FlaticonIcon, type FlaticonName, type FlaticonSize, type FlaticonVariant } from './FlaticonIcon';
+import {
+  FlaticonIcon,
+  type FlaticonName,
+  type FlaticonSize,
+  type FlaticonVariant,
+} from './FlaticonIcon';
 
-gsap.registerPlugin(ScrollTrigger);
-
-/**
- * 1. GSAP Word-by-Word Reveal terikat ke scroller terisolasi milik Tab Keep-Alive.
- *    Otomatis menghormati `prefers-reduced-motion` melalui `gsap.matchMedia()`.
- */
 interface SplitHeadingProps {
   text: string;
   className?: string;
@@ -19,80 +14,14 @@ interface SplitHeadingProps {
   scrollerSelector?: string;
 }
 
-export const SplitWordHeading: React.FC<SplitHeadingProps> = ({
-  text,
-  className = '',
-  as: Tag = 'h1',
-  scrollerSelector,
-}) => {
-  const containerRef = useRef<HTMLHeadingElement | null>(null);
-  const tabScroll = useTabScroll();
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const words = el.querySelectorAll('.gsap-word');
-    const scrollerEl =
-      tabScroll?.scrollerRef.current ??
-      (scrollerSelector ? (el.closest(scrollerSelector) as HTMLElement | null) : undefined);
-
-    const mm = gsap.matchMedia();
-
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const ctx = gsap.context(() => {
-        gsap.fromTo(
-          words,
-          { y: 14, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.24,
-            stagger: 0.04,
-            ease: 'power3.out',
-            scrollTrigger: scrollerEl
-              ? {
-                  trigger: el,
-                  scroller: scrollerEl,
-                  start: 'top 92%',
-                  toggleActions: 'play none none none',
-                }
-              : {
-                  trigger: el,
-                  start: 'top 92%',
-                  toggleActions: 'play none none none',
-                },
-          }
-        );
-      }, el);
-
-      return () => ctx.revert();
-    });
-
-    mm.add('(prefers-reduced-motion: reduce)', () => {
-      gsap.set(words, { y: 0, opacity: 1 });
-    });
-
-    return () => mm.revert();
-  }, [text, scrollerSelector, tabScroll?.scrollerRef]);
-
-  return (
-    <Tag ref={containerRef} className={`${className} overflow-hidden`}>
-      {text.split(' ').map((word, idx) => (
-        <span
-          key={`${word}-${idx}`}
-          className="gsap-word inline-block mr-[0.28em] will-change-transform"
-        >
-          {word}
-        </span>
-      ))}
-    </Tag>
-  );
-};
-
 /**
- * 2. Motion Card Dark Luxury (GPU-only transform & opacity, hover sheen & tactile press `0.97`).
+ * Heading standar zero-delay (tanpa animasi word-by-word GSAP agar perpindahan halaman 0ms).
  */
+export const SplitWordHeading: React.FC<SplitHeadingProps> = React.memo(
+  ({ text, className = '', as: Tag = 'h1' }) => <Tag className={className}>{text}</Tag>
+);
+SplitWordHeading.displayName = 'SplitWordHeading';
+
 interface AnimatedCardProps {
   children: React.ReactNode;
   index?: number;
@@ -101,37 +30,18 @@ interface AnimatedCardProps {
   className?: string;
 }
 
-export const AnimatedCard: React.FC<AnimatedCardProps> = ({
-  children,
-  index = 0,
-  onClick,
-  interactive,
-  className = '',
-}) => {
-  const isInteractive = interactive ?? Boolean(onClick);
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{
-        duration: 0.22,
-        delay: Math.min(index, 6) * 0.04,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      whileTap={isInteractive ? { scale: 0.97 } : undefined}
-      onClick={onClick}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-};
-
 /**
- * 3. Tombol Utama Dark Luxury dengan Tactile Press GPU (`scale: 0.97`) & Flaticon UIcons.
- *    Varian `gold` & `primary` memakai gradasi Champagne Gold dengan teks gelap `#0B0D12` agar kontras tajam.
+ * Kontainer kartu instan tanpa delay stagger masuk.
  */
+export const AnimatedCard: React.FC<AnimatedCardProps> = React.memo(
+  ({ children, onClick, className = '' }) => (
+    <div onClick={onClick} className={className}>
+      {children}
+    </div>
+  )
+);
+AnimatedCard.displayName = 'AnimatedCard';
+
 type TactileVariant =
   | 'gold'
   | 'obsidian'
@@ -141,7 +51,7 @@ type TactileVariant =
   | 'ghost'
   | 'emerald';
 
-interface TactileButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref' | 'children'> {
+interface TactileButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: TactileVariant;
   icon?: FlaticonName;
   iconVariant?: FlaticonVariant;
@@ -151,39 +61,37 @@ interface TactileButtonProps extends Omit<HTMLMotionProps<'button'>, 'ref' | 'ch
 }
 
 const BUTTON_VARIANTS: Record<TactileVariant, string> = {
-  gold: 'luxury-btn-gold border border-[#F3DC99]/40',
-  primary: 'luxury-btn-gold border border-[#F3DC99]/40',
+  gold: 'luxury-btn-gold border border-amber-500/40 dark:border-amber-400/35',
+  primary: 'luxury-btn-gold border border-amber-500/40 dark:border-amber-400/35',
   obsidian:
-    'bg-[#141821] hover:bg-[#181C26] text-[#F8FAFC] border border-[#D4AF37]/30 hover:border-[#D4AF37]/55 shadow-[var(--shadow-luxury-card)]',
+    'bg-slate-900 hover:bg-slate-800 dark:bg-[#1e293b] dark:hover:bg-[#273549] text-white dark:text-[#f8fafc] border border-slate-800 dark:border-amber-500/35 shadow-xs',
   secondary:
-    'bg-[#141821] hover:bg-[#1C2230] text-[#E4E4E7] border border-white/[0.10] hover:border-white/[0.20] shadow-[var(--shadow-luxury-card)]',
+    'bg-white hover:bg-slate-50 dark:bg-[#1e293b] dark:hover:bg-[#273549] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-xs',
   danger:
-    'bg-red-500/18 hover:bg-red-500/28 text-[#FCA5A5] border border-red-500/40 shadow-[var(--shadow-luxury-card)]',
+    'bg-red-50 hover:bg-red-100 dark:bg-red-500/15 dark:hover:bg-red-500/25 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/40',
   emerald:
-    'bg-emerald-500/18 hover:bg-emerald-500/28 text-[#6EE7B7] border border-emerald-500/40 shadow-[var(--shadow-luxury-card)]',
+    'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40',
   ghost:
-    'bg-transparent hover:bg-white/[0.06] text-[#A1A1AA] hover:text-[#F8FAFC] border border-transparent',
+    'bg-transparent hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-[#f8fafc] border border-transparent',
 };
 
-export const TactileButton: React.FC<TactileButtonProps> = ({
-  variant = 'gold',
-  icon,
-  iconVariant = 'rr',
-  iconSize = 'sm',
-  iconPosition = 'left',
-  className = '',
-  disabled,
-  type = 'button',
-  children,
-  ...rest
-}) => {
-  return (
-    <motion.button
+export const TactileButton: React.FC<TactileButtonProps> = React.memo(
+  ({
+    variant = 'gold',
+    icon,
+    iconVariant = 'rr',
+    iconSize = 'sm',
+    iconPosition = 'left',
+    className = '',
+    disabled,
+    type = 'button',
+    children,
+    ...rest
+  }) => (
+    <button
       type={type}
       disabled={disabled}
-      whileTap={disabled ? undefined : { scale: 0.97 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-[transform,background-color,border-color,color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${className}`}
+      className={`luxury-tactile inline-flex items-center justify-center gap-1.5 rounded-lg font-medium cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${className}`}
       {...rest}
     >
       {icon && iconPosition === 'left' && (
@@ -193,13 +101,11 @@ export const TactileButton: React.FC<TactileButtonProps> = ({
       {icon && iconPosition === 'right' && (
         <FlaticonIcon name={icon} variant={iconVariant} size={iconSize} />
       )}
-    </motion.button>
-  );
-};
+    </button>
+  )
+);
+TactileButton.displayName = 'TactileButton';
 
-/**
- * 4. Recessed Dark Input berikon leading (`#0B0D12` + focus ring Champagne Gold).
- */
 interface LuxuryInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   icon?: FlaticonName;
@@ -214,35 +120,32 @@ export const LuxuryInput: React.FC<LuxuryInputProps> = ({
   containerClassName = '',
   className = '',
   ...rest
-}) => {
-  return (
-    <div className={containerClassName}>
-      {label && (
-        <label className="text-[11px] font-semibold text-[#A1A1AA] block mb-1.5">{label}</label>
-      )}
-      <div className="relative flex items-center">
-        {icon && (
-          <FlaticonIcon
-            name={icon}
-            size="md"
-            className="text-[#71717A] absolute left-3.5 pointer-events-none"
-          />
-        )}
-        <input
-          className={`luxury-input w-full rounded-xl py-2.5 text-xs ${
-            icon ? 'pl-10' : 'pl-3.5'
-          } ${rightSlot ? 'pr-10' : 'pr-3.5'} ${className}`}
-          {...rest}
+}) => (
+  <div className={containerClassName}>
+    {label && (
+      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
+        {label}
+      </label>
+    )}
+    <div className="relative flex items-center">
+      {icon && (
+        <FlaticonIcon
+          name={icon}
+          size="md"
+          className="text-slate-400 dark:text-slate-500 absolute left-3.5 pointer-events-none"
         />
-        {rightSlot && <div className="absolute right-2.5 flex items-center">{rightSlot}</div>}
-      </div>
+      )}
+      <input
+        className={`luxury-input w-full rounded-lg py-2 text-xs ${
+          icon ? 'pl-10' : 'pl-3'
+        } ${rightSlot ? 'pr-10' : 'pr-3'} ${className}`}
+        {...rest}
+      />
+      {rightSlot && <div className="absolute right-2.5 flex items-center">{rightSlot}</div>}
     </div>
-  );
-};
+  </div>
+);
 
-/**
- * 5. Luxury Gradient Active Accordion untuk detail PM/WO/FAQ di latar obsidian.
- */
 interface LuxuryAccordionProps {
   title: string;
   subtitle?: string;
@@ -264,37 +167,43 @@ export const LuxuryAccordion: React.FC<LuxuryAccordionProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border overflow-hidden transition-colors duration-200 ${
+      className={`rounded-xl border overflow-hidden ${
         open
-          ? 'bg-[#0E1117] border-[#D4AF37]/35 shadow-[var(--shadow-luxury-card)]'
-          : 'bg-[#0E1117]/80 border-white/[0.08] hover:border-white/[0.15]'
+          ? 'bg-white dark:bg-[#152033] border-amber-400/60 dark:border-amber-500/35 shadow-xs'
+          : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
       }`}
     >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`luxury-tactile w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer transition-[background-color,border-color,color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
           open
-            ? 'bg-[#141821] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] border-b border-[#D4AF37]/25'
-            : 'hover:bg-white/[0.03]'
+            ? 'bg-slate-50 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60'
+            : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-colors ${
+            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
               open
-                ? 'bg-[#D4AF37]/15 border-[#D4AF37]/40 text-[#F3DC99]'
-                : 'bg-[#141821] border-white/[0.08] text-[#A1A1AA]'
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300'
+                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400'
             }`}
           >
             <FlaticonIcon name={icon} variant={open ? 'sr' : 'rr'} size="sm" />
           </div>
           <div className="min-w-0">
-            <p className={`text-xs font-bold truncate ${open ? 'text-[#F3DC99]' : 'text-[#F8FAFC]'}`}>
+            <p
+              className={`text-xs font-semibold truncate ${
+                open ? 'text-amber-800 dark:text-amber-300' : 'text-[#0f172a] dark:text-[#f8fafc]'
+              }`}
+            >
               {title}
             </p>
-            {subtitle && <p className="text-[11px] text-[#A1A1AA] truncate">{subtitle}</p>}
+            {subtitle && (
+              <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">{subtitle}</p>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -302,33 +211,18 @@ export const LuxuryAccordion: React.FC<LuxuryAccordionProps> = ({
           <FlaticonIcon
             name="angle-small-down"
             size="md"
-            className={`transition-transform duration-[180ms] ${
-              open ? 'rotate-180 text-[#E8C670]' : 'text-[#71717A]'
+            className={`${
+              open ? 'rotate-180 text-amber-700 dark:text-amber-300' : 'text-slate-400 dark:text-slate-500'
             }`}
           />
         </div>
       </button>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="p-4 text-xs text-[#E4E4E7]"
-          >
-            {children}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && <div className="p-4 text-xs text-slate-700 dark:text-slate-200">{children}</div>}
     </div>
   );
 };
 
-/**
- * 6. Kompatibilitas mundur untuk SmoothScrollTab -> mendelegasikan ke TabScrollContainer terisolasi.
- */
 interface SmoothScrollTabProps {
   tabId?: string;
   isActive: boolean;

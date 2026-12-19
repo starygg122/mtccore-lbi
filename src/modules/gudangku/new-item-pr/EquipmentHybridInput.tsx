@@ -114,7 +114,7 @@ export const EquipmentHybridInput: React.FC<EquipmentHybridInputProps> = ({
             inputRef.current?.focus();
           }}
           aria-label="Pilih dari Master Equipment"
-          className="absolute right-1.5 p-1 text-[#71717A] hover:text-[#E8C670] cursor-pointer disabled:opacity-40"
+          className="absolute right-1.5 p-1 text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 cursor-pointer disabled:opacity-40"
         >
           <FlaticonIcon name="angle-small-down" size="xs" />
         </button>
@@ -131,7 +131,7 @@ export const EquipmentHybridInput: React.FC<EquipmentHybridInputProps> = ({
               left: `${coords.left}px`,
               width: `${coords.width}px`,
             }}
-            className="fixed z-[1100] max-h-60 overflow-y-auto rounded-xl bg-[#181C26] border border-white/[0.12] shadow-2xl p-1.5 lenis-scroller"
+            className="fixed z-[1100] max-h-60 overflow-y-auto rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700/60 shadow-2xl p-1.5 lenis-scroller"
           >
             {value.trim() && !assetId && (
               <button
@@ -141,7 +141,7 @@ export const EquipmentHybridInput: React.FC<EquipmentHybridInputProps> = ({
                   onChange(value.trim(), null);
                   setOpen(false);
                 }}
-                className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-[#F3DC99] hover:bg-[#D4AF37]/15 flex items-center gap-1.5 cursor-pointer mb-1 border-b border-white/[0.06]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 flex items-center gap-1.5 cursor-pointer mb-1 border-b border-slate-200 dark:border-slate-700/60"
               >
                 <FlaticonIcon name="edit" size="xs" />
                 <span className="truncate">Gunakan manual: &quot;{value.trim()}&quot;</span>
@@ -149,7 +149,7 @@ export const EquipmentHybridInput: React.FC<EquipmentHybridInputProps> = ({
             )}
 
             {filteredAssets.length === 0 ? (
-              <div className="px-2.5 py-2 text-[11px] text-[#71717A]">
+              <div className="px-2.5 py-2 text-[11px] text-slate-500 dark:text-slate-400">
                 Tidak ada di Master Equipment — tekan lanjut untuk input manual.
               </div>
             ) : (
@@ -167,12 +167,12 @@ export const EquipmentHybridInput: React.FC<EquipmentHybridInputProps> = ({
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-[#D4AF37]/20 text-[#F3DC99]'
-                        : 'text-[#E4E4E7] hover:bg-white/[0.06]'
+                        ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                     }`}
                   >
                     <div className="font-medium truncate">{asset.asset_name}</div>
-                    <div className="text-[10px] text-[#A1A1AA] font-mono truncate">
+                    <div className="text-[10px] text-[#475569] dark:text-slate-400 font-mono truncate">
                       {asset.asset_code} · {asset.lokasi || asset.facility}
                     </div>
                   </button>

@@ -49,7 +49,7 @@ export const LogBackupGridModule: React.FC = () => {
   if (!isAllowed) {
     return (
       <div className="p-6">
-        <div className="bg-[#0E1117] rounded-2xl border border-red-500/35 p-6 text-xs text-[#FCA5A5] font-medium">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-red-500/35 p-6 text-xs text-red-700 dark:text-red-300 font-medium">
           Akses ditolak. Log &amp; Backup Grid hanya untuk Admin dan Super Admin.
         </div>
       </div>
@@ -141,15 +141,11 @@ export const LogBackupGridModule: React.FC = () => {
   };
 
   return (
-    <div className="w-full px-4 sm:px-6 py-5 pb-20 space-y-6">
-      <div className="rounded-2xl bg-[#0E1117] border border-white/[0.08] p-5">
-        <p className="text-xs font-medium text-[#E8C670]">Sistem Administrasi</p>
-        <h1 className="text-xl font-semibold text-[#F8FAFC] mt-0.5">
-          Log &amp; Backup Grid per Domain Operasional
+    <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4">
+      <div className="rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-4 py-3">
+        <h1 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+          Log &amp; Backup
         </h1>
-        <p className="text-xs text-[#A1A1AA] mt-0.5">
-          Unduh cadangan per domain (WO, Preventive PM, Gudangku, dan Aktivitas Pengguna) dalam format Excel multi-sheet atau JSON.
-        </p>
       </div>
 
       {notice && <div className="px-4 py-2.5 rounded-xl mieruka-pill-normal text-xs">{notice}</div>}
@@ -159,25 +155,25 @@ export const LogBackupGridModule: React.FC = () => {
         {cards.map((c) => (
           <div
             key={c.domain}
-            className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 flex flex-col justify-between gap-4 shadow-[var(--shadow-luxury-card)]"
+            className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 flex flex-col justify-between gap-4 shadow-[var(--shadow-luxury-card)]"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#141821] border border-[#D4AF37]/30 text-[#E8C670] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                   <FlaticonIcon name={c.icon} variant="sr" size="lg" />
                 </div>
                 <div>
-                  <h2 className="text-sm font-semibold text-[#F8FAFC]">{c.title}</h2>
-                  <p className="text-xs text-[#A1A1AA] mt-0.5">{c.subtitle}</p>
+                  <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">{c.title}</h2>
+                  <p className="text-xs text-[#475569] dark:text-slate-400 mt-0.5">{c.subtitle}</p>
                 </div>
               </div>
-              <span className="text-2xl font-semibold tabular-nums text-[#F3DC99] shrink-0">
+              <span className="text-2xl font-semibold tabular-nums text-amber-800 dark:text-amber-300 shrink-0">
                 {c.primaryCount}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
-              <span className="text-[11px] text-[#71717A] tabular-nums">{c.secondaryInfo}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/60">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{c.secondaryInfo}</span>
               <div className="flex flex-wrap items-center gap-1.5">
                 <TactileButton
                   variant="gold"
@@ -212,15 +208,15 @@ export const LogBackupGridModule: React.FC = () => {
       </div>
 
       {/* System Error Logs */}
-      <div className="bg-[#0E1117] rounded-2xl border border-white/[0.08] p-5 space-y-3">
+      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-[#F8FAFC]">Log Error Sistem (`system_error_logs`)</h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <h2 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Log Error Sistem (`system_error_logs`)</h2>
+            <p className="text-xs text-[#475569] dark:text-slate-400">
               Catatan kendala runtime atau pengecualian server untuk diagnostik cepat.
             </p>
           </div>
-          <span className="text-xs font-mono tabular-nums text-[#A1A1AA]">{errorLogs.length} catatan</span>
+          <span className="text-xs font-mono tabular-nums text-[#475569] dark:text-slate-400">{errorLogs.length} catatan</span>
         </div>
 
         {errorLogs.length === 0 ? (
@@ -230,11 +226,11 @@ export const LogBackupGridModule: React.FC = () => {
             description="Sistem berjalan normal tanpa pengecualian yang tercatat di system_error_logs."
           />
         ) : (
-          <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] overflow-hidden">
+          <div className="divide-y divide-slate-200 dark:divide-slate-700/60 rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden">
             {errorLogs.slice(0, 20).map((err) => (
               <div
                 key={err.id}
-                className="px-4 py-3 bg-[#141821]/60 flex flex-wrap items-center justify-between gap-3 text-xs"
+                className="px-4 py-3 bg-slate-100/60 dark:bg-[#1e293b]/60 flex flex-wrap items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -242,12 +238,12 @@ export const LogBackupGridModule: React.FC = () => {
                       tone={err.resolved ? 'normal' : err.severity === 'critical' ? 'kritis' : 'waspada'}
                       label={err.resolved ? 'Selesai' : err.severity}
                     />
-                    <span className="font-mono text-[#E8C670]">{err.modul}</span>
-                    <span className="text-[11px] text-[#71717A] tabular-nums">
+                    <span className="font-mono text-amber-700 dark:text-amber-300">{err.modul}</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {new Date(err.occurred_at).toLocaleString('id-ID')}
                     </span>
                   </div>
-                  <p className="text-[#F8FAFC] truncate">{err.message}</p>
+                  <p className="text-[#0f172a] dark:text-[#f8fafc] truncate">{err.message}</p>
                 </div>
                 {!err.resolved && (
                   <TactileButton
