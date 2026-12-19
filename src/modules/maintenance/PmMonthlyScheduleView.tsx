@@ -3,16 +3,14 @@ import { createPortal } from 'react-dom';
 import { Download } from 'lucide-react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import type {
-  PmFrequency,
+  PmChecklistTemplate,
   PmHistoryRecord,
   PmPlanRecord,
   PmScheduleRevision,
 } from '../../hooks/useMaintenanceQueries';
 import {
-  useDeletePmPlan,
   usePmHistoriesByYear,
   useReorderPmAssets,
-  useSavePmPlan,
 } from '../../hooks/useMaintenanceQueries';
 import {
   MONTH_NAMES_ID,
@@ -34,8 +32,8 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
-import { DraggableModal } from '../../components/ui/DraggableModal';
 import { useTabStore } from '../../stores/useTabStore';
+import { PmAssetPlanEditorModal } from './PmAssetPlanEditorModal';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
@@ -84,6 +82,7 @@ interface PmMonthlyScheduleViewProps {
   assets: MasterAssetFull[];
   loadingAssets: boolean;
   plans: PmPlanRecord[];
+  templates?: PmChecklistTemplate[];
   revisions: PmScheduleRevision[];
   fallbackHistories: PmHistoryRecord[];
   wibDate: string;
@@ -91,6 +90,12 @@ interface PmMonthlyScheduleViewProps {
   canManage: boolean;
   onOpenCmmsCard: (assetId: string) => void;
   onOpenQrMonitoring?: () => void;
+  onOpenMasterChecklist?: (target: {
+    assetId: string;
+    machineName: string;
+    lokasi: string;
+    frekuensi: string;
+  }) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -98,34 +103,11 @@ type PageSizeOption = '15' | '25' | '50' | 'all';
 
 const YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030] as const;
 
-const FULL_FREQUENCIES: PmFrequency[] = [
-  'Harian',
-  'Mingguan',
-  '2 Mingguan',
-  'Bulanan',
-  '2 Bulanan',
-  '3 Bulanan',
-  '6 Bulanan',
-  'Tahunan',
-];
-
-const HARI_OPTIONS = [
-  'Bebas',
-  'Hari Kerja',
-  'Akhir Pekan',
-  'Senin',
-  'Selasa',
-  'Rabu',
-  'Kamis',
-  'Jumat',
-  'Sabtu',
-  'Minggu',
-];
-
 export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   assets,
   loadingAssets,
   plans,
+  templates = [],
   revisions,
   fallbackHistories,
   wibDate,
@@ -133,6 +115,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   canManage,
   onOpenCmmsCard,
   onOpenQrMonitoring,
+  onOpenMasterChecklist,
   onDirtyChange,
 }) => {
   const initialYear = useMemo(() => {
@@ -186,11 +169,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
-  const [newPlanFreq, setNewPlanFreq] = useState<PmFrequency>('Bulanan');
-  const [newPlanHari, setNewPlanHari] = useState<string>('Bebas');
-  const [newPlanMulai, setNewPlanMulai] = useState<string>('');
-  const [newPlanAkhir, setNewPlanAkhir] = useState<string>('');
-  const [newPlanCatatan, setNewPlanCatatan] = useState<string>('');
 
   const [tableScrollEl, setTableScrollEl] = useState<HTMLDivElement | null>(null);
 
@@ -198,8 +176,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     usePmHistoriesByYear(selectedYear);
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const reorderMutation = useReorderPmAssets();
-  const savePlanMutation = useSavePmPlan();
-  const deletePlanMutation = useDeletePmPlan();
 
   // Merge year-scoped histories with fallback histories (deduplicated by id)
   const mergedHistories = useMemo(() => {
@@ -598,44 +574,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     if (!asset) return null;
     return buildPmMachineCardData(asset, dataset);
   }, [cardAssetId, assets, dataset]);
-
-  const editAssetPlans = useMemo(() => {
-    if (!editPlanAsset) return [];
-    return dataset.plansByAssetId.get(editPlanAsset.id) || [];
-  }, [editPlanAsset, dataset]);
-
-  const handleAddPlanForAsset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editPlanAsset || !canManage) return;
-    try {
-      await savePlanMutation.mutateAsync({
-        asset_id: editPlanAsset.id,
-        lokasi: editPlanAsset.lokasi,
-        mesin: editPlanAsset.asset_name,
-        frekuensi: newPlanFreq,
-        hari_pelaksanaan: newPlanHari || 'Bebas',
-        mulai_plan: newPlanMulai || null,
-        akhir_plan: newPlanAkhir || null,
-        catatan: newPlanCatatan.trim(),
-        is_active: true,
-      });
-      setNewPlanCatatan('');
-      setNewPlanMulai('');
-      setNewPlanAkhir('');
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal menambah plan PM.');
-    }
-  };
-
-  const handleDeletePlan = async (planId: string) => {
-    if (!canManage) return;
-    if (!window.confirm('Hapus program/plan PM ini?')) return;
-    try {
-      await deletePlanMutation.mutateAsync(planId);
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal menghapus plan PM.');
-    }
-  };
 
   // Cell badge visual classes
   const getCellBadgeClass = (code: PmGridCell['code']) => {
@@ -1682,176 +1620,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       />
 
       {/* Modal Edit Mesin & Plan PM (Admin / Super Admin) */}
-      <DraggableModal
+      <PmAssetPlanEditorModal
         open={Boolean(editPlanAsset)}
+        asset={editPlanAsset}
+        allPlans={plans}
+        templates={templates}
+        canManage={canManage}
         onClose={() => setEditPlanAsset(null)}
-        title={editPlanAsset ? `Edit Plan PM · ${editPlanAsset.asset_name}` : 'Edit Plan PM'}
-        icon="calendar-check"
-        size="md"
-        footerLeft={
-          editPlanAsset ? (
-            <TactileButton
-              variant="secondary"
-              onClick={() => {
-                const id = editPlanAsset.id;
-                setEditPlanAsset(null);
-                onOpenCmmsCard(id);
-              }}
-              icon="microchip"
-              className="px-3 py-1.5 text-xs"
-            >
-              Buka Kartu Mesin CMMS
-            </TactileButton>
-          ) : undefined
-        }
-        footer={
-          editPlanAsset ? (
-            <TactileButton
-              variant="obsidian"
-              onClick={() => setEditPlanAsset(null)}
-              className="px-3.5 py-1.5 text-xs"
-            >
-              Selesai
-            </TactileButton>
-          ) : undefined
-        }
-      >
-        {editPlanAsset && (
-          <div className="space-y-4 text-xs">
-            {/* Daftar Plan Aktif Mesin Ini */}
-            <div className="space-y-2">
-              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                Program Plan PM Aktif ({editAssetPlans.length})
-              </h4>
-              {editAssetPlans.length === 0 ? (
-                <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3">
-                  Belum ada program PM aktif untuk mesin ini. Tambahkan plan di bawah.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {editAssetPlans.map((p) => (
-                    <div
-                      key={p.id}
-                      className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-start justify-between gap-2"
-                    >
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-amber-700 dark:text-amber-300">
-                            {resolveEffectiveFrequency(p.frekuensi, p.catatan)}
-                          </span>
-                          <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                            {p.plan_code}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
-                          Hari: {p.hari_pelaksanaan || 'Bebas'} ·{' '}
-                          {p.mulai_plan ? formatShortDateId(p.mulai_plan) : 'Sejak awal'} –{' '}
-                          {p.akhir_plan ? formatShortDateId(p.akhir_plan) : 'Berjalan'}
-                        </p>
-                        {p.catatan && (
-                          <p className="text-[11px] text-slate-700 dark:text-slate-300">{p.catatan}</p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePlan(p.id)}
-                        disabled={deletePlanMutation.isPending}
-                        title="Hapus plan ini"
-                        className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
-                      >
-                        <FlaticonIcon name="trash" size="xs" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Form Tambah Plan PM Baru untuk Mesin Ini */}
-            <form
-              onSubmit={handleAddPlanForAsset}
-              className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3"
-            >
-              <h4 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">+ Tambah Frekuensi Plan PM</h4>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">Frekuensi</label>
-                  <select
-                    value={newPlanFreq}
-                    onChange={(e) => setNewPlanFreq(e.target.value as PmFrequency)}
-                    className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
-                  >
-                    {FULL_FREQUENCIES.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
-                    Aturan Hari Pelaksanaan
-                  </label>
-                  <select
-                    value={newPlanHari}
-                    onChange={(e) => setNewPlanHari(e.target.value)}
-                    className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
-                  >
-                    {HARI_OPTIONS.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
-                    Mulai Plan (Opsional)
-                  </label>
-                  <input
-                    type="date"
-                    value={newPlanMulai}
-                    onChange={(e) => setNewPlanMulai(e.target.value)}
-                    className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
-                    Akhir Plan (Opsional)
-                  </label>
-                  <input
-                    type="date"
-                    value={newPlanAkhir}
-                    onChange={(e) => setNewPlanAkhir(e.target.value)}
-                    className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">Catatan (Opsional)</label>
-                <input
-                  type="text"
-                  value={newPlanCatatan}
-                  onChange={(e) => setNewPlanCatatan(e.target.value)}
-                  placeholder="Catatan tambahan program PM..."
-                  className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
-                />
-              </div>
-              <TactileButton
-                type="submit"
-                variant="gold"
-                disabled={savePlanMutation.isPending}
-                icon="plus"
-                className="w-full py-2 text-xs"
-              >
-                {savePlanMutation.isPending ? 'Menyimpan...' : 'Tambahkan Plan PM'}
-              </TactileButton>
-            </form>
-          </div>
-        )}
-      </DraggableModal>
+        onOpenCmmsCard={onOpenCmmsCard}
+        onOpenMasterChecklist={onOpenMasterChecklist}
+      />
 
       {/* Modal Terpusat 2 Langkah: Unduh / Cetak (Cetak, QR, CSV, Excel) */}
       <ScheduleExportModal

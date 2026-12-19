@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
+  stripLegacyFrequencyTag,
   useDeletePmPlan,
   useSavePmPlan,
   type PmChecklistTemplate,
@@ -38,6 +39,13 @@ interface PmMasterSettingsViewProps {
   templates: PmChecklistTemplate[];
   currentPeriod: string;
   canOperate: boolean;
+  externalChecklistFocus?: {
+    assetId: string | null;
+    machineName: string;
+    lokasi: string;
+    frekuensi: string;
+    nonce: number;
+  } | null;
 }
 
 type MasterSubTab = 'plans' | 'qr_a4' | 'templates';
@@ -73,14 +81,17 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   templates,
   currentPeriod,
   canOperate,
+  externalChecklistFocus = null,
 }) => {
   const savePlan = useSavePmPlan();
   const deletePlan = useDeletePmPlan();
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const currentUser = useTabStore((s) => s.currentUser);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
+  const canManagePlans = isAdminLevel && canOperate;
 
   const [subTab, setSubTab] = useState<MasterSubTab>('plans');
+  const [handledFocusNonce, setHandledFocusNonce] = useState(0);
   const [checklistFocus, setChecklistFocus] = useState<{
     assetId: string | null;
     machineName: string;
@@ -88,6 +99,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     frekuensi: string;
     nonce: number;
   } | null>(null);
+
+  if (externalChecklistFocus && externalChecklistFocus.nonce !== handledFocusNonce) {
+    setHandledFocusNonce(externalChecklistFocus.nonce);
+    setChecklistFocus(externalChecklistFocus);
+    setSubTab('templates');
+  }
 
   // --- Sub-tab 1: Daftar Plan PM (Instant Search by Nama Mesin, Frekuensi, PIC/Shift) ---
   const [planSearch, setPlanSearch] = useState('');
@@ -359,27 +376,31 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               </select>
             </div>
 
-            <TactileButton
-              variant="gold"
-              onClick={() => {
-                setPlanForm({
-                  lokasi: 'Mesin LBI 1',
-                  mesin: '',
-                  asset_id: null,
-                  frekuensi: 'Bulanan',
-                  hari_pelaksanaan: 'Bebas',
-                  catatan: '',
-                  wajib_foto: true,
-                  is_active: true,
-                });
-                setPlanDrawerOpen(true);
-              }}
-              icon="plus"
-              iconVariant="sr"
-              className="px-3.5 py-2 text-xs shrink-0"
-            >
-              Tambah Plan PM
-            </TactileButton>
+            {canManagePlans && (
+              <TactileButton
+                variant="gold"
+                onClick={() => {
+                  setPlanForm({
+                    lokasi: 'Mesin LBI 1',
+                    mesin: '',
+                    asset_id: null,
+                    frekuensi: 'Bulanan',
+                    hari_pelaksanaan: 'Bebas',
+                    mulai_plan: null,
+                    akhir_plan: null,
+                    catatan: '',
+                    wajib_foto: true,
+                    is_active: true,
+                  });
+                  setPlanDrawerOpen(true);
+                }}
+                icon="plus"
+                iconVariant="sr"
+                className="px-3.5 py-2 text-xs shrink-0"
+              >
+                Tambah Plan PM
+              </TactileButton>
+            )}
           </div>
 
           <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
@@ -516,30 +537,38 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 Master Item
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setPlanForm({ ...plan, frekuensi: effFreq as PmFrequency });
-                                setPlanDrawerOpen(true);
-                              }}
-                              title="Edit Plan"
-                              className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
-                            >
-                              <FlaticonIcon name="edit" size="xs" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!window.confirm(`Hapus plan PM ${plan.plan_code} (${plan.mesin})?`)) {
-                                  return;
-                                }
-                                await deletePlan.mutateAsync(plan.id);
-                              }}
-                              title="Hapus Plan"
-                              className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
-                            >
-                              <FlaticonIcon name="trash" size="xs" />
-                            </button>
+                            {canManagePlans && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPlanForm({
+                                      ...plan,
+                                      frekuensi: effFreq as PmFrequency,
+                                      catatan: stripLegacyFrequencyTag(plan.catatan),
+                                    });
+                                    setPlanDrawerOpen(true);
+                                  }}
+                                  title="Edit Plan"
+                                  className="p-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer"
+                                >
+                                  <FlaticonIcon name="edit" size="xs" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    if (!window.confirm(`Hapus plan PM ${plan.plan_code} (${plan.mesin})?`)) {
+                                      return;
+                                    }
+                                    await deletePlan.mutateAsync(plan.id);
+                                  }}
+                                  title="Hapus Plan"
+                                  className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
+                                >
+                                  <FlaticonIcon name="trash" size="xs" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -683,7 +712,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 
       {/* Modal Tambah / Edit Plan PM */}
       <DraggableModal
-        open={planDrawerOpen}
+        open={planDrawerOpen && canManagePlans}
         onClose={() => setPlanDrawerOpen(false)}
         title={planForm.id ? 'Edit Rencana PM' : 'Tambah Rencana Preventive Maintenance'}
         icon="calendar-check"
@@ -718,11 +747,22 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </TactileButton>
             <TactileButton
               variant="gold"
-              disabled={savePlan.isPending}
+              disabled={
+                savePlan.isPending ||
+                Boolean(
+                  planForm.mulai_plan &&
+                    planForm.akhir_plan &&
+                    planForm.mulai_plan > planForm.akhir_plan
+                )
+              }
               onClick={async () => {
-                if (!planForm.mesin?.trim()) return;
-                await savePlan.mutateAsync(planForm);
-                setPlanDrawerOpen(false);
+                if (!planForm.mesin?.trim() || !canManagePlans) return;
+                try {
+                  await savePlan.mutateAsync(planForm);
+                  setPlanDrawerOpen(false);
+                } catch (err: unknown) {
+                  alert(err instanceof Error ? err.message : 'Gagal menyimpan plan PM.');
+                }
               }}
               icon="disk"
               iconVariant="sr"
@@ -822,6 +862,41 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               </select>
             </div>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                Mulai Plan (Opsional)
+              </label>
+              <input
+                type="date"
+                value={planForm.mulai_plan || ''}
+                onChange={(e) =>
+                  setPlanForm((s) => ({ ...s, mulai_plan: e.target.value || null }))
+                }
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                Akhir Plan (Opsional)
+              </label>
+              <input
+                type="date"
+                value={planForm.akhir_plan || ''}
+                onChange={(e) =>
+                  setPlanForm((s) => ({ ...s, akhir_plan: e.target.value || null }))
+                }
+                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+              />
+            </div>
+          </div>
+          {planForm.mulai_plan &&
+            planForm.akhir_plan &&
+            planForm.mulai_plan > planForm.akhir_plan && (
+              <p className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-500/15 border border-rose-500/30 rounded-lg px-2.5 py-1.5">
+                Tanggal Mulai Plan tidak boleh lebih besar dari Tanggal Akhir Plan.
+              </p>
+            )}
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Catatan</label>
             <input

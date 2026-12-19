@@ -234,6 +234,12 @@ export type PmFrequency =
 
 export type PmChecklistInputType = 'ok_ng' | 'ok_ng_nilai' | 'angka' | 'teks';
 
+export function stripLegacyFrequencyTag(catatan?: string | null): string {
+  return String(catatan || '')
+    .replace(/\[Frek asli:\s*[^\]]+\]\s*/gi, '')
+    .trim();
+}
+
 export function normalizePmFrequencyLabel(
   rawFreq?: string | null,
   catatan?: string | null
@@ -892,25 +898,94 @@ export function usePmPlans() {
   });
 }
 
+async function generateNextPmPlanCode(): Promise<string> {
+  const { data } = await supabase
+    .from('pm_plans')
+    .select('plan_code')
+    .order('plan_code', { ascending: false })
+    .limit(500);
+  let maxNum = 0;
+  for (const row of data || []) {
+    const m = /^PMP-(\d+)$/i.exec(String(row.plan_code || '').trim());
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  }
+  const nextNum = maxNum + 1;
+  return `PMP-${String(nextNum).padStart(4, '0')}`;
+}
+
 export function useSavePmPlan() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (plan: Partial<PmPlanRecord> & { id?: string }) => {
+      if (plan.mulai_plan && plan.akhir_plan && plan.mulai_plan > plan.akhir_plan) {
+        throw new Error('Tanggal Mulai Plan tidak boleh lebih besar dari Tanggal Akhir Plan.');
+      }
+
+      const normalizedFreq = plan.frekuensi
+        ? normalizePmFrequencyLabel(plan.frekuensi)
+        : undefined;
+
       if (plan.id) {
-        const { id, ...rest } = plan;
-        const { error } = await supabase
+        const { id, ...rawRest } = plan;
+        const rest: Partial<PmPlanRecord> = { ...rawRest };
+        if (normalizedFreq) {
+          rest.frekuensi = normalizedFreq;
+          if (rest.catatan !== undefined) {
+            rest.catatan = stripLegacyFrequencyTag(rest.catatan);
+          } else {
+            const { data: existingRow } = await supabase
+              .from('pm_plans')
+              .select('catatan')
+              .eq('id', id)
+              .maybeSingle();
+            if (existingRow?.catatan && /\[Frek asli:\s*[^\]]+\]/i.test(existingRow.catatan)) {
+              rest.catatan = stripLegacyFrequencyTag(existingRow.catatan);
+            }
+          }
+        }
+        const { data: updated, error } = await supabase
           .from('pm_plans')
           .update({ ...rest, updated_at: new Date().toISOString() })
-          .eq('id', id);
+          .eq('id', id)
+          .select()
+          .single();
         if (error) throw error;
-      } else {
-        const code = plan.plan_code?.trim() || `PMP-${String(Date.now()).slice(-5)}`;
-        const { error } = await supabase.from('pm_plans').insert([{ ...plan, plan_code: code }]);
-        if (error) throw error;
+        return updated as PmPlanRecord;
       }
+
+      const payload: Partial<PmPlanRecord> = {
+        ...plan,
+        ...(normalizedFreq ? { frekuensi: normalizedFreq } : {}),
+        ...(plan.catatan !== undefined ? { catatan: stripLegacyFrequencyTag(plan.catatan) } : {}),
+      };
+
+      const explicitCode = payload.plan_code?.trim();
+      const firstCode = explicitCode || (await generateNextPmPlanCode());
+      const { data: inserted, error } = await supabase
+        .from('pm_plans')
+        .insert([{ ...payload, plan_code: firstCode }])
+        .select()
+        .single();
+
+      if (error && !explicitCode && error.code === '23505') {
+        const fallbackCode = `PMP-${String(Date.now()).slice(-6)}`;
+        const { data: retried, error: retryErr } = await supabase
+          .from('pm_plans')
+          .insert([{ ...payload, plan_code: fallbackCode }])
+          .select()
+          .single();
+        if (retryErr) throw retryErr;
+        return retried as PmPlanRecord;
+      }
+      if (error) throw error;
+      return inserted as PmPlanRecord;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }
@@ -924,6 +999,7 @@ export function useDeletePmPlan() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

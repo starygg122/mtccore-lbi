@@ -287,9 +287,21 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
 
           {/* Program PM */}
           <div className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Program PM Aktif ({data.programs.length})
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                Program PM Aktif ({data.programs.length})
+              </h3>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => onEditMachinePlan(data)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-[#0b1220] border border-amber-400/50 dark:border-[#f59e0b]/40 text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:border-amber-500/80 dark:hover:border-[#f59e0b]/70 cursor-pointer transition-colors"
+                >
+                  <FlaticonIcon name="edit" size="xs" />
+                  <span>Edit / Tambah Plan</span>
+                </button>
+              )}
+            </div>
             {data.programs.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Belum ada program/plan PM aktif untuk mesin ini.

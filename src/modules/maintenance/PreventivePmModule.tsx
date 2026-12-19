@@ -103,6 +103,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [outstandingFilter, setOutstandingFilter] =
     useState<OutstandingDurationFilter>('today');
   const [lastHandledNavNonce, setLastHandledNavNonce] = useState<number>(0);
+  const [externalChecklistFocus, setExternalChecklistFocus] = useState<{
+    assetId: string | null;
+    machineName: string;
+    lokasi: string;
+    frekuensi: string;
+    nonce: number;
+  } | null>(null);
 
   // Revision Form
   const [revMesin, setRevMesin] = useState('');
@@ -403,6 +410,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               assets={masterAssetsFull}
               loadingAssets={loadingMasterAssets}
               plans={plans}
+              templates={templates}
               revisions={revisions}
               fallbackHistories={histories}
               wibDate={todayIso}
@@ -420,6 +428,17 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               onOpenQrMonitoring={() => {
                 if (qrPerm.view) setSecView('qr_monitoring');
               }}
+              onOpenMasterChecklist={
+                masterPerm.view
+                  ? (target) => {
+                      setExternalChecklistFocus({
+                        ...target,
+                        nonce: Date.now(),
+                      });
+                      setSecView('master_settings');
+                    }
+                  : undefined
+              }
             />
           )}
 
@@ -698,6 +717,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               templates={templates}
               currentPeriod={currentPeriod}
               canOperate={masterPerm.create || masterPerm.edit}
+              externalChecklistFocus={externalChecklistFocus}
             />
           )}
         </div>
