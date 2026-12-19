@@ -196,7 +196,7 @@ export const MonitoringReportGroupsModal: React.FC<MonitoringReportGroupsModalPr
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {drafts.map((g, idx) => (
-                <tr key={g.id || `${g.name}-${idx}`} className="hover:bg-white/[0.02]">
+                <tr key={g.id || `${g.name}-${idx}`} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                   <td className="py-2 px-3">
                     <input
                       type="text"

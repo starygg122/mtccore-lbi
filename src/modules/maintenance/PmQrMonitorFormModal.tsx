@@ -193,7 +193,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
+        className="bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-lg overflow-hidden flex flex-col max-h-[92vh]"
       >
         {/* Header Modal */}
         <div className="px-5 py-4 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">

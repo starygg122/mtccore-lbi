@@ -87,7 +87,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header Kartu PM */}
         <div className="px-5 py-4 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0 space-y-1">
@@ -347,7 +347,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {data.recentHistories.map((h) => (
-                      <tr key={h.id} className="hover:bg-white/[0.02]">
+                      <tr key={h.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                         <td className="px-3 py-2 font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap">
                           {formatShortDateId(h.tanggal)}
                         </td>
@@ -423,7 +423,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredAnnualPlans.map((r) => (
-                      <tr key={r.planKey} className="hover:bg-white/[0.02]">
+                      <tr key={r.planKey} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                         <td className="px-3 py-2 font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap">
                           {formatShortDateId(r.finalDateIso)}
                           {r.revisedFromIso && (

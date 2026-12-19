@@ -448,7 +448,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                     {filteredPlans.map(({ plan, asset, assetCode, effFreq, picText, shiftText }) => (
-                      <tr key={plan.id} className="hover:bg-white/[0.025]">
+                      <tr key={plan.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.025]">
                         <td className="px-3 py-2 font-mono text-amber-700 dark:text-amber-300 font-semibold whitespace-nowrap">
                           {plan.plan_code}
                         </td>
@@ -492,7 +492,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                     frekuensi: effFreq,
                                   })
                                 }
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
                               >
                                 Checklist
                               </button>
@@ -598,7 +598,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={handleSelectAllFilteredQr}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
                 >
                   Pilih Semua Hasil ({filteredQrItems.length})
                 </button>
@@ -606,7 +606,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedQrPlanIds({})}
-                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-red-700 dark:text-red-300 hover:border-rose-500/40 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-red-700 dark:text-red-300 hover:border-rose-500/40 cursor-pointer"
                   >
                     Bersihkan Pilihan ({selectedQrCount})
                   </button>

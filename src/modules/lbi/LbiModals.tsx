@@ -440,7 +440,7 @@ const MasterSpecPopulationModalInner: React.FC<
           </div>
           <div className="flex items-center gap-2">
             {canEdit && onImportJson && (
-              <div className="flex items-center bg-[#0A0D13] border border-slate-200 dark:border-slate-700/60 rounded-xl p-0.5 text-xs">
+              <div className="flex items-center bg-slate-100 dark:bg-[#0A0D13] border border-slate-200 dark:border-slate-700/60 rounded-xl p-0.5 text-xs">
                 <button
                   type="button"
                   onClick={() => setActiveTab('master')}
@@ -570,7 +570,7 @@ const MasterSpecPopulationModalInner: React.FC<
                       <button
                         type="button"
                         onClick={handleAddRow}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#182234] hover:bg-[#222836] border border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#182234] hover:bg-slate-100 dark:hover:bg-[#222836] border border-slate-200 dark:border-slate-700/60 text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
                       >
                         + Spesifikasi
                       </button>
@@ -621,7 +621,7 @@ const MasterSpecPopulationModalInner: React.FC<
                         </tr>
                       ) : (
                         filteredRows.map((row) => (
-                          <tr key={row.localId} className="hover:bg-white/[0.02]">
+                          <tr key={row.localId} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                             {canEdit ? (
                               <>
                                 <td className="p-1.5 min-w-[180px]">
@@ -766,7 +766,7 @@ const MasterSpecPopulationModalInner: React.FC<
                   type="file"
                   accept=".json,application/json"
                   onChange={handleFileImport}
-                  className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:bg-[#D4AF37]/20 file:text-[#F3DC99] file:font-semibold hover:file:bg-[#D4AF37]/30 cursor-pointer"
+                  className="block w-full text-xs text-slate-700 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:bg-amber-100 dark:file:bg-[#D4AF37]/20 file:text-amber-800 dark:file:text-[#F3DC99] file:font-semibold hover:file:bg-amber-200 dark:hover:file:bg-[#D4AF37]/30 cursor-pointer"
                 />
                 {importError && <p className="text-xs text-rose-600 dark:text-rose-400">{importError}</p>}
 
@@ -961,7 +961,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
             <button
               type="button"
               onClick={onUniformRoomFontSizes}
-              className="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#182234] hover:bg-[#222836] text-[#0f172a] dark:text-[#f8fafc] font-medium cursor-pointer"
+              className="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#182234] hover:bg-slate-100 dark:hover:bg-[#222836] text-[#0f172a] dark:text-[#f8fafc] font-medium cursor-pointer"
             >
               Seragamkan Semua Teks Ruangan ke Ukuran Global
             </button>

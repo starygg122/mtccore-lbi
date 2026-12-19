@@ -307,7 +307,7 @@ export const GranularRbacTreeEditor: React.FC<GranularRbacTreeEditorProps> = ({
                                   type="button"
                                   onClick={() => toggleExpand(mod.key)}
                                   aria-label={isExpanded ? 'Ciutkan sub-menu' : 'Buka sub-menu'}
-                                  className="w-6 h-6 rounded-lg bg-[#151922] border border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer shrink-0"
+                                  className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-[#151922] border border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer shrink-0"
                                 >
                                   <FlaticonIcon
                                     name={isExpanded ? 'angle-small-down' : 'angle-small-right'}
@@ -416,7 +416,7 @@ export const GranularRbacTreeEditor: React.FC<GranularRbacTreeEditorProps> = ({
                             return (
                               <tr
                                 key={subKey}
-                                className="bg-slate-50 dark:bg-[#0b1220] hover:bg-white/[0.02] transition-colors"
+                                className="bg-slate-50 dark:bg-[#0b1220] hover:bg-slate-100/80 dark:hover:bg-white/[0.02] transition-colors"
                               >
                                 <td className="py-2 pl-11 pr-3.5">
                                   <div className="flex items-center gap-2">
@@ -426,7 +426,7 @@ export const GranularRbacTreeEditor: React.FC<GranularRbacTreeEditorProps> = ({
                                     <span
                                       className={`text-xs ${
                                         perm.view
-                                          ? 'text-[#E2E8F0] font-medium'
+                                          ? 'text-slate-900 dark:text-[#E2E8F0] font-medium'
                                           : 'text-slate-500 dark:text-slate-400 line-through decoration-white/15'
                                       }`}
                                     >

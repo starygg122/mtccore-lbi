@@ -291,7 +291,7 @@ export const MonitoringWaSettingsModal: React.FC<MonitoringWaSettingsModalProps>
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer shrink-0 ${
                       contact.is_active
                         ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-zinc-800 border-white/10 text-[#475569] dark:text-slate-400'
+                        : 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-white/10 text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     {contact.is_active ? 'Aktif' : 'Nonaktif'}

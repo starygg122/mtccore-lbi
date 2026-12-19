@@ -359,7 +359,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             <span className="font-mono font-semibold text-white px-1.5 py-0.5 rounded bg-rose-500/85 tabular-nums leading-none">
               PM [{shiftPmAlerts.count}]
             </span>
-            <span className="text-amber-100/85 tabular-nums truncate">
+            <span className="text-amber-800 dark:text-amber-200 font-medium tabular-nums truncate">
               {shiftPmAlerts.todayCount} hari ini · {shiftPmAlerts.overdueH2Count} overdue H-2 s/d H-1
             </span>
           </div>

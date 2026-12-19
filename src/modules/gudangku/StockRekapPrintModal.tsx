@@ -167,7 +167,7 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
       `}</style>
 
       {/* Toolbar Preview (Non-Print) */}
-      <div className="no-print shrink-0 bg-white dark:bg-[#152033] border-b border-white/[0.1] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="no-print shrink-0 bg-white dark:bg-[#152033] border-b border-slate-200 dark:border-slate-700/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center text-amber-700 dark:text-amber-300">
             <FlaticonIcon name="print" variant="sr" size="sm" />

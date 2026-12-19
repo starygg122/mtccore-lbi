@@ -383,7 +383,7 @@ export const BackupRestoreModule: React.FC = () => {
               type="file"
               accept=".json,application/json"
               onChange={(e) => void handleSelectRestoreFile(e)}
-              className="block w-full text-xs text-[#475569] dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-white/[0.10] file:bg-[#141821] file:text-[#F3DC99] file:text-xs file:font-medium file:cursor-pointer"
+              className="block w-full text-xs text-[#475569] dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-300 dark:file:border-white/[0.10] file:bg-slate-100 dark:file:bg-[#141821] file:text-amber-800 dark:file:text-[#F3DC99] file:text-xs file:font-medium file:cursor-pointer"
             />
           </div>
 

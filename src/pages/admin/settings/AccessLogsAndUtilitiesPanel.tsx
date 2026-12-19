@@ -195,7 +195,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                     const isBlocked = l.access_status.startsWith('BLOCKED') || l.access_status.includes('FORCE');
                     const isAllowed = l.access_status === 'ALLOWED';
                     return (
-                      <tr key={l.id} className="hover:bg-white/[0.02]">
+                      <tr key={l.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                         <td className="py-3 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 tabular-nums whitespace-nowrap">
                           {formatWibDateTimeLabel(l.created_at)}
                         </td>

@@ -100,8 +100,8 @@ export const OutstandingEscalationModal: React.FC<Props> = ({
           <p className="text-xs text-slate-700 dark:text-slate-200 font-medium leading-snug">{itemTitle}</p>
         </div>
 
-        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 p-3 flex items-start gap-2.5 text-[11px] text-[#A7F3D0]">
-          <FlaticonIcon name="shield-check" size="sm" className="shrink-0 mt-0.5 text-[#34D399]" />
+        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-400/50 dark:border-emerald-500/30 p-3 flex items-start gap-2.5 text-[11px] text-emerald-900 dark:text-[#A7F3D0]">
+          <FlaticonIcon name="shield-check" size="sm" className="shrink-0 mt-0.5 text-emerald-700 dark:text-[#34D399]" />
           <p className="leading-relaxed">
             Melaporkan kendala secara resmi disertai <strong>Alasan</strong> dan tindakan Oper Shift / Reschedule Admin akan mencatat status <strong>Excused</strong> sehingga <strong>TIDAK mengurangi skor KPI teknisi</strong> shift berjalan.
           </p>

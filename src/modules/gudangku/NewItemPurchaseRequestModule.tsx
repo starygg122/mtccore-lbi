@@ -1153,7 +1153,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                       {lines.map((line, idx) => {
                         const similarMatches = similarMatchesMap.get(line.key) ?? [];
                         return (
-                          <tr key={line.key} className="align-top hover:bg-white/[0.015]">
+                          <tr key={line.key} className="align-top hover:bg-slate-50 dark:hover:bg-white/[0.015]">
                             <td className="px-2 py-2.5 text-center font-mono text-[#475569] dark:text-slate-400 tabular-nums">
                               {idx + 1}
                             </td>
@@ -1312,7 +1312,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                 disabled={lines.length <= 1}
                                 onClick={() => removeLine(line.key)}
                                 aria-label="Hapus baris"
-                                className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                               >
                                 <FlaticonIcon name="trash" size="xs" />
                               </button>
@@ -1539,7 +1539,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
                           return (
                             <React.Fragment key={rec.id}>
-                              <tr className="hover:bg-white/[0.02] transition-colors align-top">
+                              <tr className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors align-top">
                                 <td className="px-3.5 py-3">
                                   <div className="font-mono font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
                                     {formatWibDateTimeFromIso(rec.created_at)}
@@ -1599,7 +1599,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                             key={it.id}
                                             className="flex items-center justify-between gap-2 text-xs"
                                           >
-                                            <span className="text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] truncate max-w-[230px]">
+                                            <span className="text-[#0f172a] dark:text-[#f8fafc] group-hover:text-amber-700 dark:group-hover:text-[#F3DC99] truncate max-w-[230px]">
                                               • {it.nama_spek}
                                             </span>
                                             <span className="font-mono tabular-nums text-[#475569] dark:text-slate-400 shrink-0">
@@ -1686,7 +1686,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
                               {/* Expandable Detail Row: seluruh item beserta Status Nomor PR & Master Gudang */}
                               {isExpanded && (
-                                <tr className="bg-[#090B0F]">
+                                <tr className="bg-slate-50 dark:bg-[#090B0F]">
                                   <td colSpan={8} className="px-4 py-3 border-t border-slate-200 dark:border-slate-700/60">
                                     <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto bg-white dark:bg-[#152033]">
                                       <table className="w-full min-w-[900px] text-xs border-collapse">

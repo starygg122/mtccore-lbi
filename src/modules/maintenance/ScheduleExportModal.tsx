@@ -360,7 +360,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
         if (e.target === e.currentTarget && !busy) onClose();
       }}
     >
-      <div className="bg-white dark:bg-[#152033] border border-white/[0.1] rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-2xl shadow-[var(--shadow-luxury-popover)] w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header Modal */}
         <div className="px-4 sm:px-5 py-3.5 bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -372,7 +372,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   setErrorMsg(null);
                 }}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-50 cursor-pointer transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-50 cursor-pointer transition-colors shrink-0"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali</span>
@@ -430,7 +430,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         <IconComp className="w-5 h-5" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] transition-colors">
+                        <div className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-amber-700 dark:group-hover:text-[#F3DC99] transition-colors">
                           {card.title}
                         </div>
                         <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 leading-relaxed">
@@ -512,7 +512,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
                           isAllAreasSelected
                             ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
-                            : 'bg-slate-100 dark:bg-[#1e293b] border-white/[0.2] text-transparent'
+                            : 'bg-slate-100 dark:bg-[#1e293b] border-slate-300 dark:border-white/[0.2] text-transparent'
                         }`}
                       >
                         <Check className="w-3 h-3 stroke-[3]" />
@@ -551,7 +551,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                               className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                                 checked
                                   ? 'bg-[#f59e0b] border-amber-500 dark:border-[#f59e0b] text-[#0B0D12]'
-                                  : 'bg-slate-100 dark:bg-[#1e293b] border-white/[0.2] text-transparent'
+                                  : 'bg-slate-100 dark:bg-[#1e293b] border-slate-300 dark:border-white/[0.2] text-transparent'
                               }`}
                             >
                               <Check className="w-3 h-3 stroke-[3]" />
@@ -559,7 +559,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                             <span className="truncate font-medium">
                               {tab.label}
                               {isCurrentPageTab && (
-                                <span className="ml-1.5 text-[10px] text-[#E8C670]/90 font-normal">
+                                <span className="ml-1.5 text-[10px] text-amber-700 dark:text-[#E8C670]/90 font-normal">
                                   (Aktif)
                                 </span>
                               )}
@@ -648,7 +648,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                         className="w-full text-left flex items-center justify-between gap-3 cursor-pointer group"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-[#F3DC99] transition-colors">
+                          <div className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] group-hover:text-amber-700 dark:group-hover:text-[#F3DC99] transition-colors">
                             Pisahkan halaman per kategori
                           </div>
                           <p className="text-[11px] text-[#475569] dark:text-slate-400">
@@ -793,7 +793,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
                   type="button"
                   onClick={onClose}
                   disabled={busy}
-                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] disabled:opacity-50 cursor-pointer transition-colors"
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] disabled:opacity-50 cursor-pointer transition-colors"
                 >
                   Batal
                 </button>
@@ -816,7 +816,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
               >
                 Tutup
               </button>

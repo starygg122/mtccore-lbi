@@ -186,7 +186,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
             <p className="font-bold text-amber-700 dark:text-[#f59e0b]">
               Peringatan Mode Testing / Longgar Aktif
             </p>
-            <p className="mt-0.5 text-amber-100/90">
+            <p className="mt-0.5 text-amber-900 dark:text-amber-100/90">
               Satu atau lebih kunci keamanan teknisi sedang dimatikan. Aktifkan kembali sebelum operasi produksi penuh agar keamanan lokasi &amp; perangkat tetap terjaga.
             </p>
           </div>
@@ -323,7 +323,7 @@ export const WifiGeofenceSecurityPanel: React.FC = () => {
                   type="button"
                   onClick={() => void handleRemoveIp(ip)}
                   aria-label={`Hapus IP ${ip}`}
-                  className="text-red-600 dark:text-red-400 hover:text-red-300 cursor-pointer"
+                  className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="xs" />
                 </button>

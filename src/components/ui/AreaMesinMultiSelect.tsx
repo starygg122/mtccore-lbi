@@ -323,7 +323,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                 <button
                   type="button"
                   onClick={c.onRemove}
-                  className="text-[#475569] dark:text-slate-400 hover:text-red-300 cursor-pointer inline-flex items-center"
+                  className="text-[#475569] dark:text-slate-400 hover:text-red-600 dark:hover:text-red-300 cursor-pointer inline-flex items-center"
                 >
                   <FlaticonIcon name="cross-small" size="xs" />
                 </button>
@@ -417,7 +417,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                       className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                         checked
                           ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
-                          : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                          : 'bg-white dark:bg-[#152033] border-transparent hover:border-slate-300 dark:hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                       }`}
                     >
                       <div className="min-w-0 flex items-center gap-2">
@@ -458,7 +458,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                           className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                             checked
                               ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
-                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-slate-300 dark:hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -500,7 +500,7 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
                           className={`w-full px-2.5 py-1.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 cursor-pointer border ${
                             checked
                               ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-[#0f172a] dark:text-[#f8fafc]'
-                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
+                              : 'bg-white dark:bg-[#152033] border-transparent hover:border-slate-300 dark:hover:border-white/[0.08] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           <div className="min-w-0 flex items-center gap-2">

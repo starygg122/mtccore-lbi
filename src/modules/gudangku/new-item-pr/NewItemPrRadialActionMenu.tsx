@@ -185,12 +185,12 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
 
               const toneClass =
                 item.tone === 'danger'
-                  ? 'bg-[#1D1116] border-rose-500/45 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-[#0f172a] dark:hover:text-white hover:border-rose-400'
+                  ? 'bg-rose-50 dark:bg-[#1D1116] border-rose-300 dark:border-rose-500/45 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white dark:hover:text-white hover:border-rose-500 dark:hover:border-rose-400'
                   : item.tone === 'gold'
-                    ? 'bg-[#1B1810] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-[#D4AF37] hover:text-[#0B0D12] hover:border-[#F3DC99]'
+                    ? 'bg-amber-50 dark:bg-[#1B1810] border-amber-400/70 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500 hover:text-slate-950 hover:border-amber-500'
                     : item.tone === 'emerald'
-                      ? 'bg-[#0F1E1A] border-emerald-500/45 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-[#0f172a] dark:hover:text-white hover:border-emerald-400'
-                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-[#1E2534] hover:text-amber-900 dark:hover:text-amber-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55';
+                      ? 'bg-emerald-50 dark:bg-[#0F1E1A] border-emerald-300 dark:border-emerald-500/45 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white dark:hover:text-white hover:border-emerald-500 dark:hover:border-emerald-400'
+                      : 'bg-white dark:bg-[#1e293b] border-slate-300 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1E2534] hover:text-amber-800 dark:hover:text-amber-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55';
 
               return (
                 <motion.div
@@ -267,8 +267,8 @@ export const NewItemPrRadialActionMenu: React.FC<NewItemPrRadialActionMenuProps>
                             transition={{ duration: 0.13 }}
                             className={`block px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shadow-lg border ${
                               item.tone === 'danger'
-                                ? 'bg-rose-950/95 text-rose-700 dark:text-rose-300 border-rose-500/50'
-                                : 'bg-slate-900/95 text-white border-white/15'
+                                ? 'bg-rose-600 text-white dark:bg-rose-950/95 dark:text-rose-200 border-rose-500/70 dark:border-rose-500/50'
+                                : 'bg-slate-900 text-white dark:bg-slate-900/95 border-slate-700 dark:border-white/15'
                             }`}
                           >
                             {item.label}

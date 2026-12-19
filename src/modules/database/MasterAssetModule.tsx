@@ -855,7 +855,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         return (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center rounded-lg bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5"
+            className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5"
           >
             <button
               type="button"
@@ -866,8 +866,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               title="Mode Manual: ID Equipment bebas diedit & tidak ditimpa saat re-index"
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 !isAuto
-                  ? 'bg-[#1F2430] text-[#0f172a] dark:text-[#f8fafc] border border-slate-200 dark:border-slate-700/60'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
+                  ? 'bg-slate-800 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Manual
@@ -881,8 +881,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
               title="Mode Auto: ID Equipment otomatis mengikuti EQP/XXX/YYYYMM/RMXX/AAA-XX/ME/GEDUNG"
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                 isAuto
-                  ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200'
+                  ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-200'
               }`}
             >
               Auto
@@ -1445,7 +1445,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </p>
                     </div>
 
-                    <div className="inline-flex items-center rounded-xl bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-1">
+                    <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-1">
                       <button
                         type="button"
                         disabled={!canEdit}
@@ -1460,8 +1460,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         }}
                         className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                           formState.numbering_mode === 'manual'
-                            ? 'bg-[#1F2430] text-[#0f172a] dark:text-[#f8fafc] border border-slate-200 dark:border-slate-700/60'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-slate-100'
+                            ? 'bg-slate-800 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                         }`}
                       >
                         Manual (Default)
@@ -1479,8 +1479,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         }}
                         className={`px-3 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
                           formState.numbering_mode === 'auto'
-                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
-                            : 'text-slate-500 dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200'
+                            ? 'bg-amber-600 text-white dark:bg-amber-500 dark:text-slate-950 shadow-xs'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-200'
                         }`}
                       >
                         Auto
@@ -2673,7 +2673,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         <div className="space-y-4 text-xs">
           <div className="rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#182336] p-4 space-y-2">
             <p className="font-semibold text-amber-800 dark:text-amber-300">Jaminan Integritas Data</p>
-            <ul className="space-y-1.5 text-[#D4D4D8] list-disc pl-4">
+            <ul className="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
               <li>
                 Mode penomoran seluruh mesin yang dikonversi <strong>tetap Manual</strong>.
               </li>

@@ -595,7 +595,7 @@ const EditDetailInnerForm: React.FC<{
             <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold">Konflik Data Tujuan Ditemukan</p>
-              <p className="text-[11px] text-amber-100/90 leading-relaxed">
+              <p className="text-[11px] text-amber-900 dark:text-amber-100/90 leading-relaxed">
                 Kombinasi <strong>{conflictPrompt.destLabel}</strong> sudah memiliki data:{' '}
                 <strong className="font-mono">{conflictPrompt.summary}</strong>. Timpa data tersebut dengan koreksi ini?
               </p>

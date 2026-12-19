@@ -1040,7 +1040,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   value: stockSummary.total,
                   icon: 'boxes' as const,
                   accent: 'border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300',
-                  activeRing: 'border-amber-400/60 dark:border-[#f59e0b]/40 bg-[#151922]',
+                  activeRing: 'border-amber-500 dark:border-[#f59e0b]/60 bg-amber-50 dark:bg-[#151922]',
                 },
                 {
                   id: 'Aman' as RekapConditionFilter,
@@ -1048,7 +1048,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   value: stockSummary.aman,
                   icon: 'check-circle' as const,
                   accent: 'border-emerald-500/25 text-emerald-700 dark:text-emerald-300',
-                  activeRing: 'border-emerald-400/70 bg-emerald-950/20',
+                  activeRing: 'border-emerald-500 dark:border-emerald-400/70 bg-emerald-50 dark:bg-emerald-950/35',
                 },
                 {
                   id: 'Menipis' as RekapConditionFilter,
@@ -1056,7 +1056,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   value: stockSummary.menipis,
                   icon: 'triangle-warning' as const,
                   accent: 'border-amber-500/25 text-amber-800 dark:text-amber-300',
-                  activeRing: 'border-amber-400/70 bg-amber-950/20',
+                  activeRing: 'border-amber-500 dark:border-amber-400/70 bg-amber-50 dark:bg-amber-950/35',
                 },
                 {
                   id: 'Habis' as RekapConditionFilter,
@@ -1064,15 +1064,15 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   value: stockSummary.habis,
                   icon: 'shield-exclamation' as const,
                   accent: 'border-red-500/25 text-red-700 dark:text-red-300',
-                  activeRing: 'border-red-400/70 bg-red-950/20',
+                  activeRing: 'border-red-500 dark:border-red-400/70 bg-red-50 dark:bg-red-950/35',
                 },
                 {
                   id: 'Belum dihitung' as RekapConditionFilter,
                   label: 'Belum Dihitung',
                   value: stockSummary.belum,
                   icon: 'clipboard-list-check' as const,
-                  accent: 'border-white/[0.1] text-[#475569] dark:text-slate-400',
-                  activeRing: 'border-white/40 bg-slate-100/80 dark:bg-white/[0.05]',
+                  accent: 'border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400',
+                  activeRing: 'border-slate-400 dark:border-white/40 bg-slate-100 dark:bg-white/[0.08]',
                 },
               ].map((card) => {
                 const isActive = stockConditionFilter === card.id;

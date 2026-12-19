@@ -1147,8 +1147,8 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     className={`pointer-events-auto max-w-xl w-full sm:w-auto rounded-2xl px-4 py-2.5 text-xs flex items-center justify-between gap-3 border shadow-[var(--shadow-luxury-popover)] backdrop-blur-md ${
                       feedback.type === 'ok'
-                        ? 'bg-[#0E1512]/95 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-[#1A0E11]/95 border-red-500/45 text-red-700 dark:text-red-300'
+                        ? 'bg-emerald-50/95 dark:bg-[#0E1512]/95 border-emerald-400/60 dark:border-emerald-500/45 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-rose-50/95 dark:bg-[#1A0E11]/95 border-red-400/60 dark:border-red-500/45 text-red-800 dark:text-red-300'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -1265,7 +1265,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             : null;
 
                         return (
-                          <tr key={line.key} className="align-middle hover:bg-white/[0.02]">
+                          <tr key={line.key} className="align-middle hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                             <td className="py-1.5 px-2 text-center font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                               {idx + 1}
                             </td>
@@ -1410,7 +1410,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                   setPrLines((prev) => prev.filter((x) => x.key !== line.key))
                                 }
                                 aria-label="Hapus baris"
-                                className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-red-500/40 hover:text-[#FCA5A5] text-slate-500 dark:text-slate-400 inline-flex items-center justify-center cursor-pointer disabled:opacity-30"
+                                className="w-6 h-6 rounded-md border border-slate-200 dark:border-slate-700/60 bg-slate-100 dark:bg-[#1e293b] hover:border-red-500/40 hover:text-red-600 dark:hover:text-[#FCA5A5] text-slate-500 dark:text-slate-400 inline-flex items-center justify-center cursor-pointer disabled:opacity-30"
                               >
                                 <FlaticonIcon name="cross-small" size="xs" />
                               </button>

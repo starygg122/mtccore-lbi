@@ -336,7 +336,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
                 savedDevices.map((dev) => {
                   const isEditing = editingId === dev.id;
                   return (
-                    <tr key={dev.id} className="hover:bg-white/[0.02]">
+                    <tr key={dev.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                       <td className="py-3 px-4">
                         {isEditing ? (
                           <div className="flex items-center gap-1.5">

@@ -373,7 +373,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                     </label>
                     <div className="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-xs font-extrabold font-mono text-amber-800 dark:text-amber-300 flex items-center justify-between">
                       <span>{effectiveDeadline}</span>
-                      <FlaticonIcon name="lock" size="xs" className="text-[#D4AF37]/70" />
+                      <FlaticonIcon name="lock" size="xs" className="text-amber-700 dark:text-[#D4AF37]/70" />
                     </div>
                   </div>
                 </div>
@@ -468,7 +468,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
                     </div>
                     <p className="text-[11px] text-[#475569] dark:text-slate-400 mt-0.5 leading-snug">{mod.detail}</p>
                     {mod.hint && (
-                      <p className="text-[10px] text-[#E8C670]/90 mt-1 leading-snug">{mod.hint}</p>
+                      <p className="text-[10px] text-amber-800 dark:text-[#E8C670]/90 mt-1 leading-snug">{mod.hint}</p>
                     )}
                   </div>
                 </label>
@@ -645,7 +645,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {overrides.map((ov) => (
-                  <tr key={ov.id} className="hover:bg-white/[0.02]">
+                  <tr key={ov.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                     <td className="py-2 px-3 font-mono text-[#0f172a] dark:text-[#f8fafc]">{ov.tanggal}</td>
                     <td className="py-2 px-3 font-semibold text-amber-800 dark:text-amber-300">Shift {ov.shift}</td>
                     <td className="py-2 px-3 font-bold text-emerald-700 dark:text-emerald-300">+{ov.extend_menit} mnt</td>

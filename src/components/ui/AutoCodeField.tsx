@@ -38,7 +38,7 @@ export const AutoCodeField: React.FC<AutoCodeFieldProps> = ({
         <FlaticonIcon
           name={leadingIcon}
           size="xs"
-          className="text-[#D4AF37]/80 absolute left-3 pointer-events-none"
+          className="text-amber-700 dark:text-[#D4AF37]/80 absolute left-3 pointer-events-none"
         />
         <input
           type="text"

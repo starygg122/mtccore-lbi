@@ -575,7 +575,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
 
           {/* Pilihan Versi Share WA Khusus Admin & Super Admin */}
           {isAdminLevel && (
-            <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] p-0.5 text-xs shrink-0">
+            <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setAdminWaOption('with_photo')}
@@ -768,7 +768,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           </button>
         </div>
         {showWaPreview && (
-          <pre className="p-3.5 text-[11px] font-mono text-[#D4D4D8] whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
+          <pre className="p-3.5 text-[11px] font-mono text-slate-800 dark:text-[#D4D4D8] whitespace-pre-wrap max-h-48 overflow-y-auto leading-relaxed">
             {waText}
           </pre>
         )}

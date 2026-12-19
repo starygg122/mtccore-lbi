@@ -1441,7 +1441,7 @@ const SparepartFormModal: React.FC<{
                               type="button"
                               title="Hapus baris satuan"
                               onClick={() => handleRemoveConversionRow(row.localKey)}
-                              className="luxury-tactile p-1.5 rounded-lg bg-[#151922] border border-slate-200 dark:border-slate-700/60 hover:border-red-500/40 hover:text-red-300 text-[#475569] dark:text-slate-400 cursor-pointer"
+                              className="luxury-tactile p-1.5 rounded-lg bg-slate-100 dark:bg-[#151922] border border-slate-200 dark:border-slate-700/60 hover:border-red-500/40 hover:text-red-600 dark:hover:text-red-300 text-[#475569] dark:text-slate-400 cursor-pointer"
                             >
                               <FlaticonIcon name="trash" size="xs" />
                             </button>
@@ -1480,7 +1480,7 @@ const SparepartFormModal: React.FC<{
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 border transition ${
                         canAddUnit
                           ? 'luxury-tactile bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 cursor-pointer'
-                          : 'bg-[#151922] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                          : 'bg-slate-100 dark:bg-[#151922] border-slate-200 dark:border-slate-700/60 text-slate-400 dark:text-slate-500 cursor-not-allowed'
                       }`}
                     >
                       <FlaticonIcon name="plus" size="xs" />

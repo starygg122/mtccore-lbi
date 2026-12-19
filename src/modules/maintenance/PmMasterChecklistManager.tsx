@@ -1000,7 +1000,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1 ${
                                 effectiveItemPhoto
                                   ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
                               }`}
                             >
                               <FlaticonIcon name="camera" size="xs" />

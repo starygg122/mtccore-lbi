@@ -504,7 +504,7 @@ export const JamOperasionalPanel: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
               {MODULE_META.map((mod) => (
-                <tr key={mod.key} className="bg-white/60 dark:bg-[#152033]/60 hover:bg-white/[0.02]">
+                <tr key={mod.key} className="bg-white/60 dark:bg-[#152033]/60 hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                   <td className="py-3 px-3 align-top">
                     <div className="flex items-start gap-2.5">
                       <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 flex items-center justify-center shrink-0 mt-0.5">

@@ -377,7 +377,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                   const isRadialOpenHere = radialState?.record.id === m.id;
 
                   return (
-                    <tr key={m.id} className="hover:bg-white/[0.025] transition-colors">
+                    <tr key={m.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.025] transition-colors">
                       {/* 1. Nama */}
                       <td className="px-4 py-3">
                         <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{m.nama}</p>
@@ -456,7 +456,7 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
                           className={`luxury-tactile w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer transition-colors ${
                             isRadialOpenHere
                               ? 'bg-[#f59e0b] border-[#F3DC99] text-[#0B0D12]'
-                              : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:bg-[#1C212E]'
+                              : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:bg-slate-200 dark:hover:bg-[#1C212E]'
                           }`}
                         >
                           <FlaticonIcon

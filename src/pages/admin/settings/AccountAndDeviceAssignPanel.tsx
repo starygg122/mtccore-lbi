@@ -483,7 +483,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                       : 0;
                     const lockedOutForAdmin = u.role === 'super_admin' && !isSA;
                     return (
-                      <tr key={u.id} className="hover:bg-white/[0.02]">
+                      <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                         <td className="py-3 px-4">
                           <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{u.full_name}</p>
                           <p className="font-mono text-[11px] text-sky-700 dark:text-[#38bdf8]">@{u.username}</p>

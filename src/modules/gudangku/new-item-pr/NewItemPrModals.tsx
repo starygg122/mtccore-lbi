@@ -627,7 +627,7 @@ const NewItemPrEditModalInner: React.FC<
                               setRows((prev) => prev.filter((item) => item.key !== r.key));
                             }}
                             aria-label="Hapus baris"
-                            className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/20 text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-300 inline-flex items-center justify-center cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <FlaticonIcon name="trash" size="xs" />
                           </button>
@@ -1167,7 +1167,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
               {techSig ? (
                 <img src={techSig} alt="TTD Teknisi" className="max-h-20 object-contain" />
               ) : (
-                <span className="text-slate-400 text-[11px]">Belum ada TTD</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px]">Belum ada TTD</span>
               )}
             </div>
             <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{record.technician_name}</p>
@@ -1180,7 +1180,7 @@ export const NewItemPrDetailModal: React.FC<NewItemPrDetailModalProps> = ({
               {coordSig ? (
                 <img src={coordSig} alt="TTD Koordinator" className="max-h-20 object-contain" />
               ) : (
-                <span className="text-slate-400 text-[11px]">Menunggu verifikasi Koordinator</span>
+                <span className="text-slate-500 dark:text-slate-400 text-[11px]">Menunggu verifikasi Koordinator</span>
               )}
             </div>
             <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{record.coordinator_name || '-'}</p>

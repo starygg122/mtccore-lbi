@@ -1547,7 +1547,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                               className="text-emerald-700 dark:text-emerald-400"
                             />
                           ) : (
-                            <FlaticonIcon name="circle" size="lg" className="text-[#E8C670]/70" />
+                            <FlaticonIcon name="circle" size="lg" className="text-amber-600/80 dark:text-[#E8C670]/70" />
                           )}
                           <div>
                             <p className="text-sm font-bold text-[#0f172a] dark:text-[#f8fafc]">
@@ -1695,7 +1695,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
               {/* Banner Peringatan Wajib Pengambilan Foto Jelas & Kesesuaian Titik */}
               <div className="space-y-2.5">
-                <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-500/45 text-xs text-[#FECACA] flex items-start gap-2.5">
+                <div className="p-3.5 rounded-2xl bg-red-50 dark:bg-red-500/15 border border-red-400/60 dark:border-red-500/45 text-xs text-red-900 dark:text-[#FECACA] flex items-start gap-2.5">
                   <FlaticonIcon
                     name="camera"
                     variant="sr"
@@ -1990,7 +1990,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                     className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
                                       valObj.manual_status === 'ABNORMAL'
                                         ? 'bg-red-500/25 text-red-700 dark:text-red-300 border border-red-500/50'
-                                        : 'text-slate-500 dark:text-slate-400 hover:text-[#FCA5A5]'
+                                        : 'text-slate-500 dark:text-slate-400 hover:text-red-600 dark:hover:text-[#FCA5A5]'
                                     }`}
                                   >
                                     Abnormal
@@ -2040,7 +2040,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                 </button>
                               </div>
                               {!valObj.is_off && !valObj.photo_url && (
-                                <span className="text-[10px] text-[#FCA5A5]/90">
+                                <span className="text-[10px] text-red-700 dark:text-[#FCA5A5]/90">
                                   Pastikan foto fokus &amp; angka display/gauge terbaca jelas
                                 </span>
                               )}
@@ -2113,7 +2113,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         }
       >
         <div className="space-y-3">
-          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/30 flex items-start gap-2.5 text-xs text-[#D1FAE5]">
+          <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-400/50 dark:border-emerald-500/30 flex items-start gap-2.5 text-xs text-emerald-900 dark:text-[#D1FAE5]">
             <FlaticonIcon
               name="check-circle"
               variant="sr"

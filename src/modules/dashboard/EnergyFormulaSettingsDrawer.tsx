@@ -565,7 +565,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               {/* Listrik kVArh (Denda Kelebihan kVARh LBI 1 + LBI 2) */}
               <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-teal-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-teal-300">
+                  <label className="text-xs font-semibold text-teal-700 dark:text-teal-300">
                     Tarif Kelebihan kVARh (Rp / kVARh)
                   </label>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Denda kVARh</span>
@@ -660,7 +660,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
               {/* Gas */}
               <div className="bg-white dark:bg-[#152033] p-4 rounded-2xl border border-orange-500/25 space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-orange-300">Tarif Gas (Rp / m³)</label>
+                  <label className="text-xs font-semibold text-orange-700 dark:text-orange-300">Tarif Gas (Rp / m³)</label>
                   <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">Gas</span>
                 </div>
                 <input
@@ -753,7 +753,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                       const badge = getElectricityTariffBadge(m.code);
 
                       return (
-                        <tr key={m.code} className="hover:bg-white/[0.02]">
+                        <tr key={m.code} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                           <td className="px-3.5 py-2">
                             <p className="font-medium text-[#0f172a] dark:text-[#f8fafc]">{m.name}</p>
                             <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400">{m.code}</p>
@@ -1138,7 +1138,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                 )
                               }
                               title="Hapus baris suku"
-                              className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/15 text-[#475569] dark:text-slate-400 hover:text-red-300 inline-flex items-center justify-center cursor-pointer"
+                              className="w-7 h-7 rounded-lg bg-slate-100/80 dark:bg-white/[0.05] hover:bg-red-500/15 text-[#475569] dark:text-slate-400 hover:text-red-600 dark:hover:text-red-300 inline-flex items-center justify-center cursor-pointer"
                             >
                               <FlaticonIcon name="cross-small" size="sm" />
                             </button>

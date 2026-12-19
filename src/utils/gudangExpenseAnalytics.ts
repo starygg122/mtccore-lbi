@@ -66,7 +66,7 @@ export const EXPENSE_CATEGORY_META: Record<
     label: 'Boiler',
     color: '#EA580C',
     barClass: 'bg-orange-600',
-    textClass: 'text-orange-300',
+    textClass: 'text-orange-700 dark:text-orange-300',
     badgeBg: 'rgba(234, 88, 12, 0.16)',
   },
   Sparepart: {

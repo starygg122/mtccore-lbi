@@ -128,7 +128,7 @@ function statusDotClass(st: MonitoringStatusIsian | null | undefined, valueText?
   if (st === 'OFF') return 'bg-[#71717A]';
   if (valueText === 'Kosong') return 'bg-[#52525B]';
   if (st === 'Normal') return 'bg-emerald-400';
-  return 'bg-[#3F3F46]';
+  return 'bg-slate-400 dark:bg-[#3F3F46]';
 }
 
 function formatMeasurement(
@@ -944,7 +944,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                         alt={`Bukti ${inspectedDatum.sample.item_name}`}
                         className="w-full h-full object-cover"
                       />
-                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/45 dark:bg-black/75 text-[10px] font-medium text-amber-800 dark:text-amber-300 inline-flex items-center gap-1">
+                      <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-slate-900/80 text-[10px] font-medium text-amber-200 inline-flex items-center gap-1">
                         <FlaticonIcon name="eye" size="xs" /> Perbesar
                       </span>
                     </button>
@@ -1236,7 +1236,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                                 setSelectedPointIdx(null);
                               }}
                               className={`cursor-pointer transition-colors ${
-                                isSelected ? 'bg-slate-100 dark:bg-[#1e293b]' : 'hover:bg-white/[0.02]'
+                                isSelected ? 'bg-slate-100 dark:bg-[#1e293b]' : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
                               }`}
                             >
                               <td className="px-3.5 py-2">

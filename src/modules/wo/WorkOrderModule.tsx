@@ -2387,7 +2387,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                       onClick={() =>
                                         setExecParts((prev) => prev.filter((_, i) => i !== idx))
                                       }
-                                      className="text-red-600 dark:text-red-400 hover:text-red-300 cursor-pointer"
+                                      className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 cursor-pointer"
                                     >
                                       <FlaticonIcon name="trash" size="xs" />
                                     </button>

@@ -332,18 +332,18 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
               </span>
             </div>
 
-            <ul className="space-y-1 max-h-32 overflow-y-auto pr-1 text-xs text-[#FECACA]">
+            <ul className="space-y-1 max-h-32 overflow-y-auto pr-1 text-xs text-red-900 dark:text-[#FECACA]">
               {summary.abnormalItems.map((it) => (
                 <li
                   key={it.itemId}
-                  className="flex flex-wrap items-baseline justify-between gap-2 bg-red-950/40 px-2.5 py-1.5 rounded-lg border border-red-500/20"
+                  className="flex flex-wrap items-baseline justify-between gap-2 bg-red-100/80 dark:bg-red-950/40 px-2.5 py-1.5 rounded-lg border border-red-300/70 dark:border-red-500/20"
                 >
                   <span className="font-semibold">
                     {it.groupName} — {it.name}
                   </span>
                   <span className="font-mono text-[11px]">
                     <strong className="text-red-700 dark:text-red-300">{formatActualValueWithUnit(it, 'OFF')}</strong>{' '}
-                    <span className="text-red-200/75">
+                    <span className="text-red-700 dark:text-red-200/75">
                       (Std: {formatStandardThreshold(it.minVal, it.maxVal, it.unit)})
                     </span>
                   </span>
@@ -441,7 +441,7 @@ export const MonitoringShareModal: React.FC<MonitoringShareModalProps> = ({
             </button>
           </div>
           {showTextPreview && (
-            <pre className="p-3.5 text-[11px] font-mono text-[#D4D4D8] whitespace-pre-wrap max-h-56 overflow-y-auto leading-relaxed">
+            <pre className="p-3.5 text-[11px] font-mono text-slate-800 dark:text-[#D4D4D8] whitespace-pre-wrap max-h-56 overflow-y-auto leading-relaxed">
               {waText}
             </pre>
           )}

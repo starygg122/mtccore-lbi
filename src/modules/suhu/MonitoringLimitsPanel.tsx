@@ -749,7 +749,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   }}
                   className={`transition-[background-color,border-color,opacity] duration-150 ${
                     !it.is_active
-                      ? 'opacity-55 bg-[#090B0F]'
+                      ? 'opacity-65 bg-slate-100 dark:bg-[#090B0F]'
                       : isDragging
                       ? 'bg-amber-50 dark:bg-[#f59e0b]/15 opacity-80'
                       : isDragTarget

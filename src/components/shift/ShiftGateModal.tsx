@@ -231,7 +231,7 @@ export const ShiftGateModal: React.FC = () => {
               className="w-full text-left rounded-xl border border-amber-400/70 dark:border-[#f59e0b]/50 bg-slate-50 dark:bg-[#0f172a] hover:bg-slate-100 dark:hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-amber-700 dark:text-[#f59e0b] group-hover:text-amber-300">
+                <span className="text-sm font-bold text-amber-700 dark:text-[#f59e0b] group-hover:text-amber-900 dark:group-hover:text-amber-300">
                   Lanjutkan Shift Sebelumnya
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -264,7 +264,7 @@ export const ShiftGateModal: React.FC = () => {
               className="w-full text-left rounded-xl border border-sky-300 dark:border-[#38bdf8]/45 bg-slate-50 dark:bg-[#0f172a] hover:bg-slate-100 dark:hover:bg-[#1e293b] p-4 transition-colors cursor-pointer group"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-sky-700 dark:text-[#38bdf8] group-hover:text-sky-300">
+                <span className="text-sm font-bold text-sky-700 dark:text-[#38bdf8] group-hover:text-sky-900 dark:group-hover:text-sky-300">
                   Mulai Shift Baru
                 </span>
                 <div className="flex items-center gap-1.5">

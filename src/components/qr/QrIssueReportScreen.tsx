@@ -509,7 +509,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
   const mainContent = (
     <div className="space-y-3.5">
       {/* Top Bar Header — CMMS MTC | Kartu Mesin */}
-      <header className="flex items-center justify-between gap-3 py-1 px-0.5 border-b border-slate-800/80 pb-3">
+      <header className="flex items-center justify-between gap-3 py-1 px-0.5 border-b border-slate-200 dark:border-slate-800/80 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0f172a] border border-amber-500/35 flex items-center justify-center shrink-0 shadow-sm">
             <img
@@ -527,7 +527,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <h1 className="text-xs sm:text-sm font-medium text-slate-400">Kartu Mesin</h1>
+          <h1 className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400">Kartu Mesin</h1>
           {embedded && onExitToApp && (
             <button
               type="button"
@@ -577,7 +577,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
             <h2 className="text-base font-semibold text-[#0f172a] dark:text-slate-100">
               {lockedMachineCode ? 'Mesin Tidak Ditemukan' : 'Pindai QR pada Mesin'}
             </h2>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
               {lookupError ||
                 'Halaman Kartu Mesin terkunci otomatis sesuai label QR mesin yang dipindai. Pindai kode QR pada unit mesin untuk membuka identitas, spesifikasi, riwayat, dan form laporan.'}
             </p>
@@ -615,14 +615,14 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                   className={`mt-1 w-3.5 h-3.5 rounded-full ring-4 shrink-0 ${machineStatusUi.dotClass}`}
                 />
                 <div className="min-w-0">
-                  <p className="text-xs font-mono text-slate-400 break-all leading-snug">
+                  <p className="text-xs font-mono text-slate-600 dark:text-slate-400 break-all leading-snug">
                     {asset.asset_code}
                   </p>
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-50 leading-snug mt-0.5 break-words">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50 leading-snug mt-0.5 break-words">
                     {asset.asset_name}
                   </h2>
                   {locationLine && (
-                    <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{locationLine}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">{locationLine}</p>
                   )}
                 </div>
               </div>
@@ -654,7 +654,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                 </span>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
                     syncingCard ? 'bg-amber-500' : 'bg-emerald-500'
@@ -674,7 +674,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                 >
                   {metrics.active_jobs}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1">Pekerjaan aktif</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Pekerjaan aktif</p>
               </div>
 
               <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3 sm:p-3.5">
@@ -685,21 +685,21 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                 >
                   {metrics.issues_30d}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1">Masalah 30 hari</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Masalah 30 hari</p>
               </div>
 
               <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3 sm:p-3.5">
                 <p className="text-lg sm:text-xl font-bold tabular-nums leading-tight text-[#0f172a] dark:text-slate-100">
                   {formatDurationMinutes(metrics.avg_repair_minutes, true)}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1">Rata-rata perbaikan</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Rata-rata perbaikan</p>
               </div>
 
               <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3 sm:p-3.5">
                 <p className="text-lg sm:text-xl font-bold tabular-nums leading-tight text-[#0f172a] dark:text-slate-100">
                   {formatDurationMinutes(metrics.downtime_month_minutes, false)}
                 </p>
-                <p className="text-[11px] text-slate-400 mt-1">Downtime bulan ini</p>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Downtime bulan ini</p>
               </div>
             </div>
           </section>
@@ -711,8 +711,8 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
               const isLapor = tab.key === 'lapor';
 
               let tabStyleClass =
-                'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#0f172a] dark:text-slate-100 hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-[#1e293b]';
-              let subStyleClass = 'text-slate-400';
+                'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#0f172a] dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-[#1e293b]';
+              let subStyleClass = 'text-slate-600 dark:text-slate-400';
 
               if (isActive && isLapor) {
                 tabStyleClass =
@@ -721,7 +721,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
               } else if (isActive) {
                 tabStyleClass =
                   'bg-amber-400/15 border-amber-400/70 text-amber-800 dark:text-amber-300 shadow-md shadow-amber-500/10';
-                subStyleClass = 'text-amber-300/80';
+                subStyleClass = 'text-amber-700 dark:text-amber-300/80';
               }
 
               return (
@@ -752,7 +752,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                     <h3 className="text-sm sm:text-base font-bold text-[#0f172a] dark:text-slate-100">
                       Spesifikasi &amp; Data Teknis Mesin
                     </h3>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                       Informasi identitas aset dan spesifikasi teknis terverifikasi di Master Mesin
                     </p>
                   </div>
@@ -784,7 +784,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
 
                 {/* Identitas & Lokasi */}
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300/90">
                     Identitas &amp; Lokasi
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -809,9 +809,9 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                     ].map((row) => (
                       <div
                         key={row.label}
-                        className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl px-3 py-2.5"
+                        className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl px-3 py-2.5"
                       >
-                        <p className="text-[10px] text-slate-400">{row.label}</p>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">{row.label}</p>
                         <p
                           className={`text-xs font-semibold text-[#0f172a] dark:text-slate-100 mt-0.5 break-words ${
                             row.mono ? 'font-mono text-amber-800 dark:text-amber-300' : ''
@@ -826,7 +826,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
 
                 {/* Spesifikasi Teknis */}
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300/90">
                     Spesifikasi Teknis
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -843,9 +843,9 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                     ].map((row) => (
                       <div
                         key={row.label}
-                        className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl px-3 py-2.5"
+                        className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl px-3 py-2.5"
                       >
-                        <p className="text-[10px] text-slate-400">{row.label}</p>
+                        <p className="text-[10px] text-slate-600 dark:text-slate-400">{row.label}</p>
                         <p
                           className={`text-xs font-semibold text-[#0f172a] dark:text-slate-100 mt-0.5 break-words ${
                             row.mono ? 'font-mono' : ''
@@ -862,16 +862,16 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                 {(spec.komponen_utama || spec.spek_lain || spec.catatan || asset.catatan_pm) && (
                   <div className="space-y-2">
                     {spec.komponen_utama && (
-                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl p-3">
-                        <p className="text-[10px] font-semibold text-slate-400">Komponen Utama</p>
+                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl p-3">
+                        <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">Komponen Utama</p>
                         <p className="text-xs text-slate-700 dark:text-slate-200 mt-1 whitespace-pre-line leading-relaxed">
                           {spec.komponen_utama}
                         </p>
                       </div>
                     )}
                     {spec.spek_lain && (
-                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl p-3">
-                        <p className="text-[10px] font-semibold text-slate-400">
+                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl p-3">
+                        <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
                           Spesifikasi Tambahan
                         </p>
                         <p className="text-xs text-slate-700 dark:text-slate-200 mt-1 whitespace-pre-line leading-relaxed">
@@ -880,8 +880,8 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                       </div>
                     )}
                     {(spec.catatan || asset.catatan_pm) && (
-                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl p-3">
-                        <p className="text-[10px] font-semibold text-slate-400">Catatan Teknis</p>
+                      <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl p-3">
+                        <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">Catatan Teknis</p>
                         <p className="text-xs text-slate-700 dark:text-slate-200 mt-1 whitespace-pre-line leading-relaxed">
                           {[spec.catatan, asset.catatan_pm].filter(Boolean).join('\n')}
                         </p>
@@ -911,7 +911,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                   <h3 className="text-sm sm:text-base font-bold text-[#0f172a] dark:text-slate-100">
                     Riwayat Aktivitas Mesin
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                     Rekam jejak kerusakan, Work Order, Preventive Maintenance, dan Logbook shift
                   </p>
                 </div>
@@ -928,7 +928,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                         className={`px-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                           active
                             ? 'bg-amber-400 text-[#0B1120] border-amber-300'
-                            : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#475569] dark:text-slate-300 hover:border-slate-700'
+                            : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#475569] dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                         }`}
                       >
                         {f.label}{' '}
@@ -946,7 +946,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
 
                 {/* Daftar Aktivitas */}
                 {filteredActivities.length === 0 ? (
-                  <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl p-6 text-center space-y-1.5">
+                  <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl p-6 text-center space-y-1.5">
                     <FlaticonIcon
                       name="time-past"
                       size="lg"
@@ -988,7 +988,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
                             {formatDateId(item.date)}
                             {item.time ? ` · ${item.time}` : ''}
                           </span>
@@ -999,13 +999,13 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                         </h4>
 
                         {item.notes && (
-                          <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
                             {item.notes}
                           </p>
                         )}
 
                         {(item.actor || item.duration_minutes) && (
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 border-t border-slate-800/70 text-[11px] text-slate-400">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 border-t border-slate-200 dark:border-slate-800/70 text-[11px] text-slate-600 dark:text-slate-400">
                             {item.actor && (
                               <span className="inline-flex items-center gap-1">
                                 <FlaticonIcon name="user" size="xs" className="text-slate-500" />
@@ -1034,7 +1034,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                   <h3 className="text-sm sm:text-base font-bold text-[#0f172a] dark:text-slate-100">
                     Riwayat Preventive Maintenance (PM)
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                     Rekam jejak pelaksanaan PM khusus untuk mesin {asset.asset_name}
                   </p>
                 </div>
@@ -1045,13 +1045,13 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                     <p className="text-lg font-bold text-amber-800 dark:text-amber-300 tabular-nums">
                       {pmSummary.total_count}×
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Total PM Selesai</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">Total PM Selesai</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3">
                     <p className="text-lg font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
                       {pmSummary.normal_count}
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Hasil Normal</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">Hasil Normal</p>
                   </div>
                   <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3">
                     <p
@@ -1061,14 +1061,14 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                     >
                       {pmSummary.ng_count}
                     </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Temuan NG</p>
+                    <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-0.5">Temuan NG</p>
                   </div>
                 </div>
 
                 {/* Jadwal PM Aktif & PM Terakhir */}
                 <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/70 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <span className="text-slate-400">PM Terakhir: </span>
+                    <span className="text-slate-600 dark:text-slate-400">PM Terakhir: </span>
                     <span className="font-semibold text-[#0f172a] dark:text-slate-100">
                       {pmSummary.last_pm_date ? formatDateId(pmSummary.last_pm_date) : 'Belum pernah'}
                     </span>
@@ -1089,7 +1089,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
 
                 {/* Daftar Track Record PM */}
                 {pmHistories.length === 0 ? (
-                  <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-800/80 rounded-xl p-6 text-center space-y-1.5">
+                  <div className="bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800/80 rounded-xl p-6 text-center space-y-1.5">
                     <FlaticonIcon
                       name="calendar-check"
                       size="lg"
@@ -1126,7 +1126,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                               {pm.history_code}
                             </span>
                           </div>
-                          <span className="text-[11px] text-slate-400 tabular-nums">
+                          <span className="text-[11px] text-slate-600 dark:text-slate-400 tabular-nums">
                             {formatDateId(pm.tanggal)} · Shift {pm.shift}
                           </span>
                         </div>
@@ -1135,7 +1135,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                           {pm.catatan || `Pelaksanaan PM ${pm.frekuensi} — hasil ${pm.hasil}.`}
                         </p>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/70 text-[11px] text-slate-400">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200 dark:border-slate-800/70 text-[11px] text-slate-600 dark:text-slate-400">
                           <span className="inline-flex items-center gap-1">
                             <FlaticonIcon name="user" size="xs" className="text-slate-500" />
                             {pm.teknisi || 'Tim Maintenance'}
@@ -1160,7 +1160,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                   <h3 className="text-sm sm:text-base font-bold text-[#0f172a] dark:text-slate-100">
                     Lapor Kendala Lapangan (Form Pelaporan)
                   </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                     Laporan langsung memancarkan notifikasi real-time ke seluruh tim Maintenance
                   </p>
                 </div>
@@ -1280,7 +1280,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                                   ? opt.tone === 'kritis'
                                     ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-500/60 text-rose-700 dark:text-rose-300'
                                     : 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/60 text-amber-800 dark:text-amber-300'
-                                  : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#475569] dark:text-slate-300 hover:border-slate-700'
+                                  : 'bg-slate-50 dark:bg-[#0f172a] border-slate-200 dark:border-slate-700/70 text-[#475569] dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                               }`}
                             >
                               <p className="text-xs font-bold">{opt.label}</p>

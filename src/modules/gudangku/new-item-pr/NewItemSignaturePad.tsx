@@ -458,7 +458,7 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
               alt={label}
               className="max-h-28 object-contain select-none pointer-events-none"
             />
-            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-950/90 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40">
+            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-400/60 dark:border-emerald-500/40">
               {uploadedPreviewUrl ? 'File TTD Siap' : 'TTD Tersimpan'}
             </span>
           </div>

@@ -486,7 +486,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                 {filteredItems.map((item, idx) => (
                     <tr
                       key={item.planRow.planKey}
-                      className="hover:bg-white/[0.025] transition-colors"
+                      className="hover:bg-slate-50 dark:hover:bg-white/[0.025] transition-colors"
                     >
                       <td className="px-2.5 py-1.5 text-center text-slate-500 dark:text-slate-400 tabular-nums">
                         {idx + 1}

@@ -1183,7 +1183,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         {/* =================================================================== */}
         {/* 2. STICKY PROGRESS INDICATOR BAR & ALERT VALIDASI                   */}
         {/* =================================================================== */}
-        <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#152033]/95 backdrop-blur-md rounded-2xl border border-white/[0.1] px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
+        <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#152033]/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
               <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
@@ -1336,7 +1336,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                               className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
                                 ans.status === 'OK'
                                   ? 'mieruka-pill-normal'
-                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                               }`}
                             >
                               <FlaticonIcon
@@ -1361,7 +1361,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                               className={`luxury-tactile px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer border inline-flex items-center gap-1.5 ${
                                 ans.status === 'NG'
                                   ? 'mieruka-pill-kritis'
-                                  : 'bg-slate-50 dark:bg-[#0b1220] border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                                  : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                               }`}
                             >
                               <FlaticonIcon
@@ -1556,7 +1556,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                             hasError && photoRequired
                               ? 'bg-red-50 dark:bg-red-500/15 border-red-400 text-red-700 dark:text-red-300'
                               : photoRequired
-                                ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-[#181D28]'
+                                ? 'bg-slate-100 dark:bg-[#1e293b] border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-[#181D28]'
                                 : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
                           }`}
                         >
@@ -1695,7 +1695,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(null)}
-                  className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] flex items-center justify-center cursor-pointer"
                 >
                   <FlaticonIcon name="cross-small" size="sm" />
                 </button>
@@ -1705,7 +1705,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 <img
                   src={lightboxItem.foto_url}
                   alt={lightboxItem.pertanyaan}
-                  className="w-full max-w-[360px] aspect-square object-cover rounded-xl border border-white/[0.1]"
+                  className="w-full max-w-[360px] aspect-square object-cover rounded-xl border border-slate-200 dark:border-slate-700/60"
                 />
               </div>
 

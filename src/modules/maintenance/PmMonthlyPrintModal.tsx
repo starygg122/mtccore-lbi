@@ -334,7 +334,7 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Pilihan Ukuran Kertas A4 / A3 */}
-          <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] p-0.5 text-xs">
+          <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setPaperSize('A4')}
@@ -360,7 +360,7 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
           </div>
 
           {/* Pilihan Orientasi Landscape / Portrait */}
-          <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-white/[0.1] p-0.5 text-xs">
+          <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs">
             <button
               type="button"
               onClick={() => setOrientation('landscape')}
@@ -389,7 +389,7 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
             type="button"
             onClick={handleQuickExcel}
             disabled={exportingXlsx}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 hover:text-amber-900 dark:hover:text-amber-200 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             {exportingXlsx ? 'Menyiapkan...' : `Excel (${paperSize})`}
@@ -398,7 +398,7 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-white/[0.1] text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] cursor-pointer transition-colors"
           >
             <X className="w-3.5 h-3.5" />
             Tutup

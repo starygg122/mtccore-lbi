@@ -514,7 +514,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                   </p>
                 )}
                 {stats.duplicateRowIds.size > 0 && (
-                  <p className="text-amber-300/90">
+                  <p className="text-amber-800 dark:text-amber-300/90">
                     Terdeteksi {stats.duplicateRowIds.size} baris duplikat pada titik &amp; shift yang sama (nilai baris terakhir yang akan dipakai saat UPSERT).
                   </p>
                 )}
@@ -599,7 +599,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                             ? 'bg-red-500/[0.06]'
                             : hasIssue
                             ? 'bg-amber-500/[0.05]'
-                            : 'hover:bg-white/[0.02]'
+                            : 'hover:bg-slate-50 dark:hover:bg-white/[0.02]'
                         }`}
                       >
                         {/* Nama Asli WA */}

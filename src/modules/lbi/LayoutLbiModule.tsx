@@ -1755,8 +1755,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               <div
                 className={`rounded-xl px-4 py-2.5 text-xs font-medium border shadow-2xl flex items-center gap-2.5 ${
                   toastMsg.type === 'ok'
-                    ? 'bg-[#0E1B16]/95 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-[#1F0F14]/95 border-rose-500/45 text-rose-700 dark:text-rose-300'
+                    ? 'bg-emerald-50/95 dark:bg-[#0E1B16]/95 border-emerald-400/60 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-rose-50/95 dark:bg-[#1F0F14]/95 border-rose-400/60 dark:border-rose-500/45 text-rose-800 dark:text-rose-300'
                 }`}
               >
                 <FlaticonIcon
@@ -1851,7 +1851,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 </button>
               ) : (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-violet-500/50 bg-violet-500/15">
-                  <span className="text-[11px] font-semibold text-violet-200 tabular-nums">
+                  <span className="text-[11px] font-semibold text-violet-800 dark:text-violet-200 tabular-nums">
                     Inspeksi aktif · {monProgress.checked}/{monProgress.total}
                   </span>
                   <button
@@ -1865,7 +1865,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   <button
                     type="button"
                     onClick={handleCancelMonitoring}
-                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#182234] hover:bg-[#222836] text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700/60 cursor-pointer"
+                    className="px-2 py-1 rounded-lg bg-white dark:bg-[#182234] hover:bg-slate-100 dark:hover:bg-[#222836] text-slate-700 dark:text-slate-300 text-[11px] font-medium border border-slate-200 dark:border-slate-700/60 cursor-pointer"
                   >
                     Batal
                   </button>
@@ -2315,7 +2315,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           }}
                           className={`w-full text-left px-2 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer disabled:cursor-default ${
                             brandWattFilter === b.key
-                              ? 'bg-[#2563EB]/20 text-white'
+                              ? 'bg-blue-100 dark:bg-[#2563EB]/25 text-blue-900 dark:text-white'
                               : 'hover:bg-slate-100 dark:hover:bg-white/[0.08]'
                           }`}
                         >
@@ -3823,7 +3823,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     onClick={() => setActiveMonItemId(it.id)}
                     className={`rounded-xl p-2.5 border transition-colors cursor-pointer space-y-2 ${
                       isFocused
-                        ? 'bg-[#171D2A] border-sky-300 dark:border-[#38bdf8]/45'
+                        ? 'bg-sky-50 dark:bg-[#171D2A] border-sky-400 dark:border-[#38bdf8]/45'
                         : isChecked
                         ? 'bg-emerald-500/[0.06] border-emerald-500/30'
                         : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60'
