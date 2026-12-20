@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
+import { buildSparepartOption } from '../../lib/selectOptionBuilders';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
@@ -2035,20 +2036,19 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
             <SearchableSelect
               value={rsvPartId}
+              recentKey="sparepart"
+              placeholder="-- Pilih Sparepart --"
+              searchPlaceholder="Cari kode, nama, rak, atau SKU..."
               onChange={(val) => setRsvPartId(val)}
               required
+              options={[
+                { value: '', label: '-- Pilih Sparepart --' },
+                ...spareparts
+                  .filter((p) => (p.status || 'Aktif') === 'Aktif' && Number(p.current_stock || 0) - Number(p.stok_reservasi || 0) > 0)
+                  .map((p) => buildSparepartOption(p, { useAvailableStock: true })),
+              ]}
               className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-            >
-              <option value="">-- Pilih Sparepart --</option>
-              {spareparts
-                .filter((p) => (p.status || 'Aktif') === 'Aktif' && Number(p.current_stock || 0) - Number(p.stok_reservasi || 0) > 0)
-                .slice(0, 800)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    [{p.part_code}] {p.part_name} (Tersedia: {formatQty(Number(p.current_stock) - Number(p.stok_reservasi || 0))} {p.unit})
-                  </option>
-                ))}
-            </SearchableSelect>
+            />
           </div>
           <div>
             <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Qty Reservasi *</label>

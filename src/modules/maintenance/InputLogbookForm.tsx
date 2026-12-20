@@ -8,6 +8,11 @@ import {
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import {
+  buildAssetOption,
+  buildSparepartOption,
+  buildToolOption,
+} from '../../lib/selectOptionBuilders';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
@@ -30,7 +35,6 @@ import { compressAndUploadActivityPhoto } from '../../lib/imageCompress';
 import {
   convertQtyToBase,
   formatNumberId,
-  formatStockWithConversions,
   getSparepartUomOptions,
   resolveSparepartUomOption,
 } from '../../lib/uomUtils';
@@ -848,21 +852,22 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             <SearchableSelect
               disabled={isNonMachine}
               value={assetId}
+              recentKey="mesin"
+              placeholder={isNonMachine ? 'Umum / Non-Mesin' : '-- Pilih Mesin --'}
+              searchPlaceholder="Cari kode, nama mesin, atau area..."
               onChange={(val) => {
                 setAssetId(val);
                 markDirty();
               }}
+              options={[
+                {
+                  value: '',
+                  label: isNonMachine ? 'Umum / Non-Mesin' : '-- Pilih Mesin --',
+                },
+                ...filteredAssets.map((a) => buildAssetOption(a)),
+              ]}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              <option value="">
-                {isNonMachine ? 'Umum / Non-Mesin' : '-- Pilih Mesin --'}
-              </option>
-              {filteredAssets.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.asset_code} — {a.asset_name} ({a.facility})
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </div>
 
           <div>
@@ -1146,16 +1151,16 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           <div className="flex gap-2">
             <SearchableSelect
               value={pickToolId}
+              recentKey="alat_kerja"
+              placeholder="-- Pilih Alat Kerja --"
+              searchPlaceholder="Cari kode, nama alat, atau kategori..."
               onChange={(val) => setPickToolId(val)}
+              options={[
+                { value: '', label: '-- Pilih Alat Kerja --' },
+                ...tools.filter((t) => t.is_active).map((t) => buildToolOption(t)),
+              ]}
               className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs"
-            >
-              <option value="">-- Pilih Alat Kerja --</option>
-              {tools.filter((t) => t.is_active).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.kode_alat} · {t.nama_alat} (Stok: {t.jumlah_tersedia})
-                </option>
-              ))}
-            </SearchableSelect>
+            />
             <input
               type="number"
               min={1}
@@ -1256,6 +1261,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 <div className="flex flex-wrap gap-2">
                   <SearchableSelect
                     value={pickPartId}
+                    recentKey="sparepart"
+                    placeholder="-- Pilih Sparepart --"
+                    searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                     onChange={(val) => {
                       const nextId = val;
                       setPickPartId(nextId);
@@ -1263,50 +1271,26 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       setPickPartSatuan(sp?.unit || '');
                       setPickPartUomId(sp?.base_uom_id || null);
                     }}
+                    options={[
+                      { value: '', label: '-- Pilih Sparepart --' },
+                      ...(compatParts.length > 0
+                        ? [
+                            ...compatParts.map((sp) =>
+                              buildSparepartOption(sp, {
+                                groupOverride: `Kompatibel dengan ${
+                                  selectedAsset?.asset_code ||
+                                  selectedRoomObj?.room_name ||
+                                  'Lokasi Ini'
+                                } (${compatParts.length})`,
+                                labelPrefix: '[Kompatibel]',
+                              })
+                            ),
+                            ...otherParts.map((sp) => buildSparepartOption(sp)),
+                          ]
+                        : spareparts.map((sp) => buildSparepartOption(sp))),
+                    ]}
                     className="luxury-input flex-1 min-w-[180px] px-3 py-2 rounded-xl text-xs"
-                  >
-                    <option value="">-- Pilih Sparepart --</option>
-                    {compatParts.length > 0 ? (
-                      <>
-                        <optgroup
-                          label={`Kompatibel dengan ${
-                            selectedAsset?.asset_code ||
-                            selectedRoomObj?.room_name ||
-                            'Lokasi Ini'
-                          } (${compatParts.length})`}
-                        >
-                          {compatParts.map((sp) => {
-                            const stockDisp = formatStockWithConversions(sp);
-                            return (
-                              <option key={sp.id} value={sp.id}>
-                                [Kompatibel] {sp.part_code} · {sp.part_name} (Stok:{' '}
-                                {stockDisp.compactSummary})
-                              </option>
-                            );
-                          })}
-                        </optgroup>
-                        <optgroup label={`Semua Sparepart Lainnya (${otherParts.length})`}>
-                          {otherParts.map((sp) => {
-                            const stockDisp = formatStockWithConversions(sp);
-                            return (
-                              <option key={sp.id} value={sp.id}>
-                                {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                              </option>
-                            );
-                          })}
-                        </optgroup>
-                      </>
-                    ) : (
-                      spareparts.map((sp) => {
-                        const stockDisp = formatStockWithConversions(sp);
-                        return (
-                          <option key={sp.id} value={sp.id}>
-                            {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                          </option>
-                        );
-                      })
-                    )}
-                  </SearchableSelect>
+                  />
                   <input
                     type="number"
                     min={0.01}

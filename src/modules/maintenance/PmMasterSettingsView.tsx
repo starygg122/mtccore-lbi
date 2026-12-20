@@ -12,6 +12,7 @@ import {
 import { isAdminOrSuper } from '../../lib/rbac';
 import { resolveEffectiveFrequency } from '../../utils/pmScheduleEngine';
 import { useTabStore } from '../../stores/useTabStore';
+import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -781,6 +782,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             </label>
             <SearchableSelect
               value={planForm.asset_id || ''}
+              recentKey="mesin"
+              placeholder="-- Pilih Aset Master --"
+              searchPlaceholder="Cari kode, nama mesin, atau area..."
               onChange={(val) => {
                 const a = assets.find((x) => x.id === val);
                 if (a) {
@@ -794,17 +798,14 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   setPlanForm((s) => ({ ...s, asset_id: null }));
                 }
               }}
+              options={[
+                { value: '', label: '-- Pilih Aset Master --' },
+                ...assets
+                  .filter((a) => a.status !== 'Disposed')
+                  .map((a) => buildAssetOption(a)),
+              ]}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              <option value="">-- Pilih Aset Master --</option>
-              {assets
-                .filter((a) => a.status !== 'Disposed')
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.asset_code} · {a.asset_name} ({a.lokasi})
-                  </option>
-                ))}
-            </SearchableSelect>
+            />
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>

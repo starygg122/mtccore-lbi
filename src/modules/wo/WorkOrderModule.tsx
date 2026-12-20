@@ -29,6 +29,10 @@ import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondaryS
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import {
+  buildAssetOption,
+  buildSparepartOption,
+} from '../../lib/selectOptionBuilders';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
@@ -70,7 +74,6 @@ import {
 import {
   convertQtyToBase,
   formatNumberId,
-  formatStockWithConversions,
   getSparepartUomOptions,
   resolveSparepartUomOption,
 } from '../../lib/uomUtils';
@@ -1259,19 +1262,19 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </label>
                   <SearchableSelect
                     value={newAssetId}
+                    recentKey="mesin"
+                    placeholder="-- Pilih Mesin --"
+                    searchPlaceholder="Cari kode, nama mesin, atau area..."
                     onChange={(val) => {
                       setNewAssetId(val);
                       setInputDirty(true);
                     }}
+                    options={[
+                      { value: '', label: '-- Pilih Mesin --' },
+                      ...assets.map((a) => buildAssetOption(a)),
+                    ]}
                     className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
-                  >
-                    <option value="">-- Pilih Mesin --</option>
-                    {assets.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        [{a.lokasi || a.facility}] {a.asset_code} — {a.asset_name}
-                      </option>
-                    ))}
-                  </SearchableSelect>
+                  />
                 </div>
 
                 <div>
@@ -2362,6 +2365,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                               <div className="flex flex-wrap gap-2">
                                 <SearchableSelect
                                   value={pickPartId}
+                                  recentKey="sparepart"
+                                  placeholder="-- Pilih Sparepart --"
+                                  searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                                   onChange={(val) => {
                                     const nextId = val;
                                     setPickPartId(nextId);
@@ -2369,48 +2375,25 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                     setPickPartSatuan(sp?.unit || '');
                                     setPickPartUomId(sp?.base_uom_id || null);
                                   }}
+                                  options={[
+                                    { value: '', label: '-- Pilih Sparepart --' },
+                                    ...(compatParts.length > 0
+                                      ? [
+                                          ...compatParts.map((sp) =>
+                                            buildSparepartOption(sp, {
+                                              groupOverride: `Kompatibel dengan ${
+                                                execTarget?.master_assets?.asset_code ||
+                                                'Mesin / Lokasi Ini'
+                                              } (${compatParts.length})`,
+                                              labelPrefix: '[Kompatibel]',
+                                            })
+                                          ),
+                                          ...otherParts.map((sp) => buildSparepartOption(sp)),
+                                        ]
+                                      : spareparts.map((sp) => buildSparepartOption(sp))),
+                                  ]}
                                   className="luxury-input flex-1 min-w-[200px] px-3 py-2 rounded-xl text-xs"
-                                >
-                                  <option value="">-- Pilih Sparepart --</option>
-                                  {compatParts.length > 0 ? (
-                                    <>
-                                      <optgroup
-                                        label={`Kompatibel dengan ${
-                                          execTarget?.master_assets?.asset_code || 'Mesin / Lokasi Ini'
-                                        } (${compatParts.length})`}
-                                      >
-                                        {compatParts.map((sp) => {
-                                          const stockDisp = formatStockWithConversions(sp);
-                                          return (
-                                            <option key={sp.id} value={sp.id}>
-                                              [Kompatibel] {sp.part_code} · {sp.part_name} (Stok:{' '}
-                                              {stockDisp.compactSummary})
-                                            </option>
-                                          );
-                                        })}
-                                      </optgroup>
-                                      <optgroup label={`Semua Sparepart Lainnya (${otherParts.length})`}>
-                                        {otherParts.map((sp) => {
-                                          const stockDisp = formatStockWithConversions(sp);
-                                          return (
-                                            <option key={sp.id} value={sp.id}>
-                                              {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                                            </option>
-                                          );
-                                        })}
-                                      </optgroup>
-                                    </>
-                                  ) : (
-                                    spareparts.map((sp) => {
-                                      const stockDisp = formatStockWithConversions(sp);
-                                      return (
-                                        <option key={sp.id} value={sp.id}>
-                                          {sp.part_code} · {sp.part_name} (Stok: {stockDisp.compactSummary})
-                                        </option>
-                                      );
-                                    })
-                                  )}
-                                </SearchableSelect>
+                                />
                                 <input
                                   type="number"
                                   min={0.01}

@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
+import {
+  buildAssetOption,
+  buildSparepartOption,
+} from '../../lib/selectOptionBuilders';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
@@ -1183,20 +1187,20 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Mesin / No. WO (opsional)</label>
                     <SearchableSelect
                       value={reqAssetId}
+                      recentKey="mesin"
+                      placeholder="-- Pilih Mesin (opsional) --"
+                      searchPlaceholder="Cari kode, nama mesin, atau area..."
                       onChange={(val) => {
                         const a = assets.find((x) => x.id === val);
                         setReqAssetId(val);
                         if (a) setReqWoMesin(`${a.asset_code} - ${a.asset_name}`);
                       }}
+                      options={[
+                        { value: '', label: '-- Pilih Mesin (opsional) --' },
+                        ...assets.map((a) => buildAssetOption(a)),
+                      ]}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-                    >
-                      <option value="">-- Pilih Mesin (opsional) --</option>
-                      {assets.slice(0, 400).map((a) => (
-                        <option key={a.id} value={a.id}>
-                          [{a.asset_code}] {a.asset_name}
-                        </option>
-                      ))}
-                    </SearchableSelect>
+                    />
                   </div>
                 </div>
 
@@ -1323,6 +1327,9 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   {!line.barang_baru ? (
                     <SearchableSelect
                       value={line.sparepart_id}
+                      recentKey="sparepart"
+                      placeholder="-- Pilih dari Master Sparepart --"
+                      searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                       onChange={(val) => {
                         const sp = spareparts.find((s) => s.id === val);
                         setReqLines((prev) =>
@@ -1339,19 +1346,14 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                           )
                         );
                       }}
+                      options={[
+                        { value: '', label: '-- Pilih dari Master Sparepart --' },
+                        ...spareparts
+                          .filter((s) => (s.status || 'Aktif') === 'Aktif')
+                          .map((sp) => buildSparepartOption(sp, { useAvailableStock: true })),
+                      ]}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-                    >
-                      <option value="">-- Pilih dari Master Sparepart --</option>
-                      {spareparts
-                        .filter((s) => (s.status || 'Aktif') === 'Aktif')
-                        .slice(0, 800)
-                        .map((sp) => (
-                          <option key={sp.id} value={sp.id}>
-                            [{sp.part_code}] {sp.part_name} (Tersedia:{' '}
-                            {formatQty(Number(sp.current_stock || 0) - Number(sp.stok_reservasi || 0))} {sp.unit})
-                          </option>
-                        ))}
-                    </SearchableSelect>
+                    />
                   ) : (
                     <input
                       type="text"

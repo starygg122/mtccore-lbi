@@ -4,6 +4,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { buildSparepartOption } from '../../lib/selectOptionBuilders';
 import { SkeletonBlock } from '../../components/ui/SkeletonShimmer';
 import {
   useLbiItemCardHistory,
@@ -592,16 +593,16 @@ const LbiItemDetailDrawerInner: React.FC<{
               />
               <SearchableSelect
                 value={sparepartId}
+                recentKey="sparepart"
+                placeholder="-- Tanpa pemotongan stok sparepart --"
+                searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                 onChange={(val) => setSparepartId(val)}
+                options={[
+                  { value: '', label: '-- Tanpa pemotongan stok sparepart --' },
+                  ...filteredSpareparts.map((sp) => buildSparepartOption(sp)),
+                ]}
                 className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-              >
-                <option value="">-- Tanpa pemotongan stok sparepart --</option>
-                {filteredSpareparts.map((sp) => (
-                  <option key={sp.id} value={sp.id}>
-                    {sp.part_code} — {sp.part_name} (Stok: {sp.current_stock} {sp.unit})
-                  </option>
-                ))}
-              </SearchableSelect>
+              />
               {selectedPart && (
                 <div className="flex items-center gap-3 pt-1">
                   <div className="flex-1 text-[11px] text-[#475569] dark:text-slate-400">

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
+import { buildSparepartOption } from '../../lib/selectOptionBuilders';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useSpareparts, type Sparepart } from '../../hooks/useCmmsQueries';
@@ -2669,6 +2670,9 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <SearchableSelect
                         value={line.sparepart_id}
+                        recentKey="sparepart"
+                        placeholder="-- Master Sparepart (opsional) --"
+                        searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                         onChange={(val) => {
                           const sp = spareparts.find((s) => s.id === val);
                           setPoLines((prev) =>
@@ -2690,15 +2694,12 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             )
                           );
                         }}
+                        options={[
+                          { value: '', label: '-- Master Sparepart (opsional) --' },
+                          ...activeSpareparts.map((sp) => buildSparepartOption(sp)),
+                        ]}
                         className="luxury-input w-full rounded-xl px-2.5 py-2 text-xs"
-                      >
-                        <option value="">-- Master Sparepart (opsional) --</option>
-                        {activeSpareparts.slice(0, 800).map((sp) => (
-                          <option key={sp.id} value={sp.id}>
-                            [{sp.part_code}] {sp.part_name}
-                          </option>
-                        ))}
-                      </SearchableSelect>
+                      />
                       <input
                         type="text"
                         value={line.nama_barang}

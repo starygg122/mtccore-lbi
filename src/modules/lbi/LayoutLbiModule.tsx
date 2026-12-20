@@ -6,6 +6,10 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import {
+  buildAssetOption,
+  buildSparepartOption,
+} from '../../lib/selectOptionBuilders';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { SkeletonBlock } from '../../components/ui/SkeletonShimmer';
@@ -3538,20 +3542,20 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       </label>
                       <SearchableSelect
                         value={selectedItemObj.asset_id || ''}
+                        recentKey="mesin"
+                        placeholder="-- Tidak ditautkan --"
+                        searchPlaceholder="Cari kode, nama mesin, atau area..."
                         onChange={(val) =>
                           updateSelectedItem(selectedItemObj.id, {
                             asset_id: val || null,
                           })
                         }
+                        options={[
+                          { value: '', label: '-- Tidak ditautkan --' },
+                          ...assets.map((a) => buildAssetOption(a)),
+                        ]}
                         className="luxury-input w-full rounded-lg px-2 py-1 text-[11px]"
-                      >
-                        <option value="">-- Tidak ditautkan --</option>
-                        {assets.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.asset_code} — {a.asset_name}
-                          </option>
-                        ))}
-                      </SearchableSelect>
+                      />
                     </div>
                     <div>
                       <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
@@ -3676,20 +3680,20 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   </label>
                   <SearchableSelect
                     value={selectedItemObj.sparepart_id || ''}
+                    recentKey="sparepart"
+                    placeholder="-- Belum ditautkan --"
+                    searchPlaceholder="Cari kode, nama, rak, atau SKU..."
                     onChange={(val) =>
                       updateSelectedItem(selectedItemObj.id, {
                         sparepart_id: val || null,
                       })
                     }
+                    options={[
+                      { value: '', label: '-- Belum ditautkan --' },
+                      ...spareparts.map((sp) => buildSparepartOption(sp)),
+                    ]}
                     className="luxury-input w-full rounded-lg px-2 py-1 text-[11px]"
-                  >
-                    <option value="">-- Belum ditautkan --</option>
-                    {spareparts.slice(0, 150).map((sp) => (
-                      <option key={sp.id} value={sp.id}>
-                        {sp.part_code} — {sp.part_name}
-                      </option>
-                    ))}
-                  </SearchableSelect>
+                  />
                 </div>
 
                 <button
