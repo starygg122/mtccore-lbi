@@ -17,6 +17,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { MonitoringWaSettingsModal } from './MonitoringWaSettingsModal';
 import { MonitoringDeleteMergeModal } from './MonitoringDeleteMergeModal';
 import { MonitoringReportGroupsModal } from './MonitoringReportGroupsModal';
@@ -696,16 +697,16 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               <th className="py-3 px-3 min-w-[270px]">
                 <div className="flex items-center justify-between gap-2">
                   <span>GRUP / AREA</span>
-                  <select
+                  <SearchableSelect
                     value={filterZone}
-                    onChange={(e) => setFilterZone(e.target.value as ZoneFilter)}
+                    onChange={(val) => setFilterZone(val as ZoneFilter)}
                     aria-label="Filter Zona Area"
                     className="luxury-input px-2 py-0.5 rounded-md text-[10px] font-bold normal-case text-amber-800 dark:text-amber-300"
                   >
                     <option value="all">Semua Zona</option>
                     <option value="Area Luar">Area Luar</option>
                     <option value="Area Dalam">Area Dalam</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               </th>
               {filterCat === 'all' && <th className="py-3 px-3 text-center w-24">Urutan WA/PDF</th>}
@@ -887,10 +888,10 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         })}
                       </div>
 
-                      <select
+                      <SearchableSelect
                         value={catPreset}
-                        onChange={(e) =>
-                          handleRowCategoryPresetChange(it, e.target.value as ItemCategoryPreset)
+                        onChange={(val) =>
+                          handleRowCategoryPresetChange(it, val as ItemCategoryPreset)
                         }
                         aria-label={`Kategori ${it.name}`}
                         className="luxury-input px-2 py-1 rounded-lg text-[10px] font-semibold"
@@ -898,7 +899,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         <option value="suhu">Suhu</option>
                         <option value="energi_sebagian">Energi Rutin</option>
                         <option value="energi_penuh">Energi Shift 3</option>
-                      </select>
+                      </SearchableSelect>
 
                       <input
                         type="text"
@@ -930,14 +931,14 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                         </button>
                       </div>
                     ) : (
-                      <select
+                      <SearchableSelect
                         value={groupInMaster ? it.group_name : '__custom__'}
-                        onChange={(e) => {
-                          if (e.target.value === '__add_new__') {
+                        onChange={(val) => {
+                          if (val === '__add_new__') {
                             setCustomGroupInputById((prev) => ({ ...prev, [it.id]: true }));
                             updateDraft(it.id, { group_name: '' });
-                          } else if (e.target.value !== '__custom__') {
-                            updateDraft(it.id, { group_name: e.target.value });
+                          } else if (val !== '__custom__') {
+                            updateDraft(it.id, { group_name: val });
                           }
                         }}
                         aria-label={`Master Grup ${it.name}`}
@@ -952,7 +953,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                           </option>
                         ))}
                         <option value="__add_new__">+ Grup Baru...</option>
-                      </select>
+                      </SearchableSelect>
                     )}
                   </td>
 
@@ -1131,10 +1132,10 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Kategori *
               </label>
-              <select
+              <SearchableSelect
                 value={newCatPreset}
-                onChange={(e) => {
-                  const next = e.target.value as ItemCategoryPreset;
+                onChange={(val) => {
+                  const next = val as ItemCategoryPreset;
                   setNewCatPreset(next);
                   if (next !== 'suhu') {
                     setNewZone('Area Luar');
@@ -1148,7 +1149,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                 <option value="suhu">Suhu</option>
                 <option value="energi_sebagian">Energi Rutin (Shift 1–3)</option>
                 <option value="energi_penuh">Energi Shift 3</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
@@ -1201,14 +1202,14 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                   </button>
                 </div>
               ) : (
-                <select
+                <SearchableSelect
                   value={newGroup}
-                  onChange={(e) => {
-                    if (e.target.value === '__add_new__') {
+                  onChange={(val) => {
+                    if (val === '__add_new__') {
                       setNewGroupIsCustom(true);
                       setNewGroup('');
                     } else {
-                      setNewGroup(e.target.value);
+                      setNewGroup(val);
                     }
                   }}
                   className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -1219,7 +1220,7 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
                     </option>
                   ))}
                   <option value="__add_new__">+ Grup Baru...</option>
-                </select>
+                </SearchableSelect>
               )}
             </div>
           </div>
@@ -1242,15 +1243,15 @@ export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ it
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                 Tipe Input
               </label>
-              <select
+              <SearchableSelect
                 value={newTipeInput}
-                onChange={(e) => setNewTipeInput(e.target.value as MonitoringTipeInput)}
+                onChange={(val) => setNewTipeInput(val as MonitoringTipeInput)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
               >
                 <option value="angka">Angka</option>
                 <option value="pilihan">Pilihan Tombol</option>
                 <option value="dropdown">Dropdown</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div className="flex items-end pb-2 gap-4">

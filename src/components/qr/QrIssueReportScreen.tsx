@@ -5,6 +5,7 @@ import { TactileButton } from '../ui/MotionPrimitives';
 import { SignatureCanvas, SignatureUploadResult } from '../ui/SignatureCanvas';
 import { SkeletonBlock } from '../ui/SkeletonShimmer';
 import { QrScannerModal } from './QrScannerModal';
+import { SearchableSelect } from '../ui/SearchableSelect';
 
 type MachineCardTab = 'spek' | 'aktifitas' | 'riwayat_pm' | 'lapor';
 type ActivityFilterKey = 'all' | 'kerusakan' | 'work_order' | 'pm' | 'logbook';
@@ -1246,10 +1247,10 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                         <label className="text-xs font-semibold text-[#475569] dark:text-slate-300 block mb-1.5">
                           Departemen <span className="text-rose-600 dark:text-rose-400">*</span>
                         </label>
-                        <select
+                        <SearchableSelect
                           value={departemen}
-                          onChange={(e) =>
-                            setDepartemen(e.target.value as (typeof DEPARTEMEN_OPTIONS)[number])
+                          onChange={(val) =>
+                            setDepartemen(val as (typeof DEPARTEMEN_OPTIONS)[number])
                           }
                           className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                         >
@@ -1258,7 +1259,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                               {d}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </div>
                     </div>
 

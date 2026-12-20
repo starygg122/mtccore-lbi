@@ -15,6 +15,7 @@ import {
 import { GranularRbacTreeEditor } from '../../components/rbac/GranularRbacTreeEditor';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
@@ -379,9 +380,9 @@ export const UserManagementModule: React.FC = () => {
                       className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
                     />
                   </div>
-                  <select
+                  <SearchableSelect
                     value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
+                    onChange={(val) => setRoleFilter(val as 'all' | UserRole)}
                     className="luxury-input px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Role</option>
@@ -390,11 +391,11 @@ export const UserManagementModule: React.FC = () => {
                         {r.label}
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </SearchableSelect>
+                  <SearchableSelect
                     value={statusFilter}
-                    onChange={(e) =>
-                      setStatusFilter(e.target.value as 'all' | 'active' | 'inactive' | 'locked')
+                    onChange={(val) =>
+                      setStatusFilter(val as 'all' | 'active' | 'inactive' | 'locked')
                     }
                     className="luxury-input px-3 py-2 rounded-xl text-xs"
                   >
@@ -402,7 +403,7 @@ export const UserManagementModule: React.FC = () => {
                     <option value="active">Aktif</option>
                     <option value="inactive">Nonaktif</option>
                     <option value="locked">Terkunci</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               </div>
 
@@ -435,9 +436,9 @@ export const UserManagementModule: React.FC = () => {
                 </div>
                 <div>
                   <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Role</label>
-                  <select
+                  <SearchableSelect
                     value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as UserRole)}
+                    onChange={(val) => setNewRole(val as UserRole)}
                     className="luxury-input w-full p-2 rounded-xl text-xs"
                   >
                     {ALL_ROLES.map((r) => (
@@ -445,7 +446,7 @@ export const UserManagementModule: React.FC = () => {
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
                 <div>
                   <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Dept / Approval</label>
@@ -457,17 +458,17 @@ export const UserManagementModule: React.FC = () => {
                       placeholder="Maintenance"
                       className="luxury-input w-full p-2 rounded-xl text-xs"
                     />
-                    <select
+                    <SearchableSelect
                       value={newApprovalDept}
-                      onChange={(e) =>
-                        setNewApprovalDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+                      onChange={(val) =>
+                        setNewApprovalDept(val as 'Facility' | 'Machine' | 'Global')
                       }
                       className="luxury-input w-full p-2 rounded-xl text-xs"
                     >
                       <option value="Global">Global</option>
                       <option value="Facility">Facility</option>
                       <option value="Machine">Machine</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
                 <div>
@@ -550,10 +551,10 @@ export const UserManagementModule: React.FC = () => {
                             </td>
                             <td className="py-3 px-4 font-medium text-[#0f172a] dark:text-[#f8fafc]">{u.full_name}</td>
                             <td className="py-3 px-4">
-                              <select
+                              <SearchableSelect
                                 value={u.role}
-                                onChange={(e) =>
-                                  handleUpdateField(u.id, { role: e.target.value as UserRole })
+                                onChange={(val) =>
+                                  handleUpdateField(u.id, { role: val as UserRole })
                                 }
                                 className="luxury-input p-1.5 rounded-lg text-xs"
                               >
@@ -562,16 +563,16 @@ export const UserManagementModule: React.FC = () => {
                                     {r.label}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
                                 <span className="text-slate-700 dark:text-slate-300">{u.department}</span>
-                                <select
+                                <SearchableSelect
                                   value={u.approval_department}
-                                  onChange={(e) =>
+                                  onChange={(val) =>
                                     handleUpdateField(u.id, {
-                                      approval_department: e.target.value as
+                                      approval_department: val as
                                         | 'Facility'
                                         | 'Machine'
                                         | 'Global',
@@ -582,7 +583,7 @@ export const UserManagementModule: React.FC = () => {
                                   <option value="Global">Global</option>
                                   <option value="Facility">Facility</option>
                                   <option value="Machine">Machine</option>
-                                </select>
+                                </SearchableSelect>
                               </div>
                             </td>
                             <td className="py-3 px-4">

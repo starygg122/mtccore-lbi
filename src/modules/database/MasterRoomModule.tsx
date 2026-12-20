@@ -17,6 +17,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   calcNextRoomCode,
   deriveBuildingShortCode,
@@ -314,21 +315,21 @@ export const MasterRoomModule: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <SearchableSelect
             aria-label="Filter Jenis Lokasi"
             value={filterType}
-            onChange={(e) => setFilterType(e.target.value as 'all' | RoomLocationType)}
+            onChange={(val) => setFilterType(val as 'all' | RoomLocationType)}
             className="luxury-input px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Jenis</option>
             <option value="Ruangan">Ruangan</option>
             <option value="Area">Area</option>
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             aria-label="Filter Gedung"
             value={filterBuildingId}
-            onChange={(e) => setFilterBuildingId(e.target.value)}
+            onChange={(val) => setFilterBuildingId(val)}
             className="luxury-input px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Gedung ({rooms.length})</option>
@@ -337,18 +338,18 @@ export const MasterRoomModule: React.FC = () => {
                 {b.building_name}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             aria-label="Filter Status"
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value as 'all' | 'active' | 'inactive')}
+            onChange={(val) => setFilterStatus(val as 'all' | 'active' | 'inactive')}
             className="luxury-input px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Status</option>
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
-          </select>
+          </SearchableSelect>
 
           {hasActiveFilters && (
             <button
@@ -479,13 +480,13 @@ export const MasterRoomModule: React.FC = () => {
             <label className="text-[11px] font-medium text-amber-700 dark:text-amber-300 block mb-1">
               1. Pilih Gedung *
             </label>
-            <select
+            <SearchableSelect
               required
               value={form.parent_building_id}
-              onChange={(e) => {
+              onChange={(val) => {
                 setForm((s) => ({
                   ...s,
-                  parent_building_id: e.target.value,
+                  parent_building_id: val,
                 }));
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -496,7 +497,7 @@ export const MasterRoomModule: React.FC = () => {
                   {b.building_code} — {b.building_name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <AutoCodeField

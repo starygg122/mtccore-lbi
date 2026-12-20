@@ -13,6 +13,7 @@ import {
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { SkeletonCard, SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 
 interface PmQrPublicViewPageProps {
@@ -288,9 +289,9 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                   {/* Jika Semua Bulan -> Pengunjung bebas pilih Bulan & Tahun */}
                   {isAllMonths && (
                     <>
-                      <select
+                      <SearchableSelect
                         value={activeMonth}
-                        onChange={(e) => setVisitorMonth(Number(e.target.value))}
+                        onChange={(val) => setVisitorMonth(Number(val))}
                         className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
                       >
                         {MONTH_NAMES_ID.map((mName, idx) => (
@@ -298,10 +299,10 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                             {mName}
                           </option>
                         ))}
-                      </select>
-                      <select
+                      </SearchableSelect>
+                      <SearchableSelect
                         value={activeYear}
-                        onChange={(e) => setVisitorYear(Number(e.target.value))}
+                        onChange={(val) => setVisitorYear(Number(val))}
                         className="luxury-input px-2.5 py-1.5 rounded-xl text-xs tabular-nums"
                       >
                         {YEARS.map((y) => (
@@ -309,20 +310,20 @@ export const PmQrPublicViewPage: React.FC<PmQrPublicViewPageProps> = ({ qrCode }
                             {y}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </>
                   )}
 
                   {/* Jika boleh_ganti_mode -> Pengunjung boleh ganti mode tampilan */}
                   {monitor?.boleh_ganti_mode ? (
-                    <select
+                    <SearchableSelect
                       value={activeMode}
-                      onChange={(e) => setVisitorMode(e.target.value as PmDisplayMode)}
+                      onChange={(val) => setVisitorMode(val as PmDisplayMode)}
                       className="luxury-input px-2.5 py-1.5 rounded-xl text-xs"
                     >
                       <option value="lengkap">Lengkap (P / D / PD / !)</option>
                       <option value="rencana">Rencana saja (P)</option>
-                    </select>
+                    </SearchableSelect>
                   ) : (
                     <span className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-xs text-[#475569] dark:text-slate-400">
                       Mode: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{isPlanOnly ? 'Rencana saja (P)' : 'Lengkap (P/D/PD/!)'}</strong>

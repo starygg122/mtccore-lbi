@@ -28,6 +28,7 @@ import {
   type FormulaSourceType,
 } from '../../utils/energyFormulaEngine';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 
@@ -934,9 +935,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                           key={term.id}
                           className="grid grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-[#0b1220] p-2 rounded-xl border border-slate-200 dark:border-slate-700/60"
                         >
-                          <select
+                          <SearchableSelect
                             value={term.op}
-                            onChange={(e) =>
+                            onChange={(val) =>
                               mutateFormulas((list) =>
                                 list.map((f) =>
                                   f.id === formula.id
@@ -944,7 +945,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                         ...f,
                                         terms: f.terms.map((t) =>
                                           t.id === term.id
-                                            ? { ...t, op: e.target.value as FormulaOp }
+                                            ? { ...t, op: val as FormulaOp }
                                             : t
                                         ),
                                       }
@@ -963,12 +964,12 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                 {op.label}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
 
-                          <select
+                          <SearchableSelect
                             value={term.sourceType}
-                            onChange={(e) => {
-                              const nextType = e.target.value as FormulaSourceType;
+                            onChange={(val) => {
+                              const nextType = val as FormulaSourceType;
                               mutateFormulas((list) =>
                                 list.map((f) =>
                                   f.id === formula.id
@@ -1000,7 +1001,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                             <option value="item">Titik Meter</option>
                             <option value="formula">Hasil Rumus</option>
                             <option value="constant">Angka</option>
-                          </select>
+                          </SearchableSelect>
 
                           <div className="col-span-5 sm:col-span-5">
                             {term.sourceType === 'constant' ? (
@@ -1027,9 +1028,9 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                 className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-[11px] font-mono"
                               />
                             ) : term.sourceType === 'formula' ? (
-                              <select
+                              <SearchableSelect
                                 value={term.refCode}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   mutateFormulas((list) =>
                                     list.map((f) =>
                                       f.id === formula.id
@@ -1037,7 +1038,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                             ...f,
                                             terms: f.terms.map((t) =>
                                               t.id === term.id
-                                                ? { ...t, refCode: e.target.value }
+                                                ? { ...t, refCode: val }
                                                 : t
                                             ),
                                           }
@@ -1054,11 +1055,11 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                       [{other.name}] ({other.unit})
                                     </option>
                                   ))}
-                              </select>
+                              </SearchableSelect>
                             ) : (
-                              <select
+                              <SearchableSelect
                                 value={term.refCode}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   mutateFormulas((list) =>
                                     list.map((f) =>
                                       f.id === formula.id
@@ -1066,7 +1067,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                             ...f,
                                             terms: f.terms.map((t) =>
                                               t.id === term.id
-                                                ? { ...t, refCode: e.target.value }
+                                                ? { ...t, refCode: val }
                                                 : t
                                             ),
                                           }
@@ -1081,7 +1082,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
                                     {it.name} ({it.code})
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             )}
                           </div>
 

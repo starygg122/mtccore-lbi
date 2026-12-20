@@ -14,6 +14,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextVendorCode } from '../../lib/masterAutoNumber';
 
 interface Props {
@@ -223,15 +224,15 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
             className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
           />
         </div>
-        <select
+        <SearchableSelect
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as 'all' | 'Aktif' | 'Nonaktif')}
+          onChange={(val) => setFilterStatus(val as 'all' | 'Aktif' | 'Nonaktif')}
           className="luxury-input px-3 py-2 rounded-xl text-xs"
         >
           <option value="all">Semua Status ({vendors.length})</option>
           <option value="Aktif">Aktif</option>
           <option value="Nonaktif">Nonaktif</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       <VirtualTable
@@ -309,18 +310,18 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
             />
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Status</label>
-              <select
+              <SearchableSelect
                 disabled={!canEdit}
                 value={formState.status || 'Aktif'}
-                onChange={(e) => {
-                  setFormState((s) => ({ ...s, status: e.target.value as 'Aktif' | 'Nonaktif' }));
+                onChange={(val) => {
+                  setFormState((s) => ({ ...s, status: val as 'Aktif' | 'Nonaktif' }));
                   setFormDirty(true);
                 }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
               >
                 <option value="Aktif">Aktif</option>
                 <option value="Nonaktif">Nonaktif</option>
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 

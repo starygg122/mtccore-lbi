@@ -13,6 +13,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface InitialFormState {
   id?: string;
@@ -243,15 +244,15 @@ export const MasterInitialModule: React.FC = () => {
             className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
           />
         </div>
-        <select
+        <SearchableSelect
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value as 'all' | 'active' | 'inactive')}
+          onChange={(val) => setFilterStatus(val as 'all' | 'active' | 'inactive')}
           className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
         >
           <option value="all">Semua Status ({initials.length})</option>
           <option value="active">Aktif</option>
           <option value="inactive">Nonaktif</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       <VirtualTable

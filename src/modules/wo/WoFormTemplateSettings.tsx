@@ -14,6 +14,7 @@ import {
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 function moveItem<T>(arr: T[], fromIdx: number, toIdx: number): T[] {
   if (toIdx < 0 || toIdx >= arr.length) return arr;
@@ -189,13 +190,13 @@ export const WoFormTemplateSettings: React.FC = () => {
 
             <div className="md:col-span-3">
               <label className="block text-[10px] text-[#475569] dark:text-slate-400 mb-0.5">Kategori Master TTD</label>
-              <select
+              <SearchableSelect
                 value={slot.role_category}
-                onChange={(e) =>
+                onChange={(val) =>
                   setSlots((prev) =>
                     prev.map((s, i) =>
                       i === idx
-                        ? { ...s, role_category: e.target.value as MasterSignatureRoleCategory }
+                        ? { ...s, role_category: val as MasterSignatureRoleCategory }
                         : s
                     )
                   )
@@ -207,7 +208,7 @@ export const WoFormTemplateSettings: React.FC = () => {
                     {rc}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
 
             <div className="md:col-span-4 flex flex-wrap items-center gap-3 text-[11px] text-[#0f172a] dark:text-[#f8fafc] pt-3">
@@ -433,13 +434,13 @@ export const WoFormTemplateSettings: React.FC = () => {
                 className="luxury-input flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg text-xs"
               />
 
-              <select
+              <SearchableSelect
                 value={item.default_value}
-                onChange={(e) =>
+                onChange={(val) =>
                   setHygieneItems((prev) =>
                     prev.map((it, i) =>
                       i === idx
-                        ? { ...it, default_value: e.target.value as 'yes' | 'no' }
+                        ? { ...it, default_value: val as 'yes' | 'no' }
                         : it
                     )
                   )
@@ -448,7 +449,7 @@ export const WoFormTemplateSettings: React.FC = () => {
               >
                 <option value="yes">Default: Yes/Good (V)</option>
                 <option value="no">Default: No (X)</option>
-              </select>
+              </SearchableSelect>
 
               <label className="flex items-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer">
                 <input

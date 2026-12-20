@@ -16,6 +16,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextToolCodes, normalizeUppercaseCode } from '../../lib/masterAutoNumber';
 
 interface Props {
@@ -348,10 +349,10 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
             className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
           />
         </div>
-        <select
+        <SearchableSelect
           value={filterKondisi}
-          onChange={(e) =>
-            setFilterKondisi(e.target.value as 'all' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')
+          onChange={(val) =>
+            setFilterKondisi(val as 'all' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')
           }
           className="luxury-input px-3 py-2 rounded-xl text-xs"
         >
@@ -359,7 +360,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
           <option value="Baik">Baik</option>
           <option value="Perlu Perbaikan">Perlu Perbaikan</option>
           <option value="Rusak">Rusak</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       <VirtualTable
@@ -448,15 +449,14 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
               <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                 Kategori Alat
               </label>
-              <select
+              <SearchableSelect
                 disabled={!canEdit}
                 value={activeCategoryName}
-                onChange={(e) => {
-                  const kat = e.target.value;
-                  const catObj = categories.find((c) => c.kategori === kat);
+                onChange={(val) => {
+                  const catObj = categories.find((c) => c.kategori === val);
                   setFormState((s) => ({
                     ...s,
-                    kategori: kat,
+                    kategori: val,
                     kode_prefix: catObj?.kode_prefix || 'ALT',
                   }));
                   setFormDirty(true);
@@ -474,7 +474,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
                     {c.kategori} ({c.kode_prefix})
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -549,13 +549,13 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
             </div>
             <div>
               <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">Kondisi</label>
-              <select
+              <SearchableSelect
                 disabled={!canEdit}
                 value={formState.kondisi || 'Baik'}
-                onChange={(e) => {
+                onChange={(val) => {
                   setFormState((s) => ({
                     ...s,
-                    kondisi: e.target.value as ToolMasterRecord['kondisi'],
+                    kondisi: val as ToolMasterRecord['kondisi'],
                   }));
                   setFormDirty(true);
                 }}
@@ -564,7 +564,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
                 <option value="Baik">Baik</option>
                 <option value="Perlu Perbaikan">Perlu Perbaikan</option>
                 <option value="Rusak">Rusak</option>
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 

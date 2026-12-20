@@ -3,6 +3,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   useDeleteMonitoringItem,
   useMergeAndDeleteMonitoringItem,
@@ -282,9 +283,9 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
                 <label className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 block mb-1">
                   Pilih Titik Tujuan Penggabungan *
                 </label>
-                <select
+                <SearchableSelect
                   value={targetItemId}
-                  onChange={(e) => setTargetItemId(e.target.value)}
+                  onChange={(val) => setTargetItemId(val)}
                   className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                 >
                   {mergeCandidates.map((cand) => (
@@ -294,7 +295,7 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
                       {!cand.is_active ? ' [Nonaktif]' : ''}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
 
               {targetItem && (

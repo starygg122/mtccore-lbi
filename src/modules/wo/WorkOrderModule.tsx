@@ -28,6 +28,7 @@ import {
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -1140,10 +1141,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Mesin / Aset (Opsional jika Non-Mesin)
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newAssetId}
-                    onChange={(e) => {
-                      setNewAssetId(e.target.value);
+                    onChange={(val) => {
+                      setNewAssetId(val);
                       setInputDirty(true);
                     }}
                     className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
@@ -1154,7 +1155,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         [{a.lokasi || a.facility}] {a.asset_code} — {a.asset_name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <div>
@@ -1236,10 +1237,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Prioritas</label>
-                    <select
+                    <SearchableSelect
                       value={newPriority}
-                      onChange={(e) => {
-                        setNewPriority(e.target.value as WoPriority);
+                      onChange={(val) => {
+                        setNewPriority(val as WoPriority);
                         setInputDirty(true);
                       }}
                       className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
@@ -1248,7 +1249,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       <option value="Medium">Medium</option>
                       <option value="High">High</option>
                       <option value="Critical">Critical</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Target Selesai</label>
@@ -1268,10 +1269,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
               {!newAssetId && (
                 <div>
                   <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi WO</label>
-                  <select
+                  <SearchableSelect
                     value={newLokasiWo}
-                    onChange={(e) => {
-                      setNewLokasiWo(e.target.value);
+                    onChange={(val) => {
+                      setNewLokasiWo(val);
                       setInputDirty(true);
                     }}
                     className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
@@ -1280,7 +1281,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     <option value="Mesin LBI 2">Mesin LBI 2</option>
                     <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                     <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               )}
 
@@ -1308,10 +1309,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Target Shift Pengerjaan
                     </label>
-                    <select
+                    <SearchableSelect
                       value={newTargetShift}
-                      onChange={(e) => {
-                        setNewTargetShift(Number(e.target.value) as TargetShiftValue);
+                      onChange={(val) => {
+                        setNewTargetShift(Number(val) as TargetShiftValue);
                         setInputDirty(true);
                       }}
                       className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
@@ -1320,7 +1321,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       <option value={1}>Khusus Shift 1</option>
                       <option value={2}>Khusus Shift 2</option>
                       <option value={3}>Khusus Shift 3</option>
-                    </select>
+                    </SearchableSelect>
                     <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                       Default Semua Shift agar langsung muncul di daftar WO teknisi, kecuali dibatasi ke shift tertentu.
                     </p>
@@ -1383,10 +1384,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                           Langsung Tugaskan Teknisi (Opsional, Super Admin dikecualikan)
                         </label>
-                        <select
+                        <SearchableSelect
                           value={newAssignTechId}
-                          onChange={(e) => {
-                            setNewAssignTechId(e.target.value);
+                          onChange={(val) => {
+                            setNewAssignTechId(val);
                             setInputDirty(true);
                           }}
                           className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
@@ -1397,7 +1398,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                               {t.full_name} ({t.department})
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       </div>
                     )}
                   </div>
@@ -1750,9 +1751,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
                     />
                   </div>
-                  <select
+                  <SearchableSelect
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as 'all' | WoStatus)}
+                    onChange={(val) => setStatusFilter(val as 'all' | WoStatus)}
                     className="luxury-input px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Status ({workOrders.length})</option>
@@ -1765,7 +1766,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     <option value="Verified">Verified</option>
                     <option value="Cancelled">Cancelled</option>
                     <option value="DRAFT">DRAFT (Belum Lengkap)</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <TactileButton
@@ -1833,15 +1834,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Prioritas WO</label>
-              <select
+              <SearchableSelect
                 value={qrAssignPriority}
-                onChange={(e) => setQrAssignPriority(e.target.value as WoPriority)}
+                onChange={(val) => setQrAssignPriority(val as WoPriority)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
                 <option value="Critical">Critical</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
@@ -2243,10 +2244,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                           return (
                             <>
                               <div className="flex flex-wrap gap-2">
-                                <select
+                                <SearchableSelect
                                   value={pickPartId}
-                                  onChange={(e) => {
-                                    const nextId = e.target.value;
+                                  onChange={(val) => {
+                                    const nextId = val;
                                     setPickPartId(nextId);
                                     const sp = spareparts.find((s) => s.id === nextId);
                                     setPickPartSatuan(sp?.unit || '');
@@ -2293,7 +2294,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                       );
                                     })
                                   )}
-                                </select>
+                                </SearchableSelect>
                                 <input
                                   type="number"
                                   min={0.01}
@@ -2302,12 +2303,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                   onChange={(e) => setPickPartQty(e.target.value)}
                                   className="luxury-input w-20 px-2.5 py-2 rounded-xl text-xs text-center tabular-nums"
                                 />
-                                <select
+                                <SearchableSelect
                                   value={activePickOpt?.kode_satuan || pickPartSatuan}
                                   disabled={!pickedSp || pickedOptions.length === 0}
-                                  onChange={(e) => {
-                                    const chosen = pickedOptions.find((o) => o.kode_satuan === e.target.value);
-                                    setPickPartSatuan(chosen?.kode_satuan || e.target.value);
+                                  onChange={(val) => {
+                                    const chosen = pickedOptions.find((o) => o.kode_satuan === val);
+                                    setPickPartSatuan(chosen?.kode_satuan || val);
                                     setPickPartUomId(chosen?.uom_id || null);
                                   }}
                                   className="luxury-input w-24 px-2.5 py-2 rounded-xl text-xs disabled:opacity-50"
@@ -2321,7 +2322,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                       </option>
                                     ))
                                   )}
-                                </select>
+                                </SearchableSelect>
                                 <TactileButton
                                   variant="obsidian"
                                   onClick={() => {

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { SHORT_MONTHS_ID, formatDateIdStandard } from '../../lib/dateFormat';
 import { STANDARD_YEAR_OPTIONS } from '../../utils/gudangExpenseAnalytics';
 import { FlaticonIcon } from './FlaticonIcon';
+import { SearchableSelect } from './SearchableSelect';
 
 interface DateRangePickerProps {
   from: string;
@@ -167,15 +168,19 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        if (document.querySelector('[data-searchable-select-panel="true"]')) return;
+        setOpen(false);
+      }
     };
     const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[data-searchable-select-panel="true"]')) return;
       if (
         popupRef.current &&
-        !popupRef.current.contains(target) &&
+        !popupRef.current.contains(target as Node) &&
         triggerRef.current &&
-        !triggerRef.current.contains(target)
+        !triggerRef.current.contains(target as Node)
       ) {
         setOpen(false);
       }
@@ -254,9 +259,9 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
           </button>
 
           <div className="flex items-center gap-1">
-            <select
+            <SearchableSelect
               value={view.month}
-              onChange={(e) => setView((v) => ({ ...v, month: Number(e.target.value) }))}
+              onChange={(val) => setView((v) => ({ ...v, month: Number(val) }))}
               aria-label={`Pilih bulan (${panelLabel})`}
               className="bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] focus:outline-none focus:border-amber-500 cursor-pointer"
             >
@@ -265,10 +270,10 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   {m}
                 </option>
               ))}
-            </select>
-            <select
+            </SearchableSelect>
+            <SearchableSelect
               value={String(view.year)}
-              onChange={(e) => setView((v) => ({ ...v, year: Number(e.target.value) }))}
+              onChange={(val) => setView((v) => ({ ...v, year: Number(val) }))}
               aria-label={`Pilih tahun (${panelLabel})`}
               className="bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] tabular-nums focus:outline-none focus:border-amber-500 cursor-pointer"
             >
@@ -277,7 +282,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   {yr}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <button

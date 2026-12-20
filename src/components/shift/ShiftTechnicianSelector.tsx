@@ -6,6 +6,7 @@ import {
 import { useTabStore } from '../../stores/useTabStore';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
+import { SearchableSelect } from '../ui/SearchableSelect';
 
 interface ShiftTechnicianSelectorSingleProps {
   mode: 'single';
@@ -69,13 +70,12 @@ export const ShiftTechnicianSelector: React.FC<ShiftTechnicianSelectorProps> = (
           </button>
         </div>
 
-        <select
+        <SearchableSelect
           value={selectedId}
           disabled={props.disabled}
-          onChange={(e) => {
-            const id = e.target.value;
-            const found = options.find((t) => t.id === id);
-            props.onChange(id, found);
+          onChange={(val) => {
+            const found = options.find((t) => t.id === val);
+            props.onChange(val, found);
           }}
           className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
         >
@@ -90,7 +90,7 @@ export const ShiftTechnicianSelector: React.FC<ShiftTechnicianSelectorProps> = (
               {t.nama} ({t.jabatan || t.divisi})
             </option>
           ))}
-        </select>
+        </SearchableSelect>
 
         {props.helperText && (
           <p className="text-[10px] text-slate-500 dark:text-slate-400">{props.helperText}</p>

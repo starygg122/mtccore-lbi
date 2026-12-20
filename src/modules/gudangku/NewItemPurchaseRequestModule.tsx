@@ -1,4 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -1260,10 +1261,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                               />
                             </td>
                             <td className="px-1.5 py-2">
-                              <select
+                              <SearchableSelect
                                 value={line.jenis_kebutuhan}
-                                onChange={(e) =>
-                                  updateLine(line.key, { jenis_kebutuhan: e.target.value })
+                                onChange={(val) =>
+                                  updateLine(line.key, { jenis_kebutuhan: val })
                                 }
                                 className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
                               >
@@ -1272,7 +1273,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                     {opt}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="px-1.5 py-2">
                               <input
@@ -1296,11 +1297,11 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                               />
                             </td>
                             <td className="px-1.5 py-2">
-                              <select
+                              <SearchableSelect
                                 value={line.prioritas}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   updateLine(line.key, {
-                                    prioritas: e.target.value as NewItemPriority,
+                                    prioritas: val as NewItemPriority,
                                   })
                                 }
                                 className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
@@ -1310,7 +1311,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                                     {p}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="px-1.5 py-2">
                               <div className="flex items-center justify-center gap-1 bg-slate-50 dark:bg-[#0b1220] p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
@@ -1489,10 +1490,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
                   />
 
-                  <select
+                  <SearchableSelect
                     value={historyShiftFilter}
-                    onChange={(e) =>
-                      setHistoryShiftFilter(e.target.value as 'all' | '1' | '2' | '3')
+                    onChange={(val) =>
+                      setHistoryShiftFilter(val as 'all' | '1' | '2' | '3')
                     }
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
@@ -1500,11 +1501,11 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     <option value="1">Shift 1</option>
                     <option value="2">Shift 2</option>
                     <option value="3">Shift 3</option>
-                  </select>
+                  </SearchableSelect>
 
-                  <select
+                  <SearchableSelect
                     value={historyTechFilter}
-                    onChange={(e) => setHistoryTechFilter(e.target.value)}
+                    onChange={(val) => setHistoryTechFilter(val)}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Teknisi</option>
@@ -1513,12 +1514,12 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                         {name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
 
-                  <select
+                  <SearchableSelect
                     value={historyPriorityFilter}
-                    onChange={(e) =>
-                      setHistoryPriorityFilter(e.target.value as 'all' | NewItemPriority)
+                    onChange={(val) =>
+                      setHistoryPriorityFilter(val as 'all' | NewItemPriority)
                     }
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
@@ -1526,11 +1527,11 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     <option value="Normal">Normal</option>
                     <option value="Urgent">Urgent</option>
                     <option value="Emergency">Emergency</option>
-                  </select>
+                  </SearchableSelect>
 
-                  <select
+                  <SearchableSelect
                     value={historyStatusFilter}
-                    onChange={(e) => setHistoryStatusFilter(e.target.value)}
+                    onChange={(val) => setHistoryStatusFilter(val)}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Status</option>
@@ -1539,7 +1540,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
                     <option value="Selesai">Selesai</option>
                     <option value="DRAFT">DRAFT</option>
                     <option value="Ditolak">Ditolak</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               </div>
 

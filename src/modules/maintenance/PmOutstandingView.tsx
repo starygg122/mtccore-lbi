@@ -19,6 +19,7 @@ import { useTabStore } from '../../stores/useTabStore';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
@@ -305,10 +306,10 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             {canManage ? (
               <div className="flex flex-wrap items-center gap-2">
                 <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Filter Durasi:</label>
-                <select
+                <SearchableSelect
                   value={effectiveFilter}
-                  onChange={(e) =>
-                    onDurationFilterChange(e.target.value as OutstandingDurationFilter)
+                  onChange={(val) =>
+                    onDurationFilterChange(val as OutstandingDurationFilter)
                   }
                   className="luxury-input px-3 py-1.5 rounded-xl text-xs font-medium"
                 >
@@ -317,7 +318,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                   <option value="last_7d">7 Hari Terakhir</option>
                   <option value="current_month">Bulan Berjalan</option>
                   <option value="all_custom">Semua / Custom Tanggal</option>
-                </select>
+                </SearchableSelect>
               </div>
             ) : (
               <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs">
@@ -392,9 +393,9 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             placeholder="Cari mesin, kode aset, RMXX, atau frekuensi..."
             className="w-full sm:w-72"
           />
-          <select
+          <SearchableSelect
             value={lokasiFilter}
-            onChange={(e) => setLokasiFilter(e.target.value)}
+            onChange={(val) => setLokasiFilter(val)}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="Semua Lokasi">Semua Lokasi</option>
@@ -402,7 +403,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             <option value="Mesin LBI 2">Mesin LBI 2</option>
             <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
             <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-          </select>
+          </SearchableSelect>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">
             Klik <strong>Checklist</strong> untuk membuka tab kerja mesin paralel di Tab Bar atas
           </span>

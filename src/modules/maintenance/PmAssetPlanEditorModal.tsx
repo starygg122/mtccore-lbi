@@ -18,6 +18,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 const FULL_FREQUENCIES: CanonicalPmFrequency[] = [
   'Harian',
@@ -453,11 +454,11 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
                 Frekuensi
               </label>
-              <select
+              <SearchableSelect
                 value={editDraft.frekuensi}
-                onChange={(e) =>
+                onChange={(val) =>
                   setEditDraft((prev) =>
-                    prev ? { ...prev, frekuensi: e.target.value as CanonicalPmFrequency } : prev
+                    prev ? { ...prev, frekuensi: val as CanonicalPmFrequency } : prev
                   )
                 }
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
@@ -467,17 +468,17 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
                     {f}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
                 Aturan Hari Pelaksanaan
               </label>
-              <select
+              <SearchableSelect
                 value={editDraft.hariPelaksanaan}
-                onChange={(e) =>
+                onChange={(val) =>
                   setEditDraft((prev) =>
-                    prev ? { ...prev, hariPelaksanaan: e.target.value } : prev
+                    prev ? { ...prev, hariPelaksanaan: val } : prev
                   )
                 }
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
@@ -490,7 +491,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
                     {h}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 
@@ -922,9 +923,9 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
                 Frekuensi
               </label>
-              <select
+              <SearchableSelect
                 value={newPlanFreq}
-                onChange={(e) => setNewPlanFreq(e.target.value as CanonicalPmFrequency)}
+                onChange={(val) => setNewPlanFreq(val as CanonicalPmFrequency)}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               >
                 {FULL_FREQUENCIES.map((f) => (
@@ -932,15 +933,15 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
                     {f}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
                 Aturan Hari Pelaksanaan
               </label>
-              <select
+              <SearchableSelect
                 value={newPlanHari}
-                onChange={(e) => setNewPlanHari(e.target.value)}
+                onChange={(val) => setNewPlanHari(val)}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               >
                 {HARI_OPTIONS.map((h) => (
@@ -948,7 +949,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
                     {h}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 

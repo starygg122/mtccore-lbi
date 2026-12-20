@@ -3,6 +3,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { SkeletonBlock } from '../../components/ui/SkeletonShimmer';
 import {
   useLbiItemCardHistory,
@@ -562,11 +563,11 @@ const LbiItemDetailDrawerInner: React.FC<{
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-slate-700 dark:text-slate-300">Jenis Tindakan</label>
-              <select
+              <SearchableSelect
                 value={actionType}
-                onChange={(e) =>
+                onChange={(val) =>
                   setActionType(
-                    e.target.value as 'ganti_komponen' | 'ganti_baterai' | 'perbaikan' | 'reset_jam'
+                    val as 'ganti_komponen' | 'ganti_baterai' | 'perbaikan' | 'reset_jam'
                   )
                 }
                 className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
@@ -575,7 +576,7 @@ const LbiItemDetailDrawerInner: React.FC<{
                 <option value="ganti_baterai">Ganti Baterai EMG (Reset Tanggal Baterai)</option>
                 <option value="perbaikan">Perbaikan Ringan (Status Normal)</option>
                 <option value="reset_jam">Reset Jam Pemakaian</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div className="space-y-1.5">
@@ -589,9 +590,9 @@ const LbiItemDetailDrawerInner: React.FC<{
                 placeholder="Cari kode / nama sparepart"
                 className="luxury-input w-full rounded-xl px-3 py-2 text-xs mb-1.5"
               />
-              <select
+              <SearchableSelect
                 value={sparepartId}
-                onChange={(e) => setSparepartId(e.target.value)}
+                onChange={(val) => setSparepartId(val)}
                 className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
               >
                 <option value="">-- Tanpa pemotongan stok sparepart --</option>
@@ -600,7 +601,7 @@ const LbiItemDetailDrawerInner: React.FC<{
                     {sp.part_code} — {sp.part_name} (Stok: {sp.current_stock} {sp.unit})
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               {selectedPart && (
                 <div className="flex items-center gap-3 pt-1">
                   <div className="flex-1 text-[11px] text-[#475569] dark:text-slate-400">

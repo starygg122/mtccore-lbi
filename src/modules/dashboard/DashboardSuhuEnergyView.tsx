@@ -25,6 +25,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -802,10 +803,10 @@ export const DashboardSuhuEnergyView: React.FC<{
                 className="luxury-input w-full pl-8 pr-2.5 py-1.5 rounded-lg text-xs"
               />
             </div>
-            <select
+            <SearchableSelect
               value={activeItem?.item_id || ''}
-              onChange={(e) => {
-                setSelectedItemId(e.target.value);
+              onChange={(val) => {
+                setSelectedItemId(val);
                 setSelectedPointIdx(null);
               }}
               aria-label="Pilih ruangan atau titik pengecekan"
@@ -820,7 +821,7 @@ export const DashboardSuhuEnergyView: React.FC<{
                   </option>
                 ))
               )}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
       </div>

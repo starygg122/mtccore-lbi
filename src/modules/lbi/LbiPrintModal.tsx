@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { LbiCanvasSvg, type LbiTypographyConfig } from './LbiCanvasSvg';
 import { LbiItemSymbol } from './lbiSymbols';
 import { buildLayoutCanvasTitle, formatCleanAreaName, normalizeRoomKey } from './lbiGeometry';
@@ -236,56 +237,56 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5">
             <span className="text-[#475569] dark:text-slate-400">Cakupan:</span>
-            <select
+            <SearchableSelect
               value={scope}
-              onChange={(e) => setScope(e.target.value as 'single' | 'all')}
+              onChange={(val) => setScope(val as 'single' | 'all')}
               className="luxury-input rounded-lg px-2.5 py-1 text-xs"
             >
               <option value="single">
                 Area Aktif ({formatCleanAreaName(activeArea?.title)})
               </option>
               <option value="all">Semua Area ({areas.length} Area Sekaligus)</option>
-            </select>
+            </SearchableSelect>
           </div>
 
           {printTab === 'blueprint' ? (
             <>
               <div className="flex items-center gap-1.5">
                 <span className="text-[#475569] dark:text-slate-400">Mode Warna:</span>
-                <select
+                <SearchableSelect
                   value={printColorMode}
-                  onChange={(e) => setPrintColorMode(e.target.value as 'color' | 'mono')}
+                  onChange={(val) => setPrintColorMode(val as 'color' | 'mono')}
                   className="luxury-input rounded-lg px-2.5 py-1 text-xs"
                 >
                   <option value="color">Berwarna Asli (Sesuai Layar)</option>
                   <option value="mono">Monokrom Laser (Hitam + Tanda X/Peringatan)</option>
-                </select>
+                </SearchableSelect>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <span className="text-[#475569] dark:text-slate-400">Kondisi:</span>
-                <select
+                <SearchableSelect
                   value={conditionFilter}
-                  onChange={(e) => setConditionFilter(e.target.value as LbiConditionFilter)}
+                  onChange={(val) => setConditionFilter(val as LbiConditionFilter)}
                   className="luxury-input rounded-lg px-2.5 py-1 text-xs"
                 >
                   <option value="all">Semua Kondisi</option>
                   <option value="normal">Normal Saja</option>
                   <option value="warning">Waspada (&gt;=80% Wear)</option>
                   <option value="broken">Rusak Saja</option>
-                </select>
+                </SearchableSelect>
               </div>
 
               <div className="flex items-center gap-1.5">
                 <span className="text-[#475569] dark:text-slate-400">Luar Filter:</span>
-                <select
+                <SearchableSelect
                   value={outOfFilterMode}
-                  onChange={(e) => setOutOfFilterMode(e.target.value as 'hide' | 'dim')}
+                  onChange={(val) => setOutOfFilterMode(val as 'hide' | 'dim')}
                   className="luxury-input rounded-lg px-2.5 py-1 text-xs"
                 >
                   <option value="dim">Samarkan (22%)</option>
                   <option value="hide">Sembunyikan</option>
-                </select>
+                </SearchableSelect>
               </div>
 
               <label className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300 cursor-pointer">
@@ -341,9 +342,9 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
           ) : (
             <div className="flex items-center gap-1.5">
               <span className="text-[#475569] dark:text-slate-400">Target Layer QR:</span>
-              <select
+              <SearchableSelect
                 value={qrLayer}
-                onChange={(e) => setQrLayer(e.target.value as LbiLayerKey)}
+                onChange={(val) => setQrLayer(val as LbiLayerKey)}
                 className="luxury-input rounded-lg px-2.5 py-1 text-xs"
               >
                 {LBI_LAYERS.map((l) => (
@@ -351,7 +352,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
                     {l.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           )}
         </div>

@@ -18,6 +18,7 @@ import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -317,24 +318,24 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
 
         <div>
           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
-          <select
+          <SearchableSelect
             value={filterShift}
-            onChange={(e) => setFilterShift(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+            onChange={(val) => setFilterShift(val === 'all' ? 'all' : Number(val))}
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
           >
             <option value="all">Semua Shift</option>
             <option value={1}>Shift 1 (07:00–15:00)</option>
             <option value={2}>Shift 2 (15:00–23:00)</option>
             <option value={3}>Shift 3 (23:00–07:00)</option>
-          </select>
+          </SearchableSelect>
         </div>
 
         <div>
           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Status Batch</label>
-          <select
+          <SearchableSelect
             value={filterStatus}
-            onChange={(e) =>
-              setFilterStatus(e.target.value as 'all' | 'Bahaya' | 'Waspada' | 'Normal')
+            onChange={(val) =>
+              setFilterStatus(val as 'all' | 'Bahaya' | 'Waspada' | 'Normal')
             }
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
           >
@@ -342,20 +343,20 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
             <option value="Bahaya">Ada Bahaya (Out-of-Range)</option>
             <option value="Waspada">Ada Waspada</option>
             <option value="Normal">Semua Normal</option>
-          </select>
+          </SearchableSelect>
         </div>
 
         <div>
           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Mode Input</label>
-          <select
+          <SearchableSelect
             value={filterMode}
-            onChange={(e) => setFilterMode(e.target.value as MonitoringMode | 'all')}
+            onChange={(val) => setFilterMode(val as MonitoringMode | 'all')}
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
           >
             <option value="Normal">Produksi (Normal)</option>
             <option value="Test">Mode Latihan (Test)</option>
             <option value="all">Semua Mode</option>
-          </select>
+          </SearchableSelect>
         </div>
 
         <div className="flex gap-2">

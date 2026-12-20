@@ -5,6 +5,7 @@ import {
   type DocNumberParts,
   type DocPrefix,
 } from '../../lib/docNumberUtils';
+import { SearchableSelect } from './SearchableSelect';
 
 const MONTHS = [
   { value: '01', label: '01 - Jan' },
@@ -77,10 +78,10 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
         >
           {prefix}-
         </span>
-        <select
+        <SearchableSelect
           aria-label={`Tahun ${prefix}`}
           value={value.year}
-          onChange={(e) => onChange({ ...value, year: e.target.value })}
+          onChange={(val) => onChange({ ...value, year: val })}
           className={`luxury-input rounded-lg px-2 ${py} text-xs font-mono tabular-nums w-[74px] shrink-0`}
         >
           {years.map((y) => (
@@ -88,12 +89,12 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
               {y}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
         <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">/</span>
-        <select
+        <SearchableSelect
           aria-label={`Bulan ${prefix}`}
           value={value.month}
-          onChange={(e) => onChange({ ...value, month: e.target.value })}
+          onChange={(val) => onChange({ ...value, month: val })}
           className={`luxury-input rounded-lg px-2 ${py} text-xs font-mono tabular-nums w-[92px] shrink-0`}
         >
           {MONTHS.map((m) => (
@@ -101,7 +102,7 @@ export const DocNumberSegmentedInput: React.FC<DocNumberSegmentedInputProps> = (
               {m.label}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
         <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">/</span>
         <input
           type="text"

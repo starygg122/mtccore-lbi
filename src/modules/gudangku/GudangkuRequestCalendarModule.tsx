@@ -22,6 +22,7 @@ import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTab
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { SignatureCanvas, type SignatureUploadResult } from '../../components/ui/SignatureCanvas';
 import {
@@ -1036,11 +1037,11 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   </div>
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Teknisi Pengambil *</label>
-                    <select
+                    <SearchableSelect
                       value={reqTechId}
-                      onChange={(e) => {
-                        const t = technicians.find((x) => x.id === e.target.value);
-                        setReqTechId(e.target.value);
+                      onChange={(val) => {
+                        const t = technicians.find((x) => x.id === val);
+                        setReqTechId(val);
                         if (t) setReqTechName(t.full_name);
                       }}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
@@ -1051,20 +1052,20 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                           {t.full_name} ({t.department || t.role})
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Prioritas</label>
-                    <select
+                    <SearchableSelect
                       value={reqPrioritas}
-                      onChange={(e) => setReqPrioritas(e.target.value as 'Low' | 'Normal' | 'High' | 'Urgent')}
+                      onChange={(val) => setReqPrioritas(val as 'Low' | 'Normal' | 'High' | 'Urgent')}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
                     >
                       <option value="Low">Low</option>
                       <option value="Normal">Normal</option>
                       <option value="High">High</option>
                       <option value="Urgent">Urgent</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Area / Departemen</label>
@@ -1077,23 +1078,23 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   </div>
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
-                    <select
+                    <SearchableSelect
                       value={reqShift}
-                      onChange={(e) => setReqShift(Number(e.target.value))}
+                      onChange={(val) => setReqShift(Number(val))}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
                     >
                       <option value={1}>Shift 1</option>
                       <option value={2}>Shift 2</option>
                       <option value={3}>Shift 3</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Mesin / No. WO (opsional)</label>
-                    <select
+                    <SearchableSelect
                       value={reqAssetId}
-                      onChange={(e) => {
-                        const a = assets.find((x) => x.id === e.target.value);
-                        setReqAssetId(e.target.value);
+                      onChange={(val) => {
+                        const a = assets.find((x) => x.id === val);
+                        setReqAssetId(val);
                         if (a) setReqWoMesin(`${a.asset_code} - ${a.asset_name}`);
                       }}
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
@@ -1104,7 +1105,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                           [{a.asset_code}] {a.asset_name}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
 
@@ -1229,16 +1230,16 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                   </div>
 
                   {!line.barang_baru ? (
-                    <select
+                    <SearchableSelect
                       value={line.sparepart_id}
-                      onChange={(e) => {
-                        const sp = spareparts.find((s) => s.id === e.target.value);
+                      onChange={(val) => {
+                        const sp = spareparts.find((s) => s.id === val);
                         setReqLines((prev) =>
                           prev.map((x) =>
                             x.key === line.key
                               ? {
                                   ...x,
-                                  sparepart_id: e.target.value,
+                                  sparepart_id: val,
                                   nama_barang: sp ? sp.part_name : '',
                                   satuan: sp?.unit || 'pcs',
                                   uom_id: sp?.base_uom_id || '',
@@ -1259,7 +1260,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                             {formatQty(Number(sp.current_stock || 0) - Number(sp.stok_reservasi || 0))} {sp.unit})
                           </option>
                         ))}
-                    </select>
+                    </SearchableSelect>
                   ) : (
                     <input
                       type="text"
@@ -1289,16 +1290,16 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                       className="luxury-input rounded-xl px-3 py-2 text-xs tabular-nums"
                     />
                     {selectedSp && skuUomOptions.length > 0 ? (
-                      <select
+                      <SearchableSelect
                         value={activeUomOpt?.kode_satuan || line.satuan}
-                        onChange={(e) => {
-                          const chosen = skuUomOptions.find((o) => o.kode_satuan === e.target.value);
+                        onChange={(val) => {
+                          const chosen = skuUomOptions.find((o) => o.kode_satuan === val);
                           setReqLines((prev) =>
                             prev.map((x) =>
                               x.key === line.key
                                 ? {
                                     ...x,
-                                    satuan: chosen?.kode_satuan || e.target.value,
+                                    satuan: chosen?.kode_satuan || val,
                                     uom_id: chosen?.uom_id || '',
                                   }
                                 : x
@@ -1312,7 +1313,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     ) : (
                       <input
                         type="text"

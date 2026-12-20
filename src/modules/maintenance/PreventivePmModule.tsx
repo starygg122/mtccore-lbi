@@ -26,6 +26,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { PmMonthlyScheduleView } from './PmMonthlyScheduleView';
 import {
@@ -644,22 +645,22 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
-                      <select
+                      <SearchableSelect
                         value={revLokasi}
-                        onChange={(e) => setRevLokasi(e.target.value)}
+                        onChange={(val) => setRevLokasi(val)}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                       >
                         <option value="Mesin LBI 1">Mesin LBI 1</option>
                         <option value="Mesin LBI 2">Mesin LBI 2</option>
                         <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                         <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                      </select>
+                      </SearchableSelect>
                     </div>
                     <div>
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Frekuensi</label>
-                      <select
+                      <SearchableSelect
                         value={revFreq}
-                        onChange={(e) => setRevFreq(e.target.value as PmFrequency)}
+                        onChange={(val) => setRevFreq(val as PmFrequency)}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                       >
                         {FREQUENCIES.map((f) => (
@@ -667,7 +668,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                             {f}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">

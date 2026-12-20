@@ -12,6 +12,7 @@ import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -239,12 +240,11 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
             >
               <label className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc] block">{field.label}</label>
               {field.type === 'select' ? (
-                <select
+                <SearchableSelect
                   disabled={!canEdit}
                   value={values[field.key] ?? field.defaultVal}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setDraftValues((prev) => ({ ...(prev ?? serverValues), [field.key]: nextVal }));
+                  onChange={(val) => {
+                    setDraftValues((prev) => ({ ...(prev ?? serverValues), [field.key]: val }));
                     setSavedMsg(null);
                   }}
                   className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -254,7 +254,7 @@ export const GudangkuSettingModule: React.FC<Props> = ({ parentTab }) => {
                       {opt}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               ) : (
                 <input
                   disabled={!canEdit}

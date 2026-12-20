@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { SkeletonBlock } from '../../components/ui/SkeletonShimmer';
@@ -2155,9 +2156,9 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
             </div>
 
             {/* Dropdown Ruangan */}
-            <select
+            <SearchableSelect
               value={roomFilter}
-              onChange={(e) => setRoomFilter(e.target.value)}
+              onChange={(val) => setRoomFilter(val)}
               className="luxury-input rounded-xl px-2.5 py-1 text-xs max-w-[165px]"
             >
               <option value="ALL">Semua Ruangan</option>
@@ -2166,7 +2167,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   {r.name} ({r.count})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
 
             {/* Kontrol Zoom (Ctrl+Scroll | - | 85% | + | Reset) */}
             <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 px-2 py-0.5 text-xs">
@@ -2653,23 +2654,23 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               title="Snap posisi objek sesuai grid blueprint 24px"
             >
               <span>Grid:</span>
-              <select
+              <SearchableSelect
                 value={gridSnapPx}
-                onChange={(e) => setGridSnapPx(Number(e.target.value))}
+                onChange={(val) => setGridSnapPx(Number(val))}
                 className="luxury-input rounded-lg px-2 py-0.5 text-[11px] font-mono"
               >
                 <option value={0}>Bebas (1px)</option>
                 <option value={6}>6 px (¼ Grid)</option>
                 <option value={12}>12 px (½ Grid)</option>
                 <option value={24}>24 px (1 Grid)</option>
-              </select>
+              </SearchableSelect>
             </label>
 
             <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300 ml-1">
               <span>Titik baru:</span>
-              <select
+              <SearchableSelect
                 value={cadTargetLayer}
-                onChange={(e) => setCadTargetLayer(e.target.value as LbiLayerKey)}
+                onChange={(val) => setCadTargetLayer(val as LbiLayerKey)}
                 className="luxury-input rounded-lg px-2 py-0.5 text-[11px]"
               >
                 {LBI_LAYERS.map((ly) => (
@@ -2677,7 +2678,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                     {ly.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </label>
           </div>
         )}
@@ -2915,10 +2916,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                         Terapkan master spesifikasi ke grup
                       </label>
-                      <select
-                        defaultValue=""
-                        onChange={(e) => {
-                          const spec = masterSpecs.find((m) => m.id === e.target.value);
+                      <SearchableSelect
+                        value=""
+                        onChange={(val) => {
+                          const spec = masterSpecs.find((m) => m.id === val);
                           if (!spec) return;
                           const ids = new Set(
                             selectedItemsGroup
@@ -2936,7 +2937,6 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             target_hours: spec.target_hours,
                             sparepart_id: spec.sparepart_id,
                           }));
-                          e.target.value = '';
                         }}
                         className="luxury-input w-full rounded-lg px-2 py-1.5 text-xs"
                       >
@@ -2946,7 +2946,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             [{getLayerLabel(m.layer_key)}] {m.brand} {m.watt} - {m.name}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
                   </div>
                 )}
@@ -3316,10 +3316,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Layer</label>
-                    <select
+                    <SearchableSelect
                       value={selectedItemObj.layer_key}
-                      onChange={(e) => {
-                        const nextLayer = e.target.value as LbiLayerKey;
+                      onChange={(val) => {
+                        const nextLayer = val as LbiLayerKey;
                         const defType = LBI_LAYER_MAP[nextLayer].itemTypes[0]?.value || 'tl_h';
                         updateSelectedItem(selectedItemObj.id, {
                           layer_key: nextLayer,
@@ -3333,14 +3333,14 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           {ly.label}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Simbol</label>
-                    <select
+                    <SearchableSelect
                       value={selectedItemObj.item_type}
-                      onChange={(e) =>
-                        updateSelectedItem(selectedItemObj.id, { item_type: e.target.value })
+                      onChange={(val) =>
+                        updateSelectedItem(selectedItemObj.id, { item_type: val })
                       }
                       className="luxury-input w-full rounded-lg px-2 py-1.5"
                     >
@@ -3349,16 +3349,16 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           {t.label}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
 
                 <div>
                   <label className="text-[#475569] dark:text-slate-400 block mb-0.5">Master Spesifikasi</label>
-                  <select
+                  <SearchableSelect
                     value={selectedItemObj.master_spec_id || ''}
-                    onChange={(e) => {
-                      const spec = masterSpecs.find((m) => m.id === e.target.value);
+                    onChange={(val) => {
+                      const spec = masterSpecs.find((m) => m.id === val);
                       if (!spec) {
                         updateSelectedItem(selectedItemObj.id, { master_spec_id: null });
                         return;
@@ -3383,7 +3383,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                           {m.brand} {m.watt} - {m.name}
                         </option>
                       ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -3536,11 +3536,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                         Tautkan ke Master Aset (Kartu Mesin)
                       </label>
-                      <select
+                      <SearchableSelect
                         value={selectedItemObj.asset_id || ''}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateSelectedItem(selectedItemObj.id, {
-                            asset_id: e.target.value || null,
+                            asset_id: val || null,
                           })
                         }
                         className="luxury-input w-full rounded-lg px-2 py-1 text-[11px]"
@@ -3551,17 +3551,17 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             {a.asset_code} — {a.asset_name}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
                     <div>
                       <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                         Tautkan ke Jadwal PM
                       </label>
-                      <select
+                      <SearchableSelect
                         value={selectedItemObj.pm_plan_id || ''}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateSelectedItem(selectedItemObj.id, {
-                            pm_plan_id: e.target.value || null,
+                            pm_plan_id: val || null,
                           })
                         }
                         className="luxury-input w-full rounded-lg px-2 py-1 text-[11px]"
@@ -3572,7 +3572,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                             {p.plan_code} — {p.mesin} ({p.frekuensi})
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
                   </div>
                 )}
@@ -3623,10 +3623,10 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                 <div className="grid grid-cols-3 gap-1.5">
                   <div>
                     <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Status</label>
-                    <select
+                    <SearchableSelect
                       value={selectedItemObj.status}
-                      onChange={(e) => {
-                        const st = e.target.value as LbiConditionStatus;
+                      onChange={(val) => {
+                        const st = val as LbiConditionStatus;
                         updateSelectedItem(selectedItemObj.id, {
                           status: st,
                           effective_condition: st,
@@ -3637,7 +3637,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                       <option value="normal">Normal</option>
                       <option value="warning">Warning</option>
                       <option value="broken">Rusak</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[10px] text-[#475569] dark:text-slate-400 block">Pcs</label>
@@ -3674,11 +3674,11 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                   <label className="text-[10px] text-[#475569] dark:text-slate-400 block mb-0.5">
                     Sparepart Gudangku
                   </label>
-                  <select
+                  <SearchableSelect
                     value={selectedItemObj.sparepart_id || ''}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       updateSelectedItem(selectedItemObj.id, {
-                        sparepart_id: e.target.value || null,
+                        sparepart_id: val || null,
                       })
                     }
                     className="luxury-input w-full rounded-lg px-2 py-1 text-[11px]"
@@ -3689,7 +3689,7 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
                         {sp.part_code} — {sp.part_name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <button
@@ -3800,15 +3800,15 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <select
+                <SearchableSelect
                   value={inspectShift}
-                  onChange={(e) => setInspectShift(Number(e.target.value))}
+                  onChange={(val) => setInspectShift(Number(val))}
                   className="luxury-input rounded-lg px-2 py-1.5 text-xs"
                 >
                   <option value={1}>Shift 1</option>
                   <option value={2}>Shift 2</option>
                   <option value={3}>Shift 3</option>
-                </select>
+                </SearchableSelect>
                 <button
                   type="button"
                   onClick={handleMarkAllMonVisibleNormal}

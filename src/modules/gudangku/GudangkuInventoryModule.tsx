@@ -23,6 +23,7 @@ import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTab
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import {
   exportRowsToExcel,
@@ -1154,9 +1155,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
 
                 {stockPeriodMode === 'monthly' && (
                   <div className="flex items-center gap-1.5">
-                    <select
+                    <SearchableSelect
                       value={stockMonthNum}
-                      onChange={(e) => setStockMonthNum(Number(e.target.value))}
+                      onChange={(val) => setStockMonthNum(Number(val))}
                       className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
                     >
                       {FULL_MONTHS_ID.map((mName, idx) => (
@@ -1164,10 +1165,10 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                           {String(idx + 1).padStart(2, '0')} - {mName}
                         </option>
                       ))}
-                    </select>
-                    <select
+                    </SearchableSelect>
+                    <SearchableSelect
                       value={stockMonthYear}
-                      onChange={(e) => setStockMonthYear(Number(e.target.value))}
+                      onChange={(val) => setStockMonthYear(Number(val))}
                       className="luxury-input rounded-xl px-2.5 py-1.5 text-xs"
                     >
                       {stockYearOptions.map((yr) => (
@@ -1175,7 +1176,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                           {yr}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                 )}
 
@@ -1550,9 +1551,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
 
               {mutSubView === 'tx' && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <SearchableSelect
                     value={txTypeFilter}
-                    onChange={(e) => setTxTypeFilter(e.target.value)}
+                    onChange={(val) => setTxTypeFilter(val)}
                     className="luxury-input rounded-xl px-3 py-2 text-xs"
                   >
                     <option value="all">Semua Tipe</option>
@@ -1561,7 +1562,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   <input
                     type="text"
                     value={txSearch}
@@ -1964,9 +1965,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         <form onSubmit={handleCreateReservation} className="space-y-3">
           <div>
             <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
-            <select
+            <SearchableSelect
               value={rsvPartId}
-              onChange={(e) => setRsvPartId(e.target.value)}
+              onChange={(val) => setRsvPartId(val)}
               required
               className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
             >
@@ -1979,7 +1980,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                     [{p.part_code}] {p.part_name} (Tersedia: {formatQty(Number(p.current_stock) - Number(p.stok_reservasi || 0))} {p.unit})
                   </option>
                 ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Qty Reservasi *</label>
@@ -2087,9 +2088,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <SearchableSelect
               value={opCatFilter}
-              onChange={(e) => setOpCatFilter(e.target.value)}
+              onChange={(val) => setOpCatFilter(val)}
               className="luxury-input rounded-xl px-3 py-2 text-xs"
             >
               <option value="all">Semua Kategori</option>
@@ -2098,7 +2099,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
                   {c.kategori}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             <input
               type="text"
               value={opSearch}

@@ -19,6 +19,7 @@ import {
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface SerahTerimaShiftProps {
   onOpenOutstanding?: () => void;
@@ -179,10 +180,10 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Pilih Outstanding Temporary *
               </label>
-              <select
+              <SearchableSelect
                 required
                 value={selectedOutId}
-                onChange={(e) => setSelectedOutId(e.target.value)}
+                onChange={(val) => setSelectedOutId(val)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="">-- Pilih Activity Temporary Aktif --</option>
@@ -196,22 +197,22 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
                     </option>
                   );
                 })}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Shift Tujuan *
               </label>
-              <select
+              <SearchableSelect
                 value={targetShift}
-                onChange={(e) => setTargetShift(Number(e.target.value))}
+                onChange={(val) => setTargetShift(Number(val))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value={0}>Semua Shift</option>
                 <option value={1}>Shift 1</option>
                 <option value={2}>Shift 2</option>
                 <option value={3}>Shift 3</option>
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 

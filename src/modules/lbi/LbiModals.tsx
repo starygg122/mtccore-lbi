@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import type {
   LbiArea,
   LbiLayoutItemHealth,
@@ -666,10 +667,10 @@ const MasterSpecPopulationModalInner: React.FC<
                                         scale={0.75}
                                       />
                                     </span>
-                                    <select
+                                    <SearchableSelect
                                       value={row.item_type}
-                                      onChange={(e) =>
-                                        handleUpdateRow(row.localId, { item_type: e.target.value })
+                                      onChange={(val) =>
+                                        handleUpdateRow(row.localId, { item_type: val })
                                       }
                                       className="luxury-input flex-1 rounded-lg px-2 py-1.5 text-xs"
                                     >
@@ -678,7 +679,7 @@ const MasterSpecPopulationModalInner: React.FC<
                                           {t.label}
                                         </option>
                                       ))}
-                                    </select>
+                                    </SearchableSelect>
                                   </div>
                                 </td>
                                 <td className="p-1.5 w-28">
@@ -876,9 +877,9 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
               Font &amp; ukuran kode titik (global, semua layer)
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <select
+              <SearchableSelect
                 value={typography.lampFontFamily}
-                onChange={(e) => onChange({ ...typography, lampFontFamily: e.target.value })}
+                onChange={(val) => onChange({ ...typography, lampFontFamily: val })}
                 className="luxury-input rounded-lg px-2.5 py-2 text-xs"
               >
                 {FONT_OPTIONS.map((f) => (
@@ -886,7 +887,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
                     {f.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               <input
                 type="number"
                 min={6}
@@ -908,9 +909,9 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
               Font &amp; ukuran nama ruangan (global)
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <select
+              <SearchableSelect
                 value={typography.roomFontFamily}
-                onChange={(e) => onChange({ ...typography, roomFontFamily: e.target.value })}
+                onChange={(val) => onChange({ ...typography, roomFontFamily: val })}
                 className="luxury-input rounded-lg px-2.5 py-2 text-xs"
               >
                 {FONT_OPTIONS.map((f) => (
@@ -918,7 +919,7 @@ export const TypographyModal: React.FC<TypographyModalProps> = ({
                     {f.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
               <input
                 type="number"
                 min={8}
@@ -1183,9 +1184,9 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
         <div className="p-5 space-y-3 text-xs max-h-[80vh] overflow-y-auto">
           <div>
             <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Layer Komponen</label>
-            <select
+            <SearchableSelect
               value={layerKey}
-              onChange={(e) => handleLayerChange(e.target.value as LbiLayerKey)}
+              onChange={(val) => handleLayerChange(val as LbiLayerKey)}
               className="luxury-input w-full rounded-lg px-2.5 py-2 text-xs"
             >
               {LBI_LAYERS.map((ly) => (
@@ -1193,7 +1194,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                   {ly.label}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
@@ -1230,9 +1231,9 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
               <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">
                 Spesifikasi dari master (opsional)
               </label>
-              <select
+              <SearchableSelect
                 value={masterSpecId}
-                onChange={(e) => handleApplyMaster(e.target.value)}
+                onChange={(val) => handleApplyMaster(val)}
                 className="luxury-input w-full rounded-lg px-2.5 py-2 text-xs"
               >
                 <option value="">-- isi manual --</option>
@@ -1241,16 +1242,16 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                     {[m.brand, m.watt].filter(Boolean).join(' ')} - {m.name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           )}
 
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Simbol</label>
-              <select
+              <SearchableSelect
                 value={itemType}
-                onChange={(e) => setItemType(e.target.value)}
+                onChange={(val) => setItemType(val)}
                 className="luxury-input w-full rounded-lg px-2 py-2 text-xs"
               >
                 {layerMeta.itemTypes.map((t) => (
@@ -1258,7 +1259,7 @@ const AddPointModalInner: React.FC<Omit<AddPointModalProps, 'open'>> = ({
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Merk</label>
@@ -1439,15 +1440,15 @@ export const AddRoomModal: React.FC<AddRoomModalProps> = ({
             </div>
             <div>
               <label className="text-slate-700 dark:text-slate-300 font-medium block mb-1">Orientasi</label>
-              <select
+              <SearchableSelect
                 value={rotation}
-                onChange={(e) => setRotation(Number(e.target.value))}
+                onChange={(val) => setRotation(Number(val))}
                 className="luxury-input w-full rounded-lg px-2.5 py-2 text-xs"
               >
                 <option value={0}>Horizontal (0°)</option>
                 <option value={-90}>Vertikal (-90°)</option>
                 <option value={90}>Vertikal (90°)</option>
-              </select>
+              </SearchableSelect>
             </div>
           </div>
           <button

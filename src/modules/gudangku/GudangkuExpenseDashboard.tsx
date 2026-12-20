@@ -28,6 +28,7 @@ import {
 } from '../../utils/gudangExpenseAnalytics';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { DateRangePicker } from '../../components/ui/DateRangePicker';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { InteractiveAreaLineChart } from '../../components/charts/TelemetryCharts';
@@ -591,9 +592,9 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                     : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60'
                 }`}
               >
-                <select
+                <SearchableSelect
                   value={isMonthYearActive ? selectedMonthNum : 'all'}
-                  onChange={(e) => handleMonthDropdownChange(e.target.value)}
+                  onChange={(val) => handleMonthDropdownChange(val)}
                   aria-label="Pilih bulan"
                   className="bg-transparent px-2.5 py-1.5 text-xs font-medium text-[#0f172a] dark:text-[#f8fafc] focus:outline-none cursor-pointer border-r border-slate-200 dark:border-slate-700/60"
                 >
@@ -608,10 +609,10 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                       </option>
                     );
                   })}
-                </select>
-                <select
+                </SearchableSelect>
+                <SearchableSelect
                   value={selectedYear}
-                  onChange={(e) => handleYearDropdownChange(e.target.value)}
+                  onChange={(val) => handleYearDropdownChange(val)}
                   aria-label="Pilih tahun"
                   className="bg-transparent px-2.5 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 tabular-nums focus:outline-none cursor-pointer"
                 >
@@ -620,7 +621,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                       {y}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
             </div>
 
@@ -718,9 +719,9 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
 
         {/* Filter Lanjutan: Vendor, Kelompok Part, Proyek, Pencarian */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          <select
+          <SearchableSelect
             value={vendorFilter}
-            onChange={(e) => setVendorFilter(e.target.value)}
+            onChange={(val) => setVendorFilter(val)}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Vendor ({vendorOptions.length})</option>
@@ -729,11 +730,11 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 {v}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             value={groupFilter}
-            onChange={(e) => setGroupFilter(e.target.value)}
+            onChange={(val) => setGroupFilter(val)}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Kelompok Part ({groupOptions.length})</option>
@@ -742,11 +743,11 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 {g}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
+            onChange={(val) => setProjectFilter(val)}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Proyek ({projectOptions.length})</option>
@@ -755,7 +756,7 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
                 {pr}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
           <div className="relative">
             <FlaticonIcon

@@ -12,6 +12,7 @@ import { isSuperAdmin } from '../../../lib/rbac';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
 import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
 import {
@@ -351,10 +352,10 @@ export const DeviceAndTokenPanel: React.FC = () => {
                 className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
               />
             </div>
-            <select
+            <SearchableSelect
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as 'all' | 'APPROVED' | 'REJECTED' | 'SUSPENDED')
+              onChange={(val) =>
+                setStatusFilter(val as 'all' | 'APPROVED' | 'REJECTED' | 'SUSPENDED')
               }
               className="luxury-input px-3 py-2 rounded-xl text-xs"
             >
@@ -362,7 +363,7 @@ export const DeviceAndTokenPanel: React.FC = () => {
               <option value="APPROVED">APPROVED</option>
               <option value="SUSPENDED">SUSPENDED</option>
               <option value="REJECTED">REJECTED</option>
-            </select>
+            </SearchableSelect>
           </div>
         </div>
 

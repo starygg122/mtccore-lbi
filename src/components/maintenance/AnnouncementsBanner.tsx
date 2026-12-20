@@ -7,6 +7,7 @@ import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
 import { StatusBadge } from '../ui/StatusBadge';
 import { DraggableModal } from '../ui/DraggableModal';
+import { SearchableSelect } from '../ui/SearchableSelect';
 
 export const AnnouncementsBanner: React.FC = () => {
   const { currentUser } = useTabStore();
@@ -143,15 +144,15 @@ export const AnnouncementsBanner: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Level Prioritas</label>
-                  <select
+                  <SearchableSelect
                     value={level}
-                    onChange={(e) => setLevel(e.target.value as 'info' | 'waspada' | 'kritis')}
+                    onChange={(val) => setLevel(val as 'info' | 'waspada' | 'kritis')}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="info">Info Operasional</option>
                     <option value="waspada">Waspada / Perhatian</option>
                     <option value="kritis">Kritis / Safety Stop</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
                 <div>
                   <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Berlaku Sampai</label>

@@ -24,6 +24,7 @@ import { useShiftSessionStore } from '../../../store/useShiftSessionStore';
 import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { EquipmentHybridInput } from './EquipmentHybridInput';
 import { NewItemSignaturePad, type NewItemSignaturePadHandle } from './NewItemSignaturePad';
@@ -316,10 +317,10 @@ const NewItemPrEditModalInner: React.FC<
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Nama Teknisi
               </label>
-              <select
+              <SearchableSelect
                 value={technicianId}
-                onChange={(e) => {
-                  const id = e.target.value;
+                onChange={(val) => {
+                  const id = val;
                   setFormDirty(true);
                   setTechnicianId(id);
                   const found = techPool.find((t) => t.id === id);
@@ -333,7 +334,7 @@ const NewItemPrEditModalInner: React.FC<
                     {t.nama} ({t.jabatan || t.divisi})
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
@@ -534,9 +535,9 @@ const NewItemPrEditModalInner: React.FC<
                           />
                         </td>
                         <td className="px-1.5 py-1.5">
-                          <select
+                          <SearchableSelect
                             value={r.jenis_kebutuhan}
-                            onChange={(e) => updateRow(r.key, { jenis_kebutuhan: e.target.value })}
+                            onChange={(val) => updateRow(r.key, { jenis_kebutuhan: val })}
                             className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
                           >
                             {JENIS_KEBUTUHAN_OPTIONS.map((opt) => (
@@ -544,7 +545,7 @@ const NewItemPrEditModalInner: React.FC<
                                 {opt}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
                         </td>
                         <td className="px-1.5 py-1.5">
                           <input
@@ -565,10 +566,10 @@ const NewItemPrEditModalInner: React.FC<
                           />
                         </td>
                         <td className="px-1.5 py-1.5">
-                          <select
+                          <SearchableSelect
                             value={r.prioritas}
-                            onChange={(e) =>
-                              updateRow(r.key, { prioritas: e.target.value as NewItemPriority })
+                            onChange={(val) =>
+                              updateRow(r.key, { prioritas: val as NewItemPriority })
                             }
                             className="luxury-input w-full px-2 py-1.5 rounded-lg text-xs"
                           >
@@ -577,7 +578,7 @@ const NewItemPrEditModalInner: React.FC<
                                 {p}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
                         </td>
                         <td className="px-1.5 py-1.5">
                           <div className="flex items-center justify-center gap-1 bg-slate-50 dark:bg-[#0b1220] p-0.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
@@ -819,11 +820,11 @@ const NewItemPrVerifyModalInner: React.FC<
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Status Pengajuan
               </label>
-              <select
+              <SearchableSelect
                 value={status}
-                onChange={(e) => {
+                onChange={(val) => {
                   setFormDirty(true);
-                  setStatus(e.target.value as NewItemPrStatus);
+                  setStatus(val as NewItemPrStatus);
                 }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
@@ -831,7 +832,7 @@ const NewItemPrVerifyModalInner: React.FC<
                 <option value="Diproses PR">Diproses PR</option>
                 <option value="Selesai">Selesai</option>
                 <option value="Ditolak">Ditolak</option>
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">

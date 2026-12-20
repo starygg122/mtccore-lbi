@@ -13,6 +13,7 @@ import {
 import { MONTH_NAMES_ID, type PmDisplayMode } from '../../utils/pmScheduleEngine';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface PmQrMonitorFormModalProps {
   open: boolean;
@@ -247,29 +248,29 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Periode
               </label>
-              <select
+              <SearchableSelect
                 value={form.periodeType}
-                onChange={(e) =>
+                onChange={(val) =>
                   setForm((s) => ({
                     ...s,
-                    periodeType: e.target.value as PmQrPeriodeType,
+                    periodeType: val as PmQrPeriodeType,
                   }))
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="pilih_bulan">Pilih Bulan</option>
                 <option value="semua_bulan">Semua Bulan</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Bulan
               </label>
-              <select
+              <SearchableSelect
                 value={isAllMonths ? '' : String(form.bulan)}
                 disabled={isAllMonths}
-                onChange={(e) => setForm((s) => ({ ...s, bulan: Number(e.target.value) }))}
+                onChange={(val) => setForm((s) => ({ ...s, bulan: Number(val) }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 {isAllMonths ? (
@@ -281,17 +282,17 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
                     </option>
                   ))
                 )}
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Tahun
               </label>
-              <select
+              <SearchableSelect
                 value={isAllMonths ? '' : String(form.tahun)}
                 disabled={isAllMonths}
-                onChange={(e) => setForm((s) => ({ ...s, tahun: Number(e.target.value) }))}
+                onChange={(val) => setForm((s) => ({ ...s, tahun: Number(val) }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
               >
                 {isAllMonths ? (
@@ -303,7 +304,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
                     </option>
                   ))
                 )}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 
@@ -319,12 +320,12 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Lokasi (Gedung)
               </label>
-              <select
+              <SearchableSelect
                 value={form.buildingId}
-                onChange={(e) =>
+                onChange={(val) =>
                   setForm((s) => ({
                     ...s,
-                    buildingId: e.target.value,
+                    buildingId: val,
                     roomId: '',
                   }))
                 }
@@ -336,16 +337,16 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
                     {b.building_name} ({b.building_code})
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Area / Ruangan
               </label>
-              <select
+              <SearchableSelect
                 value={form.roomId}
-                onChange={(e) => setForm((s) => ({ ...s, roomId: e.target.value }))}
+                onChange={(val) => setForm((s) => ({ ...s, roomId: val }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="">Semua Area / Ruangan</option>
@@ -354,7 +355,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
                     {r.room_code} - {r.room_name}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 
@@ -364,14 +365,14 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
                 Mode Tampilan
               </label>
-              <select
+              <SearchableSelect
                 value={form.mode}
-                onChange={(e) => setForm((s) => ({ ...s, mode: e.target.value as PmDisplayMode }))}
+                onChange={(val) => setForm((s) => ({ ...s, mode: val as PmDisplayMode }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="lengkap">Lengkap (P / D / PD / !)</option>
                 <option value="rencana">Rencana saja (P)</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-200 cursor-pointer pt-0.5">

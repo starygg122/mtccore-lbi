@@ -13,6 +13,7 @@ import { DatabaseMigrationModule } from '../../../modules/system/DatabaseMigrati
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
 import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
 import {
@@ -182,9 +183,9 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                   className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
                 />
               </div>
-              <select
+              <SearchableSelect
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(val) => setStatusFilter(val)}
                 className="luxury-input px-3 py-2 rounded-xl text-xs"
               >
                 <option value="all">Semua Status ({logs.length})</option>
@@ -193,7 +194,7 @@ export const AccessLogsAndUtilitiesPanel: React.FC<AccessLogsAndUtilitiesPanelPr
                     {st}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
 
             <TactileButton

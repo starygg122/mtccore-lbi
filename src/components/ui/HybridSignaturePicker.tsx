@@ -14,6 +14,7 @@ import {
 import { SignatureCanvas } from './SignatureCanvas';
 import { FlaticonIcon } from './FlaticonIcon';
 import { TactileButton } from './MotionPrimitives';
+import { SearchableSelect } from './SearchableSelect';
 
 export interface HybridSignatureValue {
   name: string;
@@ -528,9 +529,9 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                     </span>
                   </label>
                   {saveToMaster && (
-                    <select
+                    <SearchableSelect
                       value={newRoleCat}
-                      onChange={(e) => setNewRoleCat(e.target.value as MasterSignatureRoleCategory)}
+                      onChange={(val) => setNewRoleCat(val as MasterSignatureRoleCategory)}
                       className="luxury-input px-2 py-1 rounded-lg text-[11px]"
                     >
                       {MASTER_SIGNATURE_ROLE_CATEGORIES.map((rc) => (
@@ -538,7 +539,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
                           {rc}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                   )}
                 </div>
               )}

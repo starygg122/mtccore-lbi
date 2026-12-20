@@ -18,6 +18,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
@@ -351,9 +352,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 placeholder="Cari nama mesin, frekuensi, atau PIC / Shift..."
                 className="w-full sm:w-72"
               />
-              <select
+              <SearchableSelect
                 value={planFreqFilter}
-                onChange={(e) => setPlanFreqFilter(e.target.value as 'all' | PmFrequency)}
+                onChange={(val) => setPlanFreqFilter(val as 'all' | PmFrequency)}
                 className="luxury-input px-3 py-1.5 rounded-xl text-xs"
               >
                 <option value="all">Semua Frekuensi ({enrichedPlans.length})</option>
@@ -362,10 +363,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     {f}
                   </option>
                 ))}
-              </select>
-              <select
+              </SearchableSelect>
+              <SearchableSelect
                 value={planLokFilter}
-                onChange={(e) => setPlanLokFilter(e.target.value)}
+                onChange={(val) => setPlanLokFilter(val)}
                 className="luxury-input px-3 py-1.5 rounded-xl text-xs"
               >
                 <option value="Semua Lokasi">Semua Lokasi</option>
@@ -373,7 +374,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 <option value="Mesin LBI 2">Mesin LBI 2</option>
                 <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                 <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             {canManagePlans && (
@@ -595,9 +596,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   placeholder="Cari nama mesin atau kode aset (EQP / PM-...)..."
                   className="w-full sm:w-80"
                 />
-                <select
+                <SearchableSelect
                   value={qrLokFilter}
-                  onChange={(e) => setQrLokFilter(e.target.value)}
+                  onChange={(val) => setQrLokFilter(val)}
                   className="luxury-input px-3 py-1.5 rounded-xl text-xs"
                 >
                   <option value="Semua Lokasi">Semua Lokasi</option>
@@ -605,7 +606,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   <option value="Mesin LBI 2">Mesin LBI 2</option>
                   <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                   <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                </select>
+                </SearchableSelect>
               </div>
 
               <TactileButton
@@ -778,10 +779,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Pilih dari Master Aset (Opsional — Sinkron Otomatis)
             </label>
-            <select
+            <SearchableSelect
               value={planForm.asset_id || ''}
-              onChange={(e) => {
-                const a = assets.find((x) => x.id === e.target.value);
+              onChange={(val) => {
+                const a = assets.find((x) => x.id === val);
                 if (a) {
                   setPlanForm((s) => ({
                     ...s,
@@ -803,20 +804,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     {a.asset_code} · {a.asset_name} ({a.lokasi})
                   </option>
                 ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
-            <select
+            <SearchableSelect
               value={planForm.lokasi}
-              onChange={(e) => setPlanForm((s) => ({ ...s, lokasi: e.target.value }))}
+              onChange={(val) => setPlanForm((s) => ({ ...s, lokasi: val }))}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="Mesin LBI 1">Mesin LBI 1</option>
               <option value="Mesin LBI 2">Mesin LBI 2</option>
               <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
               <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Mesin *</label>
@@ -831,10 +832,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Frekuensi</label>
-              <select
+              <SearchableSelect
                 value={planForm.frekuensi}
-                onChange={(e) =>
-                  setPlanForm((s) => ({ ...s, frekuensi: e.target.value as PmFrequency }))
+                onChange={(val) =>
+                  setPlanForm((s) => ({ ...s, frekuensi: val as PmFrequency }))
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
@@ -843,15 +844,15 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     {f}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Hari Pelaksanaan
               </label>
-              <select
+              <SearchableSelect
                 value={planForm.hari_pelaksanaan || 'Bebas'}
-                onChange={(e) => setPlanForm((s) => ({ ...s, hari_pelaksanaan: e.target.value }))}
+                onChange={(val) => setPlanForm((s) => ({ ...s, hari_pelaksanaan: val }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 {HARI_OPTIONS.map((h) => (
@@ -859,7 +860,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     {h}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

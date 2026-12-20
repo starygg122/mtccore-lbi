@@ -12,6 +12,7 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
 import { PmQrCardPrintModal } from './PmQrCardPrintModal';
@@ -250,15 +251,15 @@ export const PmQrMonitoringView: React.FC<PmQrMonitoringViewProps> = ({
             placeholder="Cari nama QR, kode, gedung, ruangan, atau pembuat..."
             className="w-full sm:w-80"
           />
-          <select
+          <SearchableSelect
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            onChange={(val) => setStatusFilter(val as 'all' | 'active' | 'inactive')}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Status</option>
             <option value="active">Aktif</option>
             <option value="inactive">Nonaktif</option>
-          </select>
+          </SearchableSelect>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">
             Klik tombol ikon Edit di sisi kanan baris untuk membuka Radial Action Menu
           </span>

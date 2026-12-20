@@ -26,6 +26,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   calcNextAssetCategoryCode,
   calcNextSparepartCategoryCode,
@@ -888,15 +889,15 @@ export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedd
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Divisi</label>
-            <select
+            <SearchableSelect
               value={acForm.divisi}
-              onChange={(e) => setAcForm((s) => ({ ...s, divisi: e.target.value as AssetDivisi }))}
+              onChange={(val) => setAcForm((s) => ({ ...s, divisi: val as AssetDivisi }))}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="Mesin Produksi">Mesin Produksi</option>
               <option value="Facility">Facility</option>
               <option value="Utility">Utility</option>
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Area</label>

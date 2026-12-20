@@ -24,6 +24,7 @@ import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../../components/ui/SkeletonShimmer';
 import { PmSortableTh } from '../../../components/maintenance/PmSortableHeader';
 import {
@@ -507,9 +508,9 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                   className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
                 />
               </div>
-              <select
+              <SearchableSelect
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value as 'all' | UserRole)}
+                onChange={(val) => setRoleFilter(val as 'all' | UserRole)}
                 className="luxury-input px-3 py-2 rounded-xl text-xs"
               >
                 <option value="all">Semua Role</option>
@@ -518,16 +519,16 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                     {r}
                   </option>
                 ))}
-              </select>
-              <select
+              </SearchableSelect>
+              <SearchableSelect
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                onChange={(val) => setStatusFilter(val as 'all' | 'active' | 'inactive')}
                 className="luxury-input px-3 py-2 rounded-xl text-xs"
               >
                 <option value="all">Semua Status</option>
                 <option value="active">Aktif</option>
                 <option value="inactive">Nonaktif</option>
-              </select>
+              </SearchableSelect>
             </div>
             <p className="text-[11px] text-[#475569] dark:text-slate-400">
               Perangkat APPROVED tersedia dari Sub-Menu 1:{' '}
@@ -803,9 +804,9 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Role *</label>
-              <select
+              <SearchableSelect
                 value={newRole}
-                onChange={(e) => setNewRole(e.target.value as UserRole)}
+                onChange={(val) => setNewRole(val as UserRole)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
@@ -813,7 +814,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
@@ -831,17 +832,17 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jalur Approval
             </label>
-            <select
+            <SearchableSelect
               value={newAppDept}
-              onChange={(e) =>
-                setNewAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+              onChange={(val) =>
+                setNewAppDept(val as 'Facility' | 'Machine' | 'Global')
               }
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="Global">Global</option>
               <option value="Machine">Machine</option>
               <option value="Facility">Facility</option>
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
@@ -915,9 +916,9 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                             Role
                           </label>
-                          <select
+                          <SearchableSelect
                             value={editRole}
-                            onChange={(e) => setEditRole(e.target.value as UserRole)}
+                            onChange={(val) => setEditRole(val as UserRole)}
                             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                           >
                             {ALL_ROLE_OPTIONS.filter((r) => isSA || r.value !== 'super_admin').map((r) => (
@@ -925,7 +926,7 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                                 {r.label}
                               </option>
                             ))}
-                          </select>
+                          </SearchableSelect>
                         </div>
                         <div>
                           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
@@ -943,17 +944,17 @@ export const AccountAndDeviceAssignPanel: React.FC = () => {
                             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                               Jalur Approval
                             </label>
-                            <select
+                            <SearchableSelect
                               value={editAppDept}
-                              onChange={(e) =>
-                                setEditAppDept(e.target.value as 'Facility' | 'Machine' | 'Global')
+                              onChange={(val) =>
+                                setEditAppDept(val as 'Facility' | 'Machine' | 'Global')
                               }
                               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                             >
                               <option value="Global">Global</option>
                               <option value="Machine">Machine</option>
                               <option value="Facility">Facility</option>
-                            </select>
+                            </SearchableSelect>
                           </div>
                           <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 text-xs cursor-pointer">
                             <input

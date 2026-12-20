@@ -16,6 +16,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextTechnicianCode } from '../../lib/masterAutoNumber';
 
 interface Props {
@@ -466,15 +467,14 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                   <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                     Tautkan ke Akun Login (Kecuali Super Admin)
                   </label>
-                  <select
+                  <SearchableSelect
                     disabled={!canEdit}
                     value={formState.user_id}
-                    onChange={(e) => {
-                      const uid = e.target.value;
-                      const picked = eligibleUsers.find((u) => u.id === uid);
+                    onChange={(val) => {
+                      const picked = eligibleUsers.find((u) => u.id === val);
                       setFormState((s) => ({
                         ...s,
-                        user_id: uid,
+                        user_id: val,
                         nama: s.nama || picked?.full_name || '',
                         inisial:
                           s.inisial ||
@@ -492,7 +492,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                         @{u.username} — {u.full_name} ({u.role})
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -618,11 +618,11 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Shift Default
                     </label>
-                    <select
+                    <SearchableSelect
                       disabled={!canEdit}
                       value={formState.shift_default}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, shift_default: e.target.value }));
+                      onChange={(val) => {
+                        setFormState((s) => ({ ...s, shift_default: val }));
                         setFormDirty(true);
                       }}
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -631,17 +631,17 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                       <option value="1">Shift 1 (07:00 - 15:00)</option>
                       <option value="2">Shift 2 (15:00 - 23:00)</option>
                       <option value="3">Shift 3 (23:00 - 07:00)</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Status Kepegawaian
                     </label>
-                    <select
+                    <SearchableSelect
                       disabled={!canEdit}
                       value={formState.status_kepegawaian}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, status_kepegawaian: e.target.value }));
+                      onChange={(val) => {
+                        setFormState((s) => ({ ...s, status_kepegawaian: val }));
                         setFormDirty(true);
                       }}
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -649,7 +649,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
                       <option value="Tetap">Tetap</option>
                       <option value="Kontrak">Kontrak</option>
                       <option value="Outsource">Outsource</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
 

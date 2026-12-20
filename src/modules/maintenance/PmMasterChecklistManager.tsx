@@ -27,6 +27,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 export interface PmMasterChecklistManagerProps {
   assets: MasterAssetFull[];
@@ -636,9 +637,9 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                 placeholder="Cari nama mesin atau kode aset..."
                 className="w-full"
               />
-              <select
+              <SearchableSelect
                 value={lokasiFilter}
-                onChange={(e) => setLokasiFilter(e.target.value)}
+                onChange={(val) => setLokasiFilter(val)}
                 className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
               >
                 <option value="Semua Lokasi">Semua Lokasi</option>
@@ -646,7 +647,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                 <option value="Mesin LBI 2">Mesin LBI 2</option>
                 <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                 <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div className="max-h-[58vh] overflow-y-auto space-y-1.5 pr-1 lenis-scroller">
@@ -1118,10 +1119,10 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 2. Frekuensi Jadwal *
               </label>
-              <select
+              <SearchableSelect
                 value={itemForm.frekuensi}
-                onChange={(e) =>
-                  setItemForm((s) => ({ ...s, frekuensi: e.target.value as PmFrequency }))
+                onChange={(val) =>
+                  setItemForm((s) => ({ ...s, frekuensi: val as PmFrequency }))
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
@@ -1130,7 +1131,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                     {f}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
           </div>
 
@@ -1169,12 +1170,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 5. Tipe Input Aktual *
               </label>
-              <select
+              <SearchableSelect
                 value={itemForm.tipe}
-                onChange={(e) =>
+                onChange={(val) =>
                   setItemForm((s) => ({
                     ...s,
-                    tipe: e.target.value as PmChecklistInputType,
+                    tipe: val as PmChecklistInputType,
                   }))
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -1183,7 +1184,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                 <option value="ok_ng_nilai">Pilihan OK / NG + Nilai Ukur</option>
                 <option value="angka">Angka Bebas / Nilai Ukur</option>
                 <option value="teks">Teks Bebas</option>
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
@@ -1258,9 +1259,9 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Sumber Mesin / Aset
             </label>
-            <select
+            <SearchableSelect
               value={copySourceGroupKey}
-              onChange={(e) => setCopySourceGroupKey(e.target.value)}
+              onChange={(val) => setCopySourceGroupKey(val)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {machineGroups
@@ -1270,15 +1271,15 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                     {g.machineName} ({g.lokasi}) — {g.totalItems} item
                   </option>
                 ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Sumber Frekuensi
             </label>
-            <select
+            <SearchableSelect
               value={copySourceFreq}
-              onChange={(e) => setCopySourceFreq(e.target.value as PmFrequency)}
+              onChange={(val) => setCopySourceFreq(val as PmFrequency)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {STANDARD_PM_FREQUENCIES.map((f) => (
@@ -1286,7 +1287,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                   {f}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
       </DraggableModal>

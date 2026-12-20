@@ -5,6 +5,7 @@ import { useModulePermission } from '../../hooks/useGranularRbac';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
@@ -405,9 +406,9 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
             />
           </div>
 
-          <select
+          <SearchableSelect
             value={filterJenis}
-            onChange={(e) => setFilterJenis(e.target.value)}
+            onChange={(val) => setFilterJenis(val)}
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Jenis</option>
@@ -416,11 +417,11 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
                 {j}
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             value={filterKategori}
-            onChange={(e) => setFilterKategori(e.target.value)}
+            onChange={(val) => setFilterKategori(val)}
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Kategori</option>
@@ -429,19 +430,19 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
                 {c.kategori} ({c.kode_prefix})
               </option>
             ))}
-          </select>
+          </SearchableSelect>
 
-          <select
+          <SearchableSelect
             value={filterAlert}
-            onChange={(e) =>
-              setFilterAlert(e.target.value as 'all' | 'low' | 'unverified')
+            onChange={(val) =>
+              setFilterAlert(val as 'all' | 'low' | 'unverified')
             }
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Status ({spareparts.length})</option>
             <option value="low">Stok Menipis (&le; Min)</option>
             <option value="unverified">Belum Verifikasi</option>
-          </select>
+          </SearchableSelect>
         </div>
 
         <VirtualTable
@@ -1188,10 +1189,9 @@ const SparepartFormModal: React.FC<{
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Kategori</label>
-                  <select
+                  <SearchableSelect
                     value={category}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       setCategory(val);
                       const catObj = categories.find((c) => c.kategori === val);
                       if (catObj) setLacakStok(catObj.lacak_stok);
@@ -1205,14 +1205,14 @@ const SparepartFormModal: React.FC<{
                         {c.kategori} ({c.kode_prefix})
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
                 <div>
                   <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Jenis</label>
-                  <select
+                  <SearchableSelect
                     value={jenis}
-                    onChange={(e) => {
-                      setJenis(e.target.value as Sparepart['jenis']);
+                    onChange={(val) => {
+                      setJenis(val as Sparepart['jenis']);
                       markDirty();
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-xs"
@@ -1222,7 +1222,7 @@ const SparepartFormModal: React.FC<{
                         {j}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                 </div>
               </div>
 
@@ -1265,11 +1265,11 @@ const SparepartFormModal: React.FC<{
                     <span className="text-[10px] text-slate-500 dark:text-slate-400">Patokan terkecil stok gudang</span>
                   </div>
                   <div className="sm:col-span-5">
-                    <select
+                    <SearchableSelect
                       required
                       disabled={isBaseUomLockedByStock}
                       value={effectiveBaseUomId}
-                      onChange={(e) => handleBaseUomChange(e.target.value)}
+                      onChange={(val) => handleBaseUomChange(val)}
                       title={
                         isBaseUomLockedByStock
                           ? 'Gunakan tombol Re-base untuk mengubah Satuan Dasar pada SKU yang sudah memiliki stok'
@@ -1283,7 +1283,7 @@ const SparepartFormModal: React.FC<{
                           {u.kode_satuan} — {u.nama_satuan}
                         </option>
                       ))}
-                    </select>
+                    </SearchableSelect>
                     {isBaseUomLockedByStock && (
                       <p className="text-[10px] text-[#475569] dark:text-slate-400 mt-1">
                         Terkunci karena stok aktif &gt; 0. Gunakan tombol Re-base untuk menurunkan ke satuan lebih kecil.
@@ -1328,9 +1328,9 @@ const SparepartFormModal: React.FC<{
                         />
                       </div>
                       <div className="sm:col-span-4">
-                        <select
+                        <SearchableSelect
                           value={rebaseTargetUomId}
-                          onChange={(e) => setRebaseTargetUomId(e.target.value)}
+                          onChange={(val) => setRebaseTargetUomId(val)}
                           className="luxury-input w-full px-2.5 py-2 rounded-lg text-xs"
                         >
                           <option value="">Pilih Satuan Dasar Baru (lebih kecil)</option>
@@ -1341,7 +1341,7 @@ const SparepartFormModal: React.FC<{
                                 {u.kode_satuan} — {u.nama_satuan}
                               </option>
                             ))}
-                        </select>
+                        </SearchableSelect>
                       </div>
                       <div className="sm:col-span-2">
                         <TactileButton
@@ -1406,11 +1406,11 @@ const SparepartFormModal: React.FC<{
                             <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 shrink-0">
                               Satuan {idx + 2} · 1
                             </span>
-                            <select
+                            <SearchableSelect
                               required
                               value={row.uom_id}
-                              onChange={(e) =>
-                                handleUpdateConversionRow(row.localKey, { uom_id: e.target.value })
+                              onChange={(val) =>
+                                handleUpdateConversionRow(row.localKey, { uom_id: val })
                               }
                               className="luxury-input flex-1 px-2.5 py-1.5 rounded-lg text-xs"
                             >
@@ -1422,7 +1422,7 @@ const SparepartFormModal: React.FC<{
                                     {u.kode_satuan} — {u.nama_satuan}
                                   </option>
                                 ))}
-                            </select>
+                            </SearchableSelect>
                           </div>
 
                           <div className="sm:col-span-6 flex items-center gap-2">
@@ -1660,31 +1660,31 @@ const SparepartFormModal: React.FC<{
                 </div>
                 <div>
                   <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Status</label>
-                  <select
+                  <SearchableSelect
                     value={status}
-                    onChange={(e) => {
-                      setStatus(e.target.value as 'Aktif' | 'Nonaktif');
+                    onChange={(val) => {
+                      setStatus(val as 'Aktif' | 'Nonaktif');
                       markDirty();
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-xs"
                   >
                     <option value="Aktif">Aktif</option>
                     <option value="Nonaktif">Nonaktif</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
                 <div>
                   <label className="text-xs font-medium text-[#475569] dark:text-slate-400 block mb-1">Verifikasi</label>
-                  <select
+                  <SearchableSelect
                     value={verifikasi}
-                    onChange={(e) => {
-                      setVerifikasi(e.target.value as 'Belum' | 'Terverifikasi');
+                    onChange={(val) => {
+                      setVerifikasi(val as 'Belum' | 'Terverifikasi');
                       markDirty();
                     }}
                     className="luxury-input w-full p-2.5 rounded-xl text-xs"
                   >
                     <option value="Belum">Belum</option>
                     <option value="Terverifikasi">Terverifikasi</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               </div>
 

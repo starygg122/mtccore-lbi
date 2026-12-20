@@ -18,6 +18,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 export interface MonitoringEditTarget {
   detailId: string;
@@ -474,9 +475,9 @@ const EditDetailInnerForm: React.FC<{
           </label>
           <span className="text-[10px] text-slate-500 dark:text-slate-400">{activeGroup}</span>
         </div>
-        <select
+        <SearchableSelect
           value={selectedItemId}
-          onChange={(e) => handleSelectItemChange(e.target.value)}
+          onChange={(val) => handleSelectItemChange(val)}
           className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
         >
           {!categoryItems.some((it) => it.id === selectedItemId) && (
@@ -494,7 +495,7 @@ const EditDetailInnerForm: React.FC<{
               ))}
             </optgroup>
           ))}
-        </select>
+        </SearchableSelect>
         <p className="text-[10px] text-slate-500 dark:text-slate-400">
           Ganti titik di dropdown jika petugas salah memilih posisi — nilai pengukuran di bawah tetap terjaga.
         </p>
@@ -886,10 +887,10 @@ const AddDetailInnerForm: React.FC<{
         <label className="text-xs font-medium text-slate-700 dark:text-slate-200 block">
           Pilih Titik {category === 'energi' ? 'Energi' : 'Suhu'} yang Belum Terinput
         </label>
-        <select
+        <SearchableSelect
           value={selectedItem?.id || ''}
-          onChange={(e) => {
-            setSelectedItemId(e.target.value);
+          onChange={(val) => {
+            setSelectedItemId(val);
             setConflictPrompt(null);
             setErrorMsg(null);
           }}
@@ -904,7 +905,7 @@ const AddDetailInnerForm: React.FC<{
               ))}
             </optgroup>
           ))}
-        </select>
+        </SearchableSelect>
       </div>
 
       <div className="space-y-1.5">

@@ -11,6 +11,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { LuxuryInput, TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 type NsFilter = 'all' | AppSettingRecord['namespace'];
 
@@ -262,9 +263,9 @@ export const SystemSettingsModule: React.FC = () => {
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">Namespace</label>
-            <select
+            <SearchableSelect
               value={editNs}
-              onChange={(e) => setEditNs(e.target.value as AppSettingRecord['namespace'])}
+              onChange={(val) => setEditNs(val as AppSettingRecord['namespace'])}
               className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
             >
               {(['sistem', 'core', 'fitur', 'wo', 'pm', 'suhu', 'gudangku', 'notifikasi'] as const).map(
@@ -274,7 +275,7 @@ export const SystemSettingsModule: React.FC = () => {
                   </option>
                 )
               )}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div>

@@ -6,6 +6,7 @@ import {
 } from '../../../hooks/useMaintenanceQueries';
 import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { naturalCompare } from '../../../utils/pmNaturalSort';
 
@@ -192,9 +193,9 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
             />
           </div>
 
-          <select
+          <SearchableSelect
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            onChange={(val) => setSortBy(val as SortKey)}
             className="luxury-input px-3 py-2 rounded-xl text-xs"
           >
             <option value="date_desc">Urut: Terbaru</option>
@@ -203,7 +204,7 @@ export const WoPmPickerModal: React.FC<WoPmPickerModalProps> = ({ open, onClose,
             <option value="machine_asc">Urut: Mesin (A-Z)</option>
             <option value="machine_desc">Urut: Mesin (Z-A)</option>
             <option value="type_asc">Urut: Tipe (PM / WO)</option>
-          </select>
+          </SearchableSelect>
         </div>
 
         <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-hidden bg-white dark:bg-[#152033]">

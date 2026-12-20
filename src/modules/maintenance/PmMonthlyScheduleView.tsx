@@ -28,6 +28,7 @@ import {
   type PmMatrixMachineRow,
 } from '../../utils/pmScheduleEngine';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -664,12 +665,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         {/* Baris 2: Filter Periode, Acuan, Mode, Search Instan & Aksi Kanan (Compact Single-Row) */}
         <div className="pt-1.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <select
+            <SearchableSelect
               aria-label="Tahun"
               title="Tahun"
               value={selectedYear}
-              onChange={(e) => {
-                setSelectedYear(Number(e.target.value));
+              onChange={(val) => {
+                setSelectedYear(Number(val));
                 setCurrentPage(1);
               }}
               className="luxury-input px-2 py-1 rounded-lg text-[11px] tabular-nums"
@@ -679,14 +680,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   {y}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
 
-            <select
+            <SearchableSelect
               aria-label="Bulan"
               title="Bulan"
               value={selectedMonth}
-              onChange={(e) => {
-                setSelectedMonth(Number(e.target.value));
+              onChange={(val) => {
+                setSelectedMonth(Number(val));
                 setCurrentPage(1);
               }}
               className="luxury-input px-2 py-1 rounded-lg text-[11px]"
@@ -696,7 +697,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   {name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
 
             <div className="inline-flex items-center gap-2 shrink-0">
               <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap shrink-0">
@@ -714,16 +715,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
               />
             </div>
 
-            <select
+            <SearchableSelect
               aria-label="Mode Tampilan"
               title="Mode Tampilan"
               value={displayMode}
-              onChange={(e) => setDisplayMode(e.target.value as PmDisplayMode)}
+              onChange={(val) => setDisplayMode(val as PmDisplayMode)}
               className="luxury-input px-2 py-1 rounded-lg text-[11px]"
             >
               <option value="lengkap">Lengkap (P / D / PD / !)</option>
               <option value="rencana">Rencana (P saja)</option>
-            </select>
+            </SearchableSelect>
 
             {!reorderMode && (
               <InstantSearchInput
@@ -890,17 +891,17 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 <div className="h-4 w-px bg-slate-200 dark:bg-slate-700/60 mx-1 hidden sm:block" />
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[#475569] dark:text-slate-400">Pindah grup ke:</span>
-                  <select
+                  <SearchableSelect
                     value={movePositionMode}
-                    onChange={(e) => setMovePositionMode(e.target.value as 'before' | 'after')}
+                    onChange={(val) => setMovePositionMode(val as 'before' | 'after')}
                     className="luxury-input px-2 py-1 rounded-lg text-xs"
                   >
                     <option value="before">Di atas</option>
                     <option value="after">Di bawah</option>
-                  </select>
-                  <select
+                  </SearchableSelect>
+                  <SearchableSelect
                     value={effectiveMoveTargetId}
-                    onChange={(e) => setMoveTargetAssetId(e.target.value)}
+                    onChange={(val) => setMoveTargetAssetId(val)}
                     className="luxury-input px-2 py-1 rounded-lg text-xs max-w-[220px]"
                   >
                     <option value="">-- Pilih baris target --</option>
@@ -909,7 +910,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         #{item.idx} · {item.asset.asset_name}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
                   <button
                     type="button"
                     disabled={!effectiveMoveTargetId}
@@ -945,11 +946,11 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             </span>
             <div className="flex items-center gap-1">
               <span className="text-[10px] text-[#475569] dark:text-slate-400">Baris:</span>
-              <select
+              <SearchableSelect
                 value={reorderMode ? 'all' : pageSizeOpt}
                 disabled={reorderMode}
-                onChange={(e) => {
-                  setPageSizeOpt(e.target.value as PageSizeOption);
+                onChange={(val) => {
+                  setPageSizeOpt(val as PageSizeOption);
                   setCurrentPage(1);
                 }}
                 className="luxury-input px-2 py-0.5 rounded-lg text-[11px]"
@@ -958,7 +959,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 <option value="25">25</option>
                 <option value="50">50</option>
                 <option value="all">Semua</option>
-              </select>
+              </SearchableSelect>
             </div>
           </div>
         </div>

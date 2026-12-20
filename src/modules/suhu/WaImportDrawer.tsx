@@ -18,6 +18,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface WaImportDrawerProps {
   open: boolean;
@@ -430,15 +431,15 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                   <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Target Shift (Suhu &amp; Level)
                   </label>
-                  <select
+                  <SearchableSelect
                     value={suhuShift}
-                    onChange={(e) => setSuhuShiftOverride(Number(e.target.value))}
+                    onChange={(val) => setSuhuShiftOverride(Number(val))}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                   >
                     <option value={1}>Shift 1 (07:00 - 15:00)</option>
                     <option value={2}>Shift 2 (15:00 - 23:00)</option>
                     <option value={3}>Shift 3 (23:00 - 07:00)</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               )}
 
@@ -447,15 +448,15 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                   <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
                     Target Shift (Energi Air, Gas &amp; kWh)
                   </label>
-                  <select
+                  <SearchableSelect
                     value={energiShift}
-                    onChange={(e) => setEnergiShift(Number(e.target.value))}
+                    onChange={(val) => setEnergiShift(Number(val))}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                   >
                     <option value={3}>Shift 3 (Malam + Energi Harian)</option>
                     <option value={1}>Shift 1 (Pagi)</option>
                     <option value={2}>Shift 2 (Sore)</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
               )}
             </div>
@@ -636,10 +637,10 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
 
                         {/* Mapping Titik Database */}
                         <td className="px-3 py-2.5 align-top min-w-[215px]">
-                          <select
+                          <SearchableSelect
                             value={row.matchedItemId || ''}
                             disabled={row.ignored}
-                            onChange={(e) => handleManualRemap(row.rowId, e.target.value)}
+                            onChange={(val) => handleManualRemap(row.rowId, val)}
                             className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] bg-slate-50 dark:bg-[#0b1220] border outline-none transition-colors ${
                               isUnmatched
                                 ? 'border-red-500/60 text-red-700 dark:text-red-300'
@@ -656,7 +657,7 @@ export const WaImportDrawer: React.FC<WaImportDrawerProps> = ({
                                 ))}
                               </optgroup>
                             ))}
-                          </select>
+                          </SearchableSelect>
                           {row.minVal !== null && row.maxVal !== null && !row.ignored && (
                             <p className="mt-1 text-[10px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                               Std: {row.minVal} s/d {row.maxVal} {row.unit}

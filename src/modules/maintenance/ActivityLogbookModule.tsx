@@ -27,6 +27,7 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { InputLogbookForm } from './InputLogbookForm';
 import { SignaturePadModal } from './SignaturePadModal';
@@ -501,27 +502,27 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                       className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
                     />
                   </div>
-                  <select
+                  <SearchableSelect
                     value={filterBagian}
-                    onChange={(e) => setFilterBagian(e.target.value as 'all' | BagianDept)}
+                    onChange={(val) => setFilterBagian(val as 'all' | BagianDept)}
                     className="luxury-input px-2.5 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Bagian</option>
                     <option value="Machine">Machine</option>
                     <option value="Facility">Facility</option>
-                  </select>
-                  <select
+                  </SearchableSelect>
+                  <SearchableSelect
                     value={filterCompletion}
-                    onChange={(e) => setFilterCompletion(e.target.value as 'all' | CompletionStatus)}
+                    onChange={(val) => setFilterCompletion(val as 'all' | CompletionStatus)}
                     className="luxury-input px-2.5 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Final &amp; Temporary</option>
                     <option value="Final">Final</option>
                     <option value="Temporary">Temporary</option>
-                  </select>
-                  <select
+                  </SearchableSelect>
+                  <SearchableSelect
                     value={filterApproval}
-                    onChange={(e) => setFilterApproval(e.target.value as 'all' | ApprovalStatus)}
+                    onChange={(val) => setFilterApproval(val as 'all' | ApprovalStatus)}
                     className="luxury-input px-2.5 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Approval</option>
@@ -529,7 +530,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                     <option value="TTD Teknisi">TTD Teknisi</option>
                     <option value="TTD Lengkap">TTD Lengkap</option>
                     <option value="Selesai">Selesai</option>
-                  </select>
+                  </SearchableSelect>
                 </div>
 
                 <TactileButton

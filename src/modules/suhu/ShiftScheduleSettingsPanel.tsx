@@ -15,6 +15,7 @@ import { useTabStore } from '../../stores/useTabStore';
 import { FlaticonIcon, type FlaticonName } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 interface ShiftScheduleSettingsPanelProps {
   schedules: ShiftSchedule[];
@@ -580,15 +581,15 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
           </div>
           <div className="@2xl:col-span-2">
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
-            <select
+            <SearchableSelect
               value={ovrShift}
-              onChange={(e) => setOvrShift(Number(e.target.value))}
+              onChange={(val) => setOvrShift(Number(val))}
               className="luxury-input w-full p-2 rounded-xl text-xs font-semibold"
             >
               <option value={1}>Shift 1</option>
               <option value={2}>Shift 2</option>
               <option value={3}>Shift 3</option>
-            </select>
+            </SearchableSelect>
           </div>
           <div className="@2xl:col-span-2">
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">

@@ -18,6 +18,7 @@ import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 export const MasterSignatureModule: React.FC = () => {
   const { currentUser } = useTabStore();
@@ -239,9 +240,9 @@ export const MasterSignatureModule: React.FC = () => {
           />
         </div>
 
-        <select
+        <SearchableSelect
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}
+          onChange={(val) => setRoleFilter(val as typeof roleFilter)}
           className="luxury-input px-3 py-1.5 rounded-xl text-xs"
         >
           <option value="all">Semua Kategori Role ({signatures.length})</option>
@@ -250,11 +251,11 @@ export const MasterSignatureModule: React.FC = () => {
               {r}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
 
-        <select
+        <SearchableSelect
           value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
+          onChange={(val) => setDeptFilter(val)}
           className="luxury-input px-3 py-1.5 rounded-xl text-xs"
         >
           <option value="all">Semua Divisi</option>
@@ -263,17 +264,17 @@ export const MasterSignatureModule: React.FC = () => {
               {d}
             </option>
           ))}
-        </select>
+        </SearchableSelect>
 
-        <select
+        <SearchableSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          onChange={(val) => setStatusFilter(val as typeof statusFilter)}
           className="luxury-input px-3 py-1.5 rounded-xl text-xs"
         >
           <option value="all">Semua Status</option>
           <option value="active">Aktif</option>
           <option value="inactive">Nonaktif</option>
-        </select>
+        </SearchableSelect>
       </div>
 
       {notice && (
@@ -414,9 +415,9 @@ export const MasterSignatureModule: React.FC = () => {
             <label className="block text-xs font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Kategori Role *
             </label>
-            <select
+            <SearchableSelect
               value={roleCategory}
-              onChange={(e) => setRoleCategory(e.target.value as MasterSignatureRoleCategory)}
+              onChange={(val) => setRoleCategory(val as MasterSignatureRoleCategory)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {MASTER_SIGNATURE_ROLE_CATEGORIES.map((rc) => (
@@ -424,7 +425,7 @@ export const MasterSignatureModule: React.FC = () => {
                   {rc}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           {/* Sumber Gambar TTD */}

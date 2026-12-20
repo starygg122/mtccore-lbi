@@ -26,6 +26,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 export const OutstandingWoPlaceholder: React.FC = () => (
   <div className="w-full px-3 sm:px-5 lg:px-6 py-8">
@@ -227,20 +228,20 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             </div>
           )}
 
-          <select
+          <SearchableSelect
             value={filterBagian}
-            onChange={(e) => setFilterBagian(e.target.value as 'all' | BagianDept)}
+            onChange={(val) => setFilterBagian(val as 'all' | BagianDept)}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs"
           >
             <option value="all">Semua Bagian</option>
             <option value="Machine">Mesin (Machine)</option>
             <option value="Facility">Fasilitas (Facility)</option>
-          </select>
+          </SearchableSelect>
 
           {canOverride && (
-            <select
+            <SearchableSelect
               value={filterShift}
-              onChange={(e) => setFilterShift(e.target.value as typeof filterShift)}
+              onChange={(val) => setFilterShift(val as typeof filterShift)}
               className="luxury-input px-3 py-1.5 rounded-xl text-xs"
             >
               <option value="all">Semua Shift ({allOpenCount})</option>
@@ -250,7 +251,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
               <option value="3">Target: Shift 3</option>
               <option value="reschedule">Butuh Reschedule Admin</option>
               <option value="missed">Missed / Penalti KPI</option>
-            </select>
+            </SearchableSelect>
           )}
 
           <label className="flex items-center gap-1.5 text-xs text-[#475569] dark:text-slate-400 cursor-pointer">
@@ -372,12 +373,12 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                 {canOverride && o.status === 'Open' && (
                   <div className="flex flex-wrap items-center gap-2 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 py-2 text-xs">
                     <span className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Target Shift:</span>
-                    <select
+                    <SearchableSelect
                       value={curTarget}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditingTargetMap((prev) => ({
                           ...prev,
-                          [o.id]: Number(e.target.value),
+                          [o.id]: Number(val),
                         }))
                       }
                       className="luxury-input px-2.5 py-1 rounded-lg text-xs"
@@ -386,7 +387,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                       <option value={1}>Shift 1</option>
                       <option value={2}>Shift 2</option>
                       <option value={3}>Shift 3</option>
-                    </select>
+                    </SearchableSelect>
                     <TactileButton
                       variant={isDirtyTarget ? 'gold' : 'secondary'}
                       disabled={!isDirtyTarget || overrideShift.isPending}

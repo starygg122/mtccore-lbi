@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { useTechnicians } from '../../hooks/useCmmsQueries';
 import { useStockRekap } from '../../hooks/useGudangkuQueries';
 import { useGudangkuSettings, useSparepartCategories } from '../../hooks/useMasterDatabaseQueries';
@@ -413,9 +414,9 @@ export const StockRekapExportModal: React.FC<StockRekapExportModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Bulan</label>
-                <select
+                <SearchableSelect
                   value={monthNum}
-                  onChange={(e) => setMonthNum(Number(e.target.value))}
+                  onChange={(val) => setMonthNum(Number(val))}
                   className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
                 >
                   {FULL_MONTHS_ID.map((mName, idx) => (
@@ -423,13 +424,13 @@ export const StockRekapExportModal: React.FC<StockRekapExportModalProps> = ({
                       {String(idx + 1).padStart(2, '0')} - {mName}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
               <div>
                 <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tahun</label>
-                <select
+                <SearchableSelect
                   value={monthYear}
-                  onChange={(e) => setMonthYear(Number(e.target.value))}
+                  onChange={(val) => setMonthYear(Number(val))}
                   className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
                 >
                   {yearOptions.map((yr) => (
@@ -437,7 +438,7 @@ export const StockRekapExportModal: React.FC<StockRekapExportModalProps> = ({
                       {yr}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
             </div>
           )}

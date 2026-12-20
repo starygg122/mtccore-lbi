@@ -7,6 +7,7 @@ import {
   useShiftSessionStore,
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { getErrorMessage, supabase } from '../../lib/supabase';
@@ -585,10 +586,10 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Shift</label>
             {isAdmin ? (
-              <select
+              <SearchableSelect
                 value={overrideShift}
-                onChange={(e) => {
-                  setOverrideShift(Number(e.target.value));
+                onChange={(val) => {
+                  setOverrideShift(Number(val));
                   markDirty();
                 }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -596,7 +597,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 <option value={1}>Shift 1</option>
                 <option value={2}>Shift 2</option>
                 <option value={3}>Shift 3</option>
-              </select>
+              </SearchableSelect>
             ) : (
               <div className="luxury-input px-3 py-2 rounded-xl text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 Shift {autoShift}
@@ -685,10 +686,10 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Gedung</label>
-            <select
+            <SearchableSelect
               value={effectiveBuildingId}
-              onChange={(e) => {
-                const nextBldgId = e.target.value;
+              onChange={(val) => {
+                const nextBldgId = val;
                 setSelectedBuildingId(nextBldgId);
                 const matchedArea = areas.find((a) => a.building_id === nextBldgId);
                 setAreaId(matchedArea?.id || '');
@@ -705,17 +706,17 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     {b.building_code} — {b.building_name}
                   </option>
                 ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Ruangan / Area
             </label>
-            <select
+            <SearchableSelect
               value={roomId}
-              onChange={(e) => {
-                const nextRoomId = e.target.value;
+              onChange={(val) => {
+                const nextRoomId = val;
                 setRoomId(nextRoomId);
                 const rObj = allRooms.find((r) => r.id === nextRoomId);
                 if (rObj?.area_id) setAreaId(rObj.area_id);
@@ -729,7 +730,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   {r.room_code} · [{r.location_type === 'Area' ? 'Area' : 'Ruangan'}] {r.room_name}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
 
@@ -751,11 +752,11 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 Umum / Non-Mesin
               </label>
             </div>
-            <select
+            <SearchableSelect
               disabled={isNonMachine}
               value={assetId}
-              onChange={(e) => {
-                setAssetId(e.target.value);
+              onChange={(val) => {
+                setAssetId(val);
                 markDirty();
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -768,7 +769,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   {a.asset_code} — {a.asset_name} ({a.facility})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div>
@@ -1050,9 +1051,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">{toolsOut.length}/10</span>
           </div>
           <div className="flex gap-2">
-            <select
+            <SearchableSelect
               value={pickToolId}
-              onChange={(e) => setPickToolId(e.target.value)}
+              onChange={(val) => setPickToolId(val)}
               className="luxury-input flex-1 px-3 py-2 rounded-xl text-xs"
             >
               <option value="">-- Pilih Alat Kerja --</option>
@@ -1061,7 +1062,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   {t.kode_alat} · {t.nama_alat} (Stok: {t.jumlah_tersedia})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
             <input
               type="number"
               min={1}
@@ -1160,10 +1161,10 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             return (
               <>
                 <div className="flex flex-wrap gap-2">
-                  <select
+                  <SearchableSelect
                     value={pickPartId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
+                    onChange={(val) => {
+                      const nextId = val;
                       setPickPartId(nextId);
                       const sp = spareparts.find((s) => s.id === nextId);
                       setPickPartSatuan(sp?.unit || '');
@@ -1212,7 +1213,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                         );
                       })
                     )}
-                  </select>
+                  </SearchableSelect>
                   <input
                     type="number"
                     min={0.01}
@@ -1221,12 +1222,12 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     onChange={(e) => setPickPartQty(e.target.value)}
                     className="luxury-input w-20 px-2 py-2 rounded-xl text-xs text-center tabular-nums"
                   />
-                  <select
+                  <SearchableSelect
                     value={activePickOpt?.kode_satuan || pickPartSatuan}
                     disabled={!pickedSp || pickedOptions.length === 0}
-                    onChange={(e) => {
-                      const chosen = pickedOptions.find((o) => o.kode_satuan === e.target.value);
-                      setPickPartSatuan(chosen?.kode_satuan || e.target.value);
+                    onChange={(val) => {
+                      const chosen = pickedOptions.find((o) => o.kode_satuan === val);
+                      setPickPartSatuan(chosen?.kode_satuan || val);
                       setPickPartUomId(chosen?.uom_id || null);
                     }}
                     className="luxury-input w-24 px-2 py-2 rounded-xl text-xs disabled:opacity-50"
@@ -1240,7 +1241,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                         </option>
                       ))
                     )}
-                  </select>
+                  </SearchableSelect>
                   <TactileButton
                     variant="obsidian"
                     onClick={() => {

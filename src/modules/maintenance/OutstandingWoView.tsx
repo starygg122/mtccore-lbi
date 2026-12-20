@@ -25,6 +25,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 function woStatusTone(status: string): MierukaStatusTone {
   switch (status) {
@@ -207,9 +208,9 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             Pending TTD ({pendingTtdCount})
           </button>
           {canAdmin && (
-            <select
+            <SearchableSelect
               value={filterShift}
-              onChange={(e) => setFilterShift(e.target.value as typeof filterShift)}
+              onChange={(val) => setFilterShift(val as typeof filterShift)}
               className="luxury-input px-3 py-1.5 rounded-xl text-xs"
             >
               <option value="all">Semua WO ({allOutstandingWos.length})</option>
@@ -220,7 +221,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               <option value="3">Outstanding / Target: Shift 3</option>
               <option value="reschedule">Butuh Reschedule Admin ({waitingRescheduleCount})</option>
               <option value="missed">Missed / Penalti KPI ({missedCount})</option>
-            </select>
+            </SearchableSelect>
           )}
         </div>
       </div>
@@ -320,12 +321,12 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                 {canAdmin && (
                   <div className="flex flex-wrap items-center gap-2 bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl px-3 py-2 text-xs">
                     <span className="text-[11px] text-[#475569] dark:text-slate-400 font-medium">Target Shift:</span>
-                    <select
+                    <SearchableSelect
                       value={curTarget}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setEditingTargetMap((prev) => ({
                           ...prev,
-                          [w.id]: Number(e.target.value),
+                          [w.id]: Number(val),
                         }))
                       }
                       className="luxury-input px-2.5 py-1 rounded-lg text-xs"
@@ -334,7 +335,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                       <option value={1}>Shift 1</option>
                       <option value={2}>Shift 2</option>
                       <option value={3}>Shift 3</option>
-                    </select>
+                    </SearchableSelect>
                     <TactileButton
                       variant={isDirtyTarget ? 'gold' : 'secondary'}
                       disabled={!isDirtyTarget || updateTargetShift.isPending}

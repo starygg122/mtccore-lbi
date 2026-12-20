@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   shiftCodeToNumber,
   shiftNumberToCode,
@@ -1094,11 +1095,11 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Frekuensi Jadwal PM
               </label>
-              <select
+              <SearchableSelect
                 value={execFreq}
                 disabled={!isAdminLevel && Boolean(frekuensi || resolvedPlan)}
-                onChange={(e) => {
-                  const nextF = e.target.value as PmFrequency;
+                onChange={(val) => {
+                  const nextF = val as PmFrequency;
                   setFreqOverride(nextF);
                   setSubmittedAttempted(false);
                   setValidationAlert(null);
@@ -1111,7 +1112,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     {f}
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
 
             <div>
@@ -1137,15 +1138,15 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Shift Pelaksanaan
               </label>
-              <select
+              <SearchableSelect
                 value={execShift}
-                onChange={(e) => setExecShift(Number(e.target.value))}
+                onChange={(val) => setExecShift(Number(val))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value={1}>Shift 1</option>
                 <option value={2}>Shift 2</option>
                 <option value={3}>Shift 3</option>
-              </select>
+              </SearchableSelect>
             </div>
           )}
 

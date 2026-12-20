@@ -33,6 +33,7 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { RoomSearchCombobox } from '../../components/ui/RoomSearchCombobox';
@@ -1344,9 +1345,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     />
                   </div>
 
-                  <select
+                  <SearchableSelect
                     value={filterArea}
-                    onChange={(e) => setFilterArea(e.target.value)}
+                    onChange={(val) => setFilterArea(val)}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Gedung</option>
@@ -1355,11 +1356,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
 
-                  <select
+                  <SearchableSelect
                     value={filterRoom}
-                    onChange={(e) => setFilterRoom(e.target.value)}
+                    onChange={(val) => setFilterRoom(val)}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Ruangan (RMXX)</option>
@@ -1368,11 +1369,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         {r.label}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
 
-                  <select
+                  <SearchableSelect
                     value={filterInitial}
-                    onChange={(e) => setFilterInitial(e.target.value)}
+                    onChange={(val) => setFilterInitial(val)}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono"
                   >
                     <option value="all">Semua Inisial (AAA)</option>
@@ -1381,22 +1382,22 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         Inisial: {init}
                       </option>
                     ))}
-                  </select>
+                  </SearchableSelect>
 
                   <div className="flex items-center gap-2">
-                    <select
+                    <SearchableSelect
                       value={filterDivisi}
-                      onChange={(e) => setFilterDivisi(e.target.value)}
+                      onChange={(val) => setFilterDivisi(val)}
                       className="luxury-input flex-1 px-2.5 py-2 rounded-xl text-xs"
                     >
                       <option value="all">Semua Divisi</option>
                       <option value="Mesin Produksi">Mesin Produksi</option>
                       <option value="Facility">Facility</option>
                       <option value="Utility">Utility</option>
-                    </select>
-                    <select
+                    </SearchableSelect>
+                    <SearchableSelect
                       value={filterStatus}
-                      onChange={(e) => setFilterStatus(e.target.value)}
+                      onChange={(val) => setFilterStatus(val)}
                       className="luxury-input flex-1 px-2.5 py-2 rounded-xl text-xs"
                     >
                       <option value="all">Status</option>
@@ -1405,7 +1406,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <option value="Breakdown">Breakdown</option>
                       <option value="Standby">Standby</option>
                       <option value="Disposed">Disposed</option>
-                    </select>
+                    </SearchableSelect>
                     <button
                       type="button"
                       onClick={handleToggleAllFiltered}
@@ -1553,12 +1554,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Gedung (Kode GEDUNG) *
                       </label>
-                      <select
+                      <SearchableSelect
                         required
                         disabled={!canEdit}
                         value={formState.building_code}
-                        onChange={(e) => {
-                          const code = e.target.value;
+                        onChange={(val) => {
+                          const code = val;
                           const matched = buildingOptions.find((b) => b.code === code);
                           setFormState((s) => {
                             const nextGedungArea: AssetGedungArea =
@@ -1603,7 +1604,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
 
                     <div>
@@ -1942,11 +1943,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Status Mesin
                     </label>
-                    <select
+                    <SearchableSelect
                       disabled={!canEdit}
                       value={formState.status}
-                      onChange={(e) => {
-                        setFormState((s) => ({ ...s, status: e.target.value }));
+                      onChange={(val) => {
+                        setFormState((s) => ({ ...s, status: val }));
                         setFormDirty(true);
                       }}
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -1956,7 +1957,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <option value="Breakdown">Breakdown</option>
                       <option value="Standby">Standby</option>
                       <option value="Disposed">Disposed</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
 
@@ -2082,11 +2083,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Divisi / Bagian
                       </label>
-                      <select
+                      <SearchableSelect
                         disabled={!canEdit}
                         value={formState.divisi}
-                        onChange={(e) => {
-                          const divisi = e.target.value as AssetDivisi;
+                        onChange={(val) => {
+                          const divisi = val as AssetDivisi;
                           setFormState((s) => ({
                             ...s,
                             divisi,
@@ -2099,18 +2100,18 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         <option value="Mesin Produksi">Mesin Produksi</option>
                         <option value="Facility">Facility</option>
                         <option value="Utility">Utility</option>
-                      </select>
+                      </SearchableSelect>
                     </div>
 
                     <div>
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Gedung / Area
                       </label>
-                      <select
+                      <SearchableSelect
                         disabled={!canEdit}
                         value={formState.gedung_area}
-                        onChange={(e) => {
-                          const gedung_area = e.target.value as AssetGedungArea;
+                        onChange={(val) => {
+                          const gedung_area = val as AssetGedungArea;
                           setFormState((s) => ({
                             ...s,
                             gedung_area,
@@ -2124,18 +2125,18 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         <option value="LBI 1">LBI 1</option>
                         <option value="LBI 2 - Mandu">LBI 2 - Mandu</option>
                         <option value="LBI 2 - Seaweed">LBI 2 - Seaweed</option>
-                      </select>
+                      </SearchableSelect>
                     </div>
 
                     <div>
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                         Kategori Lokasi Tetap
                       </label>
-                      <select
+                      <SearchableSelect
                         disabled={!canEdit}
                         value={formState.lokasi}
-                        onChange={(e) => {
-                          setFormState((s) => ({ ...s, lokasi: e.target.value as AssetLokasi }));
+                        onChange={(val) => {
+                          setFormState((s) => ({ ...s, lokasi: val as AssetLokasi }));
                           setFormDirty(true);
                         }}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
@@ -2144,7 +2145,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         <option value="Mesin LBI 2">Mesin LBI 2</option>
                         <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
                         <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                      </select>
+                      </SearchableSelect>
                     </div>
                   </div>
 
@@ -2189,13 +2190,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                       Kritikalitas
                     </label>
-                    <select
+                    <SearchableSelect
                       disabled={!canEdit}
                       value={formState.kritikalitas}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         setFormState((s) => ({
                           ...s,
-                          kritikalitas: e.target.value as AssetKritikalitas,
+                          kritikalitas: val as AssetKritikalitas,
                         }));
                         setFormDirty(true);
                       }}
@@ -2205,7 +2206,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       <option value="Medium">Medium</option>
                       <option value="High">High</option>
                       <option value="Critical">Critical</option>
-                    </select>
+                    </SearchableSelect>
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">

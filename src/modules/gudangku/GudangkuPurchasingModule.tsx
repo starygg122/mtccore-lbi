@@ -29,6 +29,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { DocNumberSegmentedInput } from '../../components/ui/DocNumberSegmentedInput';
 import {
@@ -1334,10 +1335,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               {line.part_code || '—'}
                             </td>
                             <td className="py-1.5 px-2">
-                              <select
+                              <SearchableSelect
                                 value={line.jenis}
-                                onChange={(e) =>
-                                  updatePrLine(line.key, { jenis: e.target.value as GudangJenis })
+                                onChange={(val) =>
+                                  updatePrLine(line.key, { jenis: val as GudangJenis })
                                 }
                                 className="luxury-input w-full rounded-lg px-2 py-1.5 text-xs"
                               >
@@ -1346,12 +1347,12 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                     {j}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="py-1.5 px-2">
-                              <select
+                              <SearchableSelect
                                 value={line.tipe_item}
-                                onChange={(e) => updatePrLine(line.key, { tipe_item: e.target.value })}
+                                onChange={(val) => updatePrLine(line.key, { tipe_item: val })}
                                 className="luxury-input w-full rounded-lg px-2 py-1.5 text-xs"
                               >
                                 {TYPE_OPTIONS.map((t) => (
@@ -1359,7 +1360,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                     {t}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             </td>
                             <td className="py-1.5 px-2">
                               <input
@@ -1373,19 +1374,19 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               />
                             </td>
                             <td className="py-1.5 px-2">
-                              <select
+                              <SearchableSelect
                                 value={activeOpt?.kode_satuan || line.satuan}
-                                onChange={(e) => {
+                                onChange={(val) => {
                                   if (selectedSp && skuUomOptions.length > 0) {
-                                    const chosen = skuUomOptions.find((o) => o.kode_satuan === e.target.value);
+                                    const chosen = skuUomOptions.find((o) => o.kode_satuan === val);
                                     updatePrLine(line.key, {
-                                      satuan: chosen?.kode_satuan || e.target.value,
+                                      satuan: chosen?.kode_satuan || val,
                                       uom_id: chosen?.uom_id || '',
                                     });
                                   } else {
-                                    const matchedUom = uoms.find((u) => u.kode_satuan === e.target.value);
+                                    const matchedUom = uoms.find((u) => u.kode_satuan === val);
                                     updatePrLine(line.key, {
-                                      satuan: e.target.value,
+                                      satuan: val,
                                       uom_id: matchedUom?.id || '',
                                     });
                                   }
@@ -1412,7 +1413,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                 ) : (
                                   <option value="pcs">pcs</option>
                                 )}
-                              </select>
+                              </SearchableSelect>
                               {selectedSp && activeOpt && activeOpt.conversion_factor !== 1 && qtyBase !== null && (
                                 <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-0.5 tabular-nums whitespace-nowrap">
                                   = {formatNumberId(qtyBase, 2)} {selectedSp.unit}
@@ -1754,9 +1755,9 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     Detail Baris PO/RO ({historyRows.length})
                   </button>
                 </div>
-                <select
+                <SearchableSelect
                   value={histJenisFilter}
-                  onChange={(e) => setHistJenisFilter(e.target.value)}
+                  onChange={(val) => setHistJenisFilter(val)}
                   className="luxury-input rounded-xl px-3 py-1.5 text-xs"
                 >
                   <option value="all">Semua Jenis</option>
@@ -1765,7 +1766,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                       {j}
                     </option>
                   ))}
-                </select>
+                </SearchableSelect>
               </div>
               <div className="relative">
                 <FlaticonIcon
@@ -2277,9 +2278,9 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   />
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Vendor / Penyedia *</label>
-                    <select
+                    <SearchableSelect
                       value={poVendorId}
-                      onChange={(e) => setPoVendorId(e.target.value)}
+                      onChange={(val) => setPoVendorId(val)}
                       required
                       className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
                     >
@@ -2291,7 +2292,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             [{v.vendor_code}] {v.nama_vendor}
                           </option>
                         ))}
-                    </select>
+                    </SearchableSelect>
                   </div>
                 </div>
 
@@ -2545,16 +2546,16 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <select
+                      <SearchableSelect
                         value={line.sparepart_id}
-                        onChange={(e) => {
-                          const sp = spareparts.find((s) => s.id === e.target.value);
+                        onChange={(val) => {
+                          const sp = spareparts.find((s) => s.id === val);
                           setPoLines((prev) =>
                             prev.map((x) =>
                               x.key === line.key
                                 ? {
                                     ...x,
-                                    sparepart_id: e.target.value,
+                                    sparepart_id: val,
                                     part_code: sp?.part_code || '',
                                     nama_barang: sp ? sp.part_name : x.nama_barang,
                                     jenis: (sp?.jenis as GudangJenis) || x.jenis,
@@ -2576,7 +2577,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             [{sp.part_code}] {sp.part_name}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                       <input
                         type="text"
                         value={line.nama_barang}
@@ -2594,13 +2595,13 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                     <div>
                       <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Jenis</label>
-                      <select
+                      <SearchableSelect
                         value={line.jenis}
                         disabled={isFromPr}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setPoLines((prev) =>
                             prev.map((x) =>
-                              x.key === line.key ? { ...x, jenis: e.target.value as GudangJenis } : x
+                              x.key === line.key ? { ...x, jenis: val as GudangJenis } : x
                             )
                           )
                         }
@@ -2611,7 +2612,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                             {j}
                           </option>
                         ))}
-                      </select>
+                      </SearchableSelect>
                     </div>
                     <div>
                       <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Qty</label>
@@ -2632,10 +2633,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                     <div>
                       <label className="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Satuan</label>
                       {selectedSp && skuUomOptions.length > 0 ? (
-                        <select
+                        <SearchableSelect
                           value={activeOpt?.kode_satuan || line.satuan}
-                          onChange={(e) => {
-                            const chosen = skuUomOptions.find((o) => o.kode_satuan === e.target.value);
+                          onChange={(val) => {
+                            const chosen = skuUomOptions.find((o) => o.kode_satuan === val);
                             if (!chosen) return;
                             const oldFactor = activeFactor;
                             const newFactor = chosen.conversion_factor;
@@ -2667,7 +2668,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               {opt.label}
                             </option>
                           ))}
-                        </select>
+                        </SearchableSelect>
                       ) : (
                         <input
                           type="text"
@@ -2925,10 +2926,10 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                               className="luxury-input w-24 rounded-lg px-2.5 py-1.5 text-xs text-right tabular-nums"
                             />
                             {sp && skuUomOptions.length > 0 ? (
-                              <select
+                              <SearchableSelect
                                 value={roOpt?.kode_satuan || currentRoUom.satuan}
-                                onChange={(e) => {
-                                  const chosen = skuUomOptions.find((o) => o.kode_satuan === e.target.value);
+                                onChange={(val) => {
+                                  const chosen = skuUomOptions.find((o) => o.kode_satuan === val);
                                   if (!chosen) return;
                                   const nextQty =
                                     roFactor > 0 && chosen.conversion_factor > 0
@@ -2952,7 +2953,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                                     {opt.label}
                                   </option>
                                 ))}
-                              </select>
+                              </SearchableSelect>
                             ) : (
                               <span className="text-[11px] text-[#475569] dark:text-slate-400 min-w-[44px]">{it.satuan}</span>
                             )}

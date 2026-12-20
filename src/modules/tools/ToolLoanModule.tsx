@@ -21,6 +21,7 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { calcNextToolCodes } from '../../lib/masterAutoNumber';
 
@@ -409,9 +410,9 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Teknisi Peminjam (Super Admin dikecualikan)
               </label>
-              <select
+              <SearchableSelect
                 value={borrowTechId}
-                onChange={(e) => setBorrowTechId(e.target.value)}
+                onChange={(val) => setBorrowTechId(val)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="">{currentUser?.full_name || '-- Pilih Teknisi --'}</option>
@@ -420,7 +421,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
                     {t.full_name} ({t.department})
                   </option>
                 ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
@@ -439,9 +440,9 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Tautkan ke Work Order (Opsional)
               </label>
-              <select
+              <SearchableSelect
                 value={borrowWoId}
-                onChange={(e) => setBorrowWoId(e.target.value)}
+                onChange={(val) => setBorrowWoId(val)}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="">-- Tidak terhubung WO --</option>
@@ -452,7 +453,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
                       {w.wo_number} · {w.master_assets?.asset_code || w.objek_non_mesin}
                     </option>
                   ))}
-              </select>
+              </SearchableSelect>
             </div>
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Keperluan</label>
@@ -506,17 +507,17 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
           <form onSubmit={handleReturnSubmit} className="space-y-3 text-xs">
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Kondisi Saat Kembali</label>
-              <select
+              <SearchableSelect
                 value={returnKondisi}
-                onChange={(e) =>
-                  setReturnKondisi(e.target.value as 'Baik' | 'Perlu Perbaikan' | 'Rusak')
+                onChange={(val) =>
+                  setReturnKondisi(val as 'Baik' | 'Perlu Perbaikan' | 'Rusak')
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 <option value="Baik">Baik</option>
                 <option value="Perlu Perbaikan">Perlu Perbaikan</option>
                 <option value="Rusak">Rusak</option>
-              </select>
+              </SearchableSelect>
             </div>
             <textarea
               rows={3}
@@ -571,9 +572,9 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
             <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
               Kategori Alat
             </label>
-            <select
+            <SearchableSelect
               value={newKategori}
-              onChange={(e) => setNewKategori(e.target.value)}
+              onChange={(val) => setNewKategori(val)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {!toolCategories.some((c) => c.kategori === newKategori) && (
@@ -584,7 +585,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
                   {c.kategori} ({c.kode_prefix})
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
           <div>
             <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400 block mb-1">
@@ -614,15 +615,15 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
               onChange={(e) => setNewTotal(e.target.value)}
               className="luxury-input px-3 py-2 rounded-xl text-xs tabular-nums"
             />
-            <select
+            <SearchableSelect
               value={newKondisi}
-              onChange={(e) => setNewKondisi(e.target.value as 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
+              onChange={(val) => setNewKondisi(val as 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
               className="luxury-input px-3 py-2 rounded-xl text-xs"
             >
               <option value="Baik">Baik</option>
               <option value="Perlu Perbaikan">Perlu Perbaikan</option>
               <option value="Rusak">Rusak</option>
-            </select>
+            </SearchableSelect>
           </div>
         </form>
       </DraggableModal>

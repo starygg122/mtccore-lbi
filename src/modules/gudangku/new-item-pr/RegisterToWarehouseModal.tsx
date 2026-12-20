@@ -18,6 +18,7 @@ import { DraggableModal } from '../../../components/ui/DraggableModal';
 import { AutoCodeField } from '../../../components/ui/AutoCodeField';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../../components/ui/MotionPrimitives';
+import { SearchableSelect } from '../../../components/ui/SearchableSelect';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 
 interface RegisterToWarehouseModalProps {
@@ -231,9 +232,9 @@ const RegisterToWarehouseModalInner: React.FC<{
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Kategori Master Sparepart
             </label>
-            <select
+            <SearchableSelect
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(val) => setCategory(val)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {categories.map((c) => (
@@ -244,16 +245,16 @@ const RegisterToWarehouseModalInner: React.FC<{
               {!categories.some((c) => c.kategori === category) && (
                 <option value={category}>{category}</option>
               )}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Jenis Item Gudang
             </label>
-            <select
+            <SearchableSelect
               value={jenis}
-              onChange={(e) => setJenis(e.target.value as NonNullable<Sparepart['jenis']>)}
+              onChange={(val) => setJenis(val as NonNullable<Sparepart['jenis']>)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {(['Sparepart', 'Consumable', 'Tool', 'Jasa', 'Project'] as const).map((j) => (
@@ -261,7 +262,7 @@ const RegisterToWarehouseModalInner: React.FC<{
                   {j}
                 </option>
               ))}
-            </select>
+            </SearchableSelect>
           </div>
         </div>
 
@@ -294,9 +295,9 @@ const RegisterToWarehouseModalInner: React.FC<{
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
               Satuan Dasar (dari form: {item.satuan})
             </label>
-            <select
+            <SearchableSelect
               value={baseUomId}
-              onChange={(e) => setBaseUomId(e.target.value)}
+              onChange={(val) => setBaseUomId(val)}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               {uoms
@@ -306,7 +307,7 @@ const RegisterToWarehouseModalInner: React.FC<{
                     {u.kode_satuan} — {u.nama_satuan}
                   </option>
                 ))}
-            </select>
+            </SearchableSelect>
           </div>
 
           <div>
