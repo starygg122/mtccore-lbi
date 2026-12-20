@@ -19,8 +19,11 @@ import {
   useActiveShiftHandoverBanners,
   useActivityLogsFr43,
   useActivityOutstandings,
+  useDeleteActivityLogFr43,
   useSuperAdminEditActivity,
 } from '../../hooks/useActivityFr43Queries';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
+import { getErrorMessage } from '../../lib/supabase';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
@@ -60,6 +63,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
   } = useTabStore();
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const canOperate = isOperationalRole(currentUser?.role);
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
@@ -76,11 +80,14 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
   const { data: outstandings = [] } = useActivityOutstandings();
   const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
   const silentEdit = useSuperAdminEditActivity();
+  const deleteLog = useDeleteActivityLogFr43();
 
-  const [secView, setSecView] = useState<ActivitySecView>(() =>
+  const [secView, setSecView] = usePersistedTabSection<ActivitySecView>(
+    parentTab.id,
     pendingOutstandingContinue
       ? 'input'
-      : pendingActivitySection?.view || initialSection || 'dashboard'
+      : pendingActivitySection?.view || initialSection || 'dashboard',
+    ['dashboard', 'input', 'outstanding', 'handover', 'history'] as const
   );
   const [lastPendingOutId, setLastPendingOutId] = useState<string | null>(
     () => pendingOutstandingContinue?.outstanding_id || null
@@ -111,7 +118,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     if (pendingDraftToResume?.module === 'activity') {
       setSecView('input');
     }
-  }, [pendingDraftToResume]);
+  }, [pendingDraftToResume, setSecView]);
 
   // History filters
   const [search, setSearch] = useState('');
@@ -129,6 +136,21 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
   const [editPlanning, setEditPlanning] = useState('');
   const [editIssue, setEditIssue] = useState('');
   const [editDetail, setEditDetail] = useState('');
+
+  // Konfirmasi Hapus History Logbook (Admin & Super Admin only)
+  const [deleteLogTarget, setDeleteLogTarget] = useState<ActivityLogFr43 | null>(null);
+
+  const handleConfirmDeleteLog = async () => {
+    if (!isAdmin || !deleteLogTarget) return;
+    const code = deleteLogTarget.activity_code;
+    try {
+      await deleteLog.mutateAsync(deleteLogTarget.id);
+      setDeleteLogTarget(null);
+      showRealtimeToast(`History Logbook ${code} berhasil dihapus permanen.`, 'info', 3000);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal menghapus History Logbook.'));
+    }
+  };
 
   useEffect(() => {
     setTabDirty(parentTab.id, formDirty);
@@ -204,7 +226,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
       setSecView(secItems[0].id as ActivitySecView);
     }
-  }, [secItems, secView]);
+  }, [secItems, secView, setSecView]);
 
   const handleExportExcel = () => {
     const rows = filteredLogs.map((l) => ({
@@ -361,6 +383,20 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               title="Edit Silent (Super Admin)"
             >
               <FlaticonIcon name="edit" size="xs" />
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDeleteLogTarget(r);
+              }}
+              title="Hapus History Logbook (Admin / Super Admin)"
+              aria-label={`Hapus History Logbook ${r.activity_code}`}
+              className="luxury-tactile p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer inline-flex items-center justify-center"
+            >
+              <FlaticonIcon name="trash" size="xs" />
             </button>
           )}
         </div>
@@ -663,6 +699,59 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
           </div>
         </div>
       </DraggableModal>
+
+      {/* Modal Konfirmasi Hapus Permanen History Logbook (Admin & Super Admin only) */}
+      {isAdmin && (
+        <DraggableModal
+          open={Boolean(deleteLogTarget)}
+          onClose={() => setDeleteLogTarget(null)}
+          title="Konfirmasi Hapus History Logbook"
+          icon="trash"
+          size="sm"
+          footer={
+            <>
+              <TactileButton
+                variant="secondary"
+                onClick={() => setDeleteLogTarget(null)}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                Batal
+              </TactileButton>
+              <TactileButton
+                variant="danger"
+                icon="trash"
+                disabled={deleteLog.isPending}
+                onClick={() => void handleConfirmDeleteLog()}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                {deleteLog.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+              </TactileButton>
+            </>
+          }
+        >
+          <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Yakin ingin menghapus item ini secara permanen?
+            </p>
+            {deleteLogTarget && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
+                <p className="font-mono font-bold text-rose-700 dark:text-rose-300">
+                  {deleteLogTarget.activity_code} · {deleteLogTarget.tanggal} (Shift {deleteLogTarget.shift})
+                </p>
+                <p className="text-[11px] text-[#0f172a] dark:text-slate-200 line-clamp-2">
+                  {deleteLogTarget.is_non_machine
+                    ? 'Umum / Non-Mesin'
+                    : deleteLogTarget.nama_mesin || deleteLogTarget.lokasi || '-'}{' '}
+                  — {deleteLogTarget.issue_text || deleteLogTarget.detail_text || '-'}
+                </p>
+              </div>
+            )}
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Tindakan ini tidak dapat dibatalkan dan akan menghapus data logbook dari database.
+            </p>
+          </div>
+        </DraggableModal>
+      )}
     </div>
   );
 };

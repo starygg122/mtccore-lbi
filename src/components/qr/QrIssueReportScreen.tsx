@@ -6,6 +6,8 @@ import { SignatureCanvas, SignatureUploadResult } from '../ui/SignatureCanvas';
 import { SkeletonBlock } from '../ui/SkeletonShimmer';
 import { QrScannerModal } from './QrScannerModal';
 import { SearchableSelect } from '../ui/SearchableSelect';
+import { LocalDraftBadge } from '../ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 
 type MachineCardTab = 'spek' | 'aktifitas' | 'riwayat_pm' | 'lapor';
 type ActivityFilterKey = 'all' | 'kerusakan' | 'work_order' | 'pm' | 'logbook';
@@ -301,6 +303,40 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
   const [honeypot, setHoneypot] = useState('');
   const [signatureResult, setSignatureResult] = useState<SignatureUploadResult | null>(null);
 
+  const qrDraftData = useMemo(
+    () => ({
+      namaPelaporInput,
+      departemen,
+      statusMesin,
+      deskripsi,
+      signatureResult,
+    }),
+    [namaPelaporInput, departemen, statusMesin, deskripsi, signatureResult]
+  );
+
+  const qrDraft = useLocalDraftSync({
+    formKey: 'qr_issue_report',
+    contextId: lockedMachineCode || 'new',
+    data: qrDraftData,
+    enabled: Boolean(lockedMachineCode),
+    useIndexedDb: true,
+    isDirty: (d) => Boolean(d.deskripsi.trim() || d.signatureResult || d.namaPelaporInput?.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.namaPelaporInput === 'string') setNamaPelaporInput(d.namaPelaporInput);
+      if (d.departemen && DEPARTEMEN_OPTIONS.includes(d.departemen)) setDepartemen(d.departemen);
+      if (
+        d.statusMesin === 'Berhenti' ||
+        d.statusMesin === 'Beroperasi dengan Kendala' ||
+        d.statusMesin === 'Rusak'
+      ) {
+        setStatusMesin(d.statusMesin);
+      }
+      if (typeof d.deskripsi === 'string') setDeskripsi(d.deskripsi);
+      if (d.signatureResult) setSignatureResult(d.signatureResult);
+    },
+  });
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedReceipt, setSubmittedReceipt] = useState<{
@@ -481,6 +517,7 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
         asset_name: string;
         status_mesin: string;
       };
+      qrDraft.clearDraft();
       setSubmittedReceipt(receipt);
       onSubmitted?.(receipt.report_code);
       if (lockedMachineCode) {
@@ -1209,6 +1246,19 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} className="space-y-4">
+                    <LocalDraftBadge
+                      hasDraft={qrDraft.hasDraft}
+                      lastSavedAt={qrDraft.lastSavedAt}
+                      onResetDraft={() => {
+                        qrDraft.clearDraft();
+                        setNamaPelaporInput(null);
+                        setDepartemen('Produksi');
+                        setStatusMesin('Beroperasi dengan Kendala');
+                        setDeskripsi('');
+                        setSignatureResult(null);
+                      }}
+                      compact
+                    />
                     {/* Anti-spam Honeypot */}
                     <input
                       type="text"

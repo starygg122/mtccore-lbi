@@ -16,6 +16,8 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { calcNextBuildingCode } from '../../lib/masterAutoNumber';
 
 export const MasterAreaModule: React.FC = () => {
@@ -36,6 +38,18 @@ export const MasterAreaModule: React.FC = () => {
     description: '',
     sort_order: 1,
     is_active: true,
+  });
+
+  const buildingDraft = useLocalDraftSync<Partial<MasterBuildingRecord>>({
+    formKey: 'master_building',
+    contextId: form.id || 'new',
+    data: form,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.building_name?.trim() || d.description?.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setForm((prev) => ({ ...prev, ...d }));
+    },
   });
 
   const localNextBldgCode = useMemo(() => calcNextBuildingCode(buildings), [buildings]);
@@ -267,6 +281,7 @@ export const MasterAreaModule: React.FC = () => {
                     sort_order: form.sort_order,
                     is_active: form.is_active ?? true,
                   });
+                  buildingDraft.clearDraft();
                   setDrawerOpen(false);
                 } catch (err: unknown) {
                   alert('Gagal menyimpan gedung: ' + getErrorMessage(err));
@@ -282,6 +297,21 @@ export const MasterAreaModule: React.FC = () => {
         }
       >
         <div className="space-y-3.5 text-xs">
+          <LocalDraftBadge
+            hasDraft={buildingDraft.hasDraft}
+            lastSavedAt={buildingDraft.lastSavedAt}
+            onResetDraft={() => {
+              buildingDraft.clearDraft();
+              setForm({
+                building_code: '',
+                building_name: '',
+                description: '',
+                sort_order: 1,
+                is_active: true,
+              });
+            }}
+            compact
+          />
           <AutoCodeField
             label="Kode Gedung"
             value={effectiveBldgCode}

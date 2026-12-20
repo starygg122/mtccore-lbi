@@ -16,6 +16,8 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextTechnicianCode } from '../../lib/masterAutoNumber';
 
@@ -78,6 +80,19 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [formState, setFormState] = useState<TechFormState>(() => createEmptyTechForm());
   const [formDirty, setFormDirty] = useState(false);
+
+  const techDraft = useLocalDraftSync<TechFormState>({
+    formKey: 'master_technician',
+    contextId: formState.id || 'new',
+    data: formState,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.nama.trim() || d.nik.trim() || d.no_hp.trim() || d.catatan.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setFormState((prev) => ({ ...prev, ...d }));
+      setFormDirty(true);
+    },
+  });
 
   useEffect(() => {
     setTabDirty(parentTab.id, formDirty);
@@ -203,6 +218,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
         catatan: formState.catatan.trim(),
         is_active: formState.is_active,
       });
+      techDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -215,6 +231,7 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
     if (!window.confirm(`Hapus profil teknisi "${formState.nama}"?`)) return;
     try {
       await deleteTech.mutateAsync(formState.id);
+      techDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -456,6 +473,16 @@ export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
             icon: 'user',
             content: (
               <form onSubmit={handleSave} className="space-y-3.5">
+                <LocalDraftBadge
+                  hasDraft={techDraft.hasDraft}
+                  lastSavedAt={techDraft.lastSavedAt}
+                  onResetDraft={() => {
+                    techDraft.clearDraft();
+                    setFormState(createEmptyTechForm());
+                    setFormDirty(false);
+                  }}
+                  compact
+                />
                 <AutoCodeField
                   label="ID Teknisi"
                   value={formState.tech_code || localNextTechCode}

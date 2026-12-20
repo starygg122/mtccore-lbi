@@ -1,0 +1,113 @@
+/**
+ * IndexedDB storage helper for MTCCore LBI Local Drafts.
+ * Used for forms with photos/files/blobs/large payloads so drafts never hit
+ * the 5MB localStorage quota and stay strictly on the local browser/device.
+ */
+
+const DB_NAME = 'mtccore_local_drafts_v1';
+const DB_VERSION = 1;
+const STORE_NAME = 'drafts';
+
+export interface StoredDraftEnvelope<T = unknown> {
+  key: string;
+  data: T;
+  savedAt: number;
+  version: number;
+}
+
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openDraftDb(): Promise<IDBDatabase | null> {
+  if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+    return Promise.resolve(null);
+  }
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+      req.onblocked = () => {
+        dbPromise = null;
+        resolve(null);
+      };
+    } catch {
+      dbPromise = null;
+      resolve(null);
+    }
+  });
+
+  return dbPromise;
+}
+
+export async function idbPutDraft<T>(key: string, data: T, savedAt = Date.now()): Promise<boolean> {
+  const db = await openDraftDb();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const record: StoredDraftEnvelope<T> = {
+        key,
+        data,
+        savedAt,
+        version: 1,
+      };
+      store.put(record);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+export async function idbGetDraft<T>(key: string): Promise<StoredDraftEnvelope<T> | null> {
+  const db = await openDraftDb();
+  if (!db) return null;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(key);
+      req.onsuccess = () => {
+        const res = req.result as StoredDraftEnvelope<T> | undefined;
+        resolve(res && typeof res === 'object' && 'data' in res ? res : null);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+export async function idbDeleteDraft(key: string): Promise<boolean> {
+  const db = await openDraftDb();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}

@@ -9,6 +9,8 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import {
   AreaMesinMultiSelect,
   AreaMesinSelectionValue,
@@ -662,6 +664,80 @@ const SparepartFormModal: React.FC<{
   );
   const [catatan, setCatatan] = useState(initialData?.catatan || '');
 
+  const sparepartDraftData = useMemo(
+    () => ({
+      skuAccurate,
+      partName,
+      jenis,
+      selectedBaseUomId,
+      conversions,
+      merkSpek,
+      currentStock,
+      minStock,
+      maxStock,
+      unitPrice,
+      rackLocation,
+      areaMesin,
+      lacakStok,
+      status,
+      verifikasi,
+      catatan,
+    }),
+    [
+      skuAccurate,
+      partName,
+      jenis,
+      selectedBaseUomId,
+      conversions,
+      merkSpek,
+      currentStock,
+      minStock,
+      maxStock,
+      unitPrice,
+      rackLocation,
+      areaMesin,
+      lacakStok,
+      status,
+      verifikasi,
+      catatan,
+    ]
+  );
+
+  const sparepartDraft = useLocalDraftSync({
+    formKey: 'master_sparepart',
+    contextId: initialData?.id || 'new',
+    data: sparepartDraftData,
+    enabled: open,
+    isDirty: (d) =>
+      Boolean(
+        d.partName.trim() ||
+          d.skuAccurate.trim() ||
+          d.merkSpek.trim() ||
+          d.catatan.trim() ||
+          d.conversions.length > 0
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.skuAccurate === 'string') setSkuAccurate(d.skuAccurate);
+      if (typeof d.partName === 'string') setPartName(d.partName);
+      if (d.jenis) setJenis(d.jenis);
+      if (typeof d.selectedBaseUomId === 'string') setSelectedBaseUomId(d.selectedBaseUomId);
+      if (Array.isArray(d.conversions)) setConversions(d.conversions);
+      if (typeof d.merkSpek === 'string') setMerkSpek(d.merkSpek);
+      if (typeof d.currentStock === 'string') setCurrentStock(d.currentStock);
+      if (typeof d.minStock === 'string') setMinStock(d.minStock);
+      if (typeof d.maxStock === 'string') setMaxStock(d.maxStock);
+      if (typeof d.unitPrice === 'string') setUnitPrice(d.unitPrice);
+      if (typeof d.rackLocation === 'string') setRackLocation(d.rackLocation);
+      if (typeof d.areaMesin === 'string') setAreaMesin(d.areaMesin);
+      if (typeof d.lacakStok === 'boolean') setLacakStok(d.lacakStok);
+      if (d.status === 'Aktif' || d.status === 'Nonaktif') setStatus(d.status);
+      if (d.verifikasi === 'Belum' || d.verifikasi === 'Terverifikasi') setVerifikasi(d.verifikasi);
+      if (typeof d.catatan === 'string') setCatatan(d.catatan);
+      onDirtyChange(true);
+    },
+  });
+
   // Panel Re-base ke Satuan Lebih Kecil (khusus SKU yang sudah tersimpan)
   const [showRebasePanel, setShowRebasePanel] = useState(false);
   const [rebaseTargetUomId, setRebaseTargetUomId] = useState('');
@@ -982,6 +1058,7 @@ const SparepartFormModal: React.FC<{
         base_uom_id: effectiveBaseUomId,
         conversions: validatedConversions,
       });
+      sparepartDraft.clearDraft();
       onSaved();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Gagal menyimpan data sparepart.';
@@ -1027,10 +1104,25 @@ const SparepartFormModal: React.FC<{
       activeTabId={activeTabId}
       onTabChange={(id) => setActiveTabId(id as 'rincian' | 'stok' | 'info')}
       badge={
-        <StatusBadge
-          tone={verifikasi === 'Terverifikasi' ? 'normal' : 'waspada'}
-          label={verifikasi}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <LocalDraftBadge
+            hasDraft={sparepartDraft.hasDraft}
+            lastSavedAt={sparepartDraft.lastSavedAt}
+            onResetDraft={() => {
+              sparepartDraft.clearDraft();
+              setSkuAccurate(normalizeUppercaseCode(initialData?.kode_sku_accurate || ''));
+              setPartName(initialData?.part_name || '');
+              setMerkSpek(initialData?.merk_spek || '');
+              setCatatan(initialData?.catatan || '');
+              onDirtyChange(false);
+            }}
+            compact
+          />
+          <StatusBadge
+            tone={verifikasi === 'Terverifikasi' ? 'normal' : 'waspada'}
+            label={verifikasi}
+          />
+        </div>
       }
       footerLeft={
         canDelete && initialData?.id && Number(initialData.current_stock || 0) <= 0 ? (
@@ -1048,7 +1140,8 @@ const SparepartFormModal: React.FC<{
               }
               try {
                 await deleteMutation.mutateAsync(initialData.id);
-                onSaved();
+                sparepartDraft.clearDraft();
+      onSaved();
               } catch (err: unknown) {
                 setFormNotice({
                   type: 'err',

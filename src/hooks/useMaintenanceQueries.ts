@@ -1474,3 +1474,22 @@ export function useSaveAnnouncement() {
     },
   });
 }
+
+/**
+ * Hapus permanen Work Order (eksklusif Admin & Super Admin; dijaga oleh RLS `work_orders_delete_admin`).
+ */
+export function useDeleteWorkOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (woId: string) => {
+      const { error } = await supabase.from('work_orders').delete().eq('id', woId);
+      if (error) throw error;
+      return woId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}

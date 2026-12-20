@@ -52,6 +52,9 @@ import {
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
@@ -163,11 +166,14 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
   // Mutations
   const createMut = useCreateNewItemPr();
-  const saveDraftMut = useSaveNewItemPrDraft();
   const deleteMut = useDeleteNewItemPr();
 
   // Navigation state (2 Tab Workspace: "Input Permintaan" & "History Permintaan")
-  const [section, setSection] = useState<SectionKey>(canCreate ? 'input' : 'history');
+  const [section, setSection] = usePersistedTabSection<SectionKey>(
+    parentTab.id,
+    canCreate ? 'input' : 'history',
+    ['input', 'history'] as const
+  );
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   // Admin manual date/shift override; Teknisi terkunci ke shift aktif server WIB
@@ -464,78 +470,102 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
     });
   }, [pendingDraftToResume, hydrateFromDraftPayload, setPendingDraftToResume]);
 
-  const saveNewItemDraftNow = useCallback(
-    async (silent = false) => {
-      if (!currentUser || !canCreate) return;
-      if (silent && !hasUnsavedContent) return;
-      if (!silent) setSavingDraft(true);
-      try {
-        const res = await saveDraftMut.mutateAsync({
-          operational_date: effectiveDate,
-          shift: effectiveShift,
-          shift_code: shiftNumberToCode(effectiveShift),
-          shift_label: shiftLabel,
-          technician_id: technicianId || null,
-          technician_name: technicianName || currentUser.full_name,
-          ref_mode: refMode,
-          ref_type: refType,
-          ref_wo_id: refWoId,
-          ref_pm_plan_id: refPmPlanId,
-          ref_pm_history_id: refPmHistoryId,
-          wo_pm_number: woPmNumber.trim(),
-          draft_id: activeDraftId,
-          draft_payload: {
-            technicianId,
-            technicianName,
-            refMode,
-            refType,
-            refWoId,
-            refPmPlanId,
-            refPmHistoryId,
-            woPmNumber: woPmNumber.trim(),
-            lines,
-          },
-        });
-        setActiveDraftId(res.id);
-        setTabDirty(parentTab.id, false);
-        if (!silent) {
-          showRealtimeToast(
-            `Draft Permintaan Barang Baru (${res.request_code}) tersimpan sementara.`,
-            'info',
-            3000
-          );
-        }
-      } catch (err: unknown) {
-        if (!silent) {
-          alert(err instanceof Error ? err.message : 'Gagal menyimpan draft.');
-        }
-      } finally {
-        if (!silent) setSavingDraft(false);
-      }
-    },
-    [
-      activeDraftId,
-      canCreate,
-      currentUser,
-      effectiveDate,
-      effectiveShift,
-      hasUnsavedContent,
-      lines,
-      parentTab.id,
-      refMode,
-      refPmHistoryId,
-      refPmPlanId,
-      refType,
-      refWoId,
-      saveDraftMut,
-      setTabDirty,
-      shiftLabel,
-      showRealtimeToast,
-      technicianId,
-      technicianName,
-      woPmNumber,
-    ]
-  );
+  const localDraftPayload = useMemo(
+        () => ({
+          technicianId,
+          technicianName,
+          refMode,
+          refType,
+          refWoId,
+          refPmPlanId,
+          refPmHistoryId,
+          woPmNumber,
+          lines,
+        }),
+        [
+          technicianId,
+          technicianName,
+          refMode,
+          refType,
+          refWoId,
+          refPmPlanId,
+          refPmHistoryId,
+          woPmNumber,
+          lines,
+        ]
+      );
+
+      const prLocalDraft = useLocalDraftSync({
+        formKey: 'new_item_pr',
+        contextId: 'new',
+        data: localDraftPayload,
+        enabled: canCreate,
+        useIndexedDb: true,
+        isDirty: (d) =>
+          Boolean(
+            d.woPmNumber.trim() ||
+              d.lines.some(
+                (ln) =>
+                  Boolean(ln.nama_spek?.trim()) ||
+                  Boolean(ln.part_no_merk?.trim()) ||
+                  Boolean(ln.mesin_unit?.trim())
+              )
+          ),
+        onRestore: (d) => {
+          if (!d || typeof d !== 'object') return;
+          if (typeof d.technicianId === 'string' && d.technicianId) {
+            setSelectedTechId(d.technicianId);
+          }
+          if (d.refMode === 'auto' || d.refMode === 'manual') setRefMode(d.refMode);
+          if (d.refType) setRefType(d.refType);
+          if (d.refWoId !== undefined) setRefWoId(d.refWoId);
+          if (d.refPmPlanId !== undefined) setRefPmPlanId(d.refPmPlanId);
+          if (d.refPmHistoryId !== undefined) setRefPmHistoryId(d.refPmHistoryId);
+          if (typeof d.woPmNumber === 'string') setWoPmNumber(d.woPmNumber);
+          if (Array.isArray(d.lines) && d.lines.length > 0) setLines(d.lines);
+          setTabDirty(parentTab.id, true);
+        },
+      });
+
+      const handleResetPrDraft = useCallback(() => {
+        if (!window.confirm('Hapus draft lokal Permintaan Barang Baru dan mulai dari kosong?')) return;
+        prLocalDraft.clearDraft();
+        resetForm();
+      }, [prLocalDraft, resetForm]);
+
+      const saveNewItemDraftNow = useCallback(
+        async (silent = false) => {
+          if (!currentUser || !canCreate) return;
+          if (silent && !hasUnsavedContent) return;
+          if (!silent) setSavingDraft(true);
+          try {
+            await prLocalDraft.saveNow();
+            setTabDirty(parentTab.id, false);
+            if (!silent) {
+              showRealtimeToast(
+                'Draft Permintaan Barang Baru tersimpan lokal di perangkat ini.',
+                'info',
+                2800
+              );
+            }
+          } catch (err: unknown) {
+            if (!silent) {
+              alert(err instanceof Error ? err.message : 'Gagal menyimpan draft lokal.');
+            }
+          } finally {
+            if (!silent) setSavingDraft(false);
+          }
+        },
+        [
+          canCreate,
+          currentUser,
+          hasUnsavedContent,
+          parentTab.id,
+          prLocalDraft,
+          setTabDirty,
+          showRealtimeToast,
+        ]
+      );
 
   // Daftarkan saver ke Shift Cutoff Engine (`useServerShiftClock`)
   useEffect(() => {
@@ -649,6 +679,7 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         draft_id: activeDraftId,
       });
 
+      prLocalDraft.clearDraft();
       resetForm();
       setBanner({
         text: `Permintaan ${res.request_code} (${res.item_count} item) berhasil dikirim.`,
@@ -951,7 +982,15 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
               </button>
             </nav>
 
-            <div className="py-1.5 flex items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
+            <div className="py-1.5 flex flex-wrap items-center gap-2 text-[11px] text-[#475569] dark:text-slate-400">
+              {section === 'input' && (
+                <LocalDraftBadge
+                  hasDraft={prLocalDraft.hasDraft}
+                  lastSavedAt={prLocalDraft.lastSavedAt}
+                  onResetDraft={handleResetPrDraft}
+                  compact
+                />
+              )}
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {isSynced ? `WIB ${wibTimeShort}` : 'Sinkronisasi...'}

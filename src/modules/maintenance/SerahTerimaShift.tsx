@@ -20,6 +20,8 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 
 interface SerahTerimaShiftProps {
   onOpenOutstanding?: () => void;
@@ -48,6 +50,26 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
   const [mentionUserIds, setMentionUserIds] = useState<string[]>([]);
   const [catatan, setCatatan] = useState('');
 
+  const handoverDraftData = useMemo(
+    () => ({ selectedOutId, targetShift, mentionUserIds, catatan }),
+    [selectedOutId, targetShift, mentionUserIds, catatan]
+  );
+
+  const handoverDraft = useLocalDraftSync({
+    formKey: 'serah_terima_shift',
+    contextId: 'new',
+    data: handoverDraftData,
+    enabled: isAdmin,
+    isDirty: (d) => Boolean(d.selectedOutId || d.catatan.trim() || d.mentionUserIds.length > 0),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.selectedOutId === 'string') setSelectedOutId(d.selectedOutId);
+      if (typeof d.targetShift === 'number') setTargetShift(d.targetShift);
+      if (Array.isArray(d.mentionUserIds)) setMentionUserIds(d.mentionUserIds);
+      if (typeof d.catatan === 'string') setCatatan(d.catatan);
+    },
+  });
+
   const openOutstandings = useMemo(
     () =>
       outstandings.filter(
@@ -74,6 +96,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
         target_user_ids: mentionUserIds,
         catatan,
       });
+      handoverDraft.clearDraft();
       setSelectedOutId('');
       setMentionUserIds([]);
       setCatatan('');
@@ -166,13 +189,27 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
           onSubmit={handleAssignHandover}
           className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 shadow-[var(--shadow-luxury-card)]"
         >
-          <div>
-            <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Atur Target Shift &amp; Mention PIC (Admin / Super Admin)
-            </h4>
-            <p className="text-xs text-[#475569] dark:text-slate-400">
-              Pilih item dari seluruh history Activity berstatus Temporary yang belum tuntas.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                Atur Target Shift &amp; Mention PIC (Admin / Super Admin)
+              </h4>
+              <p className="text-xs text-[#475569] dark:text-slate-400">
+                Pilih item dari seluruh history Activity berstatus Temporary yang belum tuntas.
+              </p>
+            </div>
+            <LocalDraftBadge
+              hasDraft={handoverDraft.hasDraft}
+              lastSavedAt={handoverDraft.lastSavedAt}
+              onResetDraft={() => {
+                handoverDraft.clearDraft();
+                setSelectedOutId('');
+                setTargetShift(2);
+                setMentionUserIds([]);
+                setCatatan('');
+              }}
+              compact
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

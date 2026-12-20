@@ -14,6 +14,8 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextVendorCode } from '../../lib/masterAutoNumber';
 
@@ -42,6 +44,19 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
     alamat: '',
     catatan: '',
     status: 'Aktif',
+  });
+
+  const vendorDraft = useLocalDraftSync<Partial<VendorRecord>>({
+    formKey: 'master_vendor',
+    contextId: formState.id || 'new',
+    data: formState,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.nama_vendor?.trim() || d.kontak?.trim() || d.telepon?.trim() || d.alamat?.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setFormState((prev) => ({ ...prev, ...d }));
+      setFormDirty(true);
+    },
   });
 
   useEffect(() => {
@@ -109,6 +124,7 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
         catatan: (formState.catatan || '').trim(),
         status: formState.status || 'Aktif',
       });
+      vendorDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -301,6 +317,25 @@ export const MasterVendorModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <form onSubmit={handleSave} className="space-y-3.5">
+          <LocalDraftBadge
+            hasDraft={vendorDraft.hasDraft}
+            lastSavedAt={vendorDraft.lastSavedAt}
+            onResetDraft={() => {
+              vendorDraft.clearDraft();
+              setFormState({
+                vendor_code: calcNextVendorCode(vendors),
+                nama_vendor: '',
+                kontak: '',
+                telepon: '',
+                email: '',
+                alamat: '',
+                catatan: '',
+                status: 'Aktif',
+              });
+              setFormDirty(false);
+            }}
+            compact
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AutoCodeField
               label="ID Vendor"

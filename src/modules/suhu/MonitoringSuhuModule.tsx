@@ -7,7 +7,6 @@ import {
   MonitoringLogEnhanced,
   MonitoringZoneScope,
   ShiftSchedule,
-  useClaimMonitoringZone,
   useLatestMonitoringSnapshot,
   useMonitoringItems,
   useMonitoringLogsByDate,
@@ -16,6 +15,9 @@ import {
   useShiftSchedules,
   useSubmitMonitoringBatch,
 } from '../../hooks/useMonitoringQueries';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import {
   evaluateShiftModuleWindow,
   getSyncedServerNowMs,
@@ -109,8 +111,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const { data: allOverrides = [] } = useShiftExtendOverrides();
   const { data: snapshotRows = [] } = useLatestMonitoringSnapshot();
 
-  const [secView, setSecView] = useState<SuhuSecView>(
-    initialSection || (canInputField ? 'input' : 'history')
+  const [secView, setSecView] = usePersistedTabSection<SuhuSecView>(
+    parentTab.id,
+    initialSection || (canInputField ? 'input' : 'history'),
+    ['input', 'limits', 'history'] as const
   );
   const [secCollapsed, setSecCollapsed] = useState(false);
   const suhuPerm = useModulePermission('suhu_input', secView);
@@ -142,7 +146,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const [monitoringStartedAt, setMonitoringStartedAt] = useState<string | null>(null);
   const [areaPickerOpen, setAreaPickerOpen] = useState(false);
   const [selectedZoneScope, setSelectedZoneScope] = useState<MonitoringZoneScope>('Semua Area');
-  const hasClaimedZoneRef = useRef(false);
   const [shareModalPayload, setShareModalPayload] = useState<MonitoringReportPayload | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareModalHeading, setShareModalHeading] = useState<string | undefined>(undefined);
@@ -196,7 +199,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
   const { data: logsOnDate = [] } = useMonitoringLogsByDate(effectiveDate);
   const submitBatch = useSubmitMonitoringBatch();
-  const claimZone = useClaimMonitoringZone();
   const saveExtend = useSaveExtendOverride();
 
   // Sinkronisasi Real-Time Multi-HP (1 akun bersama) untuk status zona & item master
@@ -487,7 +489,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       setBatchCatatan('');
     }
 
-    hasClaimedZoneRef.current = false;
     setSelectedZoneScope(chosenScope);
     setIsRevisiMode(nextIsRevisi);
     setMonitoringStartedAt(restoredStartedAt);
@@ -502,20 +503,8 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
 
   const updateEntry = (itemId: string, patch: Partial<FormEntry>) => {
     setTabDirty(parentTab.id, true);
-    // Catat waktu mulai monitoring & sinkronkan status "Sedang Diisi" HANYA saat user benar-benar mulai mengisi
+    // Catat waktu mulai monitoring secara lokal (tanpa menulis draft ke Supabase sebelum submit final)
     setMonitoringStartedAt((prev) => prev ?? new Date(getSyncedServerNowMs()).toISOString());
-    if (!practiceMode && !hasClaimedZoneRef.current) {
-      hasClaimedZoneRef.current = true;
-      void claimZone
-        .mutateAsync({
-          logDate: effectiveDate,
-          shift: effectiveShift,
-          zoneScope: selectedZoneScope,
-        })
-        .catch(() => {
-          hasClaimedZoneRef.current = false;
-        });
-    }
     setFormValues((prev) => {
       const base = prev[itemId] ?? {
         value: '',
@@ -727,7 +716,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
         selectedZoneScope === 'Area Dalam';
       const allZonesCompletedNow = nextLuarDone && nextDalamDone;
 
-      hasClaimedZoneRef.current = false;
+      localDraft.clearDraft();
       setTabDirty(parentTab.id, false);
       setIsFilling(false);
       setMonitoringStartedAt(null);
@@ -885,52 +874,129 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     }
   };
 
+  const localDraftPayload = useMemo(
+    () => ({
+      isFilling,
+      selectedZoneScope,
+      formValues,
+      batchCatatan,
+      alasanKoreksi,
+      picSuhuId,
+      picSuhuName,
+      picEnergiId,
+      picEnergiName,
+      monitoringStartedAt,
+      isRevisiMode,
+    }),
+    [
+      isFilling,
+      selectedZoneScope,
+      formValues,
+      batchCatatan,
+      alasanKoreksi,
+      picSuhuId,
+      picSuhuName,
+      picEnergiId,
+      picEnergiName,
+      monitoringStartedAt,
+      isRevisiMode,
+    ]
+  );
+
+  const localDraft = useLocalDraftSync({
+    formKey: 'monitoring_suhu',
+    contextId: `${effectiveDate}_S${effectiveShift}`,
+    data: localDraftPayload,
+    enabled: canInputField && !practiceMode,
+    useIndexedDb: true,
+    isDirty: (d) =>
+      d.isFilling &&
+      (Boolean(d.batchCatatan.trim()) ||
+        Boolean(d.picSuhuId) ||
+        Boolean(d.picEnergiId) ||
+        Object.values(d.formValues || {}).some(
+          (v) =>
+            Boolean(v.value?.trim()) ||
+            Boolean(v.value_text?.trim()) ||
+            Boolean(v.photo_url?.trim()) ||
+            Boolean(v.is_off) ||
+            Boolean(v.catatan?.trim())
+        )),
+    onRestore: (restored) => {
+      if (!restored || typeof restored !== 'object') return;
+      if (restored.selectedZoneScope) setSelectedZoneScope(restored.selectedZoneScope);
+      if (restored.formValues && typeof restored.formValues === 'object') {
+        setFormValues(restored.formValues);
+      }
+      if (typeof restored.batchCatatan === 'string') setBatchCatatan(restored.batchCatatan);
+      if (typeof restored.alasanKoreksi === 'string') setAlasanKoreksi(restored.alasanKoreksi);
+      if (typeof restored.picSuhuId === 'string') setPicSuhuId(restored.picSuhuId);
+      if (typeof restored.picSuhuName === 'string') setPicSuhuName(restored.picSuhuName);
+      if (typeof restored.picEnergiId === 'string') setPicEnergiId(restored.picEnergiId);
+      if (typeof restored.picEnergiName === 'string') setPicEnergiName(restored.picEnergiName);
+      if (restored.monitoringStartedAt !== undefined) {
+        setMonitoringStartedAt(restored.monitoringStartedAt);
+      }
+      if (typeof restored.isRevisiMode === 'boolean') setIsRevisiMode(restored.isRevisiMode);
+      if (restored.isFilling) {
+        setIsFilling(true);
+        setSecView('input');
+      }
+    },
+  });
+
+  const handleResetLocalDraft = useCallback(() => {
+    if (!window.confirm('Hapus draft lokal di perangkat ini dan reset seluruh isian form?')) {
+      return;
+    }
+    localDraft.clearDraft();
+    const emptyMap: Record<string, FormEntry> = {};
+    displayedItems.forEach((it) => {
+      emptyMap[it.id] = {
+        value: '',
+        value_text: '',
+        is_off: false,
+        manual_status: 'NORMAL',
+        photo_url: '',
+        photo_path: '',
+        catatan: '',
+      };
+    });
+    setFormValues(emptyMap);
+    setBatchCatatan('');
+    setAlasanKoreksi('');
+    setMonitoringStartedAt(null);
+    setValidationErrors({});
+    setIncompleteSummary([]);
+    setTabDirty(parentTab.id, false);
+    showRealtimeToast('Draft lokal Monitoring Suhu & Energi telah dibersihkan.', 'info', 2500);
+  }, [displayedItems, localDraft, parentTab.id, setTabDirty, showRealtimeToast]);
+
+  // Draft dikunci lokal di browser/perangkat masing-masing (IndexedDB) — tidak disinkronkan ke DB sebelum submit final
   const saveMonitoringDraftNow = useCallback(
     async (silent = false) => {
       if (!currentUser || !canInputField || practiceMode) return;
       if (!silent) setSavingDraft(true);
       try {
-        await supabase.rpc('rpc_save_monitoring_draft', {
-          p_log_date: effectiveDate,
-          p_shift: effectiveShift,
-          p_shift_code: shiftNumberToCode(effectiveShift),
-          p_pic_suhu_id: picSuhuId || null,
-          p_pic_suhu_name: picSuhuName || '',
-          p_pic_energi_id: picEnergiId || null,
-          p_pic_energi_name: picEnergiName || '',
-          p_draft_payload: { formValues, batchCatatan, monitoringStartedAt },
-          p_catatan: batchCatatan.trim(),
-        });
-        qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
-        qc.invalidateQueries({ queryKey: ['monitoring_logs_by_date'] });
-        qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+        await localDraft.saveNow();
         setTabDirty(parentTab.id, false);
         if (!silent) {
-          showRealtimeToast('Draft Monitoring Suhu & Energi berhasil disimpan sementara.', 'info', 3000);
+          showRealtimeToast('Draft Monitoring tersimpan lokal di perangkat ini.', 'info', 2800);
         }
       } catch (err) {
         if (!silent) {
-          alert(err instanceof Error ? err.message : 'Gagal menyimpan draft.');
+          alert(err instanceof Error ? err.message : 'Gagal menyimpan draft lokal.');
         }
       } finally {
         if (!silent) setSavingDraft(false);
       }
     },
     [
-      batchCatatan,
       canInputField,
       currentUser,
-      effectiveDate,
-      effectiveShift,
-      formValues,
-      monitoringStartedAt,
+      localDraft,
       parentTab.id,
-      picEnergiId,
-      picEnergiName,
-      picSuhuId,
-      picSuhuName,
       practiceMode,
-      qc,
       setTabDirty,
       showRealtimeToast,
     ]
@@ -1588,7 +1654,6 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       ) {
                         return;
                       }
-                      hasClaimedZoneRef.current = false;
                       setTabDirty(parentTab.id, false);
                       setMonitoringStartedAt(null);
                       setIsFilling(false);
@@ -1614,6 +1679,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                       />
                       <span className="text-xs font-mono text-[#475569] dark:text-slate-400">{shiftRangeText}</span>
                       {practiceMode && <StatusBadge tone="waspada" label="Latihan" />}
+                      {!practiceMode && (
+                        <LocalDraftBadge
+                          hasDraft={localDraft.hasDraft}
+                          lastSavedAt={localDraft.lastSavedAt}
+                          onResetDraft={handleResetLocalDraft}
+                          compact
+                        />
+                      )}
                     </div>
                     <p className="text-xs text-[#475569] dark:text-slate-400">
                       {effectiveDate} •{' '}

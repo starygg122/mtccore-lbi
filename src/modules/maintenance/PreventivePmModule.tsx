@@ -4,6 +4,7 @@ import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard } from '../../lib/dateFormat';
@@ -79,7 +80,11 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
   const canOperate = isOperationalRole(currentUser?.role);
   const canManage = isAdminOrSuper(currentUser?.role);
-  const [secView, setSecView] = useState<PmSecView>('monthly_schedule');
+  const [secView, setSecView] = usePersistedTabSection<PmSecView>(
+    parentTab.id,
+    'monthly_schedule',
+    ['monthly_schedule', 'outstanding', 'qr_monitoring', 'history', 'revision', 'master_settings'] as const
+  );
   const pmPerm = useModulePermission('pm_schedule', secView);
   const { wibDate } = useServerTime(60_000);
   const todayIso = sessionOpDate || wibDate || '2026-12-09';

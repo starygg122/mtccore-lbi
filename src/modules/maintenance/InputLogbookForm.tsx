@@ -8,6 +8,8 @@ import {
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { getErrorMessage, supabase } from '../../lib/supabase';
@@ -430,6 +432,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
       }
 
+      localDraft.clearDraft();
       setPendingOutstandingContinue(null);
       onDirtyChange(false);
       onSaved({ id: res.id, activity_code: res.activity_code });
@@ -438,56 +441,138 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     }
   };
 
+  const localDraftData = useMemo(
+    () => ({
+      overrideDate,
+      overrideShift,
+      jamMulai,
+      jamSelesai,
+      bagianDept,
+      areaId,
+      selectedBuildingId,
+      roomId,
+      isNonMachine,
+      assetId,
+      selectedTypes,
+      picIds,
+      planningText,
+      issueText,
+      issuePhotos,
+      detailText,
+      actionPhotos,
+      resultPhotos,
+      toolsOut,
+      toolsIn,
+      partsUsed,
+      completionStatus,
+      tempSubStatus,
+    }),
+    [
+      overrideDate,
+      overrideShift,
+      jamMulai,
+      jamSelesai,
+      bagianDept,
+      areaId,
+      selectedBuildingId,
+      roomId,
+      isNonMachine,
+      assetId,
+      selectedTypes,
+      picIds,
+      planningText,
+      issueText,
+      issuePhotos,
+      detailText,
+      actionPhotos,
+      resultPhotos,
+      toolsOut,
+      toolsIn,
+      partsUsed,
+      completionStatus,
+      tempSubStatus,
+    ]
+  );
+
+  const localDraft = useLocalDraftSync({
+    formKey: 'activity_logbook',
+    contextId: pendingOutstandingContinue?.outstanding_id || 'new',
+    data: localDraftData,
+    enabled: canOperate,
+    useIndexedDb: true,
+    isDirty: (d) =>
+      Boolean(
+        d.planningText.trim() ||
+          d.issueText.trim() ||
+          d.detailText.trim() ||
+          d.assetId ||
+          d.picIds.length > 0 ||
+          d.toolsOut.length > 0 ||
+          d.partsUsed.length > 0 ||
+          d.issuePhotos.some(Boolean) ||
+          d.actionPhotos.some(Boolean) ||
+          d.resultPhotos.some(Boolean)
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.overrideDate === 'string' && d.overrideDate) setOverrideDate(d.overrideDate);
+      if (typeof d.overrideShift === 'number') setOverrideShift(d.overrideShift);
+      if (typeof d.jamMulai === 'string' && d.jamMulai) setJamMulai(d.jamMulai);
+      if (typeof d.jamSelesai === 'string' && d.jamSelesai) setJamSelesai(d.jamSelesai);
+      if (d.bagianDept === 'Facility' || d.bagianDept === 'Machine') setBagianDept(d.bagianDept);
+      if (typeof d.areaId === 'string') setAreaId(d.areaId);
+      if (typeof d.selectedBuildingId === 'string') setSelectedBuildingId(d.selectedBuildingId);
+      if (typeof d.roomId === 'string') setRoomId(d.roomId);
+      if (typeof d.isNonMachine === 'boolean') setIsNonMachine(d.isNonMachine);
+      if (typeof d.assetId === 'string') setAssetId(d.assetId);
+      if (Array.isArray(d.selectedTypes) && d.selectedTypes.length > 0) setSelectedTypes(d.selectedTypes);
+      if (Array.isArray(d.picIds)) setPicIds(d.picIds);
+      if (typeof d.planningText === 'string') setPlanningText(d.planningText);
+      if (typeof d.issueText === 'string') setIssueText(d.issueText);
+      if (Array.isArray(d.issuePhotos) && d.issuePhotos.length === 3) setIssuePhotos(d.issuePhotos);
+      if (typeof d.detailText === 'string') setDetailText(d.detailText);
+      if (Array.isArray(d.actionPhotos) && d.actionPhotos.length === 3) setActionPhotos(d.actionPhotos);
+      if (Array.isArray(d.resultPhotos) && d.resultPhotos.length === 3) setResultPhotos(d.resultPhotos);
+      if (Array.isArray(d.toolsOut)) setToolsOut(d.toolsOut);
+      if (Array.isArray(d.toolsIn)) setToolsIn(d.toolsIn);
+      if (Array.isArray(d.partsUsed)) setPartsUsed(d.partsUsed);
+      if (d.completionStatus === 'Final' || d.completionStatus === 'Temporary') {
+        setCompletionStatus(d.completionStatus);
+      }
+      if (typeof d.tempSubStatus === 'string') setTempSubStatus(d.tempSubStatus as TemporarySubStatus);
+      onDirtyChange(true);
+    },
+  });
+
+  const handleResetLocalDraft = useCallback(() => {
+    if (!window.confirm('Hapus draft lokal Activity Logbook dan mulai dari kosong?')) return;
+    localDraft.clearDraft();
+    setAreaId('');
+    setSelectedBuildingId('');
+    setRoomId('');
+    setIsNonMachine(false);
+    setAssetId('');
+    setSelectedTypes(['Perbaikan']);
+    setPicIds([]);
+    setPlanningText('');
+    setIssueText('');
+    setIssuePhotos([null, null, null]);
+    setDetailText('');
+    setActionPhotos([null, null, null]);
+    setResultPhotos([null, null, null]);
+    setToolsOut([]);
+    setToolsIn([]);
+    setPartsUsed([]);
+    setCompletionStatus('Final');
+    setTempSubStatus('');
+    setValidationError(null);
+    onDirtyChange(false);
+  }, [localDraft, onDirtyChange]);
+
   const saveActivityDraftOnCutoff = useCallback(async () => {
     if (!canOperate) return;
-    if (!planningText.trim() && !issueText.trim() && !detailText.trim() && picIds.length === 0) {
-      return;
-    }
-    const effDate = sessionOpDate || wibDate;
-    const effShiftCode = sessionShiftCode || shiftNumberToCode(autoShift);
-    await supabase.rpc('rpc_save_operational_draft', {
-      p_modul: 'activity_logs',
-      p_operational_date: effDate,
-      p_shift_code: effShiftCode,
-      p_title: planningText.trim() || issueText.trim() || 'Draft Activity Auto-Cutoff',
-      p_pic_technician_ids: picIds,
-      p_draft_payload: {
-        bagianDept,
-        areaId,
-        roomId,
-        isNonMachine,
-        assetId,
-        selectedTypes,
-        picIds,
-        planningText,
-        issueText,
-        detailText,
-        jamMulai,
-        jamSelesai,
-      },
-    });
-    qc.invalidateQueries({ queryKey: ['activity_logs'] });
-    qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
-  }, [
-    areaId,
-    assetId,
-    autoShift,
-    bagianDept,
-    canOperate,
-    detailText,
-    isNonMachine,
-    issueText,
-    jamMulai,
-    jamSelesai,
-    picIds,
-    planningText,
-    qc,
-    roomId,
-    selectedTypes,
-    sessionOpDate,
-    sessionShiftCode,
-    wibDate,
-  ]);
+    await localDraft.saveNow();
+  }, [canOperate, localDraft]);
 
   useEffect(() => {
     registerDraftSaver('activity-logbook', saveActivityDraftOnCutoff);
@@ -558,7 +643,15 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               Input Activity Maintenance Equipment
             </h3>
           </div>
-          <StatusBadge tone="gold" label={`Durasi: ${durasiMenit} mnt`} />
+          <div className="flex flex-wrap items-center gap-2">
+            <LocalDraftBadge
+              hasDraft={localDraft.hasDraft}
+              lastSavedAt={localDraft.lastSavedAt}
+              onResetDraft={handleResetLocalDraft}
+              compact
+            />
+            <StatusBadge tone="gold" label={`Durasi: ${durasiMenit} mnt`} />
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

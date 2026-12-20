@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useModulePermission } from '../../hooks/useGranularRbac';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useSpareparts, useAssets, useTechnicians } from '../../hooks/useCmmsQueries';
 import { useWorkOrdersV4, usePmPlans, usePmHistories } from '../../hooks/useMaintenanceQueries';
 import { useActivityLogsFr43 } from '../../hooks/useActivityFr43Queries';
@@ -58,17 +59,21 @@ export const DashboardModule: React.FC = () => {
   const { data: suhuSnapshots = [] } = useLatestMonitoringSnapshot();
   const { data: lbiItems = [] } = useLbiItemsHealth();
 
-  const [secView, setSecView] = useState<DashboardSecView>('home');
-  const [visitedViews, setVisitedViews] = useState<Record<DashboardSecView, boolean>>({
-    home: true,
-    suhu: false,
-    wo: false,
-    pm: false,
-    teknisi: false,
-    money_expense: false,
-    gudang: false,
-    layout: false,
-  });
+  const [secView, setSecView] = usePersistedTabSection<DashboardSecView>(
+    'tab-dashboard',
+    'home',
+    ['home', 'suhu', 'wo', 'pm', 'teknisi', 'money_expense', 'gudang', 'layout'] as const
+  );
+  const [visitedViews, setVisitedViews] = useState<Record<DashboardSecView, boolean>>(() => ({
+    home: secView === 'home',
+    suhu: secView === 'suhu',
+    wo: secView === 'wo',
+    pm: secView === 'pm',
+    teknisi: secView === 'teknisi',
+    money_expense: secView === 'money_expense',
+    gudang: secView === 'gudang',
+    layout: secView === 'layout',
+  }));
   const [secCollapsed, setSecCollapsed] = useState(false);
   const dashPerm = useModulePermission('dashboard', secView);
   const [referenceNowMs] = useState(() => getSyncedServerNowMs());

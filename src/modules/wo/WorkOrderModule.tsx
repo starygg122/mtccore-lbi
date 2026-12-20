@@ -30,6 +30,9 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
@@ -164,10 +167,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const toggleTimer = useToggleWoTimer();
   const closingWo = useClosingWo();
 
-  const [secView, setSecView] = useState<WoSecView>(() =>
+  const [secView, setSecView] = usePersistedTabSection<WoSecView>(
+    parentTab.id,
     pendingWoSection?.view ||
-    initialSection ||
-    (parentTab.moduleKey === 'wo_new' ? 'input' : 'dashboard')
+      initialSection ||
+      (parentTab.moduleKey === 'wo_new' ? 'input' : 'dashboard'),
+    ['dashboard', 'input', 'outstanding', 'execution', 'approval', 'closing', 'history'] as const
   );
   const woPerm = useModulePermission('wo_list', secView);
   const woInputPerm = woPerm.getSubPerm('input');
@@ -657,6 +662,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       setNewTargetShift(0);
       setSkipTeknisiOverride(null);
       setInputDirty(false);
+      woLocalDraft.clearDraft();
       alert(`Work Order ${res.wo_number} berhasil dibuat (${res.status}).`);
       setSecView(res.status === 'Open' ? 'execution' : 'dashboard');
     } catch (err: unknown) {
@@ -664,47 +670,149 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     }
   };
 
+  const woDraftData = useMemo(
+    () => ({
+      newAssetId,
+      newObjekNonMesin,
+      newDepartemen,
+      newLokasiWo,
+      newPriority,
+      newProblem,
+      newTargetSelesai,
+      newReqDate,
+      newReqTime,
+      newFotoPath,
+      newFotoUrl,
+      newFoto1Caption,
+      newFoto2Path,
+      newFoto2Url,
+      newFoto2Caption,
+      newSigPemohon,
+      newSigHeadDept,
+      newSigKoorMtc,
+      newAssignTechId,
+      newPicTechIds,
+      newTargetShift,
+    }),
+    [
+      newAssetId,
+      newObjekNonMesin,
+      newDepartemen,
+      newLokasiWo,
+      newPriority,
+      newProblem,
+      newTargetSelesai,
+      newReqDate,
+      newReqTime,
+      newFotoPath,
+      newFotoUrl,
+      newFoto1Caption,
+      newFoto2Path,
+      newFoto2Url,
+      newFoto2Caption,
+      newSigPemohon,
+      newSigHeadDept,
+      newSigKoorMtc,
+      newAssignTechId,
+      newPicTechIds,
+      newTargetShift,
+    ]
+  );
+
+  const woLocalDraft = useLocalDraftSync({
+    formKey: 'work_order_new',
+    contextId: 'new',
+    data: woDraftData,
+    enabled: canOperate,
+    useIndexedDb: true,
+    isDirty: (d) =>
+      Boolean(
+        d.newAssetId ||
+          d.newObjekNonMesin.trim() ||
+          d.newProblem.trim() ||
+          d.newFotoUrl ||
+          d.newFoto2Url ||
+          d.newPicTechIds.length > 0 ||
+          d.newSigPemohon?.name?.trim()
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.newAssetId === 'string') setNewAssetId(d.newAssetId);
+      if (typeof d.newObjekNonMesin === 'string') setNewObjekNonMesin(d.newObjekNonMesin);
+      if (typeof d.newDepartemen === 'string' && d.newDepartemen) setNewDepartemen(d.newDepartemen);
+      if (typeof d.newLokasiWo === 'string' && d.newLokasiWo) setNewLokasiWo(d.newLokasiWo);
+      if (typeof d.newPriority === 'string') setNewPriority(d.newPriority as WoPriority);
+      if (typeof d.newProblem === 'string') setNewProblem(d.newProblem);
+      if (typeof d.newTargetSelesai === 'string') setNewTargetSelesai(d.newTargetSelesai);
+      if (typeof d.newReqDate === 'string' && d.newReqDate) setNewReqDate(d.newReqDate);
+      if (typeof d.newReqTime === 'string' && d.newReqTime) setNewReqTime(d.newReqTime);
+      if (typeof d.newFotoPath === 'string') setNewFotoPath(d.newFotoPath);
+      if (typeof d.newFotoUrl === 'string') setNewFotoUrl(d.newFotoUrl);
+      if (typeof d.newFoto1Caption === 'string') setNewFoto1Caption(d.newFoto1Caption);
+      if (typeof d.newFoto2Path === 'string') setNewFoto2Path(d.newFoto2Path);
+      if (typeof d.newFoto2Url === 'string') setNewFoto2Url(d.newFoto2Url);
+      if (typeof d.newFoto2Caption === 'string') setNewFoto2Caption(d.newFoto2Caption);
+      if (d.newSigPemohon && typeof d.newSigPemohon === 'object') setNewSigPemohon(d.newSigPemohon);
+      if (d.newSigHeadDept && typeof d.newSigHeadDept === 'object') setNewSigHeadDept(d.newSigHeadDept);
+      if (d.newSigKoorMtc && typeof d.newSigKoorMtc === 'object') setNewSigKoorMtc(d.newSigKoorMtc);
+      if (typeof d.newAssignTechId === 'string') setNewAssignTechId(d.newAssignTechId);
+      if (Array.isArray(d.newPicTechIds)) setNewPicTechIds(d.newPicTechIds);
+      if (typeof d.newTargetShift === 'number') setNewTargetShift(d.newTargetShift);
+      setInputDirty(true);
+    },
+  });
+
+  const handleResetWoDraft = useCallback(() => {
+    if (!window.confirm('Hapus draft lokal Work Order Baru dan mulai dari kosong?')) return;
+    woLocalDraft.clearDraft();
+    setNewAssetId('');
+    setNewObjekNonMesin('');
+    setNewDepartemen('Produksi');
+    setNewLokasiWo('Mesin LBI 1');
+    setNewPriority('Medium');
+    setNewProblem('');
+    setNewTargetSelesai('');
+    setNewFotoPath('');
+    setNewFotoUrl('');
+    setNewFoto1Caption('');
+    setNewFoto2Path('');
+    setNewFoto2Url('');
+    setNewFoto2Caption('');
+    setNewSigPemohon({
+      name: '',
+      department: 'Produksi',
+      signature_url: '',
+      storage_path: '',
+      master_signature_id: null,
+      status: 'Pending',
+    });
+    setNewSigHeadDept({
+      name: '',
+      department: '',
+      signature_url: '',
+      storage_path: '',
+      master_signature_id: null,
+      status: 'Pending',
+    });
+    setNewSigKoorMtc({
+      name: '',
+      department: 'Maintenance',
+      signature_url: '',
+      storage_path: '',
+      master_signature_id: null,
+      status: 'Pending',
+    });
+    setNewAssignTechId('');
+    setNewPicTechIds([]);
+    setNewTargetShift(0);
+    setSkipTeknisiOverride(null);
+    setInputDirty(false);
+  }, [woLocalDraft]);
+
   const saveWoDraftOnCutoff = useCallback(async () => {
     if (!canOperate || !inputDirty) return;
-    if (!newProblem.trim() && !newObjekNonMesin.trim() && !newAssetId && newPicTechIds.length === 0) {
-      return;
-    }
-    const effOpDate = sessionOpDate || new Date().toISOString().slice(0, 10);
-    const effShiftCode = sessionShiftCode || shiftNumberToCode(1);
-    await supabase.rpc('rpc_save_operational_draft', {
-      p_modul: 'work_orders',
-      p_operational_date: effOpDate,
-      p_shift_code: effShiftCode,
-      p_title: newProblem.trim() || newObjekNonMesin.trim() || 'Draft WO Auto-Cutoff',
-      p_pic_technician_ids: newPicTechIds,
-      p_draft_payload: {
-        newAssetId,
-        newObjekNonMesin,
-        newDepartemen,
-        newLokasiWo,
-        newPriority,
-        newProblem,
-        newTargetSelesai,
-        newPicTechIds,
-      },
-    });
-    qc.invalidateQueries({ queryKey: ['work_orders'] });
-    qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
-  }, [
-    canOperate,
-    inputDirty,
-    newAssetId,
-    newDepartemen,
-    newLokasiWo,
-    newObjekNonMesin,
-    newPicTechIds,
-    newPriority,
-    newProblem,
-    newTargetSelesai,
-    qc,
-    sessionOpDate,
-    sessionShiftCode,
-  ]);
+    await woLocalDraft.saveNow();
+  }, [canOperate, inputDirty, woLocalDraft]);
 
   useEffect(() => {
     registerDraftSaver('wo-input', saveWoDraftOnCutoff);
@@ -1133,7 +1241,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                     Laporan masuk berstatus Approval hingga Admin MTC menetapkan tim teknisi.
                   </p>
                 </div>
-                <StatusBadge tone="gold" label="WO v4" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <LocalDraftBadge
+                    hasDraft={woLocalDraft.hasDraft}
+                    lastSavedAt={woLocalDraft.lastSavedAt}
+                    onResetDraft={handleResetWoDraft}
+                    compact
+                  />
+                  <StatusBadge tone="gold" label="WO v4" />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

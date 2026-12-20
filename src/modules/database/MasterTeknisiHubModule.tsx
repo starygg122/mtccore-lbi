@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { canManageShiftSchedule } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { MasterTechnicianModule } from './MasterTechnicianModule';
 import { AturShiftModule } from './AturShiftModule';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
@@ -22,8 +23,10 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({
   const techPerm = useModulePermission('master_tech');
   const canViewList = techPerm.canViewSubMenu('list');
   const canEditShift = canManageShiftSchedule(currentUser?.role) && techPerm.canViewSubMenu('shift');
-  const [activeView, setActiveView] = useState<'list' | 'shift'>(
-    initialSection === 'shift' && canEditShift ? 'shift' : canViewList ? 'list' : 'shift'
+  const [activeView, setActiveView] = usePersistedTabSection<'list' | 'shift'>(
+    parentTab.id,
+    initialSection === 'shift' && canEditShift ? 'shift' : canViewList ? 'list' : 'shift',
+    ['list', 'shift'] as const
   );
 
   useEffect(() => {

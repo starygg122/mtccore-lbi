@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { WorkspaceTab } from '../../stores/useTabStore';
 import { useModulePermission } from '../../hooks/useGranularRbac';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { GudangkuSettingModule } from './GudangkuSettingModule';
 import { GabungExcelModule } from './GabungExcelModule';
 import { MasterVendorModule } from './MasterVendorModule';
@@ -19,7 +20,11 @@ export const MasterSettingsHubModule: React.FC<Props> = ({ parentTab }) => {
   const canExcel = setPerm.canViewSubMenu('excel');
   const canVendor = setPerm.canViewSubMenu('vendor');
 
-  const [activeView, setActiveView] = useState<'setting' | 'excel' | 'vendor'>('setting');
+  const [activeView, setActiveView] = usePersistedTabSection<'setting' | 'excel' | 'vendor'>(
+    parentTab.id,
+    'setting',
+    ['setting', 'excel', 'vendor'] as const
+  );
 
   useEffect(() => {
     const allowed: Array<'setting' | 'excel' | 'vendor'> = [

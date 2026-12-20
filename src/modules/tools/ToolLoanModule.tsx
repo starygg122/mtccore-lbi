@@ -22,6 +22,9 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { calcNextToolCodes } from '../../lib/masterAutoNumber';
 
@@ -33,7 +36,11 @@ type ToolLoanSecView = 'available' | 'active_loans' | 'history';
 
 export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser } = useTabStore();
-  const [secView, setSecView] = useState<ToolLoanSecView>('available');
+  const [secView, setSecView] = usePersistedTabSection<ToolLoanSecView>(
+    parentTab.id,
+    'available',
+    ['available', 'active_loans', 'history'] as const
+  );
   const toolPerm = useModulePermission('tool_loans', secView);
   const canOperate = isOperationalRole(currentUser?.role) && (toolPerm.create || toolPerm.edit);
 
@@ -68,6 +75,48 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const [newLokasi, setNewLokasi] = useState('Workshop MTC');
   const [newTotal, setNewTotal] = useState('1');
   const [newKondisi, setNewKondisi] = useState<'Baik' | 'Perlu Perbaikan' | 'Rusak'>('Baik');
+
+  const borrowDraftData = useMemo(
+    () => ({ borrowQty, borrowTechId, borrowWoId, borrowKeperluan, borrowDue }),
+    [borrowQty, borrowTechId, borrowWoId, borrowKeperluan, borrowDue]
+  );
+  const borrowDraft = useLocalDraftSync({
+    formKey: 'tool_loan_borrow',
+    contextId: borrowTool?.id || 'none',
+    data: borrowDraftData,
+    enabled: Boolean(borrowTool && canOperate),
+    isDirty: (d) => Boolean(d.borrowKeperluan.trim() || d.borrowWoId || d.borrowDue || d.borrowQty !== '1'),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.borrowQty === 'string') setBorrowQty(d.borrowQty);
+      if (typeof d.borrowTechId === 'string') setBorrowTechId(d.borrowTechId);
+      if (typeof d.borrowWoId === 'string') setBorrowWoId(d.borrowWoId);
+      if (typeof d.borrowKeperluan === 'string') setBorrowKeperluan(d.borrowKeperluan);
+      if (typeof d.borrowDue === 'string') setBorrowDue(d.borrowDue);
+    },
+  });
+
+  const addToolDraftData = useMemo(
+    () => ({ newNama, newKategori, newLokasi, newTotal, newKondisi }),
+    [newNama, newKategori, newLokasi, newTotal, newKondisi]
+  );
+  const addToolDraft = useLocalDraftSync({
+    formKey: 'tool_loan_add_tool',
+    contextId: 'new',
+    data: addToolDraftData,
+    enabled: addToolOpen && canOperate,
+    isDirty: (d) => Boolean(d.newNama.trim() || d.newTotal !== '1'),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.newNama === 'string') setNewNama(d.newNama);
+      if (typeof d.newKategori === 'string' && d.newKategori) setNewKategori(d.newKategori);
+      if (typeof d.newLokasi === 'string' && d.newLokasi) setNewLokasi(d.newLokasi);
+      if (typeof d.newTotal === 'string' && d.newTotal) setNewTotal(d.newTotal);
+      if (d.newKondisi === 'Baik' || d.newKondisi === 'Perlu Perbaikan' || d.newKondisi === 'Rusak') {
+        setNewKondisi(d.newKondisi);
+      }
+    },
+  });
 
   const nextNewToolAuto = useMemo(
     () => calcNextToolCodes(tools, toolCategories, newKategori),
@@ -114,6 +163,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         no_wo: wo?.wo_number || '',
         rencana_kembali: borrowDue ? new Date(borrowDue).toISOString() : null,
       });
+      borrowDraft.clearDraft();
       setBorrowTool(null);
       setBorrowQty('1');
       setBorrowKeperluan('');
@@ -153,6 +203,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         jumlah_total: Math.max(1, Number(newTotal) || 1),
         kondisi: newKondisi,
       });
+      addToolDraft.clearDraft();
       setAddToolOpen(false);
       setNewNama('');
     } catch (err: unknown) {
@@ -406,6 +457,19 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       >
         {borrowTool && (
           <form onSubmit={handleBorrowSubmit} className="space-y-3 text-xs">
+            <LocalDraftBadge
+              hasDraft={borrowDraft.hasDraft}
+              lastSavedAt={borrowDraft.lastSavedAt}
+              onResetDraft={() => {
+                borrowDraft.clearDraft();
+                setBorrowQty('1');
+                setBorrowTechId('');
+                setBorrowWoId('');
+                setBorrowKeperluan('');
+                setBorrowDue('');
+              }}
+              compact
+            />
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
                 Teknisi Peminjam (Super Admin dikecualikan)
@@ -556,6 +620,19 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <form onSubmit={handleAddTool} className="space-y-3 text-xs">
+          <LocalDraftBadge
+            hasDraft={addToolDraft.hasDraft}
+            lastSavedAt={addToolDraft.lastSavedAt}
+            onResetDraft={() => {
+              addToolDraft.clearDraft();
+              setNewNama('');
+              setNewKategori('Alat Kerja MTC');
+              setNewLokasi('Workshop MTC');
+              setNewTotal('1');
+              setNewKondisi('Baik');
+            }}
+            compact
+          />
           <div className="grid grid-cols-2 gap-2">
             <AutoCodeField
               label="ID Alat"

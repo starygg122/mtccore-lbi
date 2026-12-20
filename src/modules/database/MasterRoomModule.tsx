@@ -17,6 +17,8 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   calcNextRoomCode,
@@ -56,6 +58,18 @@ export const MasterRoomModule: React.FC = () => {
     location_type: 'Ruangan',
     parent_building_id: '',
     is_active: true,
+  });
+
+  const roomDraft = useLocalDraftSync({
+    formKey: 'master_room',
+    contextId: form.id || 'new',
+    data: form,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.room_name.trim() || d.parent_building_id),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setForm((prev) => ({ ...prev, ...d }));
+    },
   });
 
   const selectedBuilding = useMemo(
@@ -461,6 +475,7 @@ export const MasterRoomModule: React.FC = () => {
                       : form.parent_building_id,
                     is_active: form.is_active,
                   });
+                  roomDraft.clearDraft();
                   setDrawerOpen(false);
                 } catch (err: unknown) {
                   alert('Gagal menyimpan lokasi: ' + getErrorMessage(err));
@@ -476,6 +491,21 @@ export const MasterRoomModule: React.FC = () => {
         }
       >
         <div className="space-y-3.5 text-xs">
+          <LocalDraftBadge
+            hasDraft={roomDraft.hasDraft}
+            lastSavedAt={roomDraft.lastSavedAt}
+            onResetDraft={() => {
+              roomDraft.clearDraft();
+              setForm({
+                room_code: '',
+                room_name: '',
+                location_type: 'Ruangan',
+                parent_building_id: '',
+                is_active: true,
+              });
+            }}
+            compact
+          />
           <div>
             <label className="text-[11px] font-medium text-amber-700 dark:text-amber-300 block mb-1">
               1. Pilih Gedung *

@@ -37,6 +37,12 @@ import { useTabScroll } from '../../components/layout/tabScrollContext';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import {
+  buildLocalDraftKey,
+  clearLocalDraftDirect,
+  loadLocalDraftDirect,
+  saveLocalDraftDirect,
+} from '../../hooks/useLocalDraft';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
@@ -337,12 +343,27 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     null
   );
 
-  // Unique localStorage key per schedule ID + frequency
+  // Unique local key per userId + schedule ID + frequency (IndexedDB backed)
   const localDraftStorageKey = useMemo(() => {
     const idPart = resolvedPlan?.id || planId || resolvedAsset?.id || machineId || defaultMesin || 'adhoc';
     const datePart = targetDate || defaultDate || 'today';
-    return `${LOCAL_DRAFT_PREFIX}${idPart}:${execFreq}:${datePart}`;
-  }, [resolvedPlan?.id, planId, resolvedAsset?.id, machineId, defaultMesin, execFreq, targetDate, defaultDate]);
+    return buildLocalDraftKey(
+      currentUser?.id || currentUser?.username,
+      'pm_checklist',
+      `${idPart}_${execFreq}_${datePart}`
+    );
+  }, [
+    currentUser?.id,
+    currentUser?.username,
+    resolvedPlan?.id,
+    planId,
+    resolvedAsset?.id,
+    machineId,
+    defaultMesin,
+    execFreq,
+    targetDate,
+    defaultDate,
+  ]);
 
   const localDraftHydratedKeyRef = useRef<string>('');
   const serverDraftHydratedRef = useRef(false);
@@ -352,7 +373,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     onDirtyChange?.(formDirty && !submittedPayload);
   }, [formDirty, submittedPayload, onDirtyChange]);
 
-  // 1. Hydrate from localStorage Auto-Save Draft per Schedule ID
+  // 1. Hydrate from Local Auto-Save Draft (IndexedDB/localStorage) per User + Schedule ID
   useEffect(() => {
     if (loadingAssets || loadingPlans || loadingTemplates) return;
     if (serverDraftId) return;
@@ -360,12 +381,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     localDraftHydratedKeyRef.current = localDraftStorageKey;
 
     let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
+    void loadLocalDraftDirect<LocalStoragePmDraftV2>(localDraftStorageKey, true).then((envelope) => {
+      if (cancelled || !envelope?.data) return;
       try {
-        const raw = localStorage.getItem(localDraftStorageKey);
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as LocalStoragePmDraftV2;
+        const parsed = envelope.data;
         if (!parsed || parsed.version !== 2) return;
 
         if (parsed.execCatatan) setExecCatatan(parsed.execCatatan);
@@ -380,16 +399,17 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         if (parsed.answersByKey && typeof parsed.answersByKey === 'object') {
           setUserEditsByKey((prev) => ({ ...prev, ...parsed.answersByKey }));
         }
-        const savedDate = new Date(parsed.savedAtIso);
+        const savedDate = new Date(parsed.savedAtIso || envelope.savedAt);
         const hhmm = Number.isFinite(savedDate.getTime())
           ? `${String(savedDate.getHours()).padStart(2, '0')}:${String(savedDate.getMinutes()).padStart(2, '0')}`
           : '';
+        setLastLocalSavedHHMM(hhmm || null);
         setDraftNotice(
-          `Progres draft otomatis dipulihkan${hhmm ? ` (tersimpan pukul ${hhmm})` : ''}.`
+          `Progres draft lokal dipulihkan${hhmm ? ` (tersimpan pukul ${hhmm})` : ''}.`
         );
         setFormDirty(true);
       } catch {
-        // Ignore malformed localStorage entry
+        // Ignore malformed entry
       }
     });
 
@@ -482,11 +502,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           autoWoOnNg,
           answersByKey,
         };
-        localStorage.setItem(localDraftStorageKey, JSON.stringify(payload));
-        const now = new Date();
-        setLastLocalSavedHHMM(
-          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-        );
+        void saveLocalDraftDirect(localDraftStorageKey, payload, true).then((ts) => {
+          if (!ts) return;
+          const now = new Date(ts);
+          setLastLocalSavedHHMM(
+            `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+          );
+        });
       } catch {
         // Ignore storage quota errors
       }
@@ -511,40 +533,54 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     localDraftStorageKey,
   ]);
 
-  // 4. Server Shift Hard Cutoff Draft Saver
+  // 4. Local-Only Cutoff Draft Saver (tidak lagi disinkronkan ke DB sebelum final submit)
   const saveServerDraftInternal = useCallback(
     async (isAutoCutoff: boolean) => {
       if (!canOperate || submittedPayload) return;
       if (isAutoCutoff && !formDirty) return;
       if (!execMesin.trim() && answers.length === 0) return;
 
-      const effOpDate = operationalDate || wibDate;
-      const effShiftCode = activeShiftCode || shiftNumberToCode(execShift);
-
-      await supabase.rpc('rpc_save_operational_draft', {
-        p_modul: 'pm_histories',
-        p_operational_date: effOpDate,
-        p_shift_code: effShiftCode,
-        p_title: execMesin.trim() || 'Draft Checklist PM',
-        p_pic_technician_ids: execPicTechIds,
-        p_draft_payload: {
-          selectedPlanId: resolvedPlan?.id || planId || '',
-          execAssetId: resolvedAsset?.id || machineId || '',
-          execMesin: execMesin.trim(),
-          execLokasi,
-          execFreq,
-          execDate: execDate || effOpDate,
-          execPicTechIds,
-          execCatatan,
-          answers,
-        },
+      const answersByKey: LocalStoragePmDraftV2['answersByKey'] = {};
+      answers.forEach((ans, idx) => {
+        const key = ans.template_id || `${execFreq}:${ans.kode}:${idx}`;
+        answersByKey[key] = {
+          status: ans.status,
+          nilai: ans.nilai || '',
+          ada_temuan: Boolean(ans.ada_temuan),
+          catatan: ans.catatan || '-',
+          foto_path: ans.foto_path || '',
+          foto_url: ans.foto_url || '',
+        };
       });
-      qc.invalidateQueries({ queryKey: ['pm_histories'] });
-      qc.invalidateQueries({ queryKey: ['shift_drafts_banner'] });
+
+      const payload: LocalStoragePmDraftV2 = {
+        version: 2,
+        savedAtIso: new Date().toISOString(),
+        execMesin,
+        execLokasi,
+        execFreq,
+        execDate,
+        execShift,
+        execPicTechIds,
+        execTek1,
+        execTek2,
+        execTek3,
+        execCatatan,
+        autoWoOnNg,
+        answersByKey,
+      };
+
+      const ts = await saveLocalDraftDirect(localDraftStorageKey, payload, true);
+      if (ts) {
+        const now = new Date(ts);
+        setLastLocalSavedHHMM(
+          `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+        );
+      }
     },
     [
-      activeShiftCode,
       answers,
+      autoWoOnNg,
       canOperate,
       execCatatan,
       execDate,
@@ -553,15 +589,12 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       execMesin,
       execPicTechIds,
       execShift,
+      execTek1,
+      execTek2,
+      execTek3,
       formDirty,
-      machineId,
-      operationalDate,
-      planId,
-      qc,
-      resolvedAsset?.id,
-      resolvedPlan?.id,
+      localDraftStorageKey,
       submittedPayload,
-      wibDate,
     ]
   );
 
@@ -575,10 +608,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     setSavingDraft(true);
     try {
       await saveServerDraftInternal(false);
-      setDraftNotice('Draft checklist berhasil disimpan ke sesi shift aktif.');
-      showRealtimeToast('Draft shift PM berhasil disimpan.', 'info', 3000);
+      setDraftNotice('Draft checklist tersimpan lokal di perangkat ini.');
+      showRealtimeToast('Draft lokal PM berhasil disimpan di perangkat ini.', 'info', 2800);
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal menyimpan draft shift.');
+      alert(err instanceof Error ? err.message : 'Gagal menyimpan draft lokal.');
     } finally {
       setSavingDraft(false);
     }
@@ -587,7 +620,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const handleResetLocalDraft = () => {
     if (!window.confirm('Bersihkan seluruh isian draft sementara pada jadwal ini?')) return;
     try {
-      localStorage.removeItem(localDraftStorageKey);
+      void clearLocalDraftDirect(localDraftStorageKey);
     } catch {
       // ignore
     }
@@ -867,7 +900,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
       // Bersihkan auto-save draft localStorage setelah submit berhasil
       try {
-        localStorage.removeItem(localDraftStorageKey);
+        void clearLocalDraftDirect(localDraftStorageKey);
       } catch {
         // ignore
       }

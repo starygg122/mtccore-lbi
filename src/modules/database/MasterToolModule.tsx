@@ -16,6 +16,8 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { calcNextToolCodes, normalizeUppercaseCode } from '../../lib/masterAutoNumber';
 
@@ -65,6 +67,19 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
     kondisi: 'Baik',
     catatan: '',
     is_active: true,
+  });
+
+  const toolDraft = useLocalDraftSync<Partial<ToolMasterRecord>>({
+    formKey: 'master_tool',
+    contextId: formState.id || 'new',
+    data: formState,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.nama_alat?.trim() || d.kode_sku_accurate?.trim() || d.catatan?.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setFormState((prev) => ({ ...prev, ...d }));
+      setFormDirty(true);
+    },
   });
 
   useEffect(() => {
@@ -205,6 +220,7 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
         is_active: formState.is_active ?? true,
         created_by: formState.id ? undefined : currentUser?.id,
       });
+      toolDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -429,6 +445,29 @@ export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
         }
       >
         <form onSubmit={handleSave} className="space-y-3.5">
+          <LocalDraftBadge
+            hasDraft={toolDraft.hasDraft}
+            lastSavedAt={toolDraft.lastSavedAt}
+            onResetDraft={() => {
+              toolDraft.clearDraft();
+              setFormState({
+                id_item: '',
+                kode_alat: '',
+                kode_prefix: 'ALT',
+                kode_sku_accurate: '',
+                nama_alat: '',
+                kategori: defaultToolCategory,
+                lokasi_simpan: 'Workshop MTC',
+                jumlah_total: 1,
+                jumlah_tersedia: 1,
+                kondisi: 'Baik',
+                catatan: '',
+                is_active: true,
+              });
+              setFormDirty(false);
+            }}
+            compact
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AutoCodeField
               label="ID Alat (Index Tools)"

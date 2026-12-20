@@ -22,6 +22,9 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -85,7 +88,11 @@ function reconcileTone(st: ReconcileStatus): MierukaStatusTone {
 
 export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSection = 'stock' }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const [section, setSection] = useState<InventorySection>(initialSection);
+  const [section, setSection] = usePersistedTabSection<InventorySection>(
+    parentTab.id,
+    initialSection,
+    ['stock', 'accurate', 'mutations', 'opname', 'uom', 'usage'] as const
+  );
   const invPerm = useModulePermission('gdk_stock', section);
   const canOperate = isOperationalRole(currentUser?.role) && (invPerm.create || invPerm.edit);
   const canApprove = canApproveGudang(currentUser?.role) && (invPerm.create || invPerm.edit);
@@ -192,6 +199,53 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
   const [opFisikMap, setOpFisikMap] = useState<Record<string, string>>({});
   const [opCatatanMap, setOpCatatanMap] = useState<Record<string, string>>({});
   const [selectedOpname, setSelectedOpname] = useState<StockOpname | null>(null);
+
+  // --- Local Drafts (Per-Device + Per-Account) for Reservasi & Stock Opname ---
+  const rsvDraftData = useMemo(
+    () => ({ rsvPartId, rsvQty, rsvUntuk, rsvNotes }),
+    [rsvPartId, rsvQty, rsvUntuk, rsvNotes]
+  );
+  const rsvDraft = useLocalDraftSync({
+    formKey: 'gudang_rsv_create',
+    contextId: 'new',
+    data: rsvDraftData,
+    enabled: isRsvFormOpen && canOperate,
+    isDirty: (d) => Boolean(d.rsvPartId || d.rsvUntuk.trim() || d.rsvNotes.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.rsvPartId === 'string') setRsvPartId(d.rsvPartId);
+      if (typeof d.rsvQty === 'number' && d.rsvQty > 0) setRsvQty(d.rsvQty);
+      if (typeof d.rsvUntuk === 'string') setRsvUntuk(d.rsvUntuk);
+      if (typeof d.rsvNotes === 'string') setRsvNotes(d.rsvNotes);
+    },
+  });
+
+  const opnameDraftData = useMemo(
+    () => ({ opAuditName, opAuditDate, opAuditNotes, opFisikMap, opCatatanMap }),
+    [opAuditName, opAuditDate, opAuditNotes, opFisikMap, opCatatanMap]
+  );
+  const opnameDraft = useLocalDraftSync({
+    formKey: 'gudang_stock_opname',
+    contextId: 'new',
+    data: opnameDraftData,
+    enabled: isOpnameFormOpen && canApprove,
+    useIndexedDb: true,
+    isDirty: (d) =>
+      Boolean(
+        d.opAuditName.trim() ||
+          d.opAuditNotes.trim() ||
+          Object.values(d.opFisikMap || {}).some((v) => v.trim() !== '')
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.opAuditName === 'string') setOpAuditName(d.opAuditName);
+      if (typeof d.opAuditDate === 'string' && d.opAuditDate) setOpAuditDate(d.opAuditDate);
+      if (typeof d.opAuditNotes === 'string') setOpAuditNotes(d.opAuditNotes);
+      if (d.opFisikMap && typeof d.opFisikMap === 'object') setOpFisikMap(d.opFisikMap);
+      if (d.opCatatanMap && typeof d.opCatatanMap === 'object') setOpCatatanMap(d.opCatatanMap);
+      setTabDirty(parentTab.id, true);
+    },
+  });
 
   // --- Section 5: Laporan Penggunaan & Profil Pengambil ---
   const [usageView, setUsageView] = useState<'pengambil' | 'mesin'>('pengambil');
@@ -367,6 +421,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         untuk: rsvUntuk.trim(),
         keterangan: rsvNotes.trim(),
       });
+      rsvDraft.clearDraft();
       setIsRsvFormOpen(false);
       setRsvPartId('');
       setRsvQty(1);
@@ -447,6 +502,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         keterangan: opAuditNotes.trim(),
         items: filledOpnameItems,
       });
+      opnameDraft.clearDraft();
       setIsOpnameFormOpen(false);
       setTabDirty(parentTab.id, false);
       setFeedback({
@@ -1963,6 +2019,18 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         }
       >
         <form onSubmit={handleCreateReservation} className="space-y-3">
+          <LocalDraftBadge
+            hasDraft={rsvDraft.hasDraft}
+            lastSavedAt={rsvDraft.lastSavedAt}
+            onResetDraft={() => {
+              rsvDraft.clearDraft();
+              setRsvPartId('');
+              setRsvQty(1);
+              setRsvUntuk('');
+              setRsvNotes('');
+            }}
+            compact
+          />
           <div>
             <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
             <SearchableSelect
@@ -2027,9 +2095,24 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         size="xl"
         isDirty={isOpnameFormOpen}
         footerLeft={
-          <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
-            Terisi: <strong className="text-amber-800 dark:text-amber-300">{filledOpnameItems.length}</strong> item
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-[#475569] dark:text-slate-400 tabular-nums">
+              Terisi: <strong className="text-amber-800 dark:text-amber-300">{filledOpnameItems.length}</strong> item
+            </span>
+            <LocalDraftBadge
+              hasDraft={opnameDraft.hasDraft}
+              lastSavedAt={opnameDraft.lastSavedAt}
+              onResetDraft={() => {
+                opnameDraft.clearDraft();
+                setOpAuditName('');
+                setOpAuditNotes('');
+                setOpFisikMap({});
+                setOpCatatanMap({});
+                setTabDirty(parentTab.id, false);
+              }}
+              compact
+            />
+          </div>
         }
         footer={
           <>

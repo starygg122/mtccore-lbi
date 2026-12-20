@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  useDeleteWorkOrder,
   useUpdateWoTargetShift,
   useWorkOrdersV4,
   type WorkOrderV4,
@@ -26,6 +27,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 
 function woStatusTone(status: string): MierukaStatusTone {
   switch (status) {
@@ -55,11 +57,13 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const canOperate = isOperationalRole(currentUser?.role);
   const canAdmin = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
 
   const { data: rules = [] } = useShiftRulesConfig();
   const { wibDate, wibTimeShort } = useServerTime(30_000);
   const { data: workOrders = [], isLoading } = useWorkOrdersV4();
   const updateTargetShift = useUpdateWoTargetShift();
+  const deleteWorkOrder = useDeleteWorkOrder();
   const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
 
   const activeShiftNo = useMemo(
@@ -78,6 +82,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const [editingTargetMap, setEditingTargetMap] = useState<Record<string, number>>({});
   const [escalationTarget, setEscalationTarget] = useState<WorkOrderV4 | null>(null);
   const [pendingSigTarget, setPendingSigTarget] = useState<WorkOrderV4 | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkOrderV4 | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const allOutstandingWos = useMemo(
@@ -155,6 +160,21 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
       });
     } catch (err) {
       setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal memperbarui Target Shift WO.') });
+    }
+  };
+
+  const handleConfirmDeleteWo = async () => {
+    if (!canAdmin || !deleteTarget) return;
+    setNotice(null);
+    const woNo = deleteTarget.wo_number;
+    try {
+      await deleteWorkOrder.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+      const msg = `Work Order ${woNo} berhasil dihapus permanen.`;
+      setNotice({ type: 'ok', text: msg });
+      showRealtimeToast(msg, 'info', 3000);
+    } catch (err) {
+      setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal menghapus Work Order.') });
     }
   };
 
@@ -392,6 +412,17 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                     >
                       Proses di Work Order
                     </TactileButton>
+                    {canAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(w)}
+                        title="Hapus Outstanding WO (Admin / Super Admin)"
+                        aria-label={`Hapus Work Order ${w.wo_number}`}
+                        className="luxury-tactile p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer inline-flex items-center justify-center"
+                      >
+                        <FlaticonIcon name="trash" size="xs" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -433,6 +464,58 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
           }
           currentTargetShift={escalationTarget.target_shift}
         />
+      )}
+
+      {/* Modal Konfirmasi Hapus Permanen WO (Admin / Super Admin only) */}
+      {canAdmin && (
+        <DraggableModal
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          title="Konfirmasi Hapus Outstanding WO"
+          icon="trash"
+          size="sm"
+          footer={
+            <>
+              <TactileButton
+                variant="secondary"
+                onClick={() => setDeleteTarget(null)}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                Batal
+              </TactileButton>
+              <TactileButton
+                variant="danger"
+                icon="trash"
+                disabled={deleteWorkOrder.isPending}
+                onClick={() => void handleConfirmDeleteWo()}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                {deleteWorkOrder.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+              </TactileButton>
+            </>
+          }
+        >
+          <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Yakin ingin menghapus item ini secara permanen?
+            </p>
+            {deleteTarget && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
+                <p className="font-mono font-bold text-rose-700 dark:text-rose-300">
+                  {deleteTarget.wo_number}
+                </p>
+                <p className="text-[11px] text-[#0f172a] dark:text-slate-200 line-clamp-2">
+                  {deleteTarget.master_assets?.asset_name ||
+                    deleteTarget.objek_non_mesin ||
+                    deleteTarget.problem_description}
+                </p>
+              </div>
+            )}
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Tindakan ini tidak dapat dibatalkan dan akan menghapus Work Order dari database.
+            </p>
+          </div>
+        </DraggableModal>
       )}
     </div>
   );

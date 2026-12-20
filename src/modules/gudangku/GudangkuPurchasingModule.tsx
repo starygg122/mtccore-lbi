@@ -28,6 +28,9 @@ import { SecondarySidebar, type SecBarItem } from '../../components/layout/Secon
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, type VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
@@ -153,7 +156,11 @@ function createEmptyPrLines(count = 3): PrDraftLine[] {
 
 export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const [section, setSection] = useState<PurchasingSection>('pr');
+  const [section, setSection] = usePersistedTabSection<PurchasingSection>(
+    parentTab.id,
+    'pr',
+    ['pr', 'po_ro', 'history'] as const
+  );
   const purchPerm = useModulePermission('gdk_purchasing', section);
   const canOperate = isOperationalRole(currentUser?.role) && (purchPerm.create || purchPerm.edit);
   const canApprove = canApproveGudang(currentUser?.role) && (purchPerm.create || purchPerm.edit);
@@ -263,6 +270,104 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
   const [roDate, setRoDate] = useState(() => todayIso());
   const [roNotes, setRoNotes] = useState('');
   const [roQtyMap, setRoQtyMap] = useState<Record<string, number>>({});
+
+  // --- Local Drafts (Per-Device + Per-Account) for PR, PO, RO ---
+  const prInlineDraftData = useMemo(
+    () => ({ prDate, prDiajukanOleh, prProyek, prLines }),
+    [prDate, prDiajukanOleh, prProyek, prLines]
+  );
+  const prInlineDraft = useLocalDraftSync({
+    formKey: 'gudang_pr_inline',
+    contextId: 'new',
+    data: prInlineDraftData,
+    enabled: canOperate,
+    isDirty: (d) =>
+      Boolean(
+        d.prProyek.trim() ||
+          d.prLines.some((l) => Boolean(l.sparepart_id || l.nama_barang.trim() || l.query.trim() || l.qty.trim()))
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.prDate === 'string' && d.prDate) setPrDate(d.prDate);
+      if (typeof d.prDiajukanOleh === 'string' && d.prDiajukanOleh) setPrDiajukanOleh(d.prDiajukanOleh);
+      if (typeof d.prProyek === 'string') setPrProyek(d.prProyek);
+      if (Array.isArray(d.prLines) && d.prLines.length > 0) setPrLines(d.prLines);
+      setTabDirty(parentTab.id, true);
+    },
+  });
+
+  const poFormDraftData = useMemo(
+    () => ({
+      poDocParts,
+      poDate,
+      poEstTiba,
+      poVendorId,
+      poPpnEnabled,
+      poPpnPct,
+      poNomorPa,
+      poTglPa,
+      poNotes,
+      poLines,
+    }),
+    [
+      poDocParts,
+      poDate,
+      poEstTiba,
+      poVendorId,
+      poPpnEnabled,
+      poPpnPct,
+      poNomorPa,
+      poTglPa,
+      poNotes,
+      poLines,
+    ]
+  );
+  const poFormDraft = useLocalDraftSync({
+    formKey: 'gudang_po_create',
+    contextId: poSourcePrId || 'new',
+    data: poFormDraftData,
+    enabled: isPoFormOpen && canApprove,
+    isDirty: (d) =>
+      Boolean(
+        d.poVendorId ||
+          d.poNotes.trim() ||
+          d.poNomorPa.trim() ||
+          d.poLines.some((l) => Number(l.harga_satuan) > 0)
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (d.poDocParts) setPoDocParts(d.poDocParts);
+      if (typeof d.poDate === 'string' && d.poDate) setPoDate(d.poDate);
+      if (typeof d.poEstTiba === 'string') setPoEstTiba(d.poEstTiba);
+      if (typeof d.poVendorId === 'string') setPoVendorId(d.poVendorId);
+      if (typeof d.poPpnEnabled === 'boolean') setPoPpnEnabled(d.poPpnEnabled);
+      if (typeof d.poPpnPct === 'number') setPoPpnPct(d.poPpnPct);
+      if (typeof d.poNomorPa === 'string') setPoNomorPa(d.poNomorPa);
+      if (typeof d.poTglPa === 'string') setPoTglPa(d.poTglPa);
+      if (typeof d.poNotes === 'string') setPoNotes(d.poNotes);
+      if (Array.isArray(d.poLines) && d.poLines.length > 0) setPoLines(d.poLines);
+    },
+  });
+
+  const roFormDraftData = useMemo(
+    () => ({ roDocParts, roDate, roNotes, roQtyMap }),
+    [roDocParts, roDate, roNotes, roQtyMap]
+  );
+  const roFormDraft = useLocalDraftSync({
+    formKey: 'gudang_ro_receive',
+    contextId: selectedPo?.id || 'none',
+    data: roFormDraftData,
+    enabled: Boolean(roFormOpen && selectedPo && canApprove),
+    isDirty: (d) =>
+      Boolean(d.roNotes.trim() || Object.values(d.roQtyMap || {}).some((q) => Number(q) > 0)),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (d.roDocParts) setRoDocParts(d.roDocParts);
+      if (typeof d.roDate === 'string' && d.roDate) setRoDate(d.roDate);
+      if (typeof d.roNotes === 'string') setRoNotes(d.roNotes);
+      if (d.roQtyMap && typeof d.roQtyMap === 'object') setRoQtyMap(d.roQtyMap);
+    },
+  });
   const [roUomMap, setRoUomMap] = useState<Record<string, { satuan: string; uom_id: string | null }>>({});
   const [closePoReason, setClosePoReason] = useState('');
   const [correctingRoItem, setCorrectingRoItem] = useState<ReceivingOrderItem | null>(null);
@@ -337,6 +442,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
           keterangan: l.keterangan.trim(),
         })),
       });
+      prInlineDraft.clearDraft();
       setPrLines(createEmptyPrLines(3));
       setPrProyek('');
       setTabDirty(parentTab.id, false);
@@ -587,6 +693,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
           lacak_terima: true,
         })),
       });
+      poFormDraft.clearDraft();
       setIsPoFormOpen(false);
       setTabDirty(parentTab.id, false);
       setFeedback({ type: 'ok', text: `PO ${res.nomor_po} berhasil dibuat (${formatRupiah(res.total)}).` });
@@ -619,6 +726,7 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
         keterangan: roNotes.trim(),
         items,
       });
+      roFormDraft.clearDraft();
       setRoFormOpen(false);
       setFeedback({
         type: 'ok',
@@ -1140,7 +1248,20 @@ export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
                 ? 'Purchase Order (PO) & Receiving Order (RO)'
                 : 'History Pembelian'}
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {section === 'pr' && (
+              <LocalDraftBadge
+                hasDraft={prInlineDraft.hasDraft}
+                lastSavedAt={prInlineDraft.lastSavedAt}
+                onResetDraft={() => {
+                  prInlineDraft.clearDraft();
+                  setPrProyek('');
+                  setPrLines(createEmptyPrLines(3));
+                  setTabDirty(parentTab.id, false);
+                }}
+                compact
+              />
+            )}
             {section === 'po_ro' && canApprove && (
               <TactileButton
                 variant="gold"

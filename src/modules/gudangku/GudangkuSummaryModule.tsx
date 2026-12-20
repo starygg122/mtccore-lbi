@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { useGranularRbac, useModulePermission } from '../../hooks/useGranularRbac';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useSpareparts } from '../../hooks/useCmmsQueries';
 import {
   usePurchaseOrders,
@@ -31,12 +32,16 @@ interface Props {
 
 type SummarySection = 'money_expense' | 'gudangku' | 'vendor_rating';
 
-export const GudangkuSummaryModule: React.FC<Props> = () => {
+export const GudangkuSummaryModule: React.FC<Props> = ({ parentTab }) => {
   const { openTab } = useTabStore();
   const { canViewModule } = useGranularRbac();
   const canOpenPurchasing = canViewModule('gdk_purchasing');
 
-  const [section, setSection] = useState<SummarySection>('money_expense');
+  const [section, setSection] = usePersistedTabSection<SummarySection>(
+    parentTab.id,
+    'money_expense',
+    ['money_expense', 'gudangku', 'vendor_rating'] as const
+  );
   const sumPerm = useModulePermission('gdk_summary', section);
   const [secCollapsed, setSecCollapsed] = useState(false);
 

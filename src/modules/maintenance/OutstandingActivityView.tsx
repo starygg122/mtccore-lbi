@@ -6,6 +6,7 @@ import {
   useActiveShiftHandoverBanners,
   useActivityLogsFr43,
   useActivityOutstandings,
+  useDeleteActivityOutstanding,
   useOverrideOutstandingShift,
   useSyncMissedOutstandings,
 } from '../../hooks/useActivityFr43Queries';
@@ -27,6 +28,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { DraggableModal } from '../../components/ui/DraggableModal';
 
 export const OutstandingWoPlaceholder: React.FC = () => (
   <div className="w-full px-3 sm:px-5 lg:px-6 py-8">
@@ -51,6 +53,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
 
   const { data: rules = [] } = useShiftRulesConfig();
   const { wibDate, wibTimeShort } = useServerTime(30_000);
@@ -58,6 +61,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const { data: activities = [] } = useActivityLogsFr43();
   const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
   const overrideShift = useOverrideOutstandingShift();
+  const deleteOutstanding = useDeleteActivityOutstanding();
   const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
 
   const activeShiftNo = useMemo(
@@ -74,6 +78,10 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const [showDone, setShowDone] = useState(false);
   const [editingTargetMap, setEditingTargetMap] = useState<Record<string, number>>({});
   const [escalationTarget, setEscalationTarget] = useState<{
+    out: ActivityOutstandingRecord;
+    title: string;
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
     out: ActivityOutstandingRecord;
     title: string;
   } | null>(null);
@@ -197,6 +205,24 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
       setNotice({
         type: 'err',
         text: getErrorMessage(err, 'Gagal memperbarui Target Shift Outstanding.'),
+      });
+    }
+  };
+
+  const handleConfirmDeleteOutstanding = async () => {
+    if (!canOverride || !deleteTarget) return;
+    setNotice(null);
+    const targetCode = deleteTarget.out.outstanding_code;
+    try {
+      await deleteOutstanding.mutateAsync(deleteTarget.out.id);
+      setDeleteTarget(null);
+      const msg = `Item Outstanding ${targetCode} berhasil dihapus permanen.`;
+      setNotice({ type: 'ok', text: msg });
+      showRealtimeToast(msg, 'info', 3000);
+    } catch (err) {
+      setNotice({
+        type: 'err',
+        text: getErrorMessage(err, 'Gagal menghapus item Outstanding.'),
       });
     }
   };
@@ -404,34 +430,52 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                     Update: {String(o.updated_at || o.created_at).slice(0, 10)}
                   </span>
 
-                  {o.status === 'Open' && canOperate && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {o.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {o.status === 'Open' && canOperate && (
+                      <>
+                        {o.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (
+                          <TactileButton
+                            variant="obsidian"
+                            icon="exchange"
+                            onClick={() =>
+                              setEscalationTarget({
+                                out: o,
+                                title: `${displayTitle} — ${displayIssue}`,
+                              })
+                            }
+                            className="px-3 py-1.5 text-xs"
+                          >
+                            Kendala / Oper Shift
+                          </TactileButton>
+                        )}
                         <TactileButton
-                          variant="obsidian"
-                          icon="exchange"
-                          onClick={() =>
-                            setEscalationTarget({
-                              out: o,
-                              title: `${displayTitle} — ${displayIssue}`,
-                            })
-                          }
-                          className="px-3 py-1.5 text-xs"
+                          variant="gold"
+                          onClick={() => handleContinue(o, latest)}
+                          icon="play"
+                          iconVariant="sr"
+                          className="px-3.5 py-1.5 text-xs"
                         >
-                          Kendala / Oper Shift
+                          Lanjutkan
                         </TactileButton>
-                      )}
-                      <TactileButton
-                        variant="gold"
-                        onClick={() => handleContinue(o, latest)}
-                        icon="play"
-                        iconVariant="sr"
-                        className="px-3.5 py-1.5 text-xs"
+                      </>
+                    )}
+                    {canOverride && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            out: o,
+                            title: `${displayTitle} — ${displayIssue}`,
+                          })
+                        }
+                        title="Hapus Outstanding (Admin / Super Admin)"
+                        aria-label={`Hapus Outstanding ${o.outstanding_code}`}
+                        className="luxury-tactile p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer inline-flex items-center justify-center"
                       >
-                        Lanjutkan
-                      </TactileButton>
-                    </div>
-                  )}
+                        <FlaticonIcon name="trash" size="xs" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -450,6 +494,56 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
           itemTitle={escalationTarget.title}
           currentTargetShift={escalationTarget.out.target_shift}
         />
+      )}
+
+      {/* Modal Konfirmasi Hapus Permanen (Admin / Super Admin only) */}
+      {canOverride && (
+        <DraggableModal
+          open={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          title="Konfirmasi Hapus Outstanding"
+          icon="trash"
+          size="sm"
+          footer={
+            <>
+              <TactileButton
+                variant="secondary"
+                onClick={() => setDeleteTarget(null)}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                Batal
+              </TactileButton>
+              <TactileButton
+                variant="danger"
+                icon="trash"
+                disabled={deleteOutstanding.isPending}
+                onClick={() => void handleConfirmDeleteOutstanding()}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                {deleteOutstanding.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+              </TactileButton>
+            </>
+          }
+        >
+          <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              Yakin ingin menghapus item ini secara permanen?
+            </p>
+            {deleteTarget && (
+              <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
+                <p className="font-mono font-bold text-rose-700 dark:text-rose-300">
+                  {deleteTarget.out.outstanding_code}
+                </p>
+                <p className="text-[11px] text-[#0f172a] dark:text-slate-200 line-clamp-2">
+                  {deleteTarget.title}
+                </p>
+              </div>
+            )}
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Tindakan ini tidak dapat dibatalkan dan akan langsung menghapus item dari daftar Outstanding.
+            </p>
+          </div>
+        </DraggableModal>
       )}
     </div>
   );

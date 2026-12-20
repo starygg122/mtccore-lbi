@@ -23,6 +23,9 @@ import { formatMonthYearId } from '../../lib/dateFormat';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { SignatureCanvas, type SignatureUploadResult } from '../../components/ui/SignatureCanvas';
 import {
@@ -106,7 +109,11 @@ const DAY_HEADERS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) => {
   const { currentUser, setTabDirty } = useTabStore();
-  const [section, setSection] = useState<ReqSection>('requests');
+  const [section, setSection] = usePersistedTabSection<ReqSection>(
+    parentTab.id,
+    'requests',
+    ['requests', 'dit_rit', 'calendar'] as const
+  );
   const reqPerm = useModulePermission('gdk_request', section);
   const canOperate = isOperationalRole(currentUser?.role) && (reqPerm.create || reqPerm.edit);
   const canApprove = canApproveGudang(currentUser?.role) && (reqPerm.create || reqPerm.edit);
@@ -155,6 +162,69 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
   const [reqNotes, setReqNotes] = useState('');
   const [reqPemohonTtd, setReqPemohonTtd] = useState<SignatureUploadResult | null>(null);
   const [reqLines, setReqLines] = useState<ReqDraftLine[]>([]);
+
+  const matReqDraftData = useMemo(
+    () => ({
+      reqDate,
+      reqArea,
+      reqDivisi,
+      reqPrioritas,
+      reqShift,
+      reqTechId,
+      reqTechName,
+      reqAssetId,
+      reqWoMesin,
+      reqNotes,
+      reqPemohonTtd,
+      reqLines,
+    }),
+    [
+      reqDate,
+      reqArea,
+      reqDivisi,
+      reqPrioritas,
+      reqShift,
+      reqTechId,
+      reqTechName,
+      reqAssetId,
+      reqWoMesin,
+      reqNotes,
+      reqPemohonTtd,
+      reqLines,
+    ]
+  );
+
+  const matReqDraft = useLocalDraftSync({
+    formKey: 'gudang_material_request',
+    contextId: 'new',
+    data: matReqDraftData,
+    enabled: isReqFormOpen && canOperate,
+    useIndexedDb: true,
+    isDirty: (d) =>
+      Boolean(
+        d.reqNotes.trim() ||
+          d.reqAssetId ||
+          d.reqWoMesin.trim() ||
+          d.reqPemohonTtd ||
+          d.reqLines.some((ln) => ln.sparepart_id || ln.nama_barang.trim())
+      ),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      if (typeof d.reqDate === 'string' && d.reqDate) setReqDate(d.reqDate);
+      if (typeof d.reqArea === 'string' && d.reqArea) setReqArea(d.reqArea);
+      if (typeof d.reqDivisi === 'string' && d.reqDivisi) setReqDivisi(d.reqDivisi);
+      if (d.reqPrioritas) setReqPrioritas(d.reqPrioritas);
+      if (typeof d.reqShift === 'number') setReqShift(d.reqShift);
+      if (typeof d.reqTechId === 'string') setReqTechId(d.reqTechId);
+      if (typeof d.reqTechName === 'string') setReqTechName(d.reqTechName);
+      if (typeof d.reqAssetId === 'string') setReqAssetId(d.reqAssetId);
+      if (typeof d.reqWoMesin === 'string') setReqWoMesin(d.reqWoMesin);
+      if (typeof d.reqNotes === 'string') setReqNotes(d.reqNotes);
+      if (d.reqPemohonTtd) setReqPemohonTtd(d.reqPemohonTtd);
+      if (Array.isArray(d.reqLines) && d.reqLines.length > 0) setReqLines(d.reqLines);
+      setTabDirty(parentTab.id, true);
+    },
+  });
 
   // --- Drawer: Detail / Approve / Handover Request ---
   const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
@@ -235,6 +305,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
           keterangan: l.keterangan.trim(),
         })),
       });
+      matReqDraft.clearDraft();
       setIsReqFormOpen(false);
       setTabDirty(parentTab.id, false);
       setFeedback({ type: 'ok', text: `Permintaan ${res.nomor_permintaan} berhasil diajukan.` });
@@ -1025,6 +1096,26 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             icon: 'user',
             content: (
               <div className="space-y-4">
+                <LocalDraftBadge
+                  hasDraft={matReqDraft.hasDraft}
+                  lastSavedAt={matReqDraft.lastSavedAt}
+                  onResetDraft={() => {
+                    matReqDraft.clearDraft();
+                    setReqArea('Maintenance');
+                    setReqDivisi('Maintenance');
+                    setReqPrioritas('Normal');
+                    setReqShift(1);
+                    setReqTechId('');
+                    setReqTechName('');
+                    setReqAssetId('');
+                    setReqWoMesin('');
+                    setReqNotes('');
+                    setReqPemohonTtd(null);
+                    setReqLines([]);
+                    setTabDirty(parentTab.id, false);
+                  }}
+                  compact
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Tanggal *</label>

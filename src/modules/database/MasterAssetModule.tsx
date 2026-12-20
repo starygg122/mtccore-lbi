@@ -31,6 +31,8 @@ import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondaryS
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
@@ -219,6 +221,20 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [drawerTab, setDrawerTab] = useState<'info' | 'spek' | 'qr'>('info');
   const [formState, setFormState] = useState<AssetFormState>(() => createEmptyAssetForm());
   const [formDirty, setFormDirty] = useState(false);
+
+  const assetDraft = useLocalDraftSync<AssetFormState>({
+    formKey: 'master_asset',
+    contextId: formState.id || 'new',
+    data: formState,
+    enabled: drawerOpen && canEdit,
+    useIndexedDb: true,
+    isDirty: (d) => Boolean(d.asset_name.trim() || d.merk.trim() || d.model.trim() || d.foto_url),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setFormState((prev) => ({ ...prev, ...d }));
+      setFormDirty(true);
+    },
+  });
   const [drawerQrPreview, setDrawerQrPreview] = useState<string>('');
   const [serverAssetPreview, setServerAssetPreview] = useState<{
     system_code?: string;
@@ -765,6 +781,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           foto_url: formState.foto_url,
         },
       });
+      assetDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -779,6 +796,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     }
     try {
       await deleteAsset.mutateAsync(formState.id);
+      assetDraft.clearDraft();
       setFormDirty(false);
       setDrawerOpen(false);
     } catch (err: unknown) {
@@ -1493,6 +1511,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             icon: 'microchip',
             content: (
               <form onSubmit={handleSaveAsset} className="space-y-4">
+                <LocalDraftBadge
+                  hasDraft={assetDraft.hasDraft}
+                  lastSavedAt={assetDraft.lastSavedAt}
+                  onResetDraft={() => {
+                    assetDraft.clearDraft();
+                    setFormState(createEmptyAssetForm());
+                    setFormDirty(false);
+                  }}
+                  compact
+                />
                 {/* Panel Identitas & Mode Penomoran ID Equipment (7 Segmen) */}
                 <div className="rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 bg-slate-50 dark:bg-[#182336] p-4 space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-700/60">

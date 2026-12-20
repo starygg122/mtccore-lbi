@@ -12,6 +12,8 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
+import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
@@ -42,6 +44,18 @@ export const MasterInitialModule: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState<InitialFormState>(EMPTY_FORM);
+
+  const initialDraft = useLocalDraftSync<InitialFormState>({
+    formKey: 'master_machine_initial',
+    contextId: form.id || 'new',
+    data: form,
+    enabled: drawerOpen && canEdit,
+    isDirty: (d) => Boolean(d.keyword_nama_mesin.trim() || d.inisial.trim() || d.keterangan.trim()),
+    onRestore: (d) => {
+      if (!d || typeof d !== 'object') return;
+      setForm((prev) => ({ ...prev, ...d }));
+    },
+  });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,6 +109,7 @@ export const MasterInitialModule: React.FC = () => {
         keterangan: form.keterangan.trim(),
         is_active: form.is_active,
       });
+      initialDraft.clearDraft();
       setDrawerOpen(false);
     } catch (err: unknown) {
       alert('Gagal menyimpan Master Inisial: ' + getErrorMessage(err));
@@ -299,6 +314,15 @@ export const MasterInitialModule: React.FC = () => {
         }
       >
         <form onSubmit={(e) => void handleSave(e)} className="space-y-4 text-xs">
+          <LocalDraftBadge
+            hasDraft={initialDraft.hasDraft}
+            lastSavedAt={initialDraft.lastSavedAt}
+            onResetDraft={() => {
+              initialDraft.clearDraft();
+              setForm(EMPTY_FORM);
+            }}
+            compact
+          />
           <div>
             <label className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 block mb-1">
               Kata Kunci Nama Mesin *

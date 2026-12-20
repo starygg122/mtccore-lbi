@@ -896,3 +896,48 @@ export function useActivityAuditLogs(activityId?: string | null) {
     },
   });
 }
+
+/**
+ * Hapus permanen item Outstanding Activity (eksklusif Admin & Super Admin; dijaga oleh RLS `is_admin_or_super()`).
+ */
+export function useDeleteActivityOutstanding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (outstandingId: string) => {
+      const { error } = await supabase
+        .from('activity_outstandings')
+        .delete()
+        .eq('id', outstandingId);
+      if (error) throw error;
+      return outstandingId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+      qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+    },
+  });
+}
+
+/**
+ * Hapus permanen baris History Logbook Activity (eksklusif Admin & Super Admin; dijaga oleh RLS `activity_logs_delete_admin`).
+ */
+export function useDeleteActivityLogFr43() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (activityId: string) => {
+      const { error } = await supabase
+        .from('activity_logs')
+        .delete()
+        .eq('id', activityId);
+      if (error) throw error;
+      return activityId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+    },
+  });
+}
