@@ -47,6 +47,11 @@ import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { QuickSnippetChips } from '../../components/ui/QuickSnippetChips';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatWorkOrderWhatsApp,
+} from '../../utils/whatsappFormatter';
 import { FrPmt13PrintModal } from './FrPmt13PrintModal';
 import { WoFormTemplateSettings } from './WoFormTemplateSettings';
 import { OutstandingWoView } from '../maintenance/OutstandingWoView';
@@ -139,7 +144,14 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 
 export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty, pendingWoSection, setPendingWoSection } = useTabStore();
+  const {
+    currentUser,
+    setTabDirty,
+    pendingWoSection,
+    setPendingWoSection,
+    pendingDeepLink,
+    setPendingDeepLink,
+  } = useTabStore();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
@@ -416,6 +428,28 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       setSecView(secItems[0].id as WoSecView);
     }
   }, [secItems, secView]);
+
+  // Deep-link router: /?open=wo&id=...
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'wo') return;
+    if (isLoading) return;
+    const targetId = pendingDeepLink.id.trim();
+    const matched = workOrders.find(
+      (w) =>
+        w.id === targetId ||
+        w.wo_number.toLowerCase() === targetId.toLowerCase()
+    );
+    setSecView('history');
+    if (matched) {
+      setSearch(matched.wo_number);
+      setStatusFilter('all');
+      setPrintWo(matched);
+    } else if (targetId) {
+      setSearch(targetId);
+      setStatusFilter('all');
+    }
+    setPendingDeepLink(null);
+  }, [pendingDeepLink, isLoading, workOrders, setSecView, setPendingDeepLink]);
 
   const filteredHistory = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -1094,20 +1128,34 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     {
       key: 'aksi',
       header: 'Aksi',
-      width: '120px',
+      width: '170px',
       align: 'right',
       render: (w) => (
-        <TactileButton
-          variant="secondary"
-          onClick={(e) => {
-            e.stopPropagation();
-            setPrintWo(w);
-          }}
-          icon="print"
-          className="px-2.5 py-1 text-[11px]"
-        >
-          FR.PMT.13
-        </TactileButton>
+        <div className="inline-flex items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void copyWhatsAppSummary(formatWorkOrderWhatsApp(w));
+            }}
+            title="Salin ringkasan untuk WhatsApp"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer transition-colors"
+          >
+            <FlaticonIcon name="share" size="xs" />
+            <span>WA</span>
+          </button>
+          <TactileButton
+            variant="secondary"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPrintWo(w);
+            }}
+            icon="print"
+            className="px-2.5 py-1 text-[11px]"
+          >
+            FR.PMT.13
+          </TactileButton>
+        </div>
       ),
     },
   ];
@@ -1877,7 +1925,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           {/* 6. HISTORY & CETAK FR.PMT.13 */}
           {secView === 'history' && (
             <div className="space-y-3">
-              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <PrintHeader
+                title="Riwayat Work Order Maintenance"
+                formNo="FR.PMT.13"
+                filterInfo={`Status: ${statusFilter === 'all' ? 'Semua' : statusFilter}${search.trim() ? ` · Cari: "${search.trim()}"` : ''} · ${filteredHistory.length} WO`}
+              />
+              <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                   <div className="relative w-full sm:w-72">
                     <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
@@ -1907,15 +1960,25 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </SearchableSelect>
                 </div>
 
-                <TactileButton
-                  variant="obsidian"
-                  onClick={handleExportExcel}
-                  icon="file-excel"
-                  iconVariant="sr"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Ekspor Excel
-                </TactileButton>
+                <div className="flex items-center gap-2">
+                  <TactileButton
+                    variant="secondary"
+                    onClick={() => triggerAutoLightPrint()}
+                    icon="print"
+                    className="px-3.5 py-2 text-xs"
+                  >
+                    Cetak / PDF
+                  </TactileButton>
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={handleExportExcel}
+                    icon="file-excel"
+                    iconVariant="sr"
+                    className="px-3.5 py-2 text-xs"
+                  >
+                    Ekspor Excel
+                  </TactileButton>
+                </div>
               </div>
 
               <VirtualTable

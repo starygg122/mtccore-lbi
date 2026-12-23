@@ -44,8 +44,10 @@ import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianS
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import {
+  LOCAL_DRAFT_RESTORED_EVENT,
   buildLocalDraftKey,
   clearLocalDraftDirect,
+  deleteLocalDraftWithUndo,
   loadLocalDraftDirect,
   saveLocalDraftDirect,
 } from '../../hooks/useLocalDraft';
@@ -439,6 +441,32 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     serverDraftId,
   ]);
 
+  // 1b. Dengarkan event pemulihan Undo Toast 5 detik untuk draft PM ini
+  useEffect(() => {
+    const onDraftRestored = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ storageKey?: string; data?: unknown }>).detail;
+      if (!detail || detail.storageKey !== localDraftStorageKey) return;
+      const parsed = detail.data as LocalStoragePmDraftV2 | undefined;
+      if (!parsed || parsed.version !== 2) return;
+      if (parsed.execCatatan) setExecCatatan(parsed.execCatatan);
+      if (typeof parsed.autoWoOnNg === 'boolean') setAutoWoOnNg(parsed.autoWoOnNg);
+      if (typeof parsed.execShift === 'number') setExecShift(parsed.execShift);
+      if (Array.isArray(parsed.execPicTechIds) && parsed.execPicTechIds.length > 0) {
+        setExecPicTechIds(parsed.execPicTechIds);
+        setExecTek1(parsed.execTek1 || '');
+        setExecTek2(parsed.execTek2 || '');
+        setExecTek3(parsed.execTek3 || '');
+      }
+      if (parsed.answersByKey && typeof parsed.answersByKey === 'object') {
+        setUserEditsByKey(parsed.answersByKey);
+      }
+      setDraftNotice('Draft lokal PM berhasil dipulihkan kembali.');
+      setFormDirty(true);
+    };
+    window.addEventListener(LOCAL_DRAFT_RESTORED_EVENT, onDraftRestored);
+    return () => window.removeEventListener(LOCAL_DRAFT_RESTORED_EVENT, onDraftRestored);
+  }, [localDraftStorageKey]);
+
   // 2. Hydrate from Server Shift Draft if opened from ShiftDraftBanner
   useEffect(() => {
     if (!serverDraftId || !activeShiftCode || serverDraftHydratedRef.current) return;
@@ -652,11 +680,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
   const handleResetLocalDraft = () => {
     if (!window.confirm('Bersihkan seluruh isian draft sementara pada jadwal ini?')) return;
-    try {
-      void clearLocalDraftDirect(localDraftStorageKey);
-    } catch {
-      // ignore
-    }
+    void deleteLocalDraftWithUndo(localDraftStorageKey, {
+      preferIndexedDb: true,
+    });
     setUserEditsByKey({});
     setExecCatatan('');
     setSubmittedAttempted(false);

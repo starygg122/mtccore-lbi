@@ -26,6 +26,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 
 interface PmLandscapeBrowserPrintSheetProps {
   open: boolean;
@@ -46,7 +47,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
     const timer = window.setTimeout(() => {
-      window.print();
+      triggerAutoLightPrint();
     }, 220);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -116,7 +117,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
         <div className="flex items-center gap-2">
           <TactileButton
             variant="gold"
-            onClick={() => window.print()}
+            onClick={() => triggerAutoLightPrint()}
             icon="print"
             iconVariant="sr"
             className="px-3.5 py-1.5 text-xs"
@@ -137,15 +138,13 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
       {/* Lembar Kertas Putih A4 Landscape (Lebar bersih 277mm di atas A4 297mm margin 10mm) */}
       <div className="qr-print-scroll-body">
         <div className="print-sheet-white print-sheet-fluid bg-white text-slate-900 max-w-[277mm] mx-auto p-4 sm:p-5 rounded-lg shadow-xl">
-          {/* Header Dokumen */}
-          <div className="border-b-2 border-amber-600 pb-2 mb-3 flex items-baseline justify-between gap-4">
-            <h1 className="text-base font-bold tracking-tight text-slate-900">
-              LAPORAN PREVENTIVE MAINTENANCE
-            </h1>
-            <span className="text-xs font-semibold text-slate-600">
-              PT Laukita Bersama Indonesia • {payload.historyCode || 'PM'}
-            </span>
-          </div>
+          {/* Header Dokumen Standar */}
+          <PrintHeader
+            showInPreview
+            title="LAPORAN PREVENTIVE MAINTENANCE"
+            formNo={payload.historyCode || 'FR.PMT.PM'}
+            filterInfo={`${payload.machineName} · ${payload.frekuensi} · Shift ${payload.shift}`}
+          />
 
           <div className="grid grid-cols-3 gap-3 border border-slate-300 bg-slate-50 rounded-md px-3 py-2 mb-3 text-[11px] text-slate-800">
             <div className="space-y-0.5">

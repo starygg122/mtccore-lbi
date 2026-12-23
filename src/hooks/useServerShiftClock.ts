@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
 import { useQueryCacheStore } from '../stores/useQueryCacheStore';
+import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 import {
   DEFAULT_SHIFT_RULES,
   useShiftSessionStore,
@@ -221,6 +222,7 @@ export function useServerShiftClock() {
 
   const anchorRef = useRef<ServerAnchor | null>(null);
   const cutoffFiredForKeyRef = useRef<string | null>(null);
+  const [shiftResubNonce, setShiftResubNonce] = useState(0);
 
   // 1. Sinkronisasi waktu server WIB absolut tiap 60 detik
   const { data: serverAnchor, isSuccess: isServerSynced } = useQuery({
@@ -445,10 +447,19 @@ export function useServerShiftClock() {
       )
       .subscribe();
 
+    const handleResubscribe = () => {
+      const st = String(ch.state || '');
+      if (st !== 'joined' && st !== 'joining') {
+        setShiftResubNonce((n) => n + 1);
+      }
+    };
+    window.addEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
+
     return () => {
+      window.removeEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
       supabase.removeChannel(ch);
     };
-  }, [currentUser, loadShiftTeamSession, qc]);
+  }, [currentUser, loadShiftTeamSession, qc, shiftResubNonce]);
 
   return {
     rules,

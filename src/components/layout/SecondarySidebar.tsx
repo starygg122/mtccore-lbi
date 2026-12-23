@@ -72,7 +72,8 @@ export const SecondarySidebar: React.FC<SecondarySidebarProps> = React.memo(
     return (
       <aside
         aria-label={title}
-        className={`relative shrink-0 bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-xl shadow-[var(--shadow-luxury-card)] overflow-hidden select-none w-full ${
+        data-sec-sidebar="true"
+        className={`print:hidden no-print relative shrink-0 bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 rounded-xl shadow-[var(--shadow-luxury-card)] overflow-hidden select-none w-full ${
           collapsed ? 'lg:w-14' : 'lg:w-56 xl:w-60'
         } ${sanitizedClassName}`}
       >

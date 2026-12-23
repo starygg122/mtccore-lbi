@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 import {
   normalizeNotificationRow,
   useNotificationStore,
@@ -24,6 +25,7 @@ export function useRealtimeNotifications() {
   const currentUser = useTabStore((s) => s.currentUser);
   const currentUserRef = useRef(currentUser);
   const fetchingRef = useRef(false);
+  const [resubscribeNonce, setResubscribeNonce] = useState(0);
 
   useEffect(() => {
     currentUserRef.current = currentUser;
@@ -181,10 +183,22 @@ export function useRealtimeNotifications() {
         void fetchLatestNotifications();
       }
     };
+    const handleResubscribe = () => {
+      void fetchLatestNotifications();
+      if (!channel) {
+        setResubscribeNonce((n) => n + 1);
+        return;
+      }
+      const st = String(channel.state || '');
+      if (st !== 'joined' && st !== 'joining') {
+        setResubscribeNonce((n) => n + 1);
+      }
+    };
 
     window.addEventListener('focus', handleRefetchTrigger);
     window.addEventListener('online', handleRefetchTrigger);
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
 
     return () => {
       cancelled = true;
@@ -192,10 +206,11 @@ export function useRealtimeNotifications() {
       window.removeEventListener('focus', handleRefetchTrigger);
       window.removeEventListener('online', handleRefetchTrigger);
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
       authSub.unsubscribe();
       if (channel) {
         void supabase.removeChannel(channel);
       }
     };
-  }, [currentUser?.id, currentUser?.role, queryClient]);
+  }, [currentUser?.id, currentUser?.role, queryClient, resubscribeNonce]);
 }

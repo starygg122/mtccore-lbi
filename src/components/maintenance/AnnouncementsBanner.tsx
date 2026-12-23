@@ -53,7 +53,7 @@ export const AnnouncementsBanner: React.FC = () => {
 
   return (
     <>
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="print:hidden no-print bg-white dark:bg-[#152033] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-[#f59e0b]/15 border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
             <FlaticonIcon name="megaphone" variant="sr" size="sm" />

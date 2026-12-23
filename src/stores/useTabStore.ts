@@ -67,6 +67,15 @@ export interface PendingOutstandingContext {
   is_non_machine: boolean;
 }
 
+export type DeepLinkOpenTarget = 'activity' | 'outstanding' | 'wo' | 'monitoring';
+
+export interface PendingDeepLinkTarget {
+  open: DeepLinkOpenTarget;
+  id: string;
+  kind?: 'activity' | 'wo' | 'pm';
+  nonce: number;
+}
+
 export type ModuleKey =
   | 'dashboard'
   // Maintenance Menu
@@ -138,9 +147,47 @@ export interface WorkspaceTab {
   tooltipTitle?: string;
   pmChecklistMeta?: PmChecklistTabMeta;
   pinned?: boolean;
+  isPinned?: boolean;
+  refreshKey?: number;
   isDirty: boolean;
   subTabs: SubTabItem[];
   activeSubTabId: string;
+}
+
+export interface ClosedTabHistoryEntry {
+  tab: WorkspaceTab;
+  section?: string;
+  closedAt: number;
+}
+
+const MAX_CLOSED_TABS_HISTORY = 10;
+
+export function isDashboardPermanentTab(tab: Pick<WorkspaceTab, 'id' | 'moduleKey'>): boolean {
+  return tab.id === 'tab-dashboard' || tab.moduleKey === 'dashboard';
+}
+
+export function isTabPinnedEffective(
+  tab: Pick<WorkspaceTab, 'id' | 'moduleKey' | 'pinned' | 'isPinned'>
+): boolean {
+  return isDashboardPermanentTab(tab) || Boolean(tab.isPinned || tab.pinned);
+}
+
+function orderTabsWithPinnedLeft(tabs: WorkspaceTab[]): WorkspaceTab[] {
+  const dashboards: WorkspaceTab[] = [];
+  const userPinned: WorkspaceTab[] = [];
+  const unpinned: WorkspaceTab[] = [];
+
+  for (const t of tabs) {
+    if (isDashboardPermanentTab(t)) {
+      dashboards.push({ ...t, pinned: true, isPinned: true });
+    } else if (t.isPinned || t.pinned) {
+      userPinned.push({ ...t, pinned: true, isPinned: true });
+    } else {
+      unpinned.push({ ...t, pinned: false, isPinned: false });
+    }
+  }
+
+  return [...dashboards, ...userPinned, ...unpinned];
 }
 
 const SESSION_KEY = 'cmms_lbi_active_user_v1';
@@ -216,11 +263,17 @@ function savePersistedWorkspace(
 ): void {
   if (typeof window === 'undefined' || !userId) return;
   try {
-    const cleanTabs: WorkspaceTab[] = tabs.map((t) => ({
-      ...t,
-      isDirty: false,
-      subTabs: (t.subTabs || []).map((st) => ({ ...st, isDirty: false })),
-    }));
+    const cleanTabs: WorkspaceTab[] = orderTabsWithPinnedLeft(tabs).map((t) => {
+      const pinnedVal = isTabPinnedEffective(t);
+      return {
+        ...t,
+        pinned: pinnedVal,
+        isPinned: pinnedVal,
+        refreshKey: 0,
+        isDirty: false,
+        subTabs: (t.subTabs || []).map((st) => ({ ...st, isDirty: false })),
+      };
+    });
     const validIds = new Set(cleanTabs.map((t) => t.id));
     const cleanSections: Record<string, string> = {};
     Object.entries(tabSections).forEach(([k, v]) => {
@@ -303,13 +356,18 @@ function loadPersistedWorkspace(
           : safeSubTabs[0].id;
 
       seenIds.add(candidate.id);
+      const effectivePinned = isPinnedDashboard
+        ? true
+        : Boolean(candidate.isPinned ?? candidate.pinned);
       validTabs.push({
         id: candidate.id,
         moduleKey: candidate.moduleKey,
         title: candidate.title,
         tooltipTitle: typeof candidate.tooltipTitle === 'string' ? candidate.tooltipTitle : undefined,
         pmChecklistMeta: candidate.pmChecklistMeta,
-        pinned: isPinnedDashboard ? true : Boolean(candidate.pinned),
+        pinned: effectivePinned,
+        isPinned: effectivePinned,
+        refreshKey: 0,
         isDirty: false,
         subTabs: safeSubTabs,
         activeSubTabId: activeSubId,
@@ -325,11 +383,12 @@ function loadPersistedWorkspace(
       }
     }
 
-    const validIds = new Set(validTabs.map((t) => t.id));
+    const orderedTabs = orderTabsWithPinnedLeft(validTabs);
+    const validIds = new Set(orderedTabs.map((t) => t.id));
     const restoredActiveId =
       typeof parsed.activeTabId === 'string' && validIds.has(parsed.activeTabId)
         ? parsed.activeTabId
-        : validTabs[0].id;
+        : orderedTabs[0].id;
 
     const restoredSections: Record<string, string> = {};
     if (parsed.tabSections && typeof parsed.tabSections === 'object') {
@@ -341,7 +400,7 @@ function loadPersistedWorkspace(
     }
 
     return {
-      tabs: validTabs,
+      tabs: orderedTabs,
       activeTabId: restoredActiveId,
       tabSections: restoredSections,
     };
@@ -364,6 +423,8 @@ const DEFAULT_PINNED_TAB: WorkspaceTab = {
   moduleKey: 'dashboard',
   title: 'Dashboard',
   pinned: true,
+  isPinned: true,
+  refreshKey: 0,
   isDirty: false,
   subTabs: [{ id: 'sub-dash-main', title: 'Overview KPI', type: 'list' }],
   activeSubTabId: 'sub-dash-main',
@@ -376,10 +437,13 @@ interface TabStoreState {
   isAddAccountModalOpen: boolean;
   pendingLoginUsername: string | null;
   tabs: WorkspaceTab[];
+  closedTabsHistory: ClosedTabHistoryEntry[];
   activeTabId: string;
   tabSections: Record<string, string>;
   setTabSection: (tabId: string, section: string) => void;
   toastWarning: string | null;
+  pendingDeepLink: PendingDeepLinkTarget | null;
+  setPendingDeepLink: (target: PendingDeepLinkTarget | null) => void;
   pendingOutstandingContinue: PendingOutstandingContext | null;
   setPendingOutstandingContinue: (ctx: PendingOutstandingContext | null) => void;
   pendingAssetCardId: string | null;
@@ -417,6 +481,11 @@ interface TabStoreState {
   openPmChecklistTab: (meta: PmChecklistTabMeta) => void;
   setActiveTab: (id: string) => void;
   closeTab: (id: string) => void;
+  togglePinTab: (id: string) => void;
+  reloadTab: (id: string) => void;
+  closeOtherTabs: (keepId: string) => void;
+  closeTabsToRight: (fromId: string) => void;
+  reopenLastClosedTab: () => void;
   setTabDirty: (tabId: string, isDirty: boolean) => void;
 
   openSubTab: (parentTabId: string, subTab: Omit<SubTabItem, 'isDirty'>) => void;
@@ -432,6 +501,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   isAddAccountModalOpen: false,
   pendingLoginUsername: null,
   tabs: [DEFAULT_PINNED_TAB],
+  closedTabsHistory: [],
   activeTabId: DEFAULT_PINNED_TAB.id,
   tabSections: {},
   setTabSection: (tabId, section) =>
@@ -442,6 +512,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       return { tabSections: nextSections };
     }),
   toastWarning: null,
+  pendingDeepLink: null,
+  setPendingDeepLink: (target) => set({ pendingDeepLink: target }),
   pendingOutstandingContinue: null,
   setPendingOutstandingContinue: (ctx) => set({ pendingOutstandingContinue: ctx }),
   pendingAssetCardId: null,
@@ -508,6 +580,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       isAddAccountModalOpen: false,
       pendingLoginUsername: null,
       tabs: restored.tabs,
+      closedTabsHistory: [],
       activeTabId: restored.activeTabId,
       tabSections: restored.tabSections,
       toastWarning: null,
@@ -532,6 +605,7 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
           currentUser: user,
           effectiveUserAccess: nextUserAccess,
           tabs: restored.tabs,
+          closedTabsHistory: [],
           activeTabId: restored.activeTabId,
           tabSections: restored.tabSections,
         };
@@ -570,9 +644,11 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       isAddAccountModalOpen: false,
       pendingLoginUsername: null,
       tabs: [DEFAULT_PINNED_TAB],
+      closedTabsHistory: [],
       activeTabId: DEFAULT_PINNED_TAB.id,
       tabSections: {},
       toastWarning: null,
+      pendingDeepLink: null,
     });
   },
 
@@ -643,13 +719,16 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     }
 
     const defaultSubId = `${id}-list`;
+    const isInitialPinned = isDashboardPermanentTab({ id, moduleKey }) ? true : Boolean(pinned);
     const newTab: WorkspaceTab = {
       id,
       moduleKey,
       title,
       tooltipTitle,
       pmChecklistMeta,
-      pinned,
+      pinned: isInitialPinned,
+      isPinned: isInitialPinned,
+      refreshKey: 0,
       isDirty: false,
       subTabs: [
         {
@@ -661,10 +740,12 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       activeSubTabId: defaultSubId,
     };
 
-    const nextTabs = [...tabs, newTab];
+    const nextTabs = orderTabsWithPinnedLeft([...tabs, newTab]);
+    const nextHistory = get().closedTabsHistory.filter((entry) => entry.tab.id !== id);
     savePersistedWorkspace(currentUser?.id, nextTabs, newTab.id, get().tabSections);
     set({
       tabs: nextTabs,
+      closedTabsHistory: nextHistory,
       activeTabId: newTab.id,
       toastWarning: null,
     });
@@ -708,9 +789,9 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
     }),
 
   closeTab: (id) => {
-    const { tabs, activeTabId, currentUser, tabSections } = get();
+    const { tabs, activeTabId, currentUser, tabSections, closedTabsHistory } = get();
     const target = tabs.find((t) => t.id === id);
-    if (!target || target.pinned) return;
+    if (!target || isTabPinnedEffective(target)) return;
 
     const idx = tabs.findIndex((t) => t.id === id);
     const nextTabs = tabs.filter((t) => t.id !== id);
@@ -721,10 +802,220 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       nextActive = fallback.id;
     }
 
+    const closedEntry: ClosedTabHistoryEntry = {
+      tab: {
+        ...target,
+        pinned: false,
+        isPinned: false,
+        refreshKey: 0,
+        isDirty: false,
+        subTabs: (target.subTabs || []).map((st) => ({ ...st, isDirty: false })),
+      },
+      section: tabSections[id],
+      closedAt: Date.now(),
+    };
+    const nextHistory = [
+      closedEntry,
+      ...closedTabsHistory.filter((e) => e.tab.id !== id),
+    ].slice(0, MAX_CLOSED_TABS_HISTORY);
+
     const nextSections = { ...tabSections };
     delete nextSections[id];
     savePersistedWorkspace(currentUser?.id, nextTabs, nextActive, nextSections);
-    set({ tabs: nextTabs, activeTabId: nextActive, tabSections: nextSections });
+    set({
+      tabs: nextTabs,
+      closedTabsHistory: nextHistory,
+      activeTabId: nextActive,
+      tabSections: nextSections,
+    });
+  },
+
+  togglePinTab: (id) => {
+    const { tabs, activeTabId, currentUser, tabSections } = get();
+    const target = tabs.find((t) => t.id === id);
+    if (!target || isDashboardPermanentTab(target)) return;
+
+    const nextPinned = !isTabPinnedEffective(target);
+    const toggled = tabs.map((t) =>
+      t.id === id ? { ...t, pinned: nextPinned, isPinned: nextPinned } : t
+    );
+    const ordered = orderTabsWithPinnedLeft(toggled);
+    savePersistedWorkspace(currentUser?.id, ordered, activeTabId, tabSections);
+    set({ tabs: ordered });
+  },
+
+  reloadTab: (id) =>
+    set((state) => {
+      const target = state.tabs.find((t) => t.id === id);
+      if (!target) return state;
+      return {
+        tabs: state.tabs.map((t) =>
+          t.id === id
+            ? {
+                ...t,
+                refreshKey: (t.refreshKey ?? 0) + 1,
+                isDirty: false,
+                subTabs: (t.subTabs || []).map((st) => ({ ...st, isDirty: false })),
+              }
+            : t
+        ),
+      };
+    }),
+
+  closeOtherTabs: (keepId) => {
+    const { tabs, activeTabId, currentUser, tabSections, closedTabsHistory } = get();
+    const toClose = tabs.filter((t) => t.id !== keepId && !isTabPinnedEffective(t));
+    if (toClose.length === 0) return;
+
+    const closeIdSet = new Set(toClose.map((t) => t.id));
+    const nextTabs = tabs.filter((t) => !closeIdSet.has(t.id));
+    const now = Date.now();
+    const addedEntries: ClosedTabHistoryEntry[] = toClose.reverse().map((t, i) => ({
+      tab: {
+        ...t,
+        pinned: false,
+        isPinned: false,
+        refreshKey: 0,
+        isDirty: false,
+        subTabs: (t.subTabs || []).map((st) => ({ ...st, isDirty: false })),
+      },
+      section: tabSections[t.id],
+      closedAt: now + i,
+    }));
+    const nextHistory = [
+      ...addedEntries,
+      ...closedTabsHistory.filter((e) => !closeIdSet.has(e.tab.id)),
+    ].slice(0, MAX_CLOSED_TABS_HISTORY);
+
+    const nextSections = { ...tabSections };
+    closeIdSet.forEach((cid) => {
+      delete nextSections[cid];
+    });
+
+    const nextActive = nextTabs.some((t) => t.id === activeTabId)
+      ? activeTabId
+      : nextTabs.some((t) => t.id === keepId)
+      ? keepId
+      : nextTabs[0]?.id || DEFAULT_PINNED_TAB.id;
+
+    savePersistedWorkspace(currentUser?.id, nextTabs, nextActive, nextSections);
+    set({
+      tabs: nextTabs,
+      closedTabsHistory: nextHistory,
+      activeTabId: nextActive,
+      tabSections: nextSections,
+    });
+  },
+
+  closeTabsToRight: (fromId) => {
+    const { tabs, activeTabId, currentUser, tabSections, closedTabsHistory } = get();
+    const fromIdx = tabs.findIndex((t) => t.id === fromId);
+    if (fromIdx < 0) return;
+
+    const toClose = tabs.slice(fromIdx + 1).filter((t) => !isTabPinnedEffective(t));
+    if (toClose.length === 0) return;
+
+    const closeIdSet = new Set(toClose.map((t) => t.id));
+    const nextTabs = tabs.filter((t) => !closeIdSet.has(t.id));
+    const now = Date.now();
+    const addedEntries: ClosedTabHistoryEntry[] = toClose.reverse().map((t, i) => ({
+      tab: {
+        ...t,
+        pinned: false,
+        isPinned: false,
+        refreshKey: 0,
+        isDirty: false,
+        subTabs: (t.subTabs || []).map((st) => ({ ...st, isDirty: false })),
+      },
+      section: tabSections[t.id],
+      closedAt: now + i,
+    }));
+    const nextHistory = [
+      ...addedEntries,
+      ...closedTabsHistory.filter((e) => !closeIdSet.has(e.tab.id)),
+    ].slice(0, MAX_CLOSED_TABS_HISTORY);
+
+    const nextSections = { ...tabSections };
+    closeIdSet.forEach((cid) => {
+      delete nextSections[cid];
+    });
+
+    const nextActive = nextTabs.some((t) => t.id === activeTabId)
+      ? activeTabId
+      : fromId;
+
+    savePersistedWorkspace(currentUser?.id, nextTabs, nextActive, nextSections);
+    set({
+      tabs: nextTabs,
+      closedTabsHistory: nextHistory,
+      activeTabId: nextActive,
+      tabSections: nextSections,
+    });
+  },
+
+  reopenLastClosedTab: () => {
+    const {
+      tabs,
+      MAX_TABS,
+      closedTabsHistory,
+      currentUser,
+      effectiveRoleAccess,
+      effectiveUserAccess,
+      tabSections,
+    } = get();
+    if (closedTabsHistory.length === 0) return;
+
+    const openIds = new Set(tabs.map((t) => t.id));
+    let targetIdx = -1;
+    for (let i = 0; i < closedTabsHistory.length; i += 1) {
+      const cand = closedTabsHistory[i];
+      if (openIds.has(cand.tab.id)) continue;
+      const canView = resolveEffectiveCrud({
+        role: currentUser?.role,
+        roleAccess: effectiveRoleAccess,
+        userAccess: currentUser?.menu_access ?? effectiveUserAccess,
+        moduleKey: cand.tab.moduleKey,
+      }).view;
+      if (canView) {
+        targetIdx = i;
+        break;
+      }
+    }
+
+    if (targetIdx < 0) {
+      set({ closedTabsHistory: [] });
+      return;
+    }
+
+    if (tabs.length >= MAX_TABS) {
+      set({
+        toastWarning: `Maksimal ${MAX_TABS} tab terbuka bersamaan. Tutup tab yang tidak terpakai sebelum membuka kembali tab.`,
+      });
+      return;
+    }
+
+    const chosen = closedTabsHistory[targetIdx];
+    const restoredTab: WorkspaceTab = {
+      ...chosen.tab,
+      pinned: false,
+      isPinned: false,
+      refreshKey: 0,
+      isDirty: false,
+    };
+    const nextTabs = orderTabsWithPinnedLeft([...tabs, restoredTab]);
+    const nextHistory = closedTabsHistory.filter((_, idx) => idx !== targetIdx);
+    const nextSections = chosen.section
+      ? { ...tabSections, [restoredTab.id]: chosen.section }
+      : tabSections;
+
+    savePersistedWorkspace(currentUser?.id, nextTabs, restoredTab.id, nextSections);
+    set({
+      tabs: nextTabs,
+      closedTabsHistory: nextHistory,
+      activeTabId: restoredTab.id,
+      tabSections: nextSections,
+      toastWarning: null,
+    });
   },
 
   setTabDirty: (tabId, isDirty) =>

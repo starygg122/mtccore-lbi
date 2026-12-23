@@ -116,6 +116,7 @@ export const TabScrollContainer: React.FC<TabScrollContainerProps> = React.memo(
         <section
           ref={wrapperRef}
           data-tab-id={tabId}
+          data-tab-active={isActive ? 'true' : 'false'}
           aria-hidden={!isActive}
           className={`lenis-scroller absolute inset-0 h-full w-full ${
             disableScroll ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'

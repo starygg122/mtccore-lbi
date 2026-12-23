@@ -31,6 +31,11 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatOutstandingActivityWhatsApp,
+} from '../../utils/whatsappFormatter';
 
 export const OutstandingWoPlaceholder: React.FC = () => (
   <div className="w-full px-3 sm:px-5 lg:px-6 py-8">
@@ -51,7 +56,13 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   embedded = false,
   onContinueInTab,
 }) => {
-  const { currentUser, openTab, setPendingOutstandingContinue } = useTabStore();
+  const {
+    currentUser,
+    openTab,
+    setPendingOutstandingContinue,
+    pendingDeepLink,
+    setPendingDeepLink,
+  } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
@@ -94,6 +105,33 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
     title: string;
   } | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  // Konsumsi Deep-Link (?open=outstanding&id=...)
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'outstanding' || pendingDeepLink.kind === 'wo') {
+      return;
+    }
+    if (isLoading) return;
+    const targetKey = pendingDeepLink.id.trim().toLowerCase();
+    const matched = outstandings.find(
+      (o) =>
+        o.id.toLowerCase() === targetKey ||
+        o.outstanding_code.toLowerCase() === targetKey
+    );
+    if (matched) {
+      if (matched.status !== 'Open') setShowDone(true);
+      setHighlightedId(matched.id);
+      window.setTimeout(() => {
+        const el = document.querySelector(`[data-outstanding-act-id="${matched.id}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+      window.setTimeout(() => {
+        setHighlightedId((cur) => (cur === matched.id ? null : cur));
+      }, 6000);
+    }
+    setPendingDeepLink(null);
+  }, [pendingDeepLink, isLoading, outstandings, setPendingDeepLink]);
 
   const actMap = useMemo(() => {
     const map = new Map<string, ActivityLogFr43>();
@@ -220,13 +258,32 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const handleConfirmDeleteOutstanding = async () => {
     if (!canOverride || !deleteTarget) return;
     setNotice(null);
+    const deletedId = deleteTarget.out.id;
     const targetCode = deleteTarget.out.outstanding_code;
     try {
-      await deleteOutstanding.mutateAsync(deleteTarget.out.id);
+      await deleteOutstanding.mutateAsync(deletedId);
       setDeleteTarget(null);
-      const msg = `Item Outstanding ${targetCode} dipindahkan ke Data Terhapus (tercatat di Audit Log).`;
-      setNotice({ type: 'ok', text: msg });
-      showRealtimeToast(msg, 'info', 3000);
+      showRealtimeToast(`Item dihapus (${targetCode})`, 'warning', 5000, {
+        showProgress: true,
+        action: {
+          label: 'Urungkan (Undo)',
+          onClick: async () => {
+            try {
+              await restoreOutstanding.mutateAsync(deletedId);
+              showRealtimeToast(
+                `Item Outstanding ${targetCode} berhasil dikembalikan.`,
+                'success',
+                2600
+              );
+            } catch (undoErr) {
+              setNotice({
+                type: 'err',
+                text: getErrorMessage(undoErr, `Gagal mengembalikan ${targetCode}.`),
+              });
+            }
+          },
+        },
+      });
     } catch (err) {
       setNotice({
         type: 'err',
@@ -253,7 +310,19 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
 
   return (
     <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <PrintHeader
+        title="Daftar Outstanding Activity Maintenance"
+        formNo="FR.PMT.43-OUT"
+        filterInfo={
+          [
+            filterBagian !== 'all' ? `Bagian: ${filterBagian}` : 'Semua Bagian',
+            canOverride ? `Filter: ${filterShift}` : `Shift ${activeShiftNo}`,
+            showDone ? 'Termasuk Done' : 'Status Open',
+            `${filtered.length} item`,
+          ].join(' · ')
+        }
+      />
+      <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
             <FlaticonIcon name="triangle-warning" variant="sr" size="md" className="text-amber-700 dark:text-[#f59e0b]" />
@@ -313,6 +382,15 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             />
             Tampilkan Done
           </label>
+
+          <TactileButton
+            variant="secondary"
+            icon="print"
+            onClick={() => triggerAutoLightPrint()}
+            className="px-3 py-1.5 text-xs"
+          >
+            Cetak / PDF
+          </TactileButton>
 
           {isSA && (
             <button
@@ -451,7 +529,12 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             return (
               <div
                 key={o.id}
-                className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors"
+                data-outstanding-act-id={o.id}
+                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border p-4 space-y-3 transition-colors ${
+                  highlightedId === o.id
+                    ? 'border-amber-500 ring-2 ring-amber-400/50 dark:ring-[#f59e0b]/45'
+                    : 'border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -537,7 +620,21 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                     Update: {String(o.updated_at || o.created_at).slice(0, 10)}
                   </span>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="print:hidden flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyWhatsAppSummary(
+                          formatOutstandingActivityWhatsApp(o, latest, linkedHandover)
+                        )
+                      }
+                      title="Copy ringkasan ke WhatsApp"
+                      aria-label={`Copy ${o.outstanding_code} ke WhatsApp`}
+                      className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer inline-flex items-center gap-1 text-xs font-semibold"
+                    >
+                      <FlaticonIcon name="share" size="xs" />
+                      <span className="hidden sm:inline">Copy WA</span>
+                    </button>
                     {o.status === 'Open' && canOperate && (
                       <>
                         {o.escalation_status !== 'WAITING_ADMIN_RESCHEDULE' && (

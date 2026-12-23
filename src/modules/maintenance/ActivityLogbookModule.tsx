@@ -33,7 +33,12 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
+import {
+  copyWhatsAppSummary,
+  formatActivityWhatsApp,
+} from '../../utils/whatsappFormatter';
 import { InputLogbookForm } from './InputLogbookForm';
 import { SignaturePadModal } from './SignaturePadModal';
 import { FrPmt43PdfTemplate } from './FrPmt43PdfTemplate';
@@ -62,6 +67,8 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     pendingOutstandingContinue,
     pendingActivitySection,
     setPendingActivitySection,
+    pendingDeepLink,
+    setPendingDeepLink,
   } = useTabStore();
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
@@ -149,15 +156,33 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
 
   const handleConfirmDeleteLog = async () => {
     if (!isAdmin || !deleteLogTarget) return;
+    const deletedId = deleteLogTarget.id;
     const code = deleteLogTarget.activity_code;
     try {
-      await deleteLog.mutateAsync(deleteLogTarget.id);
+      await deleteLog.mutateAsync(deletedId);
       setDeleteLogTarget(null);
-      showRealtimeToast(
-        `History Logbook ${code} dipindahkan ke Data Terhapus (tercatat di Audit Log).`,
-        'info',
-        3000
-      );
+      showRealtimeToast(`Item dihapus (${code})`, 'warning', 5000, {
+        showProgress: true,
+        action: {
+          label: 'Urungkan (Undo)',
+          onClick: async () => {
+            try {
+              await restoreLog.mutateAsync(deletedId);
+              showRealtimeToast(
+                `History Logbook ${code} berhasil dikembalikan.`,
+                'success',
+                2600
+              );
+            } catch (undoErr) {
+              showRealtimeToast(
+                getErrorMessage(undoErr, `Gagal mengembalikan ${code}.`),
+                'danger',
+                3500
+              );
+            }
+          },
+        },
+      });
     } catch (err) {
       alert(getErrorMessage(err, 'Gagal menghapus History Logbook.'));
     }
@@ -176,6 +201,26 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
   useEffect(() => {
     setTabDirty(parentTab.id, formDirty);
   }, [formDirty, parentTab.id, setTabDirty]);
+
+  // Konsumsi Deep-Link (?open=activity&id=...)
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'activity') return;
+    if (isLoading) return;
+    const targetId = pendingDeepLink.id.trim().toLowerCase();
+    const matched = logs.find(
+      (l) =>
+        l.id.toLowerCase() === targetId ||
+        l.activity_code.toLowerCase() === targetId
+    );
+    setSecView('history');
+    if (matched) {
+      setSearch(matched.activity_code);
+      setSignTargetId(matched.id);
+    } else {
+      setSearch(pendingDeepLink.id);
+    }
+    setPendingDeepLink(null);
+  }, [pendingDeepLink, isLoading, logs, setSecView, setPendingDeepLink]);
 
   const signTarget = useMemo(
     () => (signTargetId ? logs.find((l) => l.id === signTargetId) || null : null),
@@ -337,10 +382,22 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     {
       key: 'aksi',
       header: 'Aksi',
-      width: '220px',
+      width: '260px',
       align: 'right',
       render: (r) => (
         <div className="flex items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              void copyWhatsAppSummary(formatActivityWhatsApp(r));
+            }}
+            title="Copy ringkasan ke WhatsApp"
+            aria-label={`Copy ${r.activity_code} ke WhatsApp`}
+            className="luxury-tactile p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer inline-flex items-center justify-center"
+          >
+            <FlaticonIcon name="share" size="xs" />
+          </button>
           {r.outstanding_id && outById.get(r.outstanding_id) && (
             <button
               type="button"
@@ -465,6 +522,11 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
           {secView === 'dashboard' && (
             <div className="space-y-4">
+              <PrintHeader
+                title="Ringkasan Activity Logbook Maintenance"
+                formNo="FR.PMT.43-00"
+                filterInfo={`Total ${kpi.total} Activity · ${openOutstandingCount} Outstanding`}
+              />
               <div className="grid grid-cols-2 @xl:grid-cols-4 gap-3">
                 <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4">
                   <p className="text-[11px] text-[#475569] dark:text-slate-400">Total Activity</p>
@@ -492,26 +554,36 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               </div>
 
               <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">Activity Terbaru (FR.PMT.43-00)</h3>
-                  {canOperate && inputPerm.view && inputPerm.create && (
+                  <div className="print:hidden flex items-center gap-2">
                     <TactileButton
-                      variant="gold"
-                      onClick={() => setSecView('input')}
-                      icon="plus"
-                      iconVariant="sr"
-                      className="px-3.5 py-1.5 text-xs"
+                      variant="secondary"
+                      onClick={() => triggerAutoLightPrint()}
+                      icon="print"
+                      className="px-3 py-1.5 text-xs"
                     >
-                      Input Activity Baru
+                      Cetak
                     </TactileButton>
-                  )}
+                    {canOperate && inputPerm.view && inputPerm.create && (
+                      <TactileButton
+                        variant="gold"
+                        onClick={() => setSecView('input')}
+                        icon="plus"
+                        iconVariant="sr"
+                        className="px-3.5 py-1.5 text-xs"
+                      >
+                        Input Activity Baru
+                      </TactileButton>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-2">
                   {logs.slice(0, 6).map((l) => (
                     <div
                       key={l.id}
                       onClick={() => setSignTargetId(l.id)}
-                      className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55"
+                      className="print-card-item bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
@@ -524,7 +596,21 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                         </div>
                         <p className="text-xs text-[#475569] dark:text-slate-400 truncate mt-0.5">{l.detail_text || l.issue_text}</p>
                       </div>
-                      <StatusBadge tone={approvalTone(l.approval_status)} dot label={l.approval_status} />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void copyWhatsAppSummary(formatActivityWhatsApp(l));
+                          }}
+                          title="Copy ke WhatsApp"
+                          aria-label={`Copy ${l.activity_code} ke WhatsApp`}
+                          className="print:hidden luxury-tactile p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer inline-flex items-center justify-center"
+                        >
+                          <FlaticonIcon name="share" size="xs" />
+                        </button>
+                        <StatusBadge tone={approvalTone(l.approval_status)} dot label={l.approval_status} />
+                      </div>
                     </div>
                   ))}
                   {logs.length === 0 && (
@@ -547,7 +633,22 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
 
           {secView === 'history' && (
             <div className="space-y-3">
-              <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <PrintHeader
+                title="History Logbook Activity Maintenance"
+                formNo="FR.PMT.43-00"
+                filterInfo={
+                  [
+                    filterBagian !== 'all' ? `Bagian: ${filterBagian}` : 'Semua Bagian',
+                    filterCompletion !== 'all' ? `Status: ${filterCompletion}` : '',
+                    filterApproval !== 'all' ? `Approval: ${filterApproval}` : '',
+                    search.trim() ? `Cari: "${search.trim()}"` : '',
+                    `${filteredLogs.length} data`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                }
+              />
+              <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 flex-1">
                   <div className="relative w-full sm:w-56">
                     <FlaticonIcon name="search" size="sm" className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5" />
@@ -606,6 +707,14 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                       <span>Data Terhapus</span>
                     </button>
                   )}
+                  <TactileButton
+                    variant="secondary"
+                    onClick={() => triggerAutoLightPrint()}
+                    icon="print"
+                    className="px-3.5 py-2 text-xs"
+                  >
+                    Cetak / PDF
+                  </TactileButton>
                   <TactileButton
                     variant="obsidian"
                     onClick={handleExportExcel}

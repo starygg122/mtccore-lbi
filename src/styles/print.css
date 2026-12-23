@@ -1,0 +1,183 @@
+/* ==========================================================================
+   MTCCore LBI — Global Auto-Light Print Stylesheet (@media print A4 / A3)
+   - Memaksa tampilan kertas putih (#ffffff) & teks hitam tajam (#000000)
+     meskipun user sedang menggunakan Dark Mode (hemat tinta & anti-buram).
+   - Margin halaman standar 0.7 cm (rentang 0.5–1 cm), fit-to-width A4 & A3.
+   - Menyembunyikan navbar, primary/secondary sidebar, tab bar, banner draft,
+     toast, dan tombol aksi interaktif.
+   - Membuka kontainer Keep-Alive tab yang sedang aktif agar multi-halaman
+     tidak terpotong viewport 100vh, serta menyembunyikan tab latar belakang.
+   ========================================================================== */
+
+@media print {
+  @page {
+    margin: 0.7cm;
+    background: #ffffff;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  :root,
+  html,
+  html.dark,
+  .dark,
+  body,
+  #root {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    --theme-canvas: #ffffff !important;
+    --theme-surface: #ffffff !important;
+    --theme-surface-2: #f8fafc !important;
+    --theme-surface-hover: #ffffff !important;
+    --theme-popover: #ffffff !important;
+    --theme-rail: #ffffff !important;
+    --theme-input: #ffffff !important;
+    --theme-input-border: #94a3b8 !important;
+    --theme-border: #cbd5e1 !important;
+    --theme-border-strong: #94a3b8 !important;
+    --theme-text: #000000 !important;
+    --theme-text-secondary: #1e293b !important;
+    --theme-text-muted: #334155 !important;
+  }
+
+  /* Sembunyikan seluruh elemen navigasi, tab bar, sidebar, banner draft, & toast */
+  header[data-app-navbar],
+  [data-app-sidebar],
+  [data-app-tabbar],
+  [data-sec-sidebar],
+  [data-draft-banner],
+  [data-toast-root],
+  [data-pic-shift-banner],
+  .no-print {
+    display: none !important;
+  }
+
+  /* Buka kunci tinggi penuh (100dvh / overflow-hidden) pada App Shell & Keep-Alive Tab Aktif */
+  body:not(.printing-qr-sheet) [data-workspace-root],
+  body:not(.printing-qr-sheet) [data-workspace-main],
+  body:not(.printing-qr-sheet) [data-keepalive-host] {
+    position: static !important;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="false"] {
+    display: none !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    background: #ffffff !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] > div {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Auto-Light Override untuk kartu, panel, & teks di dalam halaman kerja aktif */
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] [class*="dark:bg-"],
+  body:not(.printing-qr-sheet) .print-auto-light,
+  body:not(.printing-qr-sheet) .print-auto-light [class*="bg-"] {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] {
+    color: #000000 !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] h1,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] h2,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] h3,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] h4,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] p,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] span,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] td,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] th,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] strong,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] div {
+    color: #000000 !important;
+  }
+
+  /* Border kartu & tabel tegas (#cbd5e1 / #94a3b8) dan fit-to-width A4/A3 */
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] table {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    background-color: #ffffff !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] thead {
+    display: table-header-group !important;
+    background-color: #f1f5f9 !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] th,
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] td {
+    border: 1px solid #94a3b8 !important;
+    color: #000000 !important;
+    word-wrap: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] th {
+    background-color: #f1f5f9 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Anti-terpotong di tengah baris tabel, kartu item, atau kartu foto */
+  tr,
+  .print-avoid-break,
+  .print-photo-card,
+  .print-card-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  img {
+    max-width: 100% !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Buka batas max-height scrollable table wrapper saat print */
+  body:not(.printing-qr-sheet) .overflow-x-auto,
+  body:not(.printing-qr-sheet) .overflow-y-auto,
+  body:not(.printing-qr-sheet) .overflow-auto {
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+  }
+}

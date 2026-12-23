@@ -29,6 +29,7 @@ import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
+import { PrintHeader } from '../../components/ui/PrintHeader';
 import {
   exportRowsToExcel,
   formatDateId,
@@ -1102,8 +1103,13 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         {/* SECTION 1: STOK & REKAPITULASI */}
         {section === 'stock' && (
           <div className="space-y-3">
+            <PrintHeader
+              title="Rekapitulasi Persediaan & Stok Sparepart Maintenance"
+              formNo="FR.GDK.STK"
+              filterInfo={`Periode: ${formatFullDateId(stockPeriodRange.startDate)} – ${formatFullDateId(stockPeriodRange.endDate)} · Kondisi: ${stockConditionFilter === 'all' ? 'Semua' : stockConditionFilter}`}
+            />
             {/* Summary Cards Interaktif (Klik untuk filter kondisi stok) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <div className="print:hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
               {[
                 {
                   id: 'all' as RekapConditionFilter,
@@ -1176,7 +1182,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
             </div>
 
             {/* Bar Periode Live Preview (Sinkron dengan Modal Ekspor) */}
-            <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">Periode Rekap:</span>
                 <div className="inline-flex rounded-xl bg-[#f8fafc] dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-0.5">

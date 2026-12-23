@@ -26,6 +26,11 @@ import { DateNavigator } from '../../components/ui/DateNavigator';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatMonitoringPointWhatsApp,
+} from '../../utils/whatsappFormatter';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -667,8 +672,13 @@ export const DashboardSuhuEnergyView: React.FC<{
 
   return (
     <div className="space-y-4">
+      <PrintHeader
+        title="Dashboard Monitoring Suhu & Energi (Suhu)"
+        formNo="FR.MTC.EMS"
+        filterInfo={`Periode: ${rangeLabel} · Titik: ${activeItem?.name || 'Semua'} · Status: ${statusFilter === 'all' ? 'Semua' : statusFilter}`}
+      />
       {/* TOP FILTER BAR TERPADU (KATEGORI + RENTANG + STATUS COUNTER INLINE + SELECTOR) */}
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
@@ -751,6 +761,15 @@ export const DashboardSuhuEnergyView: React.FC<{
                 ariaLabel="Pilih tanggal akhir monitoring suhu"
               />
             )}
+            <button
+              type="button"
+              onClick={() => triggerAutoLightPrint()}
+              title="Cetak / Export PDF"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/60 hover:text-amber-800 dark:hover:text-amber-300 cursor-pointer transition-colors"
+            >
+              <FlaticonIcon name="print" size="xs" />
+              <span>Cetak / PDF</span>
+            </button>
           </div>
         </div>
 
@@ -920,15 +939,50 @@ export const DashboardSuhuEnergyView: React.FC<{
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Detail Titik Terpilih</p>
-                {(inspectedDatum || activeTile?.status) && (
-                  <StatusBadge
-                    tone={statusToTone(inspectedDatum?.status ?? activeTile?.status)}
-                    label={displayStatusLabel(
-                      inspectedDatum?.status ?? activeTile?.status ?? null,
-                      inspectedDatum?.sample.value_text ?? activeTile?.valueText
-                    )}
-                  />
-                )}
+                <div className="flex items-center gap-1.5">
+                  {inspectedDatum && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyWhatsAppSummary(
+                          formatMonitoringPointWhatsApp({
+                            logId: inspectedDatum.sample.log_id,
+                            itemName: inspectedDatum.sample.item_name,
+                            groupName: inspectedDatum.sample.group_name,
+                            valueLabel: formatMeasurement(
+                              inspectedDatum.value,
+                              inspectedDatum.sample.value_text,
+                              inspectedDatum.status === 'OFF',
+                              inspectedDatum.unit
+                            ),
+                            statusLabel: displayStatusLabel(
+                              inspectedDatum.status,
+                              inspectedDatum.sample.value_text
+                            ),
+                            catatan: inspectedDatum.sample.catatan,
+                            picName: inspectedDatum.sample.submitted_by,
+                            logDate: inspectedDatum.sample.log_date,
+                            shift: inspectedDatum.sample.shift,
+                          })
+                        )
+                      }
+                      title="Salin ringkasan titik ini untuk WhatsApp"
+                      className="print:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold cursor-pointer transition-colors"
+                    >
+                      <FlaticonIcon name="share" size="xs" />
+                      <span>Copy WA</span>
+                    </button>
+                  )}
+                  {(inspectedDatum || activeTile?.status) && (
+                    <StatusBadge
+                      tone={statusToTone(inspectedDatum?.status ?? activeTile?.status)}
+                      label={displayStatusLabel(
+                        inspectedDatum?.status ?? activeTile?.status ?? null,
+                        inspectedDatum?.sample.value_text ?? activeTile?.valueText
+                      )}
+                    />
+                  )}
+                </div>
               </div>
 
               {inspectedDatum ? (

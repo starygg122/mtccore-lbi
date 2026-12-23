@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   fetchMonitoringLogDetails,
   MonitoringLogDetailEnhanced,
@@ -19,6 +19,11 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatMonitoringBatchWhatsApp,
+} from '../../utils/whatsappFormatter';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -46,7 +51,7 @@ interface RiwayatSuhuPanelProps {
 }
 
 export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRevision }) => {
-  const { currentUser } = useTabStore();
+  const { currentUser, pendingDeepLink, setPendingDeepLink } = useTabStore();
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const histPerm = useModulePermission('suhu_input', 'history');
   const canDelete = canDeleteMonitoringLogs(currentUser?.role) && histPerm.delete;
@@ -149,7 +154,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
     });
   }, [logs, filterStatus, search, sortState]);
 
-  const handleViewDetails = async (log: MonitoringLogEnhanced) => {
+  const handleViewDetails = useCallback(async (log: MonitoringLogEnhanced) => {
     setLoadingDetailId(log.id);
     setWoFeedback(null);
     try {
@@ -161,7 +166,50 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
     } finally {
       setLoadingDetailId(null);
     }
-  };
+  }, []);
+
+  // Deep-link router: /?open=monitoring&id=...
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'monitoring') return;
+    if (loading) return;
+    const targetId = pendingDeepLink.id.trim();
+    if (!targetId) {
+      setPendingDeepLink(null);
+      return;
+    }
+
+    const foundLocal = logs.find(
+      (l) =>
+        l.id === targetId ||
+        (l.batch_code && l.batch_code.toLowerCase() === targetId.toLowerCase())
+    );
+    setPendingDeepLink(null);
+
+    if (foundLocal) {
+      void handleViewDetails(foundLocal);
+      return;
+    }
+
+    // Fallback fetch by ID jika batch berada di luar slice filter aktif
+    void (async () => {
+      try {
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          targetId
+        );
+        const query = supabase.from('monitoring_logs').select('*');
+        const { data } = isUuid
+          ? await query.eq('id', targetId).maybeSingle()
+          : await query.eq('batch_code', targetId).maybeSingle();
+        if (data) {
+          void handleViewDetails(data as MonitoringLogEnhanced);
+        } else {
+          setSearch(targetId);
+        }
+      } catch {
+        setSearch(targetId);
+      }
+    })();
+  }, [pendingDeepLink, loading, logs, setPendingDeepLink, handleViewDetails]);
 
   const handleDeleteLog = async (id: string) => {
     if (!canDelete) return;
@@ -273,7 +321,12 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
 
   return (
     <div className="w-full space-y-5 pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <PrintHeader
+        title="Riwayat Monitoring Suhu & Energi"
+        formNo="FR.MTC.MON"
+        filterInfo={`Tanggal: ${filterDate || 'Semua'} · Shift: ${filterShift === 'all' ? 'Semua' : `Shift ${filterShift}`} · Status: ${filterStatus} · ${enrichedLogs.length} Batch`}
+      />
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-[#0f172a] dark:text-[#f8fafc]">Riwayat Monitoring Suhu &amp; Energi</h2>
           <p className="text-xs text-[#475569] dark:text-slate-400">
@@ -281,20 +334,31 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
           </p>
         </div>
 
-        <TactileButton
-          variant="emerald"
-          onClick={handleExportExcel}
-          disabled={exporting}
-          icon="file-excel"
-          iconSize="md"
-          className="px-4 py-2 text-xs"
-        >
-          {exporting ? 'Menyiapkan...' : 'Export Excel (.xlsx)'}
-        </TactileButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <TactileButton
+            variant="secondary"
+            onClick={() => triggerAutoLightPrint()}
+            icon="print"
+            iconSize="sm"
+            className="px-3.5 py-2 text-xs"
+          >
+            Cetak / PDF
+          </TactileButton>
+          <TactileButton
+            variant="emerald"
+            onClick={handleExportExcel}
+            disabled={exporting}
+            icon="file-excel"
+            iconSize="md"
+            className="px-4 py-2 text-xs"
+          >
+            {exporting ? 'Menyiapkan...' : 'Export Excel (.xlsx)'}
+          </TactileButton>
+        </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white dark:bg-[#152033] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+      <div className="print:hidden bg-white dark:bg-[#152033] p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
         <div>
           <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Cari Batch / Petugas</label>
           <input
@@ -486,7 +550,20 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                       {new Date(log.submitted_at).toLocaleString('id-ID')}
                     </p>
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap print:hidden">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void copyWhatsAppSummary(
+                          formatMonitoringBatchWhatsApp(log, { total, bahaya, waspada })
+                        )
+                      }
+                      title="Salin ringkasan untuk WhatsApp"
+                      className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 font-semibold text-emerald-700 dark:text-emerald-300 cursor-pointer"
+                    >
+                      <FlaticonIcon name="share" size="xs" />
+                      <span>WA</span>
+                    </button>
                     <button
                       type="button"
                       disabled={loadingDetailId === log.id}
@@ -574,6 +651,30 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         footer={
           selectedBatch ? (
             <div className="flex flex-wrap items-center gap-2">
+              <TactileButton
+                variant="secondary"
+                icon="share"
+                iconSize="sm"
+                onClick={() => {
+                  const dets = selectedBatch.items;
+                  const bahaya = dets.filter(
+                    (d) => d.status_isian === 'Bahaya' || d.is_out_of_range
+                  ).length;
+                  const waspada = dets.filter((d) => d.status_isian === 'Waspada').length;
+                  const off = dets.filter((d) => d.is_off || d.status_isian === 'OFF').length;
+                  void copyWhatsAppSummary(
+                    formatMonitoringBatchWhatsApp(selectedBatch.log, {
+                      total: dets.length,
+                      bahaya,
+                      waspada,
+                      off,
+                    })
+                  );
+                }}
+                className="px-3.5 py-2 text-xs"
+              >
+                Copy ke WA
+              </TactileButton>
               <TactileButton
                 variant="emerald"
                 icon="arrow-up-right"

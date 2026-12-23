@@ -8,6 +8,11 @@ import {
 } from '../../hooks/useActivityFr43Queries';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatActivityWhatsApp,
+} from '../../utils/whatsappFormatter';
 
 interface FrPmt43PdfTemplateProps {
   open: boolean;
@@ -84,12 +89,20 @@ export const FrPmt43PdfTemplate: React.FC<FrPmt43PdfTemplateProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <TactileButton
+            variant="emerald"
+            onClick={() => void copyWhatsAppSummary(formatActivityWhatsApp(activity))}
+            icon="share"
+            className="px-3.5 py-2 text-xs"
+          >
+            Copy ke WA
+          </TactileButton>
           <TactileButton variant="secondary" onClick={onClose} icon="cross-small" className="px-3.5 py-2 text-xs">
             Tutup
           </TactileButton>
           <TactileButton
             variant="gold"
-            onClick={() => window.print()}
+            onClick={() => triggerAutoLightPrint()}
             icon="print"
             iconVariant="sr"
             className="px-4 py-2 text-xs"

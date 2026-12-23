@@ -10,12 +10,19 @@ import { CommandPalette } from './components/workspace/CommandPalette';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
 import { WorkspaceTabs } from './components/workspace/WorkspaceTabs';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
+import { useRealtimeReconnect } from './hooks/useRealtimeReconnect';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
+import { cleanupExpiredDrafts } from './hooks/useLocalDraft';
+import {
+  capturePendingDeepLinkIfPresent,
+  useDeepLinkRouter,
+} from './hooks/useDeepLinkRouter';
 import { useTabStore } from './stores/useTabStore';
 import { useThemeSystemListener } from './stores/useThemeStore';
 import { attachZustandQueryCacheBridge, useQueryCacheStore } from './stores/useQueryCacheStore';
 import { preloadCoreModulesOnIdle } from './lib/modulePreloader';
 import { ThemeSwitcher } from './components/ui/ThemeSwitcher';
+import { useGlobalPrintLightModeGuard } from './components/ui/PrintHeader';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { AccountMenu } from './components/auth/AccountMenu';
 import { NotificationBell } from './components/notifications/NotificationBell';
@@ -32,6 +39,7 @@ import { VersionUpdateToast } from './components/ui/VersionUpdateToast';
 import { useUploadBeforeUnloadGuard } from './hooks/useUploadBeforeUnloadGuard';
 import { ShiftGateModal } from './components/shift/ShiftGateModal';
 import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
+import { ActivePicShiftPrompt } from './components/shift/ActivePicShiftPrompt';
 import { useServerShiftClock } from './hooks/useServerShiftClock';
 import { useShiftSessionStore } from './store/useShiftSessionStore';
 import { useRealtimeNotifications } from './hooks/useRealtimeNotifications';
@@ -71,7 +79,9 @@ attachZustandQueryCacheBridge(queryClient);
 const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
   useRealtimeNotifications();
+  useRealtimeReconnect();
   useServerShiftClock();
+  useDeepLinkRouter();
 
   const isAddAccountModalOpen = useTabStore((s) => s.isAddAccountModalOpen);
   const setAddAccountModalOpen = useTabStore((s) => s.setAddAccountModalOpen);
@@ -128,9 +138,15 @@ const AuthenticatedWorkspace: React.FC = () => {
   }, [openTab]);
 
   return (
-    <div className="h-dvh w-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc]">
+    <div
+      data-workspace-root="true"
+      className="h-dvh w-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc]"
+    >
       {/* Compact Top Application Header */}
-      <header className="h-11 bg-white dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 min-w-0">
+      <header
+        data-app-navbar="true"
+        className="print:hidden no-print h-11 bg-white dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 min-w-0"
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f8fafc] truncate">
             MTCCore LBI <span className="text-amber-600 dark:text-[#f59e0b]">·</span>{' '}
@@ -268,6 +284,9 @@ const AuthenticatedWorkspace: React.FC = () => {
         </div>
       </header>
 
+      {/* Auto-Prompt Konfirmasi / Ganti Active PIC Saat Masuk Shift Baru */}
+      <ActivePicShiftPrompt />
+
       {/* Top Bar Banner Draft Shift */}
       <ShiftDraftBanner />
 
@@ -352,8 +371,15 @@ function readInitialQrRoute(): { active: boolean; machineCode: string } {
 
 const WorkspaceShell: React.FC = () => {
   useThemeSystemListener();
+  useGlobalPrintLightModeGuard();
   useUploadBeforeUnloadGuard();
   const qc = useQueryClient();
+
+  // Auto-cleanup draft lokal & foto IndexedDB berumur > 14 hari + tangkap deep-link pra-login sekali saat start
+  useEffect(() => {
+    capturePendingDeepLinkIfPresent();
+    void cleanupExpiredDrafts(14);
+  }, []);
   const currentUser = useTabStore((s) => s.currentUser);
   const syncAuthenticatedUser = useTabStore((s) => s.syncAuthenticatedUser);
   const logoutCurrent = useTabStore((s) => s.logoutCurrent);

@@ -30,6 +30,11 @@ import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusB
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatOutstandingWoWhatsApp,
+} from '../../utils/whatsappFormatter';
 
 function woStatusTone(status: string): MierukaStatusTone {
   switch (status) {
@@ -55,7 +60,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   embedded = false,
   onProcessWoInTab,
 }) => {
-  const { currentUser, openTab } = useTabStore();
+  const { currentUser, openTab, pendingDeepLink, setPendingDeepLink } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canAdmin = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);
@@ -93,6 +98,35 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const [pendingSigTarget, setPendingSigTarget] = useState<WorkOrderV4 | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkOrderV4 | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+
+  // Konsumsi Deep-Link (?open=outstanding&kind=wo&id=...)
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'outstanding' || pendingDeepLink.kind !== 'wo') {
+      return;
+    }
+    if (isLoading) return;
+    const targetKey = pendingDeepLink.id.trim().toLowerCase();
+    const matched = workOrders.find(
+      (w) =>
+        w.id.toLowerCase() === targetKey ||
+        w.wo_number.toLowerCase() === targetKey
+    );
+    if (matched) {
+      setSearch(matched.wo_number);
+      setHighlightedId(matched.id);
+      window.setTimeout(() => {
+        const el = document.querySelector(`[data-outstanding-wo-id="${matched.id}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+      window.setTimeout(() => {
+        setHighlightedId((cur) => (cur === matched.id ? null : cur));
+      }, 6000);
+    } else {
+      setSearch(pendingDeepLink.id);
+    }
+    setPendingDeepLink(null);
+  }, [pendingDeepLink, isLoading, workOrders, setPendingDeepLink]);
 
   const allOutstandingWos = useMemo(
     () => workOrders.filter((w) => WORK_ORDER_OUTSTANDING_STATUSES.has(w.status)),
@@ -175,13 +209,32 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const handleConfirmDeleteWo = async () => {
     if (!canAdmin || !deleteTarget) return;
     setNotice(null);
+    const deletedId = deleteTarget.id;
     const woNo = deleteTarget.wo_number;
     try {
-      await deleteWorkOrder.mutateAsync(deleteTarget.id);
+      await deleteWorkOrder.mutateAsync(deletedId);
       setDeleteTarget(null);
-      const msg = `Work Order ${woNo} dipindahkan ke Data Terhapus (tercatat di Audit Log).`;
-      setNotice({ type: 'ok', text: msg });
-      showRealtimeToast(msg, 'info', 3000);
+      showRealtimeToast(`Item dihapus (${woNo})`, 'warning', 5000, {
+        showProgress: true,
+        action: {
+          label: 'Urungkan (Undo)',
+          onClick: async () => {
+            try {
+              await restoreWorkOrder.mutateAsync(deletedId);
+              showRealtimeToast(
+                `Work Order ${woNo} berhasil dikembalikan.`,
+                'success',
+                2600
+              );
+            } catch (undoErr) {
+              setNotice({
+                type: 'err',
+                text: getErrorMessage(undoErr, `Gagal mengembalikan ${woNo}.`),
+              });
+            }
+          },
+        },
+      });
     } catch (err) {
       setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal menghapus Work Order.') });
     }
@@ -202,7 +255,20 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
 
   return (
     <div className={embedded ? 'w-full space-y-4' : 'w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4'}>
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <PrintHeader
+        title="Daftar Outstanding Work Order (WO)"
+        formNo="FR.PMT.13-OUT"
+        filterInfo={
+          [
+            canAdmin ? `Filter: ${filterShift}` : `Shift ${activeShiftNo}`,
+            search.trim() ? `Cari: "${search.trim()}"` : '',
+            `${filtered.length} WO aktif`,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
+      />
+      <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg sm:text-xl font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-2">
             <FlaticonIcon name="wrench" size="md" className="text-amber-700 dark:text-amber-300" />
@@ -265,6 +331,14 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               <option value="missed">Missed / Penalti KPI ({missedCount})</option>
             </SearchableSelect>
           )}
+          <TactileButton
+            variant="secondary"
+            icon="print"
+            onClick={() => triggerAutoLightPrint()}
+            className="px-3 py-1.5 text-xs"
+          >
+            Cetak / PDF
+          </TactileButton>
           {isSA && (
             <button
               type="button"
@@ -385,7 +459,12 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             return (
               <div
                 key={w.id}
-                className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 transition-colors"
+                data-outstanding-wo-id={w.id}
+                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border p-4 space-y-3 transition-colors ${
+                  highlightedId === w.id
+                    ? 'border-amber-500 ring-2 ring-amber-400/50 dark:ring-[#f59e0b]/45'
+                    : 'border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -475,7 +554,17 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                     Dibuat: {String(w.created_at || '').slice(0, 10)}
                   </span>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="print:hidden flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyWhatsAppSummary(formatOutstandingWoWhatsApp(w))}
+                      title="Copy ringkasan ke WhatsApp"
+                      aria-label={`Copy ${w.wo_number} ke WhatsApp`}
+                      className="luxury-tactile px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 cursor-pointer inline-flex items-center gap-1 text-xs font-semibold"
+                    >
+                      <FlaticonIcon name="share" size="xs" />
+                      <span className="hidden sm:inline">Copy WA</span>
+                    </button>
                     {canOperate && w.status === 'Kurang TTD' && (
                       <TactileButton
                         variant="gold"

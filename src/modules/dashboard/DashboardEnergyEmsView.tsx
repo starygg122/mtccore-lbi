@@ -11,6 +11,7 @@ import {
 } from '../../hooks/useMonitoringQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { DateNavigator } from '../../components/ui/DateNavigator';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -1775,10 +1776,15 @@ export const DashboardEnergyEmsView: React.FC<{
 
   return (
     <div className="space-y-4">
+      <PrintHeader
+        title={`Dashboard Monitoring Energi (${activeTab.toUpperCase()})`}
+        formNo="FR.MTC.EMS"
+        filterInfo={`Periode: ${rangeLabel} · Eksklusif Shift 3 · Mode: ${displayMode}`}
+      />
       {/* ====================================================================
           TIER 1: CONTROL ROOM HEADER + TOP BAR NAVIGASI (OVERVIEW | AIR | GAS | LISTRIK)
       ==================================================================== */}
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
+      <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-3 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center p-1 rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60">
@@ -1834,6 +1840,15 @@ export const DashboardEnergyEmsView: React.FC<{
 
           {/* Status Real-Time SCADA + Penanda Eksklusif Shift 3 */}
           <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
+            <button
+              type="button"
+              onClick={() => triggerAutoLightPrint()}
+              title="Cetak / Export PDF"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/60 hover:text-amber-800 dark:hover:text-amber-300 font-medium cursor-pointer transition-colors"
+            >
+              <FlaticonIcon name="print" size="xs" />
+              <span>Cetak / PDF</span>
+            </button>
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300 font-medium">
               Eksklusif Shift 3
             </span>

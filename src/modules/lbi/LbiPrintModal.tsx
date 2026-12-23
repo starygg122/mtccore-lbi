@@ -106,6 +106,7 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
+    const wasDarkInitially = document.documentElement.classList.contains('dark');
 
     const applyLightPrintRoot = () => {
       document.documentElement.classList.remove('dark');
@@ -114,20 +115,20 @@ const LbiPrintModalInner: React.FC<LbiPrintModalProps> = ({
       document.body.style.backgroundColor = '#ffffff';
     };
 
-    const restoreDarkRoot = () => {
-      document.documentElement.classList.add('dark');
-      document.documentElement.style.colorScheme = '';
+    const restoreThemeRoot = () => {
+      document.documentElement.classList.toggle('dark', wasDarkInitially);
+      document.documentElement.style.colorScheme = wasDarkInitially ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
 
     window.addEventListener('beforeprint', applyLightPrintRoot);
-    window.addEventListener('afterprint', restoreDarkRoot);
+    window.addEventListener('afterprint', restoreThemeRoot);
     return () => {
-      restoreDarkRoot();
+      restoreThemeRoot();
       document.body.classList.remove('printing-qr-sheet');
       window.removeEventListener('beforeprint', applyLightPrintRoot);
-      window.removeEventListener('afterprint', restoreDarkRoot);
+      window.removeEventListener('afterprint', restoreThemeRoot);
     };
   }, [open]);
 

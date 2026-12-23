@@ -44,6 +44,7 @@ import {
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { supabase } from '../../lib/supabase';
 import { useQueryClient } from '@tanstack/react-query';
+import { REALTIME_RESUBSCRIBE_EVENT } from '../../hooks/useRealtimeReconnect';
 import { ShiftCountdown } from './ShiftTimer';
 import { MonitoringLimitsPanel } from './MonitoringLimitsPanel';
 import { RiwayatSuhuPanel } from './RiwayatSuhuModule';
@@ -97,7 +98,13 @@ const CAUTION_TEXT =
 
 export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty, pendingSuhuSection, setPendingSuhuSection } = useTabStore();
+  const {
+    currentUser,
+    setTabDirty,
+    pendingSuhuSection,
+    setPendingSuhuSection,
+    pendingDeepLink,
+  } = useTabStore();
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
@@ -173,6 +180,14 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     setPendingSuhuSection(null);
   }, [pendingSuhuSection, setPendingSuhuSection, setSecView]);
 
+  // Deep-link router: /?open=monitoring&id=... -> pindah ke Riwayat agar RiwayatSuhuPanel membuka detail batch
+  useEffect(() => {
+    if (!pendingDeepLink || pendingDeepLink.open !== 'monitoring') return;
+    setSecView('history');
+    setIsFilling(false);
+    setMonitoringStartedAt(null);
+  }, [pendingDeepLink, setSecView]);
+
   // Quick Extend Drawer & Paste Laporan WA Drawer (Khusus Admin / Super Admin)
   const [extendDrawerOpen, setExtendDrawerOpen] = useState(false);
   const [extendMinInput, setExtendMinInput] = useState('30');
@@ -208,40 +223,52 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
   const submitBatch = useSubmitMonitoringBatch();
   const saveExtend = useSaveExtendOverride();
 
-  // Sinkronisasi Real-Time Multi-HP (1 akun bersama) untuk status zona & item master
+  // Sinkronisasi Real-Time Multi-HP (1 akun bersama) untuk status zona & item master + auto-reconnect saat HP bangun
   useEffect(() => {
-    const channel = supabase
-      .channel(`monitoring-zone-realtime-${effectiveDate}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'monitoring_logs',
-          filter: `log_date=eq.${effectiveDate}`,
-        },
-        () => {
-          qc.invalidateQueries({ queryKey: ['monitoring_logs_by_date', effectiveDate] });
-          qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'monitoring_items' },
-        () => {
-          qc.invalidateQueries({ queryKey: ['monitoring_items'] });
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'monitoring_report_groups' },
-        () => {
-          qc.invalidateQueries({ queryKey: ['monitoring_report_groups'] });
-        }
-      )
-      .subscribe();
+    const createChannel = () =>
+      supabase
+        .channel(`monitoring-zone-realtime-${effectiveDate}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'monitoring_logs',
+            filter: `log_date=eq.${effectiveDate}`,
+          },
+          () => {
+            qc.invalidateQueries({ queryKey: ['monitoring_logs_by_date', effectiveDate] });
+            qc.invalidateQueries({ queryKey: ['monitoring_logs'] });
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'monitoring_items' },
+          () => {
+            qc.invalidateQueries({ queryKey: ['monitoring_items'] });
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'monitoring_report_groups' },
+          () => {
+            qc.invalidateQueries({ queryKey: ['monitoring_report_groups'] });
+          }
+        )
+        .subscribe();
+
+    let channel = createChannel();
+
+    const handleResubscribe = () => {
+      if (channel.state === 'joined' || channel.state === 'joining') return;
+      void supabase.removeChannel(channel);
+      channel = createChannel();
+    };
+
+    window.addEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
 
     return () => {
+      window.removeEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
       void supabase.removeChannel(channel);
     };
   }, [effectiveDate, qc]);

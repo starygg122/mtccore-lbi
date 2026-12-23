@@ -1,4 +1,5 @@
 import React from 'react';
+import { markNextDraftClearAsUserDelete } from '../../hooks/useLocalDraft';
 import { FlaticonIcon } from './FlaticonIcon';
 
 interface LocalDraftBadgeProps {
@@ -38,7 +39,7 @@ export const LocalDraftBadge: React.FC<LocalDraftBadgeProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-300/80 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 ${
+      className={`print:hidden no-print inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-amber-300/80 dark:border-amber-500/40 bg-amber-50/90 dark:bg-amber-500/10 text-amber-900 dark:text-amber-200 ${
         compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'
       } ${className}`}
     >
@@ -60,7 +61,10 @@ export const LocalDraftBadge: React.FC<LocalDraftBadgeProps> = ({
       {onResetDraft && (
         <button
           type="button"
-          onClick={onResetDraft}
+          onClick={() => {
+            markNextDraftClearAsUserDelete();
+            onResetDraft();
+          }}
           className="ml-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-amber-400/60 dark:border-amber-500/40 bg-white/80 dark:bg-[#0f172a]/70 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-500/20 font-semibold cursor-pointer transition-colors"
           title="Hapus draft lokal dan mulai form dari awal"
         >

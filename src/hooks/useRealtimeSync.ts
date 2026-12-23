@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 
 export function useRealtimeSync() {
   const queryClient = useQueryClient();
   const timersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const [resubscribeNonce, setResubscribeNonce] = useState(0);
 
   useEffect(() => {
     const scheduleInvalidate = (key: string) => {
@@ -565,10 +567,19 @@ export function useRealtimeSync() {
       )
       .subscribe();
 
+    const handleResubscribe = () => {
+      const st = String(channel.state || '');
+      if (st !== 'joined' && st !== 'joining') {
+        setResubscribeNonce((n) => n + 1);
+      }
+    };
+    window.addEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
+
     return () => {
+      window.removeEventListener(REALTIME_RESUBSCRIBE_EVENT, handleResubscribe);
       Object.values(timersRef.current).forEach(clearTimeout);
       timersRef.current = {};
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, resubscribeNonce]);
 }

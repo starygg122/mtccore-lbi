@@ -143,7 +143,7 @@ function TableRowInner<T>({
       {visibleColumns.map((col) => (
         <td
           key={col.key}
-          className={`py-2 px-3 ${
+          className={`py-2 px-3 ${NON_DATA_COLUMN_KEYS.has(col.key) ? 'print:hidden' : ''} ${
             col.align === 'right'
               ? 'text-right'
               : col.align === 'center'
@@ -194,6 +194,19 @@ function VirtualTableInner<T>({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
   const [openFilterKey, setOpenFilterKey] = useState<string | null>(null);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onBefore = () => setIsPrinting(true);
+    const onAfter = () => setIsPrinting(false);
+    window.addEventListener('beforeprint', onBefore);
+    window.addEventListener('afterprint', onAfter);
+    return () => {
+      window.removeEventListener('beforeprint', onBefore);
+      window.removeEventListener('afterprint', onAfter);
+    };
+  }, []);
 
   useEffect(() => {
     if (!colMenuOpen) return;
@@ -255,10 +268,10 @@ function VirtualTableInner<T>({
   const clampedPage = Math.min(currentPage, totalPages);
 
   const displayData = useMemo(() => {
-    if (viewMode === 'scroll') return processedData;
+    if (isPrinting || viewMode === 'scroll') return processedData;
     const start = (clampedPage - 1) * safePageSize;
     return processedData.slice(start, start + safePageSize);
-  }, [processedData, viewMode, clampedPage, safePageSize]);
+  }, [processedData, isPrinting, viewMode, clampedPage, safePageSize]);
 
   const rowVirtualizer = useVirtualizer({
     count: displayData.length,
@@ -372,7 +385,7 @@ function VirtualTableInner<T>({
       className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-[var(--shadow-luxury-card)] overflow-hidden ${className}`}
     >
       {showTableControls && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-b border-slate-200 dark:border-slate-700/60 text-[11px]">
+        <div className="print:hidden no-print flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-b border-slate-200 dark:border-slate-700/60 text-[11px]">
           <div className="flex flex-wrap items-center gap-2">
             {/* Dual Mode Toggle */}
             <div className="inline-flex items-center rounded-lg bg-slate-200/70 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5">
@@ -541,6 +554,8 @@ function VirtualTableInner<T>({
                     key={col.key}
                     style={col.width ? { width: col.width } : undefined}
                     className={`py-2 px-3 font-semibold whitespace-nowrap align-top ${
+                      NON_DATA_COLUMN_KEYS.has(col.key) ? 'print:hidden' : ''
+                    } ${
                       col.align === 'right'
                         ? 'text-right'
                         : col.align === 'center'
@@ -569,7 +584,7 @@ function VirtualTableInner<T>({
                           >
                             <span>{col.header}</span>
                           </button>
-                          <span className="inline-flex flex-col leading-none shrink-0 -space-y-0.5">
+                          <span className="print:hidden inline-flex flex-col leading-none shrink-0 -space-y-0.5">
                             <button
                               type="button"
                               aria-label={`Urutkan ${col.header} naik`}
@@ -615,7 +630,7 @@ function VirtualTableInner<T>({
                             setOpenFilterKey((prev) => (prev === col.key ? null : col.key))
                           }
                           title={`Filter ${col.header}`}
-                          className={`p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/[0.08] cursor-pointer ${
+                          className={`print:hidden p-0.5 rounded hover:bg-slate-200 dark:hover:bg-white/[0.08] cursor-pointer ${
                             hasFilter
                               ? 'text-amber-700 dark:text-amber-300'
                               : 'text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
@@ -665,7 +680,7 @@ function VirtualTableInner<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60 text-slate-700 dark:text-slate-200">
-            {viewMode === 'scroll' ? (
+            {viewMode === 'scroll' && !isPrinting ? (
               <>
                 {paddingTop > 0 && (
                   <tr>
@@ -724,7 +739,7 @@ function VirtualTableInner<T>({
 
       {/* Pagination Footer */}
       {showTableControls && viewMode === 'page' && processedData.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
+        <div className="print:hidden no-print flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-[#182336] border-t border-slate-200 dark:border-slate-700/60 text-[11px] text-[#475569] dark:text-slate-400">
           <span className="tabular-nums">
             {pageStartIdx + 1}–{Math.min(pageStartIdx + safePageSize, processedData.length)} dari{' '}
             {processedData.length.toLocaleString('id-ID')} · Hal. {clampedPage}/{totalPages}

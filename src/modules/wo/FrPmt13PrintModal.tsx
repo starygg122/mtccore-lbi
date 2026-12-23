@@ -15,6 +15,11 @@ import {
 } from '../../hooks/useWoFr13Queries';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import {
+  copyWhatsAppSummary,
+  formatWorkOrderWhatsApp,
+} from '../../utils/whatsappFormatter';
 
 interface FrPmt13PrintModalProps {
   open: boolean;
@@ -34,6 +39,7 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
+    const wasDarkInitially = document.documentElement.classList.contains('dark');
 
     const applyLightPrintRoot = () => {
       document.documentElement.classList.remove('dark');
@@ -42,9 +48,9 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
       document.body.style.backgroundColor = '#ffffff';
     };
 
-    const restoreDarkRoot = () => {
-      document.documentElement.classList.add('dark');
-      document.documentElement.style.colorScheme = '';
+    const restoreThemeRoot = () => {
+      document.documentElement.classList.toggle('dark', wasDarkInitially);
+      document.documentElement.style.colorScheme = wasDarkInitially ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
@@ -54,14 +60,14 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
     };
 
     window.addEventListener('beforeprint', applyLightPrintRoot);
-    window.addEventListener('afterprint', restoreDarkRoot);
+    window.addEventListener('afterprint', restoreThemeRoot);
     window.addEventListener('keydown', handleKey);
 
     return () => {
       document.body.classList.remove('printing-qr-sheet');
-      restoreDarkRoot();
+      restoreThemeRoot();
       window.removeEventListener('beforeprint', applyLightPrintRoot);
-      window.removeEventListener('afterprint', restoreDarkRoot);
+      window.removeEventListener('afterprint', restoreThemeRoot);
       window.removeEventListener('keydown', handleKey);
     };
   }, [open, onClose]);
@@ -226,11 +232,7 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
   const tekSigners = resolveTeknisiSigners();
 
   const handlePrint = () => {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.style.colorScheme = 'light';
-    document.documentElement.style.backgroundColor = '#ffffff';
-    document.body.style.backgroundColor = '#ffffff';
-    window.print();
+    triggerAutoLightPrint();
   };
 
   const content = (
@@ -299,6 +301,14 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <TactileButton
+            variant="emerald"
+            onClick={() => void copyWhatsAppSummary(formatWorkOrderWhatsApp(wo))}
+            icon="share"
+            className="px-3 py-2 text-xs"
+          >
+            Copy ke WA
+          </TactileButton>
           <TactileButton
             variant="secondary"
             onClick={onClose}

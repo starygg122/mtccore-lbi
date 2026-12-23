@@ -1,16 +1,48 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShiftSessionStore } from '../store/useShiftSessionStore';
+import { useQueryCacheStore } from '../stores/useQueryCacheStore';
 import { useTabStore } from '../stores/useTabStore';
 import {
+  idbClearAllDrafts,
   idbDeleteDraft,
+  idbEstimateDraftsSize,
   idbGetDraft,
   idbListAllDrafts,
   idbPutDraft,
   type StoredDraftEnvelope,
 } from '../lib/localDraftDb';
 
-const DRAFT_PREFIX = 'mtccore_draft_';
+export const DRAFT_PREFIX = 'mtccore_draft_';
 const IDB_POINTER_SENTINEL = '__mtccore_idb_ref__';
 export const LOCAL_DRAFTS_CHANGED_EVENT = 'mtccore:local-drafts-changed';
+export const LOCAL_DRAFT_RESTORED_EVENT = 'mtccore:local-draft-restored';
+const DEFAULT_DRAFT_EXPIRY_DAYS = 14;
+const UNDO_DRAFT_TTL_MS = 5000;
+
+interface RestoredDraftEventDetail {
+  key: string;
+  data: unknown;
+  savedAt: number;
+}
+
+let userDeleteIntentUntilMs = 0;
+
+/**
+ * Dipanggil oleh tombol "Reset / Hapus Draft" pada `LocalDraftBadge` tepat sebelum `onResetDraft()`
+ * agar `clearDraft()` mengetahui penghapusan dipicu klik user (bukan auto-clear setelah submit form)
+ * dan menampilkan Undo Toast 5 detik.
+ */
+export function markNextDraftClearAsUserDelete(): void {
+  userDeleteIntentUntilMs = Date.now() + 500;
+}
+
+function consumeUserDeleteIntent(): boolean {
+  if (Date.now() <= userDeleteIntentUntilMs) {
+    userDeleteIntentUntilMs = 0;
+    return true;
+  }
+  return false;
+}
 
 const KNOWN_FORM_KEYS = [
   'gudang_material_request',
@@ -37,10 +69,21 @@ const KNOWN_FORM_KEYS = [
   'new_item_pr',
 ].sort((a, b) => b.length - a.length);
 
-function emitLocalDraftsChanged(): void {
+export function emitLocalDraftsChanged(): void {
   if (typeof window === 'undefined') return;
   try {
     window.dispatchEvent(new CustomEvent(LOCAL_DRAFTS_CHANGED_EVENT));
+  } catch {
+    // Ignore
+  }
+}
+
+function emitLocalDraftRestored(detail: RestoredDraftEventDetail): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(
+      new CustomEvent<RestoredDraftEventDetail>(LOCAL_DRAFT_RESTORED_EVENT, { detail })
+    );
   } catch {
     // Ignore
   }
@@ -65,6 +108,41 @@ export function buildLocalDraftKey(
   return `${DRAFT_PREFIX}${safeUser}_${safeForm}_${safeCtx}`;
 }
 
+interface RawLocalStorageDraftPointer {
+  __ref?: string;
+  savedAt?: number;
+  updatedAt?: number;
+  version?: number;
+}
+
+function readLocalStoragePointerMeta(key: string): {
+  isIdbPointer: boolean;
+  timestamp: number | null;
+} | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredDraftEnvelope<unknown> & RawLocalStorageDraftPointer;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const ts =
+      typeof parsed.updatedAt === 'number'
+        ? parsed.updatedAt
+        : typeof parsed.savedAt === 'number'
+        ? parsed.savedAt
+        : null;
+    if (parsed.__ref === IDB_POINTER_SENTINEL) {
+      return { isIdbPointer: true, timestamp: ts };
+    }
+    if ('data' in parsed) {
+      return { isIdbPointer: false, timestamp: ts };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function readLocalStorageSync<T>(key: string): StoredDraftEnvelope<T> | 'IDB_REF' | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -74,8 +152,13 @@ function readLocalStorageSync<T>(key: string): StoredDraftEnvelope<T> | 'IDB_REF
     if (parsed && parsed.__ref === IDB_POINTER_SENTINEL) {
       return 'IDB_REF';
     }
-    if (parsed && typeof parsed === 'object' && 'data' in parsed && typeof parsed.savedAt === 'number') {
-      return parsed;
+    const ts = parsed?.updatedAt ?? parsed?.savedAt;
+    if (parsed && typeof parsed === 'object' && 'data' in parsed && typeof ts === 'number') {
+      return {
+        ...parsed,
+        savedAt: parsed.savedAt ?? ts,
+        updatedAt: parsed.updatedAt ?? ts,
+      };
     }
     return null;
   } catch {
@@ -110,21 +193,26 @@ export async function saveLocalDraftDirect<T>(
   preferIndexedDb = false
 ): Promise<number | null> {
   if (typeof window === 'undefined') return null;
-  const savedAt = Date.now();
+  const nowTs = Date.now();
 
   if (preferIndexedDb) {
-    const ok = await idbPutDraft(key, data, savedAt);
+    const ok = await idbPutDraft(key, data, nowTs);
     if (ok) {
       try {
         window.localStorage.setItem(
           key,
-          JSON.stringify({ __ref: IDB_POINTER_SENTINEL, savedAt, version: 1 })
+          JSON.stringify({
+            __ref: IDB_POINTER_SENTINEL,
+            savedAt: nowTs,
+            updatedAt: nowTs,
+            version: 1,
+          })
         );
       } catch {
         // Ignore localStorage quota error when payload is safely in IndexedDB
       }
       emitLocalDraftsChanged();
-      return savedAt;
+      return nowTs;
     }
   }
 
@@ -132,26 +220,32 @@ export async function saveLocalDraftDirect<T>(
     const envelope: StoredDraftEnvelope<T> = {
       key,
       data,
-      savedAt,
+      savedAt: nowTs,
+      updatedAt: nowTs,
       version: 1,
     };
     window.localStorage.setItem(key, JSON.stringify(envelope));
     emitLocalDraftsChanged();
-    return savedAt;
+    return nowTs;
   } catch {
     // Fallback otomatis ke IndexedDB bila terkena limit 5MB localStorage (mis. foto base64)
-    const ok = await idbPutDraft(key, data, savedAt);
+    const ok = await idbPutDraft(key, data, nowTs);
     if (ok) {
       try {
         window.localStorage.setItem(
           key,
-          JSON.stringify({ __ref: IDB_POINTER_SENTINEL, savedAt, version: 1 })
+          JSON.stringify({
+            __ref: IDB_POINTER_SENTINEL,
+            savedAt: nowTs,
+            updatedAt: nowTs,
+            version: 1,
+          })
         );
       } catch {
         // Ignore
       }
       emitLocalDraftsChanged();
-      return savedAt;
+      return nowTs;
     }
     return null;
   }
@@ -169,11 +263,302 @@ export async function clearLocalDraftDirect(key: string): Promise<void> {
   emitLocalDraftsChanged();
 }
 
+/**
+ * Menghapus draft lokal (dari Banner Draft / Form) dengan penyimpanan snapshot sementara
+ * di memori selama 5 detik + Undo Toast "Draft lokal dihapus" -> "Urungkan (Undo)".
+ */
+export async function deleteLocalDraftWithUndo<T = unknown>(
+  key: string,
+  options?: {
+    snapshotData?: T;
+    preferIndexedDb?: boolean;
+    onUndoRestore?: (restoredData: T, savedAt: number) => void;
+  }
+): Promise<void> {
+  let snapshot: { data: T; useIdb: boolean } | null = null;
+
+  if (options && 'snapshotData' in options && options.snapshotData !== undefined) {
+    snapshot = {
+      data: options.snapshotData,
+      useIdb: Boolean(options.preferIndexedDb),
+    };
+  } else {
+    const lsMeta = readLocalStoragePointerMeta(key);
+    const loaded = await loadLocalDraftDirect<T>(key, Boolean(options?.preferIndexedDb || lsMeta?.isIdbPointer));
+    if (loaded && loaded.data !== undefined && loaded.data !== null) {
+      snapshot = {
+        data: loaded.data,
+        useIdb: Boolean(options?.preferIndexedDb || lsMeta?.isIdbPointer),
+      };
+    }
+  }
+
+  await clearLocalDraftDirect(key);
+
+  if (!snapshot) {
+    useShiftSessionStore.getState().showRealtimeToast('Draft lokal dihapus', 'info', 3000);
+    return;
+  }
+
+  // Lepaskan referensi snapshot foto/blob dari memori setelah jendela Undo 5 detik lewat
+  let heldSnapshot: { data: T; useIdb: boolean } | null = snapshot;
+  const releaseTimer = window.setTimeout(() => {
+    heldSnapshot = null;
+  }, UNDO_DRAFT_TTL_MS + 600);
+
+  useShiftSessionStore.getState().showRealtimeToast('Draft lokal dihapus', 'warning', UNDO_DRAFT_TTL_MS, {
+    showProgress: true,
+    action: {
+      label: 'Urungkan (Undo)',
+      onClick: async () => {
+        window.clearTimeout(releaseTimer);
+        if (!heldSnapshot) return;
+        const { data: toRestore, useIdb } = heldSnapshot;
+        heldSnapshot = null;
+        const ts = await saveLocalDraftDirect(key, toRestore, useIdb);
+        const effectiveTs = ts ?? Date.now();
+        options?.onUndoRestore?.(toRestore, effectiveTs);
+        emitLocalDraftRestored({ key, data: toRestore, savedAt: effectiveTs });
+        useShiftSessionStore
+          .getState()
+          .showRealtimeToast('Draft lokal berhasil dikembalikan.', 'success', 2600);
+      },
+    },
+  });
+}
+
+/**
+ * Auto-Cleanup saat aplikasi start:
+ * Menghapus otomatis seluruh draft lokal di `localStorage` dan blob/payload foto di `IndexedDB`
+ * yang berumur > 14 hari (atau record `IndexedDB` yatim yang tidak lagi terhubung).
+ */
+export async function cleanupExpiredDrafts(
+  maxAgeDays = DEFAULT_DRAFT_EXPIRY_DAYS
+): Promise<{ removedCount: number }> {
+  if (typeof window === 'undefined') return { removedCount: 0 };
+  const cutoffMs = Date.now() - maxAgeDays * 24 * 60 * 60 * 1000;
+  const recentGraceMs = Date.now() - 60_000;
+  const removedKeys = new Set<string>();
+
+  // 1. Periksa seluruh key draft di localStorage
+  try {
+    const lsDraftKeys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && (k.startsWith(DRAFT_PREFIX) || k.startsWith('mtccore_pm_input_draft_'))) {
+        lsDraftKeys.push(k);
+      }
+    }
+
+    for (const key of lsDraftKeys) {
+      const meta = readLocalStoragePointerMeta(key);
+      if (!meta) {
+        // Data korup / bukan envelope valid -> bersihkan
+        window.localStorage.removeItem(key);
+        await idbDeleteDraft(key);
+        removedKeys.add(key);
+        continue;
+      }
+      if (meta.timestamp !== null && meta.timestamp < cutoffMs) {
+        window.localStorage.removeItem(key);
+        await idbDeleteDraft(key);
+        removedKeys.add(key);
+      }
+    }
+  } catch {
+    // Ignore localStorage scan error
+  }
+
+  // 2. Periksa seluruh record draft/foto di IndexedDB (termasuk blob yatim / > 14 hari)
+  try {
+    const idbRows = await idbListAllDrafts();
+    for (const row of idbRows) {
+      const ts = row.updatedAt ?? row.savedAt ?? 0;
+      const isExpired = ts > 0 && ts < cutoffMs;
+      let hasLsEntry = true;
+      try {
+        hasLsEntry = window.localStorage.getItem(row.key) !== null;
+      } catch {
+        hasLsEntry = true;
+      }
+      const isOrphaned = !hasLsEntry && ts < recentGraceMs;
+
+      if (isExpired || isOrphaned) {
+        await idbDeleteDraft(row.key);
+        try {
+          window.localStorage.removeItem(row.key);
+        } catch {
+          // Ignore
+        }
+        removedKeys.add(row.key);
+      }
+    }
+  } catch {
+    // Ignore IDB scan error
+  }
+
+  if (removedKeys.size > 0) {
+    emitLocalDraftsChanged();
+  }
+  return { removedCount: removedKeys.size };
+}
+
+export interface LocalStorageDiagnostics {
+  browserUsageBytes: number | null;
+  browserQuotaBytes: number | null;
+  localStorageBytes: number;
+  indexedDbBytes: number;
+  activeUserDraftCount: number;
+  totalDeviceDraftCount: number;
+  recentSearchKeyCount: number;
+}
+
+export async function inspectDeviceLocalStorage(
+  userId?: string | null,
+  username?: string | null
+): Promise<LocalStorageDiagnostics> {
+  let browserUsageBytes: number | null = null;
+  let browserQuotaBytes: number | null = null;
+
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.storage &&
+    typeof navigator.storage.estimate === 'function'
+  ) {
+    try {
+      const est = await navigator.storage.estimate();
+      if (typeof est.usage === 'number') browserUsageBytes = est.usage;
+      if (typeof est.quota === 'number') browserQuotaBytes = est.quota;
+    } catch {
+      // Ignore
+    }
+  }
+
+  let localStorageBytes = 0;
+  let recentSearchKeyCount = 0;
+  const allDeviceDraftKeys = new Set<string>();
+
+  if (typeof window !== 'undefined') {
+    try {
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (!k) continue;
+        const v = window.localStorage.getItem(k) || '';
+        localStorageBytes += (k.length + v.length) * 2;
+        if (k.startsWith(DRAFT_PREFIX)) {
+          allDeviceDraftKeys.add(k);
+        } else if (k.startsWith('mtccore_recent_')) {
+          recentSearchKeyCount += 1;
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  const [idbEst, userDrafts, idbRows] = await Promise.all([
+    idbEstimateDraftsSize(),
+    listLocalDraftsForUser(userId, username),
+    idbListAllDrafts(),
+  ]);
+
+  for (const row of idbRows) {
+    if (row.key) allDeviceDraftKeys.add(row.key);
+  }
+
+  return {
+    browserUsageBytes,
+    browserQuotaBytes,
+    localStorageBytes,
+    indexedDbBytes: idbEst.totalBytes,
+    activeUserDraftCount: userDrafts.length,
+    totalDeviceDraftCount: allDeviceDraftKeys.size,
+    recentSearchKeyCount,
+  };
+}
+
+/**
+ * Menghapus cache non-kritis & riwayat pencarian combobox (`mtccore_recent_*`)
+ * TANPA menghapus draft aktif dan TANPA logout.
+ */
+export function clearNonCriticalCacheAndRecentSearch(): { clearedKeys: number } {
+  let clearedKeys = 0;
+  try {
+    useQueryCacheStore.getState().clearAll();
+  } catch {
+    // Ignore
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (!k) continue;
+        if (
+          k.startsWith('mtccore_recent_') ||
+          k.startsWith('mtccore_qcache_') ||
+          k.startsWith('mtccore_search_history_')
+        ) {
+          keysToRemove.push(k);
+        }
+      }
+      for (const k of keysToRemove) {
+        window.localStorage.removeItem(k);
+        clearedKeys += 1;
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  return { clearedKeys };
+}
+
+/**
+ * Menghapus seluruh draft lokal (teks `localStorage` & foto `IndexedDB`) di perangkat ini
+ * TANPA logout sesi akun.
+ */
+export async function clearAllDeviceDrafts(): Promise<{ removedCount: number }> {
+  const removedKeys = new Set<string>();
+  if (typeof window !== 'undefined') {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k && (k.startsWith(DRAFT_PREFIX) || k.startsWith('mtccore_pm_input_draft_'))) {
+          keysToRemove.push(k);
+        }
+      }
+      for (const k of keysToRemove) {
+        window.localStorage.removeItem(k);
+        removedKeys.add(k);
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  try {
+    const idbRows = await idbListAllDrafts();
+    for (const r of idbRows) {
+      if (r.key) removedKeys.add(r.key);
+    }
+    await idbClearAllDrafts();
+  } catch {
+    // Ignore
+  }
+
+  emitLocalDraftsChanged();
+  return { removedCount: removedKeys.size };
+}
+
 export interface LocalDraftListItem {
   key: string;
   formKey: string;
   contextId: string;
   savedAt: number;
+  updatedAt: number;
   data: Record<string, unknown>;
 }
 
@@ -243,7 +628,9 @@ export async function listLocalDraftsForUser(
       if (!ls || ls === 'IDB_REF') continue;
       if (ls.data && typeof ls.data === 'object') {
         const existing = merged.get(k);
-        if (!existing || ls.savedAt > existing.savedAt) {
+        const lsTs = ls.updatedAt ?? ls.savedAt;
+        const exTs = existing ? existing.updatedAt ?? existing.savedAt : 0;
+        if (!existing || lsTs > exTs) {
           merged.set(k, ls);
         }
       }
@@ -258,16 +645,18 @@ export async function listLocalDraftsForUser(
     if (!pref) continue;
     const suffix = key.slice(pref.length);
     const parsed = parseFormAndContextFromSuffix(suffix);
+    const ts = env.updatedAt ?? env.savedAt;
     results.push({
       key,
       formKey: env.formKey || parsed.formKey,
       contextId: env.contextId || parsed.contextId,
-      savedAt: env.savedAt,
+      savedAt: ts,
+      updatedAt: ts,
       data: env.data || {},
     });
   }
 
-  results.sort((a, b) => b.savedAt - a.savedAt);
+  results.sort((a, b) => b.updatedAt - a.updatedAt);
   return results;
 }
 
@@ -276,7 +665,7 @@ export interface LocalDraftStatus {
   hasDraft: boolean;
   lastSavedAt: number | null;
   isRestoring: boolean;
-  clearDraft: () => void;
+  clearDraft: (options?: { withUndo?: boolean }) => void;
   saveNow: () => Promise<void>;
 }
 
@@ -358,10 +747,11 @@ export function useLocalDraftSync<T>(options: UseLocalDraftSyncOptions<T>): Loca
         const loaded = await loadLocalDraftDirect<T>(draftKey, useIndexedDb);
         if (cancelled) return;
         if (loaded && loaded.data !== undefined && loaded.data !== null) {
+          const ts = loaded.updatedAt ?? loaded.savedAt;
           skipNextSaveRef.current = true;
-          onRestoreRef.current(loaded.data, loaded.savedAt);
+          onRestoreRef.current(loaded.data, ts);
           setHasDraft(true);
-          setLastSavedAt(loaded.savedAt);
+          setLastSavedAt(ts);
         } else {
           setHasDraft(false);
           setLastSavedAt(null);
@@ -380,6 +770,39 @@ export function useLocalDraftSync<T>(options: UseLocalDraftSyncOptions<T>): Loca
       cancelled = true;
     };
   }, [draftKey, enabled, useIndexedDb]);
+
+  // Listen to Undo restoration or cross-component clearAllDeviceDrafts
+  useEffect(() => {
+    if (typeof window === 'undefined' || !enabled) return;
+
+    const onDraftRestored = (ev: Event) => {
+      const custom = ev as CustomEvent<RestoredDraftEventDetail>;
+      if (!custom.detail || custom.detail.key !== draftKey) return;
+      skipNextSaveRef.current = true;
+      onRestoreRef.current(custom.detail.data as T, custom.detail.savedAt);
+      setHasDraft(true);
+      setLastSavedAt(custom.detail.savedAt);
+    };
+
+    const onDraftsChanged = () => {
+      const lsMeta = readLocalStoragePointerMeta(draftKey);
+      if (!lsMeta) {
+        void idbGetDraft<T>(draftKey).then((idbRec) => {
+          if (!idbRec) {
+            setHasDraft(false);
+            setLastSavedAt(null);
+          }
+        });
+      }
+    };
+
+    window.addEventListener(LOCAL_DRAFT_RESTORED_EVENT, onDraftRestored);
+    window.addEventListener(LOCAL_DRAFTS_CHANGED_EVENT, onDraftsChanged);
+    return () => {
+      window.removeEventListener(LOCAL_DRAFT_RESTORED_EVENT, onDraftRestored);
+      window.removeEventListener(LOCAL_DRAFTS_CHANGED_EVENT, onDraftsChanged);
+    };
+  }, [draftKey, enabled]);
 
   // Debounced auto-save whenever data changes
   useEffect(() => {
@@ -417,16 +840,36 @@ export function useLocalDraftSync<T>(options: UseLocalDraftSyncOptions<T>): Loca
     };
   }, [data, draftKey, enabled, debounceMs, useIndexedDb]);
 
-  const clearDraft = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    skipNextSaveRef.current = true;
-    setHasDraft(false);
-    setLastSavedAt(null);
-    void clearLocalDraftDirect(draftKey);
-  }, [draftKey]);
+  const clearDraft = useCallback(
+    (clearOpts?: { withUndo?: boolean }) => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      const shouldUndo = Boolean(clearOpts?.withUndo || consumeUserDeleteIntent());
+      const snapshotBeforeClear = dataRef.current;
+
+      skipNextSaveRef.current = true;
+      setHasDraft(false);
+      setLastSavedAt(null);
+
+      if (shouldUndo) {
+        void deleteLocalDraftWithUndo<T>(draftKey, {
+          snapshotData: snapshotBeforeClear,
+          preferIndexedDb: useIndexedDb,
+          onUndoRestore: (restored, ts) => {
+            skipNextSaveRef.current = true;
+            onRestoreRef.current(restored, ts);
+            setHasDraft(true);
+            setLastSavedAt(ts);
+          },
+        });
+      } else {
+        void clearLocalDraftDirect(draftKey);
+      }
+    },
+    [draftKey, useIndexedDb]
+  );
 
   const saveNow = useCallback(async () => {
     if (!enabled) return;

@@ -12,6 +12,7 @@ export interface StoredDraftEnvelope<T = unknown> {
   key: string;
   data: T;
   savedAt: number;
+  updatedAt?: number;
   version: number;
   formKey?: string;
   contextId?: string;
@@ -52,7 +53,11 @@ function openDraftDb(): Promise<IDBDatabase | null> {
   return dbPromise;
 }
 
-export async function idbPutDraft<T>(key: string, data: T, savedAt = Date.now()): Promise<boolean> {
+export async function idbPutDraft<T>(
+  key: string,
+  data: T,
+  savedAt = Date.now()
+): Promise<boolean> {
   const db = await openDraftDb();
   if (!db) return false;
 
@@ -64,6 +69,7 @@ export async function idbPutDraft<T>(key: string, data: T, savedAt = Date.now())
         key,
         data,
         savedAt,
+        updatedAt: savedAt,
         version: 1,
       };
       store.put(record);
@@ -114,6 +120,24 @@ export async function idbDeleteDraft(key: string): Promise<boolean> {
   });
 }
 
+export async function idbClearAllDrafts(): Promise<boolean> {
+  const db = await openDraftDb();
+  if (!db) return false;
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
 export async function idbListAllDrafts<T = unknown>(): Promise<StoredDraftEnvelope<T>[]> {
   const db = await openDraftDb();
   if (!db) return [];
@@ -132,7 +156,8 @@ export async function idbListAllDrafts<T = unknown>(): Promise<StoredDraftEnvelo
               typeof r === 'object' &&
               typeof (r as StoredDraftEnvelope<T>).key === 'string' &&
               'data' in r &&
-              typeof (r as StoredDraftEnvelope<T>).savedAt === 'number'
+              typeof ((r as StoredDraftEnvelope<T>).updatedAt ?? (r as StoredDraftEnvelope<T>).savedAt) ===
+                'number'
           )
         );
       };
@@ -141,4 +166,37 @@ export async function idbListAllDrafts<T = unknown>(): Promise<StoredDraftEnvelo
       resolve([]);
     }
   });
+}
+
+function estimateValueBytes(val: unknown, seen = new WeakSet<object>()): number {
+  if (val === null || val === undefined) return 0;
+  if (typeof val === 'string') return val.length * 2;
+  if (typeof val === 'number' || typeof val === 'boolean') return 8;
+  if (typeof Blob !== 'undefined' && val instanceof Blob) return val.size;
+  if (typeof ArrayBuffer !== 'undefined' && val instanceof ArrayBuffer) return val.byteLength;
+  if (ArrayBuffer.isView(val)) return val.byteLength;
+  if (typeof val === 'object') {
+    if (seen.has(val)) return 0;
+    seen.add(val);
+    if (Array.isArray(val)) {
+      let sum = 0;
+      for (const item of val) sum += estimateValueBytes(item, seen);
+      return sum;
+    }
+    let sum = 0;
+    for (const [k, v] of Object.entries(val)) {
+      sum += k.length * 2 + estimateValueBytes(v, seen);
+    }
+    return sum;
+  }
+  return 0;
+}
+
+export async function idbEstimateDraftsSize(): Promise<{ count: number; totalBytes: number }> {
+  const rows = await idbListAllDrafts();
+  let totalBytes = 0;
+  for (const row of rows) {
+    totalBytes += estimateValueBytes(row);
+  }
+  return { count: rows.length, totalBytes };
 }

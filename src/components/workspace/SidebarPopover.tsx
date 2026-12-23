@@ -770,7 +770,8 @@ export const SidebarPopover: React.FC = React.memo(() => {
     <aside
       ref={sidebarRef}
       aria-label="Primary Sidebar"
-      className={`relative bg-white dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 flex flex-col py-2 select-none shrink-0 z-40 border-r border-slate-200 dark:border-slate-800 overflow-hidden ${
+      data-app-sidebar="true"
+      className={`print:hidden no-print relative bg-white dark:bg-[#0b1220] text-[#475569] dark:text-slate-400 flex flex-col py-2 select-none shrink-0 z-40 border-r border-slate-200 dark:border-slate-800 overflow-hidden ${
         isSidebarExpanded ? 'w-68' : 'w-14'
       }`}
     >

@@ -21,6 +21,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
   applySortDirection,
@@ -273,8 +274,13 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
 
   return (
     <div className="space-y-3.5">
+      <PrintHeader
+        title="Daftar Outstanding Preventive Maintenance (PM)"
+        formNo="FR.PMT.PM-OUT"
+        filterInfo={`${dateWindow.label} · Lokasi: ${lokasiFilter} · ${filteredItems.length} Jadwal`}
+      />
       {/* Header & Strict RBAC Duration Filter Bar */}
-      <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+      <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -301,8 +307,16 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             </p>
           </div>
 
-          {/* RBAC Filter Durasi Waktu */}
+          {/* RBAC Filter Durasi Waktu + Cetak */}
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => triggerAutoLightPrint()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-amber-500/60 hover:text-amber-800 dark:hover:text-amber-300 cursor-pointer transition-colors"
+            >
+              <FlaticonIcon name="print" size="xs" />
+              <span>Cetak / PDF</span>
+            </button>
             {canManage ? (
               <div className="flex flex-wrap items-center gap-2">
                 <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">Filter Durasi:</label>

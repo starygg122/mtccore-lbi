@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  clearLocalDraftDirect,
+  deleteLocalDraftWithUndo,
   listLocalDraftsForUser,
   LOCAL_DRAFTS_CHANGED_EVENT,
   type LocalDraftListItem,
 } from '../../hooks/useLocalDraft';
 import { useGranularRbac } from '../../hooks/useGranularRbac';
-import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import {
   type ModuleKey,
   type PmChecklistTabMeta,
@@ -346,7 +345,6 @@ export const ShiftDraftBanner: React.FC = () => {
   const setPendingActivitySection = useTabStore((s) => s.setPendingActivitySection);
   const setPendingWoSection = useTabStore((s) => s.setPendingWoSection);
   const setPendingSuhuSection = useTabStore((s) => s.setPendingSuhuSection);
-  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const { canViewModule } = useGranularRbac();
 
   const [rawDrafts, setRawDrafts] = useState<LocalDraftListItem[]>([]);
@@ -423,13 +421,9 @@ export const ShiftDraftBanner: React.FC = () => {
     ]
   );
 
-  const handleDeleteDraft = useCallback(
-    async (draft: ResolvedDraftMeta) => {
-      await clearLocalDraftDirect(draft.item.key);
-      showRealtimeToast(`Draft "${draft.formName}" dihapus dari perangkat ini.`, 'info', 2500);
-    },
-    [showRealtimeToast]
-  );
+  const handleDeleteDraft = useCallback(async (draft: ResolvedDraftMeta) => {
+    await deleteLocalDraftWithUndo(draft.item.key);
+  }, []);
 
   if (!currentUser || drafts.length === 0) return null;
 
@@ -440,7 +434,8 @@ export const ShiftDraftBanner: React.FC = () => {
       <div
         role="region"
         aria-label="Draft lokal belum selesai"
-        className="bg-amber-50 dark:bg-amber-500/12 border-b border-amber-300/80 dark:border-amber-500/35 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0"
+        data-draft-banner="true"
+        className="print:hidden no-print bg-amber-50 dark:bg-amber-500/12 border-b border-amber-300/80 dark:border-amber-500/35 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-xs shrink-0"
       >
         <div className="flex items-center gap-2 min-w-0">
           <span className="w-6 h-6 rounded-lg bg-amber-200/80 dark:bg-[#f59e0b]/20 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">

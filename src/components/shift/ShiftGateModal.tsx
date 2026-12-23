@@ -33,8 +33,11 @@ export const ShiftGateModal: React.FC = () => {
   const setTeamSession = useShiftSessionStore((s) => s.setTeamSession);
   const closeTeamModal = useShiftSessionStore((s) => s.closeTeamModal);
   const resetShiftSession = useShiftSessionStore((s) => s.resetShiftSession);
+  const activePic = useShiftSessionStore((s) => s.activePic);
+  const setActivePic = useShiftSessionStore((s) => s.setActivePic);
 
   const [selectedTechIds, setSelectedTechIds] = useState<string[]>([]);
+  const [selectedDevicePicId, setSelectedDevicePicId] = useState<string>('');
   const [savingTeam, setSavingTeam] = useState(false);
   const [teamError, setTeamError] = useState<string | null>(null);
   const [searchTech, setSearchTech] = useState('');
@@ -73,8 +76,9 @@ export const ShiftGateModal: React.FC = () => {
       setTeamError(null);
       setSearchTech('');
       setSelectedTechIds(activeTechnicianIds);
+      setSelectedDevicePicId(activePic?.id || activeTechnicianIds[0] || '');
     }
-  }, [needsTeamPicker, activeTechnicianIds]);
+  }, [needsTeamPicker, activeTechnicianIds, activePic?.id]);
 
   const filteredTechs = useMemo(() => {
     const q = searchTech.trim().toLowerCase();
@@ -132,6 +136,24 @@ export const ShiftGateModal: React.FC = () => {
         technicianIds: savedIds,
         technicians: resolvedTechs,
       });
+
+      const chosenPicTech =
+        resolvedTechs.find((t) => t.id === selectedDevicePicId) ||
+        (resolvedTechs.length === 1 ? resolvedTechs[0] : null);
+      if (chosenPicTech) {
+        setActivePic(
+          {
+            id: chosenPicTech.id,
+            nama: chosenPicTech.nama,
+            inisial: chosenPicTech.inisial,
+            jabatan: chosenPicTech.jabatan,
+            divisi: chosenPicTech.divisi,
+          },
+          activeShiftCode,
+          operationalDate
+        );
+      }
+
       qc.invalidateQueries({ queryKey: ['shift_active_sessions'] });
     } catch (err) {
       setTeamError(getErrorMessage(err, 'Gagal menyimpan tim teknisi shift.'));
@@ -384,6 +406,39 @@ export const ShiftGateModal: React.FC = () => {
           {teamError && (
             <div className="rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/35 px-3 py-2 text-xs text-red-700 dark:text-red-300">
               {teamError}
+            </div>
+          )}
+
+          {selectedTechIds.length > 0 && (
+            <div className="rounded-xl bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 p-3 space-y-1.5">
+              <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-300">
+                PIC Aktif di Perangkat Ini (Opsional):
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedTechIds
+                  .map((tid) => allMasterTechnicians.find((t) => t.id === tid))
+                  .filter((t): t is NonNullable<typeof t> => Boolean(t))
+                  .map((tech) => {
+                    const isPic = selectedDevicePicId === tech.id;
+                    return (
+                      <button
+                        key={tech.id}
+                        type="button"
+                        onClick={() =>
+                          setSelectedDevicePicId((cur) => (cur === tech.id ? '' : tech.id))
+                        }
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                          isPic
+                            ? 'bg-amber-500 border-amber-500 text-[#0f172a]'
+                            : 'bg-white dark:bg-[#152033] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'
+                        }`}
+                      >
+                        <FlaticonIcon name={isPic ? 'user-check' : 'user'} size="xs" />
+                        <span>{tech.nama}</span>
+                      </button>
+                    );
+                  })}
+              </div>
             </div>
           )}
 

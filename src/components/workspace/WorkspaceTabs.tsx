@@ -1,12 +1,24 @@
-import React, { useState, useLayoutEffect, useRef, Suspense, useCallback } from 'react';
+import React, {
+  useState,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  Suspense,
+  useCallback,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { useTabStore, WorkspaceTab } from '../../stores/useTabStore';
+import {
+  isDashboardPermanentTab,
+  isTabPinnedEffective,
+  useTabStore,
+  type WorkspaceTab,
+} from '../../stores/useTabStore';
 import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { LAZY_MODULES } from '../../lib/modulePreloader';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
 import { TabErrorBoundary } from '../layout/TabErrorBoundary';
 import { ModuleSkeleton } from '../ui/SkeletonShimmer';
-import { FlaticonIcon } from '../ui/FlaticonIcon';
+import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
 
 const TabLoadingFallback: React.FC = () => <ModuleSkeleton />;
@@ -50,7 +62,7 @@ const CustomTabTooltip: React.FC<CustomTabTooltipProps> = ({
         top: `${anchorTop}px`,
         transform: 'translateY(-100%)',
       }}
-      className="fixed z-[90] pointer-events-none select-none bg-[#0f172a] dark:bg-[#1e293b] text-[#f8fafc] text-xs font-medium px-2.5 py-1 rounded-md shadow-lg border border-slate-700 whitespace-nowrap"
+      className="print:hidden fixed z-[90] pointer-events-none select-none bg-[#0f172a] dark:bg-[#1e293b] text-[#f8fafc] text-xs font-medium px-2.5 py-1 rounded-md shadow-lg border border-slate-700 whitespace-nowrap"
     >
       <span>{text}</span>
       <span
@@ -211,9 +223,16 @@ const WorkspaceTabPane: React.FC<WorkspaceTabPaneProps> = React.memo(
       }
     };
 
+    const instanceKey = `${tab.id}::${tab.refreshKey ?? 0}`;
+
     return (
-      <TabScrollContainer tabId={tab.id} isActive={isActive} disableScroll={isFullViewportCanvas}>
-        <TabErrorBoundary key={tab.id} tabId={tab.id} tabTitle={tab.title}>
+      <TabScrollContainer
+        key={instanceKey}
+        tabId={tab.id}
+        isActive={isActive}
+        disableScroll={isFullViewportCanvas}
+      >
+        <TabErrorBoundary key={instanceKey} tabId={tab.id} tabTitle={tab.title}>
           <Suspense fallback={<TabLoadingFallback />}>{renderModule()}</Suspense>
         </TabErrorBoundary>
       </TabScrollContainer>
@@ -223,17 +242,36 @@ const WorkspaceTabPane: React.FC<WorkspaceTabPaneProps> = React.memo(
 
 WorkspaceTabPane.displayName = 'WorkspaceTabPane';
 
+type PendingCloseAction =
+  | { kind: 'single'; tab: WorkspaceTab }
+  | { kind: 'others'; keepTab: WorkspaceTab; dirtyCount: number }
+  | { kind: 'right'; fromTab: WorkspaceTab; dirtyCount: number };
+
+interface TabContextMenuState {
+  tabId: string;
+  x: number;
+  y: number;
+}
+
 export const WorkspaceTabs: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
   const tabs = useTabStore((s) => s.tabs);
+  const closedTabsHistory = useTabStore((s) => s.closedTabsHistory);
   const activeTabId = useTabStore((s) => s.activeTabId);
   const setActiveTab = useTabStore((s) => s.setActiveTab);
   const closeTab = useTabStore((s) => s.closeTab);
+  const togglePinTab = useTabStore((s) => s.togglePinTab);
+  const reloadTab = useTabStore((s) => s.reloadTab);
+  const closeOtherTabs = useTabStore((s) => s.closeOtherTabs);
+  const closeTabsToRight = useTabStore((s) => s.closeTabsToRight);
+  const reopenLastClosedTab = useTabStore((s) => s.reopenLastClosedTab);
   const toastWarning = useTabStore((s) => s.toastWarning);
   const clearToast = useTabStore((s) => s.clearToast);
 
   const { canViewModule } = useGranularRbac();
-  const [pendingCloseTab, setPendingCloseTab] = useState<WorkspaceTab | null>(null);
+  const [pendingCloseAction, setPendingCloseAction] = useState<PendingCloseAction | null>(null);
+  const [contextMenu, setContextMenu] = useState<TabContextMenuState | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const [hoveredTabTooltip, setHoveredTabTooltip] = useState<{
     tabId: string;
     text: string;
@@ -241,14 +279,52 @@ export const WorkspaceTabs: React.FC = () => {
     top: number;
   } | null>(null);
 
+  // Global Keyboard Shortcut: Ctrl + Shift + T (Windows/Linux) & Cmd + Shift + T (Mac)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 't') {
+        if (useTabStore.getState().closedTabsHistory.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          useTabStore.getState().reopenLastClosedTab();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, []);
+
+  // Close context menu on outside click, Escape, or window resize/scroll
+  useEffect(() => {
+    if (!contextMenu) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (contextMenuRef.current && contextMenuRef.current.contains(e.target as Node)) return;
+      setContextMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setContextMenu(null);
+    };
+    const onDismiss = () => setContextMenu(null);
+
+    document.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onDismiss);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onDismiss);
+    };
+  }, [contextMenu]);
+
   const handleRequestCloseTab = useCallback(
     (e: React.MouseEvent, tab: WorkspaceTab) => {
       e.stopPropagation();
       setHoveredTabTooltip(null);
-      if (tab.pinned) return;
+      setContextMenu(null);
+      if (isTabPinnedEffective(tab)) return;
 
       if (tab.isDirty) {
-        setPendingCloseTab(tab);
+        setPendingCloseAction({ kind: 'single', tab });
         return;
       }
 
@@ -257,22 +333,81 @@ export const WorkspaceTabs: React.FC = () => {
     [closeTab]
   );
 
+  const handleContextCloseOthers = useCallback(
+    (tab: WorkspaceTab) => {
+      setContextMenu(null);
+      const targets = tabs.filter((t) => t.id !== tab.id && !isTabPinnedEffective(t));
+      if (targets.length === 0) return;
+      const dirtyCount = targets.filter((t) => t.isDirty).length;
+      if (dirtyCount > 0) {
+        setPendingCloseAction({ kind: 'others', keepTab: tab, dirtyCount });
+        return;
+      }
+      closeOtherTabs(tab.id);
+    },
+    [tabs, closeOtherTabs]
+  );
+
+  const handleContextCloseRight = useCallback(
+    (tab: WorkspaceTab) => {
+      setContextMenu(null);
+      const idx = tabs.findIndex((t) => t.id === tab.id);
+      if (idx < 0) return;
+      const targets = tabs.slice(idx + 1).filter((t) => !isTabPinnedEffective(t));
+      if (targets.length === 0) return;
+      const dirtyCount = targets.filter((t) => t.isDirty).length;
+      if (dirtyCount > 0) {
+        setPendingCloseAction({ kind: 'right', fromTab: tab, dirtyCount });
+        return;
+      }
+      closeTabsToRight(tab.id);
+    },
+    [tabs, closeTabsToRight]
+  );
+
   const confirmForceClose = useCallback(() => {
-    if (pendingCloseTab) {
-      closeTab(pendingCloseTab.id);
-      setPendingCloseTab(null);
+    if (!pendingCloseAction) return;
+    if (pendingCloseAction.kind === 'single') {
+      closeTab(pendingCloseAction.tab.id);
+    } else if (pendingCloseAction.kind === 'others') {
+      closeOtherTabs(pendingCloseAction.keepTab.id);
+    } else if (pendingCloseAction.kind === 'right') {
+      closeTabsToRight(pendingCloseAction.fromTab.id);
     }
-  }, [pendingCloseTab, closeTab]);
+    setPendingCloseAction(null);
+  }, [pendingCloseAction, closeTab, closeOtherTabs, closeTabsToRight]);
+
+  const contextTargetTab = contextMenu
+    ? tabs.find((t) => t.id === contextMenu.tabId) || null
+    : null;
+  const contextTargetIdx = contextTargetTab
+    ? tabs.findIndex((t) => t.id === contextTargetTab.id)
+    : -1;
+  const closeableOthersCount = contextTargetTab
+    ? tabs.filter((t) => t.id !== contextTargetTab.id && !isTabPinnedEffective(t)).length
+    : 0;
+  const closeableRightCount =
+    contextTargetTab && contextTargetIdx >= 0
+      ? tabs.slice(contextTargetIdx + 1).filter((t) => !isTabPinnedEffective(t)).length
+      : 0;
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] dark:bg-[#0f172a]">
-      {/* Zona 2 — Top Tab Bar (0ms Instant Switch, Dual-Theme) */}
+    <div
+      data-workspace-main="true"
+      className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] dark:bg-[#0f172a]"
+    >
+      {/* Zona 2 — Top Tab Bar (0ms Instant Switch, Dual-Theme, Hidden in Print) */}
       <div
-        onScroll={() => setHoveredTabTooltip(null)}
-        className="bg-slate-100/90 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-2.5 py-1 flex items-center gap-1 overflow-x-auto select-none shrink-0"
+        data-app-tabbar="true"
+        onScroll={() => {
+          setHoveredTabTooltip(null);
+          setContextMenu(null);
+        }}
+        className="print:hidden no-print bg-slate-100/90 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-2.5 py-1 flex items-center gap-1 overflow-x-auto select-none shrink-0"
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const isPinned = isTabPinnedEffective(tab);
           const fullTooltipText = tab.tooltipTitle || tab.title;
           return (
             <div
@@ -280,7 +415,34 @@ export const WorkspaceTabs: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
+              onAuxClick={(e) => {
+                // Middle-click (mouse button 1) closes unpinned tabs like a real browser
+                if (e.button === 1 && !isPinned) {
+                  handleRequestCloseTab(e, tab);
+                }
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setHoveredTabTooltip(null);
+                const menuW = 248;
+                const menuH = 210;
+                const clampedX =
+                  typeof window !== 'undefined'
+                    ? Math.max(8, Math.min(e.clientX, window.innerWidth - menuW - 8))
+                    : e.clientX;
+                const clampedY =
+                  typeof window !== 'undefined'
+                    ? Math.max(8, Math.min(e.clientY, window.innerHeight - menuH - 8))
+                    : e.clientY;
+                setContextMenu({
+                  tabId: tab.id,
+                  x: clampedX,
+                  y: clampedY,
+                });
+              }}
               onMouseEnter={(e) => {
+                if (contextMenu) return;
                 const rect = e.currentTarget.getBoundingClientRect();
                 setHoveredTabTooltip({
                   tabId: tab.id,
@@ -305,7 +467,7 @@ export const WorkspaceTabs: React.FC = () => {
                 />
               )}
 
-              {tab.pinned && (
+              {isPinned && (
                 <FlaticonIcon
                   name="thumbtack"
                   variant="sr"
@@ -329,7 +491,7 @@ export const WorkspaceTabs: React.FC = () => {
                 />
               )}
 
-              {!tab.pinned && (
+              {!isPinned && (
                 <button
                   type="button"
                   aria-label={`Tutup tab ${tab.title}`}
@@ -354,17 +516,148 @@ export const WorkspaceTabs: React.FC = () => {
       </div>
 
       {/* Hover Tooltip */}
-      {hoveredTabTooltip && tabs.some((t) => t.id === hoveredTabTooltip.tabId) && (
-        <CustomTabTooltip
-          text={hoveredTabTooltip.text}
-          anchorCenterX={hoveredTabTooltip.centerX}
-          anchorTop={hoveredTabTooltip.top}
-        />
-      )}
+      {hoveredTabTooltip &&
+        !contextMenu &&
+        tabs.some((t) => t.id === hoveredTabTooltip.tabId) && (
+          <CustomTabTooltip
+            text={hoveredTabTooltip.text}
+            anchorCenterX={hoveredTabTooltip.centerX}
+            anchorTop={hoveredTabTooltip.top}
+          />
+        )}
+
+      {/* Floating Right-Click Context Menu via Portal (Light & Dark Mode) */}
+      {contextMenu &&
+        contextTargetTab &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={contextMenuRef}
+            role="menu"
+            aria-label={`Menu tab ${contextTargetTab.title}`}
+            style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
+            className="print:hidden fixed z-[120] w-62 rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700 shadow-[var(--shadow-luxury-popover)] p-1.5 text-xs select-none"
+          >
+            <div className="px-2.5 py-1.5 mb-1 border-b border-slate-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
+                {contextTargetTab.title}
+              </span>
+              {isTabPinnedEffective(contextTargetTab) && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-medium shrink-0">
+                  Pinned
+                </span>
+              )}
+            </div>
+
+            {(() => {
+              const isPermanentDash = isDashboardPermanentTab(contextTargetTab);
+              const isPinned = isTabPinnedEffective(contextTargetTab);
+
+              const items: Array<{
+                key: string;
+                label: string;
+                icon: FlaticonName;
+                shortcut?: string;
+                disabled?: boolean;
+                onClick: () => void;
+                dividerAfter?: boolean;
+              }> = [
+                {
+                  key: 'pin',
+                  label: isPermanentDash
+                    ? 'Dashboard Terkunci (Pinned)'
+                    : isPinned
+                    ? 'Unpin Tab'
+                    : 'Pin Tab',
+                  icon: 'thumbtack',
+                  disabled: isPermanentDash,
+                  onClick: () => {
+                    setContextMenu(null);
+                    togglePinTab(contextTargetTab.id);
+                  },
+                },
+                {
+                  key: 'reload',
+                  label: 'Muat Ulang Tab Ini',
+                  icon: 'refresh',
+                  dividerAfter: true,
+                  onClick: () => {
+                    setContextMenu(null);
+                    reloadTab(contextTargetTab.id);
+                  },
+                },
+                {
+                  key: 'close-others',
+                  label: 'Tutup Tab Lain',
+                  icon: 'cross-small',
+                  disabled: closeableOthersCount === 0,
+                  onClick: () => handleContextCloseOthers(contextTargetTab),
+                },
+                {
+                  key: 'close-right',
+                  label: 'Tutup Tab di Kanan',
+                  icon: 'arrow-right',
+                  disabled: closeableRightCount === 0,
+                  dividerAfter: true,
+                  onClick: () => handleContextCloseRight(contextTargetTab),
+                },
+                {
+                  key: 'reopen-closed',
+                  label: 'Buka Kembali Tab Terakhir Ditutup',
+                  icon: 'undo',
+                  shortcut: 'Ctrl+Shift+T',
+                  disabled: closedTabsHistory.length === 0,
+                  onClick: () => {
+                    setContextMenu(null);
+                    reopenLastClosedTab();
+                  },
+                },
+              ];
+
+              return items.map((item) => (
+                <React.Fragment key={item.key}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    onClick={item.onClick}
+                    className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-left transition-colors ${
+                      item.disabled
+                        ? 'opacity-40 cursor-not-allowed text-slate-400 dark:text-slate-500'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-[#1e293b] hover:text-[#0f172a] dark:hover:text-amber-200 cursor-pointer'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FlaticonIcon
+                        name={item.icon}
+                        size="xs"
+                        className={
+                          item.disabled
+                            ? 'text-slate-400 dark:text-slate-500'
+                            : 'text-amber-700 dark:text-[#f59e0b]'
+                        }
+                      />
+                      <span className="font-medium truncate">{item.label}</span>
+                    </span>
+                    {item.shortcut && (
+                      <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-[9.5px] font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                        {item.shortcut}
+                      </kbd>
+                    )}
+                  </button>
+                  {item.dividerAfter && (
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-700/70" />
+                  )}
+                </React.Fragment>
+              ));
+            })()}
+          </div>,
+          document.body
+        )}
 
       {/* Toast Peringatan */}
       {toastWarning && (
-        <div className="bg-amber-50 dark:bg-amber-500/15 border-b border-amber-300 dark:border-amber-500/35 px-4 py-2 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200">
+        <div className="print:hidden no-print bg-amber-50 dark:bg-amber-500/15 border-b border-amber-300 dark:border-amber-500/35 px-4 py-2 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2 font-medium">
             <FlaticonIcon
               name="triangle-warning"
@@ -385,7 +678,10 @@ export const WorkspaceTabs: React.FC = () => {
       )}
 
       {/* Keep-Alive Render Container */}
-      <div className="flex-1 relative overflow-hidden bg-[#f8fafc] dark:bg-[#0f172a]">
+      <div
+        data-keepalive-host="true"
+        className="flex-1 relative overflow-hidden bg-[#f8fafc] dark:bg-[#0f172a]"
+      >
         {tabs.map((tab) => (
           <WorkspaceTabPane
             key={tab.id}
@@ -398,14 +694,14 @@ export const WorkspaceTabs: React.FC = () => {
       </div>
 
       {/* Dirty State Confirmation Modal (Portaled z-[110]) */}
-      {pendingCloseTab &&
+      {pendingCloseAction &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Konfirmasi tutup tab"
-            className="fixed inset-0 bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-[110]"
+            className="print:hidden fixed inset-0 bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-[110]"
           >
             <div className="bg-white dark:bg-[#182234] rounded-xl max-w-md w-full p-5 shadow-[var(--shadow-luxury-popover)] border border-slate-200 dark:border-slate-700 space-y-4">
               <div className="flex items-start gap-3">
@@ -417,11 +713,23 @@ export const WorkspaceTabs: React.FC = () => {
                     Perubahan belum disimpan
                   </h3>
                   <p className="text-xs text-[#475569] dark:text-slate-400 mt-1 leading-relaxed">
-                    Tab{' '}
-                    <strong className="text-[#0f172a] dark:text-amber-300">
-                      {pendingCloseTab.title}
-                    </strong>{' '}
-                    memiliki perubahan yang belum disimpan. Tutup tab ini?
+                    {pendingCloseAction.kind === 'single' ? (
+                      <>
+                        Tab{' '}
+                        <strong className="text-[#0f172a] dark:text-amber-300">
+                          {pendingCloseAction.tab.title}
+                        </strong>{' '}
+                        memiliki perubahan yang belum disimpan. Tutup tab ini?
+                      </>
+                    ) : (
+                      <>
+                        Terdapat{' '}
+                        <strong className="text-[#0f172a] dark:text-amber-300">
+                          {pendingCloseAction.dirtyCount} tab
+                        </strong>{' '}
+                        dengan perubahan yang belum disimpan. Tetap tutup tab tersebut?
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -429,7 +737,7 @@ export const WorkspaceTabs: React.FC = () => {
               <div className="flex items-center justify-end gap-2 pt-1">
                 <TactileButton
                   variant="secondary"
-                  onClick={() => setPendingCloseTab(null)}
+                  onClick={() => setPendingCloseAction(null)}
                   className="px-3.5 py-1.5 text-xs"
                 >
                   Batal

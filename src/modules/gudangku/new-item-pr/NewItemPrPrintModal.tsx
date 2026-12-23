@@ -44,6 +44,7 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
+    const wasDarkInitially = document.documentElement.classList.contains('dark');
 
     const applyLightPrintRoot = () => {
       document.documentElement.classList.remove('dark');
@@ -52,9 +53,9 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
       document.body.style.backgroundColor = '#ffffff';
     };
 
-    const restoreDarkRoot = () => {
-      document.documentElement.classList.add('dark');
-      document.documentElement.style.colorScheme = '';
+    const restoreThemeRoot = () => {
+      document.documentElement.classList.toggle('dark', wasDarkInitially);
+      document.documentElement.style.colorScheme = wasDarkInitially ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
@@ -64,14 +65,14 @@ export const NewItemPrPrintModal: React.FC<NewItemPrPrintModalProps> = ({
     };
 
     window.addEventListener('beforeprint', applyLightPrintRoot);
-    window.addEventListener('afterprint', restoreDarkRoot);
+    window.addEventListener('afterprint', restoreThemeRoot);
     window.addEventListener('keydown', handleKey);
 
     return () => {
       document.body.classList.remove('printing-qr-sheet');
-      restoreDarkRoot();
+      restoreThemeRoot();
       window.removeEventListener('beforeprint', applyLightPrintRoot);
-      window.removeEventListener('afterprint', restoreDarkRoot);
+      window.removeEventListener('afterprint', restoreThemeRoot);
       window.removeEventListener('keydown', handleKey);
     };
   }, [open, onClose]);

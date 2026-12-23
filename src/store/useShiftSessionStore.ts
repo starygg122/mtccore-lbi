@@ -47,11 +47,107 @@ export interface ShiftDraftItem {
   updated_at: string;
 }
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void | Promise<void>;
+}
+
 export interface RealtimeToastPayload {
   id: number;
   message: string;
   tone: ToastTone;
   durationMs: number;
+  action?: ToastAction;
+  showProgress?: boolean;
+}
+
+export interface DeviceActivePic {
+  id: string;
+  nama: string;
+  inisial?: string;
+  jabatan?: string;
+  divisi?: string;
+}
+
+const ACTIVE_PIC_LS_KEY = 'activePic';
+const ACTIVE_PIC_SHIFT_LS_KEY = 'activePicShiftId';
+const ACTIVE_PIC_DATE_LS_KEY = 'activePicDate';
+
+function readStoredActivePic(): {
+  activePic: DeviceActivePic | null;
+  activePicShiftId: ShiftCode | null;
+  activePicDate: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { activePic: null, activePicShiftId: null, activePicDate: null };
+  }
+  try {
+    const rawPic = window.localStorage.getItem(ACTIVE_PIC_LS_KEY);
+    const rawShift = window.localStorage.getItem(ACTIVE_PIC_SHIFT_LS_KEY);
+    const rawDate = window.localStorage.getItem(ACTIVE_PIC_DATE_LS_KEY);
+
+    let parsedPic: DeviceActivePic | null = null;
+    if (rawPic && rawPic.trim()) {
+      try {
+        const obj = JSON.parse(rawPic) as Partial<DeviceActivePic>;
+        if (obj && typeof obj === 'object' && typeof obj.nama === 'string' && obj.nama.trim()) {
+          parsedPic = {
+            id: typeof obj.id === 'string' && obj.id.trim() ? obj.id : obj.nama.trim(),
+            nama: obj.nama.trim(),
+            inisial: typeof obj.inisial === 'string' ? obj.inisial : undefined,
+            jabatan: typeof obj.jabatan === 'string' ? obj.jabatan : undefined,
+            divisi: typeof obj.divisi === 'string' ? obj.divisi : undefined,
+          };
+        }
+      } catch {
+        // Fallback jika tersimpan sebagai string nama polos
+        parsedPic = { id: rawPic.trim(), nama: rawPic.trim() };
+      }
+    }
+
+    const validShift: ShiftCode | null =
+      rawShift === 'SHIFT_1' || rawShift === 'SHIFT_2' || rawShift === 'SHIFT_3'
+        ? rawShift
+        : null;
+    const validDate = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate.trim()) ? rawDate.trim() : null;
+
+    return {
+      activePic: parsedPic,
+      activePicShiftId: parsedPic ? validShift : null,
+      activePicDate: parsedPic ? validDate : null,
+    };
+  } catch {
+    return { activePic: null, activePicShiftId: null, activePicDate: null };
+  }
+}
+
+function persistActivePicToStorage(
+  pic: DeviceActivePic | null,
+  shiftId: ShiftCode | null,
+  dateStr: string | null
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!pic) {
+      window.localStorage.removeItem(ACTIVE_PIC_LS_KEY);
+      window.localStorage.removeItem(ACTIVE_PIC_SHIFT_LS_KEY);
+      window.localStorage.removeItem(ACTIVE_PIC_DATE_LS_KEY);
+      return;
+    }
+    window.localStorage.setItem(ACTIVE_PIC_LS_KEY, JSON.stringify(pic));
+    if (shiftId) {
+      window.localStorage.setItem(ACTIVE_PIC_SHIFT_LS_KEY, shiftId);
+    } else {
+      window.localStorage.removeItem(ACTIVE_PIC_SHIFT_LS_KEY);
+    }
+    if (dateStr) {
+      window.localStorage.setItem(ACTIVE_PIC_DATE_LS_KEY, dateStr);
+    } else {
+      window.localStorage.removeItem(ACTIVE_PIC_DATE_LS_KEY);
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 export function shiftCodeToNumber(code?: ShiftCode | string | null): 1 | 2 | 3 {
@@ -130,6 +226,10 @@ interface ShiftSessionState {
   draftSavers: Record<string, () => Promise<void>>;
   realtimeToast: RealtimeToastPayload | null;
 
+  activePic: DeviceActivePic | null;
+  activePicShiftId: ShiftCode | null;
+  activePicDate: string | null;
+
   setRules: (rules: ShiftRuleConfig[]) => void;
   setAllMasterTechnicians: (techs: ShiftActiveTechnician[]) => void;
   setClockSnapshot: (snap: {
@@ -164,10 +264,24 @@ interface ShiftSessionState {
   unregisterDraftSaver: (key: string) => void;
   runAllDraftSavers: () => Promise<void>;
 
-  showRealtimeToast: (message: string, tone?: ToastTone, durationMs?: number) => void;
+  showRealtimeToast: (
+    message: string,
+    tone?: ToastTone,
+    durationMs?: number,
+    options?: { action?: ToastAction; showProgress?: boolean }
+  ) => void;
   clearRealtimeToast: () => void;
+  setActivePic: (
+    pic: DeviceActivePic | null,
+    shiftId?: ShiftCode | null,
+    dateStr?: string | null
+  ) => void;
+  confirmActivePicForShift: (shiftId: ShiftCode, dateStr: string) => void;
+  syncActivePicFromStorage: () => void;
   resetShiftSession: () => void;
 }
+
+const initialStoredPic = readStoredActivePic();
 
 export const useShiftSessionStore = create<ShiftSessionState>((set, get) => ({
   rules: DEFAULT_SHIFT_RULES,
@@ -199,6 +313,10 @@ export const useShiftSessionStore = create<ShiftSessionState>((set, get) => ({
   pendingDraftToResume: null,
   draftSavers: {},
   realtimeToast: null,
+
+  activePic: initialStoredPic.activePic,
+  activePicShiftId: initialStoredPic.activePicShiftId,
+  activePicDate: initialStoredPic.activePicDate,
 
   setRules: (rules) => set({ rules: rules.length > 0 ? rules : DEFAULT_SHIFT_RULES }),
   setAllMasterTechnicians: (techs) => set({ allMasterTechnicians: techs }),
@@ -288,17 +406,52 @@ export const useShiftSessionStore = create<ShiftSessionState>((set, get) => ({
     await Promise.allSettled(savers.map((fn) => fn()));
   },
 
-  showRealtimeToast: (message, tone = 'info', durationMs = 3000) =>
+  showRealtimeToast: (message, tone = 'info', durationMs, options) => {
+    const resolvedDuration = durationMs ?? (options?.action ? 5000 : 3000);
     set({
       realtimeToast: {
         id: Date.now() + Math.floor(Math.random() * 1000),
         message,
         tone,
-        durationMs,
+        durationMs: resolvedDuration,
+        action: options?.action,
+        showProgress: options?.showProgress ?? Boolean(options?.action),
       },
-    }),
+    });
+  },
 
   clearRealtimeToast: () => set({ realtimeToast: null }),
+
+  setActivePic: (pic, shiftId, dateStr) => {
+    const state = get();
+    const resolvedShift = pic ? (shiftId ?? state.activeShiftCode) : null;
+    const resolvedDate = pic ? (dateStr ?? (state.operationalDate || state.serverWibDate || null)) : null;
+    persistActivePicToStorage(pic, resolvedShift, resolvedDate);
+    set({
+      activePic: pic,
+      activePicShiftId: resolvedShift,
+      activePicDate: resolvedDate,
+    });
+  },
+
+  confirmActivePicForShift: (shiftId, dateStr) => {
+    const pic = get().activePic;
+    if (!pic) return;
+    persistActivePicToStorage(pic, shiftId, dateStr);
+    set({
+      activePicShiftId: shiftId,
+      activePicDate: dateStr,
+    });
+  },
+
+  syncActivePicFromStorage: () => {
+    const loaded = readStoredActivePic();
+    set({
+      activePic: loaded.activePic,
+      activePicShiftId: loaded.activePicShiftId,
+      activePicDate: loaded.activePicDate,
+    });
+  },
 
   resetShiftSession: () =>
     set({

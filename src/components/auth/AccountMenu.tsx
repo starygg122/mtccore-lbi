@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTabStore, type CurrentUser } from '../../stores/useTabStore';
 import { useQueryCacheStore } from '../../stores/useQueryCacheStore';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { supabase } from '../../lib/supabase';
 import { fetchVerifiedUserProfile } from '../../lib/authProfile';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../lib/multiSessionVault';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { LuxuryInput, TactileButton } from '../ui/MotionPrimitives';
+import { LocalStorageInfoModal } from './LocalStorageInfoModal';
 
 export const AccountMenu: React.FC = () => {
   const queryClient = useQueryClient();
@@ -29,8 +31,16 @@ export const AccountMenu: React.FC = () => {
   const [switchingUsername, setSwitchingUsername] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState<string | null>(null);
   const [showChangePw, setShowChangePw] = useState(false);
+  const [showLocalStorageModal, setShowLocalStorageModal] = useState(false);
   const [newPw, setNewPw] = useState('');
   const [savingPw, setSavingPw] = useState(false);
+
+  const activePic = useShiftSessionStore((s) => s.activePic);
+  const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const operationalDate = useShiftSessionStore((s) => s.operationalDate);
+  const setActivePic = useShiftSessionStore((s) => s.setActivePic);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -216,6 +226,63 @@ export const AccountMenu: React.FC = () => {
                   {currentUser.role.replace('_', ' ')}
                 </span>
               </p>
+              {activePic && (
+                <div className="mt-1.5 pt-1.5 border-t border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-600 dark:text-slate-300 truncate">
+                    PIC Perangkat:{' '}
+                    <strong className="text-sky-700 dark:text-[#38bdf8]">{activePic.nama}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActivePic(null);
+                      showRealtimeToast('PIC aktif perangkat direset ke akun login.', 'info', 2400);
+                    }}
+                    className="text-[10px] text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-300 underline cursor-pointer shrink-0"
+                  >
+                    Reset
+                  </button>
+                </div>
+              )}
+              {activeTechnicians.length > 0 && (
+                <div className="mt-1.5 pt-1.5 border-t border-slate-200/80 dark:border-slate-700/60 space-y-1">
+                  <span className="block text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                    Pilih Cepat PIC Perangkat (Tim Shift):
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {activeTechnicians.map((t) => {
+                      const selected = activePic?.id === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setActivePic(
+                              {
+                                id: t.id,
+                                nama: t.nama,
+                                inisial: t.inisial,
+                                jabatan: t.jabatan,
+                                divisi: t.divisi,
+                              },
+                              activeShiftCode,
+                              operationalDate
+                            );
+                            showRealtimeToast(`PIC perangkat aktif: ${t.nama}`, 'success', 2400);
+                          }}
+                          className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold cursor-pointer ${
+                            selected
+                              ? 'bg-amber-500 border-amber-500 text-[#0f172a]'
+                              : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400'
+                          }`}
+                        >
+                          {t.nama}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {switchError && (
@@ -293,6 +360,22 @@ export const AccountMenu: React.FC = () => {
                   className="text-amber-700 dark:text-amber-300"
                 />{' '}
                 Tambah Akun
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setShowLocalStorageModal(true);
+                }}
+                className="w-full px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] flex items-center gap-2 text-slate-700 dark:text-slate-200 font-medium cursor-pointer"
+              >
+                <FlaticonIcon
+                  name="database"
+                  size="sm"
+                  className="text-emerald-700 dark:text-emerald-400"
+                />{' '}
+                Penyimpanan Lokal
               </button>
 
               <button
@@ -377,6 +460,11 @@ export const AccountMenu: React.FC = () => {
           </div>,
           document.body
         )}
+
+      <LocalStorageInfoModal
+        open={showLocalStorageModal}
+        onClose={() => setShowLocalStorageModal(false)}
+      />
     </>
   );
 };

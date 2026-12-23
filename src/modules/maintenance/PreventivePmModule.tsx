@@ -29,6 +29,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
+import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { PmMonthlyScheduleView } from './PmMonthlyScheduleView';
 import {
   PmOutstandingView,
@@ -358,7 +359,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
       {/* Highlight Notifikasi PM Aktif Shift Berjalan — 1 baris tipis (Compact Alert Bar) */}
       {shiftPmAlerts.count > 0 && (
-        <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div className="print:hidden bg-amber-50 dark:bg-amber-500/15 border border-amber-500/40 rounded-xl px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
             <FlaticonIcon
               name="triangle-warning"
@@ -479,7 +480,20 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
           {/* 3. HISTORY PM */}
           {secView === 'history' && pmPerm.canViewSubMenu('history') && (
             <div className="space-y-3">
-              <div className="flex justify-end">
+              <PrintHeader
+                title="History Preventive Maintenance (PM)"
+                formNo="FR.PMT.PM-HIST"
+                filterInfo={`Periode: ${currentPeriod} · Total ${histories.length} Riwayat`}
+              />
+              <div className="print:hidden flex justify-end gap-2">
+                <TactileButton
+                  variant="secondary"
+                  onClick={() => triggerAutoLightPrint()}
+                  icon="print"
+                  className="px-3.5 py-2 text-xs"
+                >
+                  Cetak / PDF
+                </TactileButton>
                 <TactileButton
                   variant="obsidian"
                   onClick={handleExportPmExcel}

@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { triggerAutoLightPrint } from '../../components/ui/PrintHeader';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { useTabStore } from '../../stores/useTabStore';
 import {
   buildGlobalPrintCss,
   formatCompactDateSlash,
@@ -46,10 +49,27 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
   const [busyPdf, setBusyPdf] = useState(false);
   const [busyXlsx, setBusyXlsx] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const activePic = useShiftSessionStore((s) => s.activePic);
+  const currentUser = useTabStore((s) => s.currentUser);
+  const printerName =
+    activePic?.nama?.trim() ||
+    currentUser?.full_name?.trim() ||
+    currentUser?.username?.trim() ||
+    '-';
+  const printedAtWib = new Date().toLocaleString('id-ID', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  });
 
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
+    const wasDarkInitially = document.documentElement.classList.contains('dark');
 
     const applyLightPrintRoot = () => {
       document.documentElement.classList.remove('dark');
@@ -58,9 +78,9 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
       document.body.style.backgroundColor = '#ffffff';
     };
 
-    const restoreDarkRoot = () => {
-      document.documentElement.classList.add('dark');
-      document.documentElement.style.colorScheme = '';
+    const restoreThemeRoot = () => {
+      document.documentElement.classList.toggle('dark', wasDarkInitially);
+      document.documentElement.style.colorScheme = wasDarkInitially ? 'dark' : 'light';
       document.documentElement.style.backgroundColor = '';
       document.body.style.backgroundColor = '';
     };
@@ -70,14 +90,14 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
     };
 
     window.addEventListener('beforeprint', applyLightPrintRoot);
-    window.addEventListener('afterprint', restoreDarkRoot);
+    window.addEventListener('afterprint', restoreThemeRoot);
     window.addEventListener('keydown', handleKey);
 
     return () => {
       document.body.classList.remove('printing-qr-sheet');
-      restoreDarkRoot();
+      restoreThemeRoot();
       window.removeEventListener('beforeprint', applyLightPrintRoot);
-      window.removeEventListener('afterprint', restoreDarkRoot);
+      window.removeEventListener('afterprint', restoreThemeRoot);
       window.removeEventListener('keydown', handleKey);
     };
   }, [open, onClose]);
@@ -89,11 +109,7 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
   const printCss = buildGlobalPrintCss('rekap-stok-a4-landscape');
 
   const handlePrint = () => {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.style.colorScheme = 'light';
-    document.documentElement.style.backgroundColor = '#ffffff';
-    document.body.style.backgroundColor = '#ffffff';
-    window.print();
+    triggerAutoLightPrint();
   };
 
   const handleDownloadPdf = async () => {
@@ -277,7 +293,12 @@ export const StockRekapPrintModal: React.FC<StockRekapPrintModalProps> = ({
                   className="font-semibold text-[8pt]"
                   style={{ backgroundColor: '#F8FAFC', color: '#1E293B' }}
                 >
-                  {periodInfoLine}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>{periodInfoLine}</span>
+                    <span className="font-normal text-[7.5pt] text-slate-600 tabular-nums">
+                      Dicetak: {printedAtWib} WIB · Pencetak: {printerName}
+                    </span>
+                  </div>
                 </td>
               </tr>
             </tbody>
