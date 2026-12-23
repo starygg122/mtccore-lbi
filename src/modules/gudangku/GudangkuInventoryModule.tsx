@@ -39,7 +39,7 @@ import {
   type AccurateReconcileRow,
   type ReconcileStatus,
 } from '../../lib/accurateParser';
-import { formatStockWithConversions } from '../../lib/uomUtils';
+import { evaluateSparepartStockGuard, formatNumberId, formatStockWithConversions } from '../../lib/uomUtils';
 import { MasterUomModule } from '../database/MasterUomModule';
 import {
   FULL_MONTHS_ID,
@@ -1996,92 +1996,122 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
       </div>
 
       {/* MODAL 1: FORM BUAT RESERVASI STOK */}
-      <DraggableModal
-        open={isRsvFormOpen}
-        onClose={() => setIsRsvFormOpen(false)}
-        title="Buat Reservasi Stok"
-        icon="lock"
-        size="md"
-        footer={
-          <>
-            <TactileButton variant="secondary" onClick={() => setIsRsvFormOpen(false)} className="px-4 py-2 text-xs">
-              Batal
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              icon="check"
-              disabled={reserveMut.isPending}
-              onClick={handleCreateReservation}
-              className="px-4 py-2 text-xs"
-            >
-              Simpan Reservasi
-            </TactileButton>
-          </>
-        }
-      >
-        <form onSubmit={handleCreateReservation} className="space-y-3">
-          <LocalDraftBadge
-            hasDraft={rsvDraft.hasDraft}
-            lastSavedAt={rsvDraft.lastSavedAt}
-            onResetDraft={() => {
-              rsvDraft.clearDraft();
-              setRsvPartId('');
-              setRsvQty(1);
-              setRsvUntuk('');
-              setRsvNotes('');
-            }}
-            compact
-          />
-          <div>
-            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
-            <SearchableSelect
-              value={rsvPartId}
-              recentKey="sparepart"
-              placeholder="-- Pilih Sparepart --"
-              searchPlaceholder="Cari kode, nama, rak, atau SKU..."
-              onChange={(val) => setRsvPartId(val)}
-              required
-              options={[
-                { value: '', label: '-- Pilih Sparepart --' },
-                ...spareparts
-                  .filter((p) => (p.status || 'Aktif') === 'Aktif' && Number(p.current_stock || 0) - Number(p.stok_reservasi || 0) > 0)
-                  .map((p) => buildSparepartOption(p, { useAvailableStock: true })),
-              ]}
-              className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Qty Reservasi *</label>
-            <input
-              type="number"
-              min="0.01"
-              step="any"
-              value={rsvQty}
-              onChange={(e) => setRsvQty(Number(e.target.value))}
-              className="luxury-input w-full rounded-xl px-3 py-2 text-xs tabular-nums"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Untuk (No. WO / Mesin / PM)</label>
-            <input
-              type="text"
-              value={rsvUntuk}
-              onChange={(e) => setRsvUntuk(e.target.value)}
-              placeholder="Mis. Overhaul Chiller 1 / PM Bulanan"
-              className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-            />
-          </div>
-          <div>
-            <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan</label>
-            <input
-              type="text"
-              value={rsvNotes}
-              onChange={(e) => setRsvNotes(e.target.value)}
-              className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
-            />
-          </div>
-        </form>
-      </DraggableModal>
+      {(() => {
+        const rsvPickedSp = spareparts.find((p) => p.id === rsvPartId) || null;
+        const rsvGuard = evaluateSparepartStockGuard({
+          part: rsvPickedSp,
+          qtyInput: rsvQty,
+        });
+        return (
+          <DraggableModal
+            open={isRsvFormOpen}
+            onClose={() => setIsRsvFormOpen(false)}
+            title="Buat Reservasi Stok"
+            icon="lock"
+            size="md"
+            footer={
+              <>
+                <TactileButton variant="secondary" onClick={() => setIsRsvFormOpen(false)} className="px-4 py-2 text-xs">
+                  Batal
+                </TactileButton>
+                <TactileButton
+                  variant="gold"
+                  icon="check"
+                  disabled={reserveMut.isPending || !rsvGuard.canAdd}
+                  onClick={handleCreateReservation}
+                  className="px-4 py-2 text-xs"
+                >
+                  Simpan Reservasi
+                </TactileButton>
+              </>
+            }
+          >
+            <form onSubmit={handleCreateReservation} className="space-y-3">
+              <LocalDraftBadge
+                hasDraft={rsvDraft.hasDraft}
+                lastSavedAt={rsvDraft.lastSavedAt}
+                onResetDraft={() => {
+                  rsvDraft.clearDraft();
+                  setRsvPartId('');
+                  setRsvQty(1);
+                  setRsvUntuk('');
+                  setRsvNotes('');
+                }}
+                compact
+              />
+              <div>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Sparepart *</label>
+                <SearchableSelect
+                  value={rsvPartId}
+                  recentKey="sparepart"
+                  placeholder="-- Pilih Sparepart --"
+                  searchPlaceholder="Cari kode, nama, rak, atau SKU..."
+                  onChange={(val) => setRsvPartId(val)}
+                  required
+                  options={[
+                    { value: '', label: '-- Pilih Sparepart --' },
+                    ...spareparts
+                      .filter((p) => (p.status || 'Aktif') === 'Aktif' && Number(p.current_stock || 0) - Number(p.stok_reservasi || 0) > 0)
+                      .map((p) => buildSparepartOption(p, { useAvailableStock: true })),
+                  ]}
+                  className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="col-span-2">
+                  <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Qty Reservasi *</label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="any"
+                    value={rsvQty}
+                    onChange={(e) => setRsvQty(Number(e.target.value))}
+                    className={`luxury-input w-full rounded-xl px-3 py-2 text-xs tabular-nums ${
+                      rsvGuard.warningMessage ? 'border-red-500/70 dark:border-red-500/60' : ''
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Satuan</label>
+                  <div className="luxury-input w-full rounded-xl px-3 py-2 text-xs text-center font-medium text-[#0f172a] dark:text-[#f8fafc] bg-slate-50 dark:bg-[#0b1220]">
+                    {rsvPickedSp?.unit || '-'}
+                  </div>
+                </div>
+              </div>
+              {rsvGuard.warningMessage && (
+                <p className="text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 border border-red-300 dark:border-red-500/40 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 tabular-nums">
+                  <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0" />
+                  <span>{rsvGuard.warningMessage}</span>
+                </p>
+              )}
+              {rsvPickedSp && !rsvGuard.warningMessage && (
+                <p className="text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
+                  Stok tersedia: <strong className="text-emerald-700 dark:text-emerald-300">{formatNumberId(rsvGuard.remainingBase, 2)} {rsvGuard.baseUnit}</strong>
+                </p>
+              )}
+              <div>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Untuk (No. WO / Mesin / PM)</label>
+                <input
+                  type="text"
+                  value={rsvUntuk}
+                  onChange={(e) => setRsvUntuk(e.target.value)}
+                  placeholder="Mis. Overhaul Chiller 1 / PM Bulanan"
+                  className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] text-[#475569] dark:text-slate-400 block mb-1">Keterangan</label>
+                <input
+                  type="text"
+                  value={rsvNotes}
+                  onChange={(e) => setRsvNotes(e.target.value)}
+                  className="luxury-input w-full rounded-xl px-3 py-2 text-xs"
+                />
+              </div>
+            </form>
+          </DraggableModal>
+        );
+      })()}
 
       {/* MODAL 2: SESI STOCK OPNAME BARU */}
       <DraggableModal

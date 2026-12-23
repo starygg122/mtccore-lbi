@@ -24,6 +24,7 @@ import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { guardOfflineSubmit, handleSubmitNetworkError } from '../../hooks/useNetworkStatus';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { calcNextToolCodes } from '../../lib/masterAutoNumber';
@@ -149,6 +150,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const handleBorrowSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!borrowTool || !canOperate) return;
+    if (!(await guardOfflineSubmit(() => borrowDraft.saveNow()))) return;
     const tech = technicians.find((t) => t.id === borrowTechId);
     const wo = workOrders.find((w) => w.id === borrowWoId);
     try {
@@ -170,6 +172,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       setBorrowWoId('');
       setBorrowDue('');
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => borrowDraft.saveNow())) return;
       alert(err instanceof Error ? err.message : 'Gagal meminjam alat.');
     }
   };
@@ -177,6 +180,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const handleReturnSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!returnLoan || !canOperate) return;
+    if (!(await guardOfflineSubmit())) return;
     try {
       await borrowOrReturn.mutateAsync({
         action: 'return',
@@ -187,6 +191,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       setReturnLoan(null);
       setReturnCatatan('');
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err)) return;
       alert(err instanceof Error ? err.message : 'Gagal mengembalikan alat.');
     }
   };
@@ -194,6 +199,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
   const handleAddTool = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canOperate || !newNama.trim()) return;
+    if (!(await guardOfflineSubmit(() => addToolDraft.saveNow()))) return;
     try {
       await createTool.mutateAsync({
         kode_alat: nextNewToolAuto.kodeAlat,
@@ -207,6 +213,7 @@ export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
       setAddToolOpen(false);
       setNewNama('');
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => addToolDraft.saveNow())) return;
       alert(err instanceof Error ? err.message : 'Gagal menambah alat baru.');
     }
   };

@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../../lib/supabase';
 import {
   formatWibTime,
-  formatWibWatermarkStamp,
   getSyncedServerNowMs,
 } from '../../hooks/useServerTime';
+import { processCanvasImage } from '../../utils/imageProcessor';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { FlaticonIcon } from './FlaticonIcon';
 import { TactileButton } from './MotionPrimitives';
 
@@ -119,7 +120,7 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
     const vh = video.videoHeight || 600;
 
     if (squareCrop) {
-      const maxSide = 900;
+      const maxSide = 1280;
       const srcSide = Math.min(vw, vh);
       const sx = Math.round((vw - srcSide) / 2);
       const sy = Math.round((vh - srcSide) / 2);
@@ -129,79 +130,62 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-
       ctx.drawImage(video, sx, sy, srcSide, srcSide, 0, 0, targetSide, targetSide);
-
-      const barHeight = Math.max(44, Math.round(canvas.height * 0.09));
-      ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
-      ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
-
-      const serverNow = getSyncedServerNowMs();
-      const nowStr = formatWibWatermarkStamp(serverNow);
-      const fontSize = Math.max(12, Math.round(canvas.width * 0.024));
-      ctx.font = `bold ${fontSize}px sans-serif`;
-      ctx.fillStyle = '#E8C670';
-      ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
-
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = `${Math.max(10, fontSize - 2)}px monospace`;
-      ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
     } else {
-      const maxWidth = 1024;
-      const scale = vw > maxWidth ? maxWidth / vw : 1;
+      const maxDim = 1280;
+      const scale = Math.max(vw, vh) > maxDim ? maxDim / Math.max(vw, vh) : 1;
       canvas.width = Math.round(vw * scale);
       canvas.height = Math.round(vh * scale);
 
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      const barHeight = Math.max(46, Math.round(canvas.height * 0.095));
-      ctx.fillStyle = 'rgba(8, 10, 14, 0.88)';
-      ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
-
-      const serverNow = getSyncedServerNowMs();
-      const nowStr = formatWibWatermarkStamp(serverNow);
-      const fontSize = Math.max(13, Math.round(canvas.width * 0.022));
-      ctx.font = `bold ${fontSize}px sans-serif`;
-      ctx.fillStyle = '#E8C670';
-      ctx.fillText(`CMMS LBI • ${itemLabel}`, 14, canvas.height - barHeight + fontSize + 4);
-
-      ctx.fillStyle = '#F8FAFC';
-      ctx.font = `${Math.max(11, fontSize - 2)}px monospace`;
-      ctx.fillText(`LIVE CAM: ${nowStr} WIB | Oleh: ${operatorName}`, 14, canvas.height - 10);
     }
 
     setUploading(true);
     try {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.85)
-      );
-      if (!blob) throw new Error('Gagal memproses tangkapan gambar.');
+      const uploaded = await withUploadGuard(async () => {
+        const processed = await processCanvasImage(canvas, {
+          maxDimension: 1280,
+          quality: 0.75,
+          targetMaxBytes: 280 * 1024,
+          userName: operatorName,
+          contextBadgeText: `LIVE • ${itemLabel}`,
+        });
 
-      const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const storagePath = `${safePrefix}_${Date.now()}.jpg`;
+        const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const storagePath = `${safePrefix}_${Date.now()}.${processed.ext}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(storagePath, blob, { contentType: 'image/jpeg' });
-      if (uploadError) throw uploadError;
+        const { error: uploadError } = await supabase.storage
+          .from(bucket)
+          .upload(storagePath, processed.blob, { contentType: processed.mimeType });
+        if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+        const { data: urlData } = supabase.storage.from(bucket).getPublicUrl(storagePath);
+        return { storagePath, publicUrl: urlData.publicUrl };
+      });
 
       stopStream();
       onCaptured({
         bucket,
-        storagePath,
-        publicUrl: urlData.publicUrl,
+        storagePath: uploaded.storagePath,
+        publicUrl: uploaded.publicUrl,
         capturedAtIso: new Date().toISOString(),
       });
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal upload foto';
-      setErrorMsg(msg);
+      const rawMsg = err instanceof Error ? err.message : 'Gagal upload foto';
+      const isOffline =
+        (typeof navigator !== 'undefined' && !navigator.onLine) ||
+        /failed to fetch|network|load failed/i.test(rawMsg);
+      setErrorMsg(
+        isOffline
+          ? 'Koneksi terputus. Gagal mengunggah foto ke server, silakan coba lagi saat sinyal stabil.'
+          : rawMsg
+      );
     } finally {
+      canvas.width = 0;
+      canvas.height = 0;
       setUploading(false);
     }
   };
@@ -290,7 +274,7 @@ export const LiveCameraCapture: React.FC<LiveCameraCaptureProps> = ({
           />
         </button>
         <span className="text-xs text-[#475569] dark:text-slate-400">
-          {uploading ? 'Mengunggah foto watermark...' : 'Jepret & stempel waktu otomatis'}
+          {uploading ? 'Mengompres & memberi watermark...' : 'Jepret & stempel waktu otomatis'}
         </span>
       </div>
     </div>

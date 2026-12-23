@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
 import { SignatureCanvas, SignatureUploadResult } from '../ui/SignatureCanvas';
@@ -497,19 +498,22 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
 
     setSubmitting(true);
     try {
-      const { data, error } = await supabase.rpc('rpc_submit_qr_issue_report', {
-        p_asset_id: asset.id,
-        p_asset_code: asset.asset_code,
-        p_nama_pelapor: namaPelapor.trim(),
-        p_departemen: departemen,
-        p_status_mesin: statusMesin,
-        p_deskripsi: deskripsi.trim(),
-        p_ttd_storage_path: signatureResult.storagePath || '',
-        p_ttd_data_url: signatureResult.storagePath ? '' : signatureResult.dataUrl,
-        p_honeypot: honeypot,
-      });
+      const data = await withUploadGuard(async () => {
+        const { data: rpcData, error } = await supabase.rpc('rpc_submit_qr_issue_report', {
+          p_asset_id: asset.id,
+          p_asset_code: asset.asset_code,
+          p_nama_pelapor: namaPelapor.trim(),
+          p_departemen: departemen,
+          p_status_mesin: statusMesin,
+          p_deskripsi: deskripsi.trim(),
+          p_ttd_storage_path: signatureResult.storagePath || '',
+          p_ttd_data_url: signatureResult.storagePath ? '' : signatureResult.dataUrl,
+          p_honeypot: honeypot,
+        });
 
-      if (error) throw error;
+        if (error) throw error;
+        return rpcData;
+      });
 
       const receipt = data as {
         report_code: string;

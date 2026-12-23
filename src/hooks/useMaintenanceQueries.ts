@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { useTabStore } from '../stores/useTabStore';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import type {
   WoFormTemplateSnapshot,
   WoHandoverSignaturesMap,
@@ -427,6 +429,7 @@ export function useWorkOrdersV4() {
           work_order_parts ( id, work_order_id, sparepart_id, part_code, part_name, unit, uom_id, conversion_factor, qty_base, qty, unit_price, created_at )
         `
         )
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(300);
       if (error) throw error;
@@ -486,23 +489,25 @@ export function useCreateWorkOrderV4() {
       assigned_technician_id?: string | null;
       multi_pic?: PicMember[];
     }) => {
-      const { data, error } = await supabase.rpc('rpc_create_work_order', {
-        p_asset_id: params.asset_id || null,
-        p_objek_non_mesin: params.objek_non_mesin || '',
-        p_departemen: params.departemen || 'Produksi',
-        p_lokasi_wo: params.lokasi_wo || '',
-        p_priority: params.priority,
-        p_problem_description: params.problem_description,
-        p_target_selesai: params.target_selesai || null,
-        p_sumber: params.sumber || 'Manual',
-        p_foto_before_path: params.foto_before_path || '',
-        p_foto_before_url: params.foto_before_url || '',
-        p_ttd_pemohon_path: params.ttd_pemohon_path || '',
-        p_assigned_technician_id: params.assigned_technician_id || null,
-        p_multi_pic: params.multi_pic || [],
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_create_work_order', {
+          p_asset_id: params.asset_id || null,
+          p_objek_non_mesin: params.objek_non_mesin || '',
+          p_departemen: params.departemen || 'Produksi',
+          p_lokasi_wo: params.lokasi_wo || '',
+          p_priority: params.priority,
+          p_problem_description: params.problem_description,
+          p_target_selesai: params.target_selesai || null,
+          p_sumber: params.sumber || 'Manual',
+          p_foto_before_path: params.foto_before_path || '',
+          p_foto_before_url: params.foto_before_url || '',
+          p_ttd_pemohon_path: params.ttd_pemohon_path || '',
+          p_assigned_technician_id: params.assigned_technician_id || null,
+          p_multi_pic: params.multi_pic || [],
+        });
+        if (error) throw error;
+        return data as { id: string; wo_number: string; status: WoStatus };
       });
-      if (error) throw error;
-      return data as { id: string; wo_number: string; status: WoStatus };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -521,15 +526,17 @@ export function useAssignIssueToWo() {
       priority?: WoPriority;
       ttd_admin_path?: string;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_assign_issue_to_wo', {
-        p_report_id: params.report_id,
-        p_assigned_technician_id: params.assigned_technician_id,
-        p_multi_pic: params.multi_pic,
-        p_priority: params.priority || 'High',
-        p_ttd_admin_path: params.ttd_admin_path || '',
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_assign_issue_to_wo', {
+          p_report_id: params.report_id,
+          p_assigned_technician_id: params.assigned_technician_id,
+          p_multi_pic: params.multi_pic,
+          p_priority: params.priority || 'High',
+          p_ttd_admin_path: params.ttd_admin_path || '',
+        });
+        if (error) throw error;
+        return data as { work_order_id: string; wo_number: string; no_log: number };
       });
-      if (error) throw error;
-      return data as { work_order_id: string; wo_number: string; no_log: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
@@ -551,16 +558,18 @@ export function useApproveOrRejectWo() {
       ttd_admin_path?: string;
       rejected_reason?: string;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_approve_or_reject_wo', {
-        p_wo_id: params.wo_id,
-        p_action: params.action,
-        p_assigned_technician_id: params.assigned_technician_id || null,
-        p_multi_pic: params.multi_pic || [],
-        p_ttd_admin_path: params.ttd_admin_path || '',
-        p_rejected_reason: params.rejected_reason || '',
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_approve_or_reject_wo', {
+          p_wo_id: params.wo_id,
+          p_action: params.action,
+          p_assigned_technician_id: params.assigned_technician_id || null,
+          p_multi_pic: params.multi_pic || [],
+          p_ttd_admin_path: params.ttd_admin_path || '',
+          p_rejected_reason: params.rejected_reason || '',
+        });
+        if (error) throw error;
+        return data as { wo_number: string; status: WoStatus };
       });
-      if (error) throw error;
-      return data as { wo_number: string; status: WoStatus };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -613,31 +622,33 @@ export function useCompleteWo() {
       user_status: 'Pending' | 'Signed' | 'N/A';
       user_name?: string;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_complete_wo', {
-        p_wo_id: params.wo_id,
-        p_action_taken: params.action_taken,
-        p_penyebab: params.penyebab || '',
-        p_detail_penyebab: params.detail_penyebab || '',
-        p_rca: params.rca || '',
-        p_downtime_override: params.downtime_override ?? null,
-        p_foto_before_path: params.foto_before_path || '',
-        p_foto_before_url: params.foto_before_url || '',
-        p_foto_after_path: params.foto_after_path || '',
-        p_foto_after_url: params.foto_after_url || '',
-        p_parts: params.parts,
-        p_signatures: params.signatures,
-        p_qc_status: params.qc_status,
-        p_qc_name: params.qc_name || '',
-        p_user_status: params.user_status,
-        p_user_name: params.user_name || '',
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_complete_wo', {
+          p_wo_id: params.wo_id,
+          p_action_taken: params.action_taken,
+          p_penyebab: params.penyebab || '',
+          p_detail_penyebab: params.detail_penyebab || '',
+          p_rca: params.rca || '',
+          p_downtime_override: params.downtime_override ?? null,
+          p_foto_before_path: params.foto_before_path || '',
+          p_foto_before_url: params.foto_before_url || '',
+          p_foto_after_path: params.foto_after_path || '',
+          p_foto_after_url: params.foto_after_url || '',
+          p_parts: params.parts,
+          p_signatures: params.signatures,
+          p_qc_status: params.qc_status,
+          p_qc_name: params.qc_name || '',
+          p_user_status: params.user_status,
+          p_user_name: params.user_name || '',
+        });
+        if (error) throw error;
+        return data as {
+          wo_number: string;
+          status: WoStatus;
+          menit_kerja: number;
+          menit_tunggu: number;
+        };
       });
-      if (error) throw error;
-      return data as {
-        wo_number: string;
-        status: WoStatus;
-        menit_kerja: number;
-        menit_tunggu: number;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -679,12 +690,14 @@ export function useClosingWo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (params: { wo_id: string; ttd_spv_path: string }) => {
-      const { data, error } = await supabase.rpc('rpc_closing_wo', {
-        p_wo_id: params.wo_id,
-        p_ttd_spv_path: params.ttd_spv_path,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_closing_wo', {
+          p_wo_id: params.wo_id,
+          p_ttd_spv_path: params.ttd_spv_path,
+        });
+        if (error) throw error;
+        return data as { wo_number: string; status: WoStatus };
       });
-      if (error) throw error;
-      return data as { wo_number: string; status: WoStatus };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -714,6 +727,7 @@ export function useActivityLogs() {
           foto_path, foto_url, created_by_name, created_at
         `
         )
+        .is('deleted_at', null)
         .order('no_log', { ascending: false })
         .limit(400);
       if (error) throw error;
@@ -755,34 +769,36 @@ export function useCreateActivityWithParts() {
       foto_path?: string;
       foto_url?: string;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_create_activity_with_parts', {
-        p_tanggal: params.tanggal,
-        p_shift: params.shift,
-        p_pic: params.pic,
-        p_waktu_mulai: params.waktu_mulai || null,
-        p_waktu_akhir: params.waktu_akhir || null,
-        p_durasi_menit: params.durasi_menit,
-        p_jenis_pekerjaan: params.jenis_pekerjaan,
-        p_gedung: params.gedung,
-        p_bagian: params.bagian,
-        p_lokasi: params.lokasi,
-        p_asset_id: params.asset_id || null,
-        p_kategori_ampoe: params.kategori_ampoe,
-        p_part_problems: params.part_problems || '',
-        p_problems: params.problems,
-        p_why_root_cause: params.why_root_cause || '',
-        p_do_action: params.do_action,
-        p_cara_penanganan: params.cara_penanganan || '',
-        p_penyebab: params.penyebab || '',
-        p_status: params.status,
-        p_parts: params.parts,
-        p_work_order_id: params.work_order_id || null,
-        p_no_wo: params.no_wo || '',
-        p_foto_path: params.foto_path || '',
-        p_foto_url: params.foto_url || '',
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_create_activity_with_parts', {
+          p_tanggal: params.tanggal,
+          p_shift: params.shift,
+          p_pic: params.pic,
+          p_waktu_mulai: params.waktu_mulai || null,
+          p_waktu_akhir: params.waktu_akhir || null,
+          p_durasi_menit: params.durasi_menit,
+          p_jenis_pekerjaan: params.jenis_pekerjaan,
+          p_gedung: params.gedung,
+          p_bagian: params.bagian,
+          p_lokasi: params.lokasi,
+          p_asset_id: params.asset_id || null,
+          p_kategori_ampoe: params.kategori_ampoe,
+          p_part_problems: params.part_problems || '',
+          p_problems: params.problems,
+          p_why_root_cause: params.why_root_cause || '',
+          p_do_action: params.do_action,
+          p_cara_penanganan: params.cara_penanganan || '',
+          p_penyebab: params.penyebab || '',
+          p_status: params.status,
+          p_parts: params.parts,
+          p_work_order_id: params.work_order_id || null,
+          p_no_wo: params.no_wo || '',
+          p_foto_path: params.foto_path || '',
+          p_foto_url: params.foto_url || '',
+        });
+        if (error) throw error;
+        return data as { id: string; no_log: number };
       });
-      if (error) throw error;
-      return data as { id: string; no_log: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activity_logs'] });
@@ -823,23 +839,25 @@ export function useSaveShiftHandover() {
       hal_penting: string;
       ringkasan_json: Record<string, unknown>;
     }) => {
-      const code = `ST-${String(Date.now()).slice(-6)}`;
-      const { error } = await supabase.from('shift_handovers').insert([
-        {
-          handover_code: code,
-          tanggal: payload.tanggal,
-          shift: payload.shift,
-          nama_shift: payload.nama_shift,
-          dari_user_id: payload.dari_user_id || null,
-          dari_nama: payload.dari_nama,
-          dari_username: payload.dari_username,
-          catatan: payload.catatan.trim(),
-          hal_penting: payload.hal_penting.trim(),
-          ringkasan_json: payload.ringkasan_json,
-          status: 'Menunggu Serah Terima',
-        },
-      ]);
-      if (error) throw error;
+      return withUploadGuard(async () => {
+        const code = `ST-${String(Date.now()).slice(-6)}`;
+        const { error } = await supabase.from('shift_handovers').insert([
+          {
+            handover_code: code,
+            tanggal: payload.tanggal,
+            shift: payload.shift,
+            nama_shift: payload.nama_shift,
+            dari_user_id: payload.dari_user_id || null,
+            dari_nama: payload.dari_nama,
+            dari_username: payload.dari_username,
+            catatan: payload.catatan.trim(),
+            hal_penting: payload.hal_penting.trim(),
+            ringkasan_json: payload.ringkasan_json,
+            status: 'Menunggu Serah Terima',
+          },
+        ]);
+        if (error) throw error;
+      });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['shift_handovers'] });
@@ -1226,34 +1244,36 @@ export function useSubmitPmExecution() {
       foto_url?: string;
       auto_create_wo_on_ng: boolean;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_submit_pm_execution', {
-        p_plan_id: params.plan_id || null,
-        p_asset_id: params.asset_id || null,
-        p_lokasi: params.lokasi,
-        p_mesin: params.mesin,
-        p_tanggal: params.tanggal,
-        p_shift: params.shift,
-        p_teknisi_1: params.teknisi_1,
-        p_teknisi_2: params.teknisi_2 || '',
-        p_teknisi_3: params.teknisi_3 || '',
-        p_frekuensi: params.frekuensi,
-        p_masuk_periode: params.masuk_periode || '',
-        p_catatan: params.catatan || '',
-        p_detail_cek: params.detail_cek,
-        p_foto_path: params.foto_path || '',
-        p_foto_url: params.foto_url || '',
-        p_auto_create_wo_on_ng: params.auto_create_wo_on_ng,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_submit_pm_execution', {
+          p_plan_id: params.plan_id || null,
+          p_asset_id: params.asset_id || null,
+          p_lokasi: params.lokasi,
+          p_mesin: params.mesin,
+          p_tanggal: params.tanggal,
+          p_shift: params.shift,
+          p_teknisi_1: params.teknisi_1,
+          p_teknisi_2: params.teknisi_2 || '',
+          p_teknisi_3: params.teknisi_3 || '',
+          p_frekuensi: params.frekuensi,
+          p_masuk_periode: params.masuk_periode || '',
+          p_catatan: params.catatan || '',
+          p_detail_cek: params.detail_cek,
+          p_foto_path: params.foto_path || '',
+          p_foto_url: params.foto_url || '',
+          p_auto_create_wo_on_ng: params.auto_create_wo_on_ng,
+        });
+        if (error) throw error;
+        return data as {
+          id: string;
+          history_code: string;
+          hasil: string;
+          temuan_count?: number;
+          work_order_id: string | null;
+          no_wo: string;
+          created_at?: string;
+        };
       });
-      if (error) throw error;
-      return data as {
-        id: string;
-        history_code: string;
-        hasil: string;
-        temuan_count?: number;
-        work_order_id: string | null;
-        no_wo: string;
-        created_at?: string;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pm_histories'] });
@@ -1475,21 +1495,112 @@ export function useSaveAnnouncement() {
   });
 }
 
+function getMaintenanceActorLabel(): string {
+  const user = useTabStore.getState().currentUser;
+  if (!user) return 'Admin';
+  if (user.full_name && user.username) return `${user.full_name} (${user.username})`;
+  return user.full_name || user.username || user.id;
+}
+
 /**
- * Hapus permanen Work Order (eksklusif Admin & Super Admin; dijaga oleh RLS `work_orders_delete_admin`).
+ * Soft delete Work Order (eksklusif Admin & Super Admin; dijaga RLS + trigger audit_logs).
  */
 export function useDeleteWorkOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (woId: string) => {
-      const { error } = await supabase.from('work_orders').delete().eq('id', woId);
+      const { error } = await supabase
+        .from('work_orders')
+        .update({
+          deleted_at: new Date().toISOString(),
+          deleted_by: getMaintenanceActorLabel(),
+        })
+        .eq('id', woId);
       if (error) throw error;
       return woId;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['work_orders_deleted'] });
       qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+/**
+ * Daftar Data Terhapus Work Order (khusus Super Admin).
+ */
+export function useDeletedWorkOrders(enabled = false) {
+  return useQuery({
+    queryKey: ['work_orders_deleted'],
+    enabled,
+    staleTime: 1000 * 60,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('work_orders')
+        .select(
+          `
+          id, wo_number, asset_id, objek_non_mesin, departemen, lokasi_wo, sumber,
+          priority, status, problem_description, created_at, deleted_at, deleted_by,
+          master_assets ( asset_code, asset_name, facility, lokasi )
+        `
+        )
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data || []).map((row) => ({
+        ...row,
+        master_assets: pickOne(
+          row.master_assets as
+            | { asset_code: string; asset_name: string; facility: string; lokasi: string }
+            | { asset_code: string; asset_name: string; facility: string; lokasi: string }[]
+            | null
+        ),
+      })) as Array<
+        Pick<
+          WorkOrderV4,
+          | 'id'
+          | 'wo_number'
+          | 'asset_id'
+          | 'objek_non_mesin'
+          | 'departemen'
+          | 'lokasi_wo'
+          | 'sumber'
+          | 'priority'
+          | 'status'
+          | 'problem_description'
+          | 'created_at'
+          | 'master_assets'
+        > & { deleted_at: string | null; deleted_by: string | null }
+      >;
+    },
+  });
+}
+
+/**
+ * Pulihkan (Restore) Work Order yang ter-soft delete (khusus Super Admin).
+ */
+export function useRestoreWorkOrder() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (woId: string) => {
+      const { error } = await supabase
+        .from('work_orders')
+        .update({
+          deleted_at: null,
+          deleted_by: null,
+        })
+        .eq('id', woId);
+      if (error) throw error;
+      return woId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      qc.invalidateQueries({ queryKey: ['work_orders_deleted'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

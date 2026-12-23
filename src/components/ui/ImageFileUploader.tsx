@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { processImageFile } from '../../utils/imageProcessor';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { FlaticonIcon } from './FlaticonIcon';
 import { TactileButton } from './MotionPrimitives';
 
@@ -20,6 +22,7 @@ interface ImageFileUploaderProps {
 
 /**
  * Pengunggah Foto/Gambar Umum (Mendukung Galeri & File Perangkat) ke Supabase Storage `cmms-attachments`.
+ * Otomatis resize (maks 1280px), kompresi WebP/JPEG (~0.75, 150-300 KB), & watermark pojok kanan bawah.
  * Catatan aturan bisnis: Kamera langsung anti-galeri (`LiveCameraCapture`) hanya digunakan di Monitoring Suhu & Energi.
  */
 export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
@@ -31,70 +34,63 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
   onClear,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [stageLabel, setStageLabel] = useState<'idle' | 'compressing' | 'uploading'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const busy = stageLabel !== 'idle';
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || uploading) return;
+    if (!file || busy) return;
 
     if (!file.type.startsWith('image/')) {
       setErrorMsg('File harus berupa gambar (JPG, PNG, atau WebP).');
       return;
     }
 
-    setUploading(true);
+    setStageLabel('compressing');
     setErrorMsg(null);
     try {
-      const bitmapUrl = URL.createObjectURL(file);
-      let canvas: HTMLCanvasElement;
-      try {
-        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const el = new Image();
-          el.onload = () => resolve(el);
-          el.onerror = () => reject(new Error('Gagal membaca file gambar.'));
-          el.src = bitmapUrl;
+      const result = await withUploadGuard(async () => {
+        const processed = await processImageFile(file, {
+          maxDimension: 1280,
+          quality: 0.75,
+          targetMaxBytes: 280 * 1024,
         });
 
-        const maxWidth = 1280;
-        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-        canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Kanvas kompresi gambar tidak tersedia.');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      } finally {
-        URL.revokeObjectURL(bitmapUrl);
-      }
+        setStageLabel('uploading');
+        const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const storagePath = `${safePrefix}_${Date.now()}.${processed.ext}`;
 
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.85)
-      );
-      if (!blob) throw new Error('Gagal mengonversi gambar ke JPEG.');
+        const { error: uploadErr } = await supabase.storage
+          .from('cmms-attachments')
+          .upload(storagePath, processed.blob, { contentType: processed.mimeType });
+        if (uploadErr) throw uploadErr;
 
-      const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const storagePath = `${safePrefix}_${Date.now()}.jpg`;
+        const { data: urlData } = supabase.storage
+          .from('cmms-attachments')
+          .getPublicUrl(storagePath);
 
-      const { error: uploadErr } = await supabase.storage
-        .from('cmms-attachments')
-        .upload(storagePath, blob, { contentType: 'image/jpeg' });
-      if (uploadErr) throw uploadErr;
-
-      const { data: urlData } = supabase.storage
-        .from('cmms-attachments')
-        .getPublicUrl(storagePath);
-
-      onUploaded({
-        bucket: 'cmms-attachments',
-        storagePath,
-        publicUrl: urlData.publicUrl,
+        return {
+          bucket: 'cmms-attachments' as const,
+          storagePath,
+          publicUrl: urlData.publicUrl,
+        };
       });
+
+      onUploaded(result);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal mengunggah gambar.');
+      const rawMsg = err instanceof Error ? err.message : 'Gagal mengunggah gambar.';
+      const isOffline =
+        (typeof navigator !== 'undefined' && !navigator.onLine) ||
+        /failed to fetch|network|load failed/i.test(rawMsg);
+      setErrorMsg(
+        isOffline
+          ? 'Koneksi terputus. Gagal mengunggah foto, isian form lain tetap aman di draft lokal.'
+          : rawMsg
+      );
     } finally {
-      setUploading(false);
+      setStageLabel('idle');
     }
   };
 
@@ -104,7 +100,7 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
         ref={inputRef}
         type="file"
         accept="image/*"
-        disabled={disabled || uploading}
+        disabled={disabled || busy}
         onChange={handleFileChange}
         className="hidden"
       />
@@ -113,13 +109,24 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
         {!disabled && (
           <TactileButton
             variant="obsidian"
-            disabled={uploading}
+            disabled={busy}
             onClick={() => inputRef.current?.click()}
-            icon="upload"
+            icon={busy ? 'refresh' : 'upload'}
             className="px-3.5 py-2 text-xs"
           >
-            {uploading ? 'Mengunggah...' : label}
+            {stageLabel === 'compressing'
+              ? 'Mengompres & watermark...'
+              : stageLabel === 'uploading'
+              ? 'Mengunggah...'
+              : label}
           </TactileButton>
+        )}
+
+        {busy && (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            <FlaticonIcon name="refresh" spin size="xs" />
+            <span>{stageLabel === 'compressing' ? 'Memproses gambar...' : 'Menyimpan ke server...'}</span>
+          </span>
         )}
 
         {!disabled && currentUrl && onClear && (

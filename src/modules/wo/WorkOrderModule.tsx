@@ -36,10 +36,15 @@ import {
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+} from '../../hooks/useNetworkStatus';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
+import { QuickSnippetChips } from '../../components/ui/QuickSnippetChips';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { FrPmt13PrintModal } from './FrPmt13PrintModal';
@@ -73,6 +78,7 @@ import {
 } from '../../utils/outstandingShiftHelpers';
 import {
   convertQtyToBase,
+  evaluateSparepartStockGuard,
   formatNumberId,
   getSparepartUomOptions,
   resolveSparepartUomOption,
@@ -527,6 +533,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       );
       return;
     }
+    if (!(await guardOfflineSubmit(() => woLocalDraft.saveNow()))) {
+      return;
+    }
     if (!(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
@@ -669,6 +678,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       alert(`Work Order ${res.wo_number} berhasil dibuat (${res.status}).`);
       setSecView(res.status === 'Open' ? 'execution' : 'dashboard');
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => woLocalDraft.saveNow())) {
+        return;
+      }
       alert(extractErrorMessage(err, 'Gagal membuat Work Order.'));
     }
   };
@@ -933,6 +945,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         caption: execPhotos[s].caption || s,
       }));
 
+    if (!(await guardOfflineSubmit(() => woLocalDraft.saveNow()))) {
+      return;
+    }
+
     try {
       const res = await completeWoFr13.mutateAsync({
         wo_id: execTarget.id,
@@ -964,6 +980,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
           : `WO ${res.wo_number} tersimpan sebagai Outstanding (Pending TTD) Shift ${res.outstanding_shift || activeShiftNo}. Lengkapi TTD QC/User/Koor MTC melalui tab Outstanding WO.`
       );
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err)) {
+        return;
+      }
       alert(extractErrorMessage(err, 'Gagal menyelesaikan WO.'));
     }
   };
@@ -2166,10 +2185,14 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                        <div className="space-y-1.5">
+                          <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block">
                             Tindakan Perbaikan *
                           </label>
+                          <QuickSnippetChips
+                            value={execActionTaken}
+                            onChange={(nextVal) => setExecActionTaken(nextVal)}
+                          />
                           <textarea
                             rows={4}
                             value={execActionTaken}
@@ -2347,6 +2370,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                             pickedSp && activePickOpt && Number(pickPartQty) > 0
                               ? convertQtyToBase(Number(pickPartQty), activePickOpt.conversion_factor)
                               : null;
+                          const stockGuard = evaluateSparepartStockGuard({
+                            part: pickedSp,
+                            qtyInput: pickPartQty,
+                            activeOption: activePickOpt,
+                            existingRows: execParts,
+                          });
 
                           const woCtx = {
                             assetId: execTarget?.asset_id || null,
@@ -2372,8 +2401,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                     const nextId = val;
                                     setPickPartId(nextId);
                                     const sp = spareparts.find((s) => s.id === nextId);
-                                    setPickPartSatuan(sp?.unit || '');
-                                    setPickPartUomId(sp?.base_uom_id || null);
+                                    const firstOpt = sp ? getSparepartUomOptions(sp)[0] : null;
+                                    setPickPartSatuan(firstOpt?.kode_satuan || sp?.unit || '');
+                                    setPickPartUomId(firstOpt?.uom_id ?? sp?.base_uom_id ?? null);
                                   }}
                                   options={[
                                     { value: '', label: '-- Pilih Sparepart --' },
@@ -2400,7 +2430,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                   step="any"
                                   value={pickPartQty}
                                   onChange={(e) => setPickPartQty(e.target.value)}
-                                  className="luxury-input w-20 px-2.5 py-2 rounded-xl text-xs text-center tabular-nums"
+                                  className={`luxury-input w-20 px-2.5 py-2 rounded-xl text-xs text-center tabular-nums ${
+                                    stockGuard.warningMessage ? 'border-red-500/70 dark:border-red-500/60' : ''
+                                  }`}
                                 />
                                 <SearchableSelect
                                   value={activePickOpt?.kode_satuan || pickPartSatuan}
@@ -2424,7 +2456,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                 </SearchableSelect>
                                 <TactileButton
                                   variant="obsidian"
+                                  disabled={!stockGuard.canAdd}
                                   onClick={() => {
+                                    if (!stockGuard.canAdd) return;
                                     const q = Number(pickPartQty);
                                     if (!pickPartId || !pickedSp || !Number.isFinite(q) || q <= 0) return;
                                     const chosenSatuan = activePickOpt?.kode_satuan || pickedSp.unit || 'pcs';
@@ -2464,10 +2498,29 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                   Tambah Part
                                 </TactileButton>
                               </div>
-                              {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
-                                <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
-                                  Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
+                              {stockGuard.warningMessage && (
+                                <p className="text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 border border-red-300 dark:border-red-500/40 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 tabular-nums">
+                                  <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0" />
+                                  <span>{stockGuard.warningMessage}</span>
                                 </p>
+                              )}
+                              {pickedSp && !stockGuard.warningMessage && (
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
+                                  <span>
+                                    Satuan: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{activePickOpt?.kode_satuan || pickedSp.unit || 'pcs'}</strong>
+                                  </span>
+                                  <span>
+                                    Stok tersedia:{' '}
+                                    <strong className="text-emerald-700 dark:text-emerald-300">
+                                      {formatNumberId(stockGuard.remainingBase, 2)} {stockGuard.baseUnit}
+                                    </strong>
+                                  </span>
+                                  {activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
+                                    <span className="text-amber-700 dark:text-amber-300">
+                                      Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </>
                           );

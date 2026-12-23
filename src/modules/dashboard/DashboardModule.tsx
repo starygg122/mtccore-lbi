@@ -82,10 +82,17 @@ export const DashboardModule: React.FC = () => {
   const [selectedAlarmKey, setSelectedAlarmKey] = useState<string | null>(null);
   const [selectedAssetFacIdx, setSelectedAssetFacIdx] = useState<number | null>(null);
 
-  const handleSelectView = useCallback((nextView: DashboardSecView) => {
-    setSecView(nextView);
-    setVisitedViews((prev) => (prev[nextView] ? prev : { ...prev, [nextView]: true }));
-  }, []);
+  const handleSelectView = useCallback(
+    (nextView: DashboardSecView) => {
+      setSecView(nextView);
+      setVisitedViews((prev) => (prev[nextView] ? prev : { ...prev, [nextView]: true }));
+    },
+    [setSecView]
+  );
+
+  useEffect(() => {
+    setVisitedViews((prev) => (prev[secView] ? prev : { ...prev, [secView]: true }));
+  }, [secView]);
 
   const kpi = useMemo(() => {
     const activeWos = wos.filter(

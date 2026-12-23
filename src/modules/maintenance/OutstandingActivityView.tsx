@@ -7,14 +7,16 @@ import {
   useActivityLogsFr43,
   useActivityOutstandings,
   useDeleteActivityOutstanding,
+  useDeletedActivityOutstandings,
   useOverrideOutstandingShift,
+  useRestoreActivityOutstanding,
   useSyncMissedOutstandings,
 } from '../../hooks/useActivityFr43Queries';
 import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { useTabStore } from '../../stores/useTabStore';
-import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { isAdminOrSuper, isOperationalRole, isSuperAdmin } from '../../lib/rbac';
 import { getErrorMessage } from '../../lib/supabase';
 import {
   formatEscalationStatusBadge,
@@ -52,16 +54,22 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const { currentUser, openTab, setPendingOutstandingContinue } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
+  const isSA = isSuperAdmin(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+
+  const [showDeletedTrash, setShowDeletedTrash] = useState(false);
 
   const { data: rules = [] } = useShiftRulesConfig();
   const { wibDate, wibTimeShort } = useServerTime(30_000);
   const { data: outstandings = [], isLoading } = useActivityOutstandings();
+  const { data: deletedOutstandings = [], isLoading: isLoadingDeleted } =
+    useDeletedActivityOutstandings(isSA && showDeletedTrash);
   const { data: activities = [] } = useActivityLogsFr43();
   const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
   const overrideShift = useOverrideOutstandingShift();
   const deleteOutstanding = useDeleteActivityOutstanding();
+  const restoreOutstanding = useRestoreActivityOutstanding();
   const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
 
   const activeShiftNo = useMemo(
@@ -216,13 +224,29 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
     try {
       await deleteOutstanding.mutateAsync(deleteTarget.out.id);
       setDeleteTarget(null);
-      const msg = `Item Outstanding ${targetCode} berhasil dihapus permanen.`;
+      const msg = `Item Outstanding ${targetCode} dipindahkan ke Data Terhapus (tercatat di Audit Log).`;
       setNotice({ type: 'ok', text: msg });
       showRealtimeToast(msg, 'info', 3000);
     } catch (err) {
       setNotice({
         type: 'err',
         text: getErrorMessage(err, 'Gagal menghapus item Outstanding.'),
+      });
+    }
+  };
+
+  const handleRestoreOutstanding = async (o: ActivityOutstandingRecord) => {
+    if (!isSA) return;
+    setNotice(null);
+    try {
+      await restoreOutstanding.mutateAsync(o.id);
+      const msg = `Item Outstanding ${o.outstanding_code} berhasil dipulihkan.`;
+      setNotice({ type: 'ok', text: msg });
+      showRealtimeToast(msg, 'success', 3000);
+    } catch (err) {
+      setNotice({
+        type: 'err',
+        text: getErrorMessage(err, 'Gagal memulihkan item Outstanding.'),
       });
     }
   };
@@ -289,6 +313,22 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             />
             Tampilkan Done
           </label>
+
+          {isSA && (
+            <button
+              type="button"
+              onClick={() => setShowDeletedTrash((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                showDeletedTrash
+                  ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-700 dark:text-rose-300'
+                  : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-rose-400/40'
+              }`}
+              title="Lihat arsip data yang terhapus (Khusus Super Admin)"
+            >
+              <FlaticonIcon name="trash" size="xs" />
+              <span>Data Terhapus</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -304,7 +344,74 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
         </div>
       )}
 
-      {isLoading ? (
+      {showDeletedTrash && isSA ? (
+        <div className="space-y-3">
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200">
+            <span className="font-medium">
+              Arsip Data Terhapus — Outstanding Activity (Khusus Super Admin)
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDeletedTrash(false)}
+              className="text-[11px] font-semibold underline cursor-pointer"
+            >
+              Kembali ke Daftar Aktif
+            </button>
+          </div>
+          {isLoadingDeleted ? (
+            <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
+              Memuat arsip Data Terhapus...
+            </div>
+          ) : deletedOutstandings.length === 0 ? (
+            <EmptyState
+              icon="trash"
+              title="Belum ada Data Terhapus"
+              description="Item Outstanding Activity yang dihapus (soft delete) akan tampil di sini untuk kebutuhan audit & pemulihan."
+            />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              {deletedOutstandings.map((o) => (
+                <div
+                  key={o.id}
+                  className="bg-white dark:bg-[#152033] rounded-2xl border border-rose-200 dark:border-rose-500/30 p-4 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
+                          {o.outstanding_code}
+                        </span>
+                        <StatusBadge tone="kritis" label="Terhapus" />
+                      </div>
+                      <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1">
+                        {o.title || o.outstanding_code}
+                      </h4>
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                        {o.bagian} · Dihapus oleh <strong>{o.deleted_by || '-'}</strong> pada{' '}
+                        {o.deleted_at ? new Date(o.deleted_at).toLocaleString('id-ID') : '-'}
+                      </p>
+                    </div>
+                    <TactileButton
+                      variant="gold"
+                      icon="undo"
+                      disabled={restoreOutstanding.isPending}
+                      onClick={() => void handleRestoreOutstanding(o)}
+                      className="px-3 py-1.5 text-xs shrink-0"
+                    >
+                      Pulihkan
+                    </TactileButton>
+                  </div>
+                  {o.description && (
+                    <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5">
+                      {o.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isLoading ? (
         <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
           Memuat antrean Outstanding Activity...
         </div>
@@ -520,14 +627,14 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                 onClick={() => void handleConfirmDeleteOutstanding()}
                 className="px-3.5 py-1.5 text-xs"
               >
-                {deleteOutstanding.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+                {deleteOutstanding.isPending ? 'Menghapus...' : 'Hapus Item'}
               </TactileButton>
             </>
           }
         >
           <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
             <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Yakin ingin menghapus item ini secara permanen?
+              Yakin ingin menghapus item Outstanding ini?
             </p>
             {deleteTarget && (
               <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
@@ -540,7 +647,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
               </div>
             )}
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Tindakan ini tidak dapat dibatalkan dan akan langsung menghapus item dari daftar Outstanding.
+              Item akan disembunyikan dari daftar aktif (Soft Delete), tercatat otomatis di Audit Log, dan dapat dipulihkan kembali oleh Super Admin bila diperlukan.
             </p>
           </div>
         </DraggableModal>

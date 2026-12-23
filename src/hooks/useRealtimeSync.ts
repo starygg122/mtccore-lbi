@@ -144,6 +144,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'work_orders' },
         () => {
           scheduleInvalidate('work_orders');
+          scheduleInvalidate('work_orders_deleted');
         }
       )
       .on(
@@ -338,6 +339,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'activity_logs' },
         () => {
           scheduleInvalidate('activity_logs');
+          scheduleInvalidate('activity_logs_deleted');
         }
       )
       .on(
@@ -353,6 +355,7 @@ export function useRealtimeSync() {
         { event: '*', schema: 'public', table: 'activity_outstandings' },
         () => {
           scheduleInvalidate('activity_outstandings');
+          scheduleInvalidate('activity_outstandings_deleted');
           scheduleInvalidate('activity_logs');
           scheduleInvalidate('shift_handovers_banners');
           scheduleInvalidate('technician_kpi_events');

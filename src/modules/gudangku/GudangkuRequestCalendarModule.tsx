@@ -29,6 +29,11 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from '../../hooks/useNetworkStatus';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { SignatureCanvas, type SignatureUploadResult } from '../../components/ui/SignatureCanvas';
@@ -285,6 +290,10 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       setFeedback({ type: 'err', text: 'Minimal 1 barang valid wajib diisi.' });
       return;
     }
+    if (!(await guardOfflineSubmit(() => matReqDraft.saveNow()))) {
+      setFeedback({ type: 'err', text: OFFLINE_SUBMIT_SAFE_MESSAGE });
+      return;
+    }
     try {
       const res = await createReq.mutateAsync({
         tanggal: reqDate,
@@ -314,6 +323,10 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
       setTabDirty(parentTab.id, false);
       setFeedback({ type: 'ok', text: `Permintaan ${res.nomor_permintaan} berhasil diajukan.` });
     } catch (err) {
+      if (await handleSubmitNetworkError(err, () => matReqDraft.saveNow())) {
+        setFeedback({ type: 'err', text: OFFLINE_SUBMIT_SAFE_MESSAGE });
+        return;
+      }
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Gagal mengajukan permintaan.' });
     }
   };

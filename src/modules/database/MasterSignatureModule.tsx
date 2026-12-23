@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { supabase, getErrorMessage } from '../../lib/supabase';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import {
@@ -108,16 +109,19 @@ export const MasterSignatureModule: React.FC = () => {
     setUploading(true);
     setNotice(null);
     try {
-      const rawExt = file.name.split('.').pop()?.toLowerCase() || 'png';
-      const ext = ['png', 'webp', 'jpg', 'jpeg'].includes(rawExt) ? rawExt : 'png';
-      const path = `master_sig_${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('cmms-signatures')
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (upErr) throw upErr;
-      const { data: pub } = supabase.storage.from('cmms-signatures').getPublicUrl(path);
-      setStoragePath(path);
-      setSigUrl(pub.publicUrl);
+      const uploaded = await withUploadGuard(async () => {
+        const rawExt = file.name.split('.').pop()?.toLowerCase() || 'png';
+        const ext = ['png', 'webp', 'jpg', 'jpeg'].includes(rawExt) ? rawExt : 'png';
+        const path = `master_sig_${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from('cmms-signatures')
+          .upload(path, file, { contentType: file.type, upsert: false });
+        if (upErr) throw upErr;
+        const { data: pub } = supabase.storage.from('cmms-signatures').getPublicUrl(path);
+        return { path, publicUrl: pub.publicUrl };
+      });
+      setStoragePath(uploaded.path);
+      setSigUrl(uploaded.publicUrl);
     } catch (err) {
       setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal mengunggah gambar TTD.') });
     } finally {

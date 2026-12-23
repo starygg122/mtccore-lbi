@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import {
@@ -133,17 +134,20 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
     setUploadingFile(true);
     setErrorMsg(null);
     try {
-      const rawExt = file.name.split('.').pop()?.toLowerCase() || 'png';
-      const ext = ['png', 'webp', 'jpg', 'jpeg'].includes(rawExt) ? rawExt : 'png';
-      const safeRole = roleCategory.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-      const storagePath = `hybrid_${safeRole}_${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from('cmms-signatures')
-        .upload(storagePath, file, { contentType: file.type, upsert: false });
-      if (upErr) throw upErr;
-      const { data: pub } = supabase.storage.from('cmms-signatures').getPublicUrl(storagePath);
-      setTempStoragePath(storagePath);
-      setTempSigUrl(pub.publicUrl);
+      const uploaded = await withUploadGuard(async () => {
+        const rawExt = file.name.split('.').pop()?.toLowerCase() || 'png';
+        const ext = ['png', 'webp', 'jpg', 'jpeg'].includes(rawExt) ? rawExt : 'png';
+        const safeRole = roleCategory.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+        const storagePath = `hybrid_${safeRole}_${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from('cmms-signatures')
+          .upload(storagePath, file, { contentType: file.type, upsert: false });
+        if (upErr) throw upErr;
+        const { data: pub } = supabase.storage.from('cmms-signatures').getPublicUrl(storagePath);
+        return { storagePath, publicUrl: pub.publicUrl };
+      });
+      setTempStoragePath(uploaded.storagePath);
+      setTempSigUrl(uploaded.publicUrl);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Gagal mengunggah gambar TTD.');
     } finally {

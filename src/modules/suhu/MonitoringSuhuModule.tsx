@@ -32,6 +32,11 @@ import { useModulePermission } from '../../hooks/useGranularRbac';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from '../../hooks/useNetworkStatus';
+import {
   shiftCodeToNumber,
   shiftNumberToCode,
   useShiftSessionStore,
@@ -162,9 +167,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
     if (pendingSuhuSection.view !== 'input') {
       setIsFilling(false);
       setMonitoringStartedAt(null);
+    } else {
+      setIsFilling(true);
     }
     setPendingSuhuSection(null);
-  }, [pendingSuhuSection, setPendingSuhuSection]);
+  }, [pendingSuhuSection, setPendingSuhuSection, setSecView]);
 
   // Quick Extend Drawer & Paste Laporan WA Drawer (Khusus Admin / Super Admin)
   const [extendDrawerOpen, setExtendDrawerOpen] = useState(false);
@@ -630,6 +637,11 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
       }
     }
 
+    if (!practiceMode && !(await guardOfflineSubmit(() => localDraft.saveNow()))) {
+      setSubmitBanner(OFFLINE_SUBMIT_SAFE_MESSAGE);
+      return;
+    }
+
     if (!practiceMode && !(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
@@ -869,6 +881,10 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
             }.`
       );
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => localDraft.saveNow())) {
+        setSubmitBanner(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Gagal menyimpan data monitoring.';
       alert('Error menyimpan data: ' + msg);
     }

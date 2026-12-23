@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../lib/supabase';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { FlaticonIcon } from './FlaticonIcon';
 import { TactileButton } from './MotionPrimitives';
 
@@ -140,22 +141,25 @@ export const SignatureCanvas: React.FC<SignatureCanvasProps> = ({
         return;
       }
 
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
-      if (!blob) throw new Error('Gagal mengonversi tanda tangan menjadi PNG.');
+      const uploaded = await withUploadGuard(async () => {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Gagal mengonversi tanda tangan menjadi PNG.');
 
-      const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const storagePath = `${safePrefix}_${Date.now()}.png`;
-      const { error: uploadErr } = await supabase.storage
-        .from('cmms-signatures')
-        .upload(storagePath, blob, { contentType: 'image/png' });
-      if (uploadErr) throw uploadErr;
+        const safePrefix = filePrefix.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const storagePath = `${safePrefix}_${Date.now()}.png`;
+        const { error: uploadErr } = await supabase.storage
+          .from('cmms-signatures')
+          .upload(storagePath, blob, { contentType: 'image/png' });
+        if (uploadErr) throw uploadErr;
 
-      const { data: urlData } = supabase.storage.from('cmms-signatures').getPublicUrl(storagePath);
+        const { data: urlData } = supabase.storage.from('cmms-signatures').getPublicUrl(storagePath);
+        return { storagePath, publicUrl: urlData.publicUrl };
+      });
 
       onSave({
         bucket: 'cmms-signatures',
-        storagePath,
-        publicUrl: urlData.publicUrl,
+        storagePath: uploaded.storagePath,
+        publicUrl: uploaded.publicUrl,
         dataUrl,
       });
     } catch (err: unknown) {

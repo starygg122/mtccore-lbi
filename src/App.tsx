@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, Suspense, lazy } from 'react';
+import React, { useEffect, useState, useCallback, useRef, Suspense, lazy } from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -6,9 +6,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
+import { CommandPalette } from './components/workspace/CommandPalette';
 import { SidebarPopover } from './components/workspace/SidebarPopover';
 import { WorkspaceTabs } from './components/workspace/WorkspaceTabs';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
+import { useNetworkStatus } from './hooks/useNetworkStatus';
 import { useTabStore } from './stores/useTabStore';
 import { useThemeSystemListener } from './stores/useThemeStore';
 import { attachZustandQueryCacheBridge, useQueryCacheStore } from './stores/useQueryCacheStore';
@@ -26,6 +28,8 @@ import { QrIssueReportScreen } from './components/qr/QrIssueReportScreen';
 import { QrScannerModal } from './components/qr/QrScannerModal';
 import { TechnicianFullAccessGate } from './components/auth/TechnicianFullAccessGate';
 import { SystemRealtimeToast } from './components/auth/SystemRealtimeToast';
+import { VersionUpdateToast } from './components/ui/VersionUpdateToast';
+import { useUploadBeforeUnloadGuard } from './hooks/useUploadBeforeUnloadGuard';
 import { ShiftGateModal } from './components/shift/ShiftGateModal';
 import { ShiftDraftBanner } from './components/shift/ShiftDraftBanner';
 import { useServerShiftClock } from './hooks/useServerShiftClock';
@@ -89,6 +93,19 @@ const AuthenticatedWorkspace: React.FC = () => {
 
   const [globalQrScannerOpen, setGlobalQrScannerOpen] = useState(false);
   const [globalQrMachineCode, setGlobalQrMachineCode] = useState<string | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  const { isOnline } = useNetworkStatus();
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const wasOfflineRef = useRef(false);
+  useEffect(() => {
+    if (!isOnline) {
+      wasOfflineRef.current = true;
+    } else if (wasOfflineRef.current) {
+      wasOfflineRef.current = false;
+      showRealtimeToast('Koneksi internet kembali terhubung.', 'success', 3000);
+    }
+  }, [isOnline, showRealtimeToast]);
 
   useEffect(() => {
     preloadCoreModulesOnIdle();
@@ -123,8 +140,33 @@ const AuthenticatedWorkspace: React.FC = () => {
           </span>
         </div>
 
-        {/* Jam Shift + PM + Tim Shift + Theme Switcher + Scan QR + Notifikasi + Akun */}
+        {/* Offline Badge + Command Palette + Jam Shift + PM + Tim Shift + Theme Switcher + Scan QR + Notifikasi + Akun */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {!isOnline && (
+            <span
+              role="status"
+              aria-live="polite"
+              title="Koneksi internet terputus. Isian form otomatis tersimpan di draft lokal perangkat ini."
+              className="h-7 px-2.5 rounded-full bg-red-600 dark:bg-red-500/90 text-white border border-red-400/60 flex items-center gap-1.5 text-[11px] font-semibold shadow-sm shrink-0"
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse shrink-0" />
+              <span>Offline • Mode Draft Lokal</span>
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            title="Cari cepat menu, aksi, atau mesin (Ctrl+K / Cmd+K)"
+            className="luxury-tactile h-8 px-2.5 rounded-lg border bg-slate-50 dark:bg-[#152033] border-slate-200 dark:border-slate-700/70 text-[#475569] dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-400/60 flex items-center gap-1.5 cursor-pointer text-[11px] font-medium"
+          >
+            <FlaticonIcon name="search" size="sm" className="text-amber-700 dark:text-[#f59e0b]" />
+            <span className="hidden lg:inline text-slate-500 dark:text-slate-400">Cari...</span>
+            <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-500 dark:text-slate-400 leading-none">
+              Ctrl K
+            </kbd>
+          </button>
+
           <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#152033] border border-slate-200 dark:border-slate-700/70 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
             <span className="text-sky-700 dark:text-[#38bdf8] font-semibold">
               {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}
@@ -243,6 +285,13 @@ const AuthenticatedWorkspace: React.FC = () => {
         <LoginScreen isModalMode onCloseModal={() => setAddAccountModalOpen(false)} />
       )}
 
+      {/* Command Palette Global (Ctrl+K / Cmd+K) */}
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        onOpenQrScanner={() => setGlobalQrScannerOpen(true)}
+      />
+
       {/* Modal Scan QR Global */}
       <QrScannerModal
         open={globalQrScannerOpen}
@@ -303,6 +352,7 @@ function readInitialQrRoute(): { active: boolean; machineCode: string } {
 
 const WorkspaceShell: React.FC = () => {
   useThemeSystemListener();
+  useUploadBeforeUnloadGuard();
   const qc = useQueryClient();
   const currentUser = useTabStore((s) => s.currentUser);
   const syncAuthenticatedUser = useTabStore((s) => s.syncAuthenticatedUser);
@@ -498,6 +548,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
+        <VersionUpdateToast />
         <WorkspaceShell />
       </QueryClientProvider>
     </MotionConfig>

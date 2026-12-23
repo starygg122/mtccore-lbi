@@ -4,7 +4,7 @@ import { useTabStore, WorkspaceTab } from '../../stores/useTabStore';
 import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { LAZY_MODULES } from '../../lib/modulePreloader';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
-import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { TabErrorBoundary } from '../layout/TabErrorBoundary';
 import { ModuleSkeleton } from '../ui/SkeletonShimmer';
 import { FlaticonIcon } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
@@ -213,9 +213,9 @@ const WorkspaceTabPane: React.FC<WorkspaceTabPaneProps> = React.memo(
 
     return (
       <TabScrollContainer tabId={tab.id} isActive={isActive} disableScroll={isFullViewportCanvas}>
-        <ErrorBoundary title={`Terjadi kendala pada tab "${tab.title}"`}>
+        <TabErrorBoundary key={tab.id} tabId={tab.id} tabTitle={tab.title}>
           <Suspense fallback={<TabLoadingFallback />}>{renderModule()}</Suspense>
-        </ErrorBoundary>
+        </TabErrorBoundary>
       </TabScrollContainer>
     );
   }

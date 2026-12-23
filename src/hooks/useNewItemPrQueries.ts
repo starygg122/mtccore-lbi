@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import type { UserRole } from '../stores/useTabStore';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import { isAdminOrSuper } from '../lib/rbac';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
@@ -378,29 +379,31 @@ export function useCreateNewItemPr() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateNewItemPrPayload) => {
-      const { data, error } = await supabase.rpc('rpc_create_new_item_pr', {
-        p_request_date: payload.request_date,
-        p_shift: payload.shift,
-        p_shift_code: payload.shift_code,
-        p_shift_label: payload.shift_label,
-        p_technician_id: payload.technician_id || null,
-        p_technician_name: payload.technician_name,
-        p_ref_mode: payload.ref_mode,
-        p_ref_type: payload.ref_type,
-        p_ref_wo_id: payload.ref_wo_id || null,
-        p_ref_pm_plan_id: payload.ref_pm_plan_id || null,
-        p_ref_pm_history_id: payload.ref_pm_history_id || null,
-        p_wo_pm_number: payload.wo_pm_number,
-        p_tech_signature_path: payload.tech_signature_path,
-        p_tech_signature_url: payload.tech_signature_url,
-        p_doc_no: payload.doc_no || '',
-        p_rev_no: payload.rev_no || '',
-        p_rev_date: payload.rev_date || '',
-        p_items: payload.items,
-        p_draft_id: payload.draft_id || null,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_create_new_item_pr', {
+          p_request_date: payload.request_date,
+          p_shift: payload.shift,
+          p_shift_code: payload.shift_code,
+          p_shift_label: payload.shift_label,
+          p_technician_id: payload.technician_id || null,
+          p_technician_name: payload.technician_name,
+          p_ref_mode: payload.ref_mode,
+          p_ref_type: payload.ref_type,
+          p_ref_wo_id: payload.ref_wo_id || null,
+          p_ref_pm_plan_id: payload.ref_pm_plan_id || null,
+          p_ref_pm_history_id: payload.ref_pm_history_id || null,
+          p_wo_pm_number: payload.wo_pm_number,
+          p_tech_signature_path: payload.tech_signature_path,
+          p_tech_signature_url: payload.tech_signature_url,
+          p_doc_no: payload.doc_no || '',
+          p_rev_no: payload.rev_no || '',
+          p_rev_date: payload.rev_date || '',
+          p_items: payload.items,
+          p_draft_id: payload.draft_id || null,
+        });
+        if (error) throw error;
+        return data as { id: string; request_code: string; item_count: number };
       });
-      if (error) throw error;
-      return data as { id: string; request_code: string; item_count: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
@@ -444,30 +447,32 @@ export function useUpdateNewItemPr() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: UpdateNewItemPrPayload) => {
-      const { data, error } = await supabase.rpc('rpc_update_new_item_pr', {
-        p_request_id: payload.request_id,
-        p_request_date: payload.request_date,
-        p_shift: payload.shift,
-        p_shift_code: payload.shift_code,
-        p_shift_label: payload.shift_label,
-        p_technician_id: payload.technician_id || null,
-        p_technician_name: payload.technician_name,
-        p_ref_mode: payload.ref_mode,
-        p_ref_type: payload.ref_type,
-        p_ref_wo_id: payload.ref_wo_id || null,
-        p_ref_pm_plan_id: payload.ref_pm_plan_id || null,
-        p_ref_pm_history_id: payload.ref_pm_history_id || null,
-        p_wo_pm_number: payload.wo_pm_number,
-        p_tech_signature_path: payload.tech_signature_path ?? null,
-        p_tech_signature_url: payload.tech_signature_url ?? null,
-        p_doc_no: payload.doc_no ?? null,
-        p_rev_no: payload.rev_no ?? null,
-        p_rev_date: payload.rev_date ?? null,
-        p_admin_notes: payload.admin_notes ?? null,
-        p_items: payload.items,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_update_new_item_pr', {
+          p_request_id: payload.request_id,
+          p_request_date: payload.request_date,
+          p_shift: payload.shift,
+          p_shift_code: payload.shift_code,
+          p_shift_label: payload.shift_label,
+          p_technician_id: payload.technician_id || null,
+          p_technician_name: payload.technician_name,
+          p_ref_mode: payload.ref_mode,
+          p_ref_type: payload.ref_type,
+          p_ref_wo_id: payload.ref_wo_id || null,
+          p_ref_pm_plan_id: payload.ref_pm_plan_id || null,
+          p_ref_pm_history_id: payload.ref_pm_history_id || null,
+          p_wo_pm_number: payload.wo_pm_number,
+          p_tech_signature_path: payload.tech_signature_path ?? null,
+          p_tech_signature_url: payload.tech_signature_url ?? null,
+          p_doc_no: payload.doc_no ?? null,
+          p_rev_no: payload.rev_no ?? null,
+          p_rev_date: payload.rev_date ?? null,
+          p_admin_notes: payload.admin_notes ?? null,
+          p_items: payload.items,
+        });
+        if (error) throw error;
+        return data as { id: string; request_code: string; edit_count: number; item_count: number };
       });
-      if (error) throw error;
-      return data as { id: string; request_code: string; edit_count: number; item_count: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
@@ -479,20 +484,22 @@ export function useVerifyNewItemPr() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: VerifyNewItemPrPayload) => {
-      const { data, error } = await supabase.rpc('rpc_verify_new_item_pr', {
-        p_request_id: payload.request_id,
-        p_status: payload.status,
-        p_coordinator_name: payload.coordinator_name,
-        p_coordinator_signature_path: payload.coordinator_signature_path ?? null,
-        p_coordinator_signature_url: payload.coordinator_signature_url ?? null,
-        p_admin_notes: payload.admin_notes,
-        p_doc_no: payload.doc_no,
-        p_rev_no: payload.rev_no,
-        p_rev_date: payload.rev_date,
-        p_item_updates: payload.item_updates,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_verify_new_item_pr', {
+          p_request_id: payload.request_id,
+          p_status: payload.status,
+          p_coordinator_name: payload.coordinator_name,
+          p_coordinator_signature_path: payload.coordinator_signature_path ?? null,
+          p_coordinator_signature_url: payload.coordinator_signature_url ?? null,
+          p_admin_notes: payload.admin_notes,
+          p_doc_no: payload.doc_no,
+          p_rev_no: payload.rev_no,
+          p_rev_date: payload.rev_date,
+          p_item_updates: payload.item_updates,
+        });
+        if (error) throw error;
+        return data as { id: string; request_code: string; status: NewItemPrStatus };
       });
-      if (error) throw error;
-      return data as { id: string; request_code: string; status: NewItemPrStatus };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });

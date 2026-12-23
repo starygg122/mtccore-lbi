@@ -331,6 +331,7 @@ export function useWorkOrders() {
           master_spareparts ( part_code, part_name, unit, current_stock ),
           technician:users!work_orders_assigned_technician_id_fkey ( full_name )
         `)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(200);
       if (error) throw error;

@@ -3,12 +3,48 @@ import { useTabStore } from '../stores/useTabStore';
 import {
   idbDeleteDraft,
   idbGetDraft,
+  idbListAllDrafts,
   idbPutDraft,
   type StoredDraftEnvelope,
 } from '../lib/localDraftDb';
 
 const DRAFT_PREFIX = 'mtccore_draft_';
 const IDB_POINTER_SENTINEL = '__mtccore_idb_ref__';
+export const LOCAL_DRAFTS_CHANGED_EVENT = 'mtccore:local-drafts-changed';
+
+const KNOWN_FORM_KEYS = [
+  'gudang_material_request',
+  'master_machine_initial',
+  'gudang_stock_opname',
+  'serah_terima_shift',
+  'tool_loan_add_tool',
+  'gudang_rsv_create',
+  'master_technician',
+  'gudang_ro_receive',
+  'gudang_po_create',
+  'gudang_pr_inline',
+  'master_sparepart',
+  'tool_loan_borrow',
+  'activity_logbook',
+  'monitoring_suhu',
+  'master_building',
+  'work_order_new',
+  'master_vendor',
+  'master_asset',
+  'master_room',
+  'master_tool',
+  'pm_checklist',
+  'new_item_pr',
+].sort((a, b) => b.length - a.length);
+
+function emitLocalDraftsChanged(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.dispatchEvent(new CustomEvent(LOCAL_DRAFTS_CHANGED_EVENT));
+  } catch {
+    // Ignore
+  }
+}
 
 function sanitizeSegment(raw: string | null | undefined, fallback: string): string {
   const clean = (raw || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '_');
@@ -87,6 +123,7 @@ export async function saveLocalDraftDirect<T>(
       } catch {
         // Ignore localStorage quota error when payload is safely in IndexedDB
       }
+      emitLocalDraftsChanged();
       return savedAt;
     }
   }
@@ -99,6 +136,7 @@ export async function saveLocalDraftDirect<T>(
       version: 1,
     };
     window.localStorage.setItem(key, JSON.stringify(envelope));
+    emitLocalDraftsChanged();
     return savedAt;
   } catch {
     // Fallback otomatis ke IndexedDB bila terkena limit 5MB localStorage (mis. foto base64)
@@ -112,6 +150,7 @@ export async function saveLocalDraftDirect<T>(
       } catch {
         // Ignore
       }
+      emitLocalDraftsChanged();
       return savedAt;
     }
     return null;
@@ -127,6 +166,109 @@ export async function clearLocalDraftDirect(key: string): Promise<void> {
     }
   }
   await idbDeleteDraft(key);
+  emitLocalDraftsChanged();
+}
+
+export interface LocalDraftListItem {
+  key: string;
+  formKey: string;
+  contextId: string;
+  savedAt: number;
+  data: Record<string, unknown>;
+}
+
+function parseFormAndContextFromSuffix(suffix: string): { formKey: string; contextId: string } {
+  for (const fk of KNOWN_FORM_KEYS) {
+    if (suffix === fk) return { formKey: fk, contextId: 'new' };
+    if (suffix.startsWith(`${fk}_`)) {
+      return { formKey: fk, contextId: suffix.slice(fk.length + 1) || 'new' };
+    }
+  }
+  const idx = suffix.lastIndexOf('_');
+  if (idx > 0) {
+    return {
+      formKey: suffix.slice(0, idx),
+      contextId: suffix.slice(idx + 1) || 'new',
+    };
+  }
+  return { formKey: suffix || 'form', contextId: 'new' };
+}
+
+/**
+ * Mengambil seluruh draft lokal yang tersimpan di perangkat ini (IndexedDB & localStorage)
+ * khusus untuk `userId` (dan fallback `username`) yang sedang login.
+ */
+export async function listLocalDraftsForUser(
+  userId?: string | null,
+  username?: string | null
+): Promise<LocalDraftListItem[]> {
+  if (typeof window === 'undefined') return [];
+  const prefixes = Array.from(
+    new Set(
+      [userId, username]
+        .filter((v): v is string => Boolean(v && v.trim()))
+        .map((v) => `${DRAFT_PREFIX}${sanitizeSegment(v, 'anon')}_`)
+    )
+  );
+  if (prefixes.length === 0) return [];
+
+  const matchPrefix = (k: string): string | null => {
+    for (const p of prefixes) {
+      if (k.startsWith(p)) return p;
+    }
+    return null;
+  };
+
+  const merged = new Map<string, StoredDraftEnvelope<Record<string, unknown>>>();
+
+  // 1. Baca semua draft dari IndexedDB
+  try {
+    const idbRows = await idbListAllDrafts<Record<string, unknown>>();
+    for (const row of idbRows) {
+      if (!row?.key || !matchPrefix(row.key)) continue;
+      if (row.data && typeof row.data === 'object') {
+        merged.set(row.key, row);
+      }
+    }
+  } catch {
+    // Ignore IDB errors
+  }
+
+  // 2. Baca draft yang ada di localStorage (hanya yang bukan IDB pointer kosong)
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (!k || !matchPrefix(k)) continue;
+      const ls = readLocalStorageSync<Record<string, unknown>>(k);
+      if (!ls || ls === 'IDB_REF') continue;
+      if (ls.data && typeof ls.data === 'object') {
+        const existing = merged.get(k);
+        if (!existing || ls.savedAt > existing.savedAt) {
+          merged.set(k, ls);
+        }
+      }
+    }
+  } catch {
+    // Ignore localStorage access errors
+  }
+
+  const results: LocalDraftListItem[] = [];
+  for (const [key, env] of merged.entries()) {
+    const pref = matchPrefix(key);
+    if (!pref) continue;
+    const suffix = key.slice(pref.length);
+    const parsed = parseFormAndContextFromSuffix(suffix);
+    results.push({
+      key,
+      formKey: env.formKey || parsed.formKey,
+      contextId: env.contextId || parsed.contextId,
+      savedAt: env.savedAt,
+      data: env.data || {},
+    });
+  }
+
+  results.sort((a, b) => b.savedAt - a.savedAt);
+  return results;
 }
 
 export interface LocalDraftStatus {

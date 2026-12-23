@@ -19,6 +19,11 @@ import { useAssets, useSpareparts } from '../../hooks/useCmmsQueries';
 import { useUomUnits } from '../../hooks/useMasterDatabaseQueries';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from '../../hooks/useNetworkStatus';
+import {
   DEFAULT_SHIFT_SCHEDULES,
   useShiftExtendOverrides,
   useShiftSchedules,
@@ -650,6 +655,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
 
     setSubmitting(true);
     try {
+      if (!(await guardOfflineSubmit(() => prLocalDraft.saveNow()))) {
+        setFormError(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       const secOk = await verifyTechnicianSecurityBeforeSave();
       if (!secOk) return;
 
@@ -686,6 +695,10 @@ export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => 
         createdId: res.id,
       });
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => prLocalDraft.saveNow())) {
+        setFormError(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       setFormError(err instanceof Error ? err.message : 'Gagal mengirim permintaan barang baru.');
     } finally {
       setSubmitting(false);

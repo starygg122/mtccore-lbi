@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import { isAdminOrSuper } from '../lib/rbac';
 import type { UserRole } from '../stores/useTabStore';
 import {
@@ -682,20 +683,22 @@ export function useSubmitMonitoringBatch() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (payload: SubmitMonitoringBatchPayload) => {
-      const { data, error } = await supabase.rpc('rpc_submit_monitoring_batch', {
-        p_log_date: payload.logDate,
-        p_shift: payload.shift,
-        p_mode: payload.mode,
-        p_is_revisi: payload.isRevisi,
-        p_alasan_koreksi: payload.alasanKoreksi,
-        p_catatan: payload.catatan,
-        p_auto_create_wo: payload.autoCreateWo,
-        p_items: payload.items,
-        p_monitoring_started_at: payload.monitoringStartedAt ?? null,
-        p_zone_scope: payload.zoneScope ?? 'Semua Area',
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_submit_monitoring_batch', {
+          p_log_date: payload.logDate,
+          p_shift: payload.shift,
+          p_mode: payload.mode,
+          p_is_revisi: payload.isRevisi,
+          p_alasan_koreksi: payload.alasanKoreksi,
+          p_catatan: payload.catatan,
+          p_auto_create_wo: payload.autoCreateWo,
+          p_items: payload.items,
+          p_monitoring_started_at: payload.monitoringStartedAt ?? null,
+          p_zone_scope: payload.zoneScope ?? 'Semua Area',
+        });
+        if (error) throw error;
+        return data as SubmitMonitoringBatchResult;
       });
-      if (error) throw error;
-      return data as SubmitMonitoringBatchResult;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });
@@ -787,164 +790,166 @@ export function useImportMonitoringWa() {
         throw new Error('Tidak ada baris valid yang siap disimpan.');
       }
 
-      const { data, error } = await supabase.rpc('rpc_upsert_monitoring_wa_import', {
-        p_batches: nonEmptyBatches,
-      });
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_upsert_monitoring_wa_import', {
+          p_batches: nonEmptyBatches,
+        });
 
-      if (!error && data) {
-        return data as WaImportResult;
-      }
+        if (!error && data) {
+          return data as WaImportResult;
+        }
 
-      // Fallback hanya bila RPC belum terpasang di Supabase (PGRST202 / 42883)
-      const errCode = (error as { code?: string } | null)?.code || '';
-      const errMsg = (error as { message?: string } | null)?.message || '';
-      const isMissingRpc =
-        errCode === 'PGRST202' ||
-        errCode === '42883' ||
-        errMsg.toLowerCase().includes('could not find the function') ||
-        errMsg.toLowerCase().includes('rpc_upsert_monitoring_wa_import');
+        // Fallback hanya bila RPC belum terpasang di Supabase (PGRST202 / 42883)
+        const errCode = (error as { code?: string } | null)?.code || '';
+        const errMsg = (error as { message?: string } | null)?.message || '';
+        const isMissingRpc =
+          errCode === 'PGRST202' ||
+          errCode === '42883' ||
+          errMsg.toLowerCase().includes('could not find the function') ||
+          errMsg.toLowerCase().includes('rpc_upsert_monitoring_wa_import');
 
-      if (!isMissingRpc) {
-        throw error || new Error('Gagal menyimpan data laporan WA.');
-      }
+        if (!isMissingRpc) {
+          throw error || new Error('Gagal menyimpan data laporan WA.');
+        }
 
-      let batchesSaved = 0;
-      let itemsUpserted = 0;
-      let bahayaCount = 0;
-      let waspadaCount = 0;
-      let offCount = 0;
+        let batchesSaved = 0;
+        let itemsUpserted = 0;
+        let bahayaCount = 0;
+        let waspadaCount = 0;
+        let offCount = 0;
 
-      for (const batch of nonEmptyBatches) {
-        const nowIso = new Date().toISOString();
-        const batchCode = `BWA${batch.log_date.replace(/-/g, '')}-S${batch.shift}-${Math.floor(
-          100 + Math.random() * 900
-        )}`;
+        for (const batch of nonEmptyBatches) {
+          const nowIso = new Date().toISOString();
+          const batchCode = `BWA${batch.log_date.replace(/-/g, '')}-S${batch.shift}-${Math.floor(
+            100 + Math.random() * 900
+          )}`;
 
-        const { data: existingLog, error: findErr } = await supabase
-          .from('monitoring_logs')
-          .select('id')
-          .eq('log_date', batch.log_date)
-          .eq('shift', batch.shift)
-          .eq('mode', 'Normal')
-          .maybeSingle();
-
-        if (findErr) throw findErr;
-
-        let logId: string;
-        if (existingLog?.id) {
-          const { error: updLogErr } = await supabase
+          const { data: existingLog, error: findErr } = await supabase
             .from('monitoring_logs')
-            .update({
-              submitted_by: payload.submittedBy,
-              submitted_by_user_id: payload.submittedByUserId || null,
-              submitted_at: nowIso,
-              batch_code: batchCode,
-              is_revisi: true,
-              alasan_koreksi: 'Pembaruan melalui Paste Laporan WA',
-              catatan: batch.catatan,
-              source_type: 'Data Grup WA',
-            })
-            .eq('id', existingLog.id);
-          if (updLogErr) throw updLogErr;
-          logId = String(existingLog.id);
-        } else {
-          const { data: insertedLog, error: insLogErr } = await supabase
-            .from('monitoring_logs')
-            .insert({
-              log_date: batch.log_date,
-              shift: batch.shift,
-              submitted_by: payload.submittedBy,
-              submitted_by_user_id: payload.submittedByUserId || null,
-              submitted_at: nowIso,
-              mode: 'Normal',
-              batch_code: batchCode,
-              versi_jadwal: 1,
-              is_revisi: false,
-              alasan_koreksi: '',
-              catatan: batch.catatan,
-              source_type: 'Data Grup WA',
-            })
             .select('id')
-            .single();
-          if (insLogErr || !insertedLog?.id) throw insLogErr || new Error('Gagal membuat header batch.');
-          logId = String(insertedLog.id);
-        }
+            .eq('log_date', batch.log_date)
+            .eq('shift', batch.shift)
+            .eq('mode', 'Normal')
+            .maybeSingle();
 
-        batchesSaved += 1;
+          if (findErr) throw findErr;
 
-        const { data: existingDetails, error: detFetchErr } = await supabase
-          .from('monitoring_log_details')
-          .select('id, item_id')
-          .eq('log_id', logId);
-        if (detFetchErr) throw detFetchErr;
-
-        const existingMap = new Map<string, string>();
-        for (const d of existingDetails || []) {
-          existingMap.set(String(d.item_id), String(d.id));
-        }
-
-        const toInsert: Array<Record<string, unknown>> = [];
-        for (const it of batch.items) {
-          const safeStatus: MonitoringStatusIsian = it.is_off
-            ? 'OFF'
-            : it.status_isian === 'Bahaya' ||
-              it.status_isian === 'Waspada' ||
-              it.status_isian === 'Normal'
-            ? it.status_isian
-            : 'Normal';
-          const safeOut = it.is_off ? false : Boolean(it.is_out_of_range || safeStatus === 'Bahaya');
-
-          const existingDetailId = existingMap.get(it.item_id);
-          if (existingDetailId) {
-            const { error: updDetErr } = await supabase
-              .from('monitoring_log_details')
+          let logId: string;
+          if (existingLog?.id) {
+            const { error: updLogErr } = await supabase
+              .from('monitoring_logs')
               .update({
+                submitted_by: payload.submittedBy,
+                submitted_by_user_id: payload.submittedByUserId || null,
+                submitted_at: nowIso,
+                batch_code: batchCode,
+                is_revisi: true,
+                alasan_koreksi: 'Pembaruan melalui Paste Laporan WA',
+                catatan: batch.catatan,
+                source_type: 'Data Grup WA',
+              })
+              .eq('id', existingLog.id);
+            if (updLogErr) throw updLogErr;
+            logId = String(existingLog.id);
+          } else {
+            const { data: insertedLog, error: insLogErr } = await supabase
+              .from('monitoring_logs')
+              .insert({
+                log_date: batch.log_date,
+                shift: batch.shift,
+                submitted_by: payload.submittedBy,
+                submitted_by_user_id: payload.submittedByUserId || null,
+                submitted_at: nowIso,
+                mode: 'Normal',
+                batch_code: batchCode,
+                versi_jadwal: 1,
+                is_revisi: false,
+                alasan_koreksi: '',
+                catatan: batch.catatan,
+                source_type: 'Data Grup WA',
+              })
+              .select('id')
+              .single();
+            if (insLogErr || !insertedLog?.id) throw insLogErr || new Error('Gagal membuat header batch.');
+            logId = String(insertedLog.id);
+          }
+
+          batchesSaved += 1;
+
+          const { data: existingDetails, error: detFetchErr } = await supabase
+            .from('monitoring_log_details')
+            .select('id, item_id')
+            .eq('log_id', logId);
+          if (detFetchErr) throw detFetchErr;
+
+          const existingMap = new Map<string, string>();
+          for (const d of existingDetails || []) {
+            existingMap.set(String(d.item_id), String(d.id));
+          }
+
+          const toInsert: Array<Record<string, unknown>> = [];
+          for (const it of batch.items) {
+            const safeStatus: MonitoringStatusIsian = it.is_off
+              ? 'OFF'
+              : it.status_isian === 'Bahaya' ||
+                it.status_isian === 'Waspada' ||
+                it.status_isian === 'Normal'
+              ? it.status_isian
+              : 'Normal';
+            const safeOut = it.is_off ? false : Boolean(it.is_out_of_range || safeStatus === 'Bahaya');
+
+            const existingDetailId = existingMap.get(it.item_id);
+            if (existingDetailId) {
+              const { error: updDetErr } = await supabase
+                .from('monitoring_log_details')
+                .update({
+                  value: it.is_off ? null : it.value,
+                  value_text: it.is_off ? null : it.value_text,
+                  is_off: it.is_off,
+                  is_out_of_range: safeOut,
+                  status_isian: safeStatus,
+                  catatan: it.catatan,
+                })
+                .eq('id', existingDetailId);
+              if (updDetErr) throw updDetErr;
+            } else {
+              toInsert.push({
+                log_id: logId,
+                item_id: it.item_id,
                 value: it.is_off ? null : it.value,
                 value_text: it.is_off ? null : it.value_text,
                 is_off: it.is_off,
+                photo_url: null,
+                photo_path: null,
                 is_out_of_range: safeOut,
                 status_isian: safeStatus,
                 catatan: it.catatan,
-              })
-              .eq('id', existingDetailId);
-            if (updDetErr) throw updDetErr;
-          } else {
-            toInsert.push({
-              log_id: logId,
-              item_id: it.item_id,
-              value: it.is_off ? null : it.value,
-              value_text: it.is_off ? null : it.value_text,
-              is_off: it.is_off,
-              photo_url: null,
-              photo_path: null,
-              is_out_of_range: safeOut,
-              status_isian: safeStatus,
-              catatan: it.catatan,
-            });
+              });
+            }
+
+            itemsUpserted += 1;
+            if (safeStatus === 'Bahaya') bahayaCount += 1;
+            else if (safeStatus === 'Waspada') waspadaCount += 1;
+            else if (safeStatus === 'OFF') offCount += 1;
           }
 
-          itemsUpserted += 1;
-          if (safeStatus === 'Bahaya') bahayaCount += 1;
-          else if (safeStatus === 'Waspada') waspadaCount += 1;
-          else if (safeStatus === 'OFF') offCount += 1;
+          if (toInsert.length > 0) {
+            const { error: insDetErr } = await supabase
+              .from('monitoring_log_details')
+              .insert(toInsert);
+            if (insDetErr) throw insDetErr;
+          }
         }
 
-        if (toInsert.length > 0) {
-          const { error: insDetErr } = await supabase
-            .from('monitoring_log_details')
-            .insert(toInsert);
-          if (insDetErr) throw insDetErr;
-        }
-      }
-
-      return {
-        batches_saved: batchesSaved,
-        items_upserted: itemsUpserted,
-        bahaya_count: bahayaCount,
-        waspada_count: waspadaCount,
-        off_count: offCount,
-        usedFallback: true,
-      };
+        return {
+          batches_saved: batchesSaved,
+          items_upserted: itemsUpserted,
+          bahaya_count: bahayaCount,
+          waspada_count: waspadaCount,
+          off_count: offCount,
+          usedFallback: true,
+        };
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['monitoring_logs'] });

@@ -8,6 +8,11 @@ import {
 } from '../utils/deviceAndLocationGuard';
 import { useTabStore } from '../stores/useTabStore';
 import { useShiftSessionStore } from '../store/useShiftSessionStore';
+import {
+  isDeviceOnline,
+  isLikelyNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from './useNetworkStatus';
 
 /**
  * Validasi runtime sebelum eksekusi request simpan data operasional untuk role `teknisi`.
@@ -32,9 +37,14 @@ export async function verifyTechnicianSecurityBeforeSave(): Promise<boolean> {
     showRealtimeToast(msg, 'danger', 5000);
   };
 
+  if (!isDeviceOnline()) {
+    showRealtimeToast(OFFLINE_SUBMIT_SAFE_MESSAGE, 'warning', 6000);
+    return false;
+  }
+
   try {
     const token = await getOrCreateDeviceToken();
-    const [{ data: cfg }, { data: dev }] = await Promise.all([
+    const [{ data: cfg, error: cfgErr }, { data: dev, error: devErr }] = await Promise.all([
       supabase.from('factory_security_config').select('*').eq('id', 1).maybeSingle(),
       supabase
         .from('registered_devices')
@@ -42,6 +52,15 @@ export async function verifyTechnicianSecurityBeforeSave(): Promise<boolean> {
         .eq('device_token', token)
         .maybeSingle(),
     ]);
+
+    if (
+      !isDeviceOnline() ||
+      (cfgErr && isLikelyNetworkError(cfgErr)) ||
+      (devErr && isLikelyNetworkError(devErr))
+    ) {
+      showRealtimeToast(OFFLINE_SUBMIT_SAFE_MESSAGE, 'warning', 6000);
+      return false;
+    }
 
     const enforceDevice = cfg ? cfg.enforce_device_lock !== false : true;
     const enforceIp = cfg ? cfg.enforce_ip_whitelist !== false : true;

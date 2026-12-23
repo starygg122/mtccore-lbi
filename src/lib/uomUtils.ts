@@ -170,3 +170,151 @@ export function formatStockWithConversions(
     tooltip,
   };
 }
+
+export interface SparepartStockLike extends SparepartUomLike {
+  id: string;
+  stok_reservasi?: number | null;
+  lacak_stok?: boolean | null;
+}
+
+export interface SparepartUsageRowLike {
+  sparepart_id: string;
+  qty: number;
+  satuan?: string | null;
+  uom_id?: string | null;
+}
+
+export interface SparepartStockGuardResult {
+  canAdd: boolean;
+  trackStock: boolean;
+  baseUnit: string;
+  availableTotalBase: number;
+  alreadyInListBase: number;
+  remainingBase: number;
+  requestedBase: number;
+  warningMessage: string | null;
+}
+
+/**
+ * Validasi stok real-time untuk pemakaian sparepart (memperhitungkan konversi UOM & total item yang sudah masuk daftar).
+ */
+export function evaluateSparepartStockGuard(params: {
+  part: SparepartStockLike | null | undefined;
+  qtyInput: number | string;
+  activeOption?: SparepartUomOption | null;
+  existingRows?: SparepartUsageRowLike[];
+}): SparepartStockGuardResult {
+  const { part, qtyInput, activeOption, existingRows = [] } = params;
+  if (!part) {
+    return {
+      canAdd: false,
+      trackStock: true,
+      baseUnit: 'pcs',
+      availableTotalBase: 0,
+      alreadyInListBase: 0,
+      remainingBase: 0,
+      requestedBase: 0,
+      warningMessage: null,
+    };
+  }
+
+  const baseUnit = (part.unit || 'pcs').trim() || 'pcs';
+  const trackStock = part.lacak_stok !== false;
+  const rawStock = Number(part.current_stock ?? 0);
+  const reserved = Number(part.stok_reservasi ?? 0);
+  const availableTotalBase = Math.max(
+    0,
+    Math.round(((Number.isFinite(rawStock) ? rawStock : 0) - (Number.isFinite(reserved) ? reserved : 0)) * 10000) /
+      10000
+  );
+
+  const alreadyInListBase =
+    Math.round(
+      existingRows
+        .filter((r) => r.sparepart_id === part.id)
+        .reduce((sum, r) => {
+          const opt = resolveSparepartUomOption(part, r.uom_id, r.satuan);
+          return sum + convertQtyToBase(Number(r.qty || 0), opt?.conversion_factor ?? 1);
+        }, 0) * 10000
+    ) / 10000;
+
+  const remainingBase = Math.max(
+    0,
+    Math.round((availableTotalBase - alreadyInListBase) * 10000) / 10000
+  );
+
+  const qtyNum = Number(qtyInput);
+  const hasPositiveQty = Number.isFinite(qtyNum) && qtyNum > 0;
+  const requestedBase = hasPositiveQty
+    ? convertQtyToBase(qtyNum, activeOption?.conversion_factor ?? 1)
+    : 0;
+
+  if (trackStock) {
+    if (availableTotalBase <= 0) {
+      return {
+        canAdd: false,
+        trackStock,
+        baseUnit,
+        availableTotalBase,
+        alreadyInListBase,
+        remainingBase,
+        requestedBase,
+        warningMessage: `Stok tidak cukup (Tersedia: 0 ${baseUnit})`,
+      };
+    }
+
+    if (remainingBase <= 0) {
+      return {
+        canAdd: false,
+        trackStock,
+        baseUnit,
+        availableTotalBase,
+        alreadyInListBase,
+        remainingBase,
+        requestedBase,
+        warningMessage: `Stok tidak cukup (Tersedia: ${formatNumberId(availableTotalBase, 2)} ${baseUnit}, seluruh stok sudah di daftar)`,
+      };
+    }
+
+    if (hasPositiveQty && requestedBase > remainingBase) {
+      return {
+        canAdd: false,
+        trackStock,
+        baseUnit,
+        availableTotalBase,
+        alreadyInListBase,
+        remainingBase,
+        requestedBase,
+        warningMessage:
+          alreadyInListBase > 0
+            ? `Stok tidak cukup (Sisa tersedia: ${formatNumberId(remainingBase, 2)} ${baseUnit}, sudah di daftar: ${formatNumberId(alreadyInListBase, 2)} ${baseUnit})`
+            : `Stok tidak cukup (Tersedia: ${formatNumberId(remainingBase, 2)} ${baseUnit})`,
+      };
+    }
+  }
+
+  if (!hasPositiveQty) {
+    return {
+      canAdd: false,
+      trackStock,
+      baseUnit,
+      availableTotalBase,
+      alreadyInListBase,
+      remainingBase,
+      requestedBase: 0,
+      warningMessage:
+        String(qtyInput).trim() !== '' ? 'Qty pemakaian harus lebih dari 0.' : null,
+    };
+  }
+
+  return {
+    canAdd: true,
+    trackStock,
+    baseUnit,
+    availableTotalBase,
+    alreadyInListBase,
+    remainingBase,
+    requestedBase,
+    warningMessage: null,
+  };
+}

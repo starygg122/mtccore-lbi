@@ -13,6 +13,8 @@ export interface StoredDraftEnvelope<T = unknown> {
   data: T;
   savedAt: number;
   version: number;
+  formKey?: string;
+  contextId?: string;
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -108,6 +110,35 @@ export async function idbDeleteDraft(key: string): Promise<boolean> {
       tx.onabort = () => resolve(false);
     } catch {
       resolve(false);
+    }
+  });
+}
+
+export async function idbListAllDrafts<T = unknown>(): Promise<StoredDraftEnvelope<T>[]> {
+  const db = await openDraftDb();
+  if (!db) return [];
+
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const rows = Array.isArray(req.result) ? req.result : [];
+        resolve(
+          rows.filter(
+            (r): r is StoredDraftEnvelope<T> =>
+              Boolean(r) &&
+              typeof r === 'object' &&
+              typeof (r as StoredDraftEnvelope<T>).key === 'string' &&
+              'data' in r &&
+              typeof (r as StoredDraftEnvelope<T>).savedAt === 'number'
+          )
+        );
+      };
+      req.onerror = () => resolve([]);
+    } catch {
+      resolve([]);
     }
   });
 }

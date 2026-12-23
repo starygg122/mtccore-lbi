@@ -22,6 +22,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import { guardOfflineSubmit, handleSubmitNetworkError } from '../../hooks/useNetworkStatus';
 
 interface SerahTerimaShiftProps {
   onOpenOutstanding?: () => void;
@@ -89,6 +90,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
   const handleAssignHandover = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedOutId || !isAdmin) return;
+    if (!(await guardOfflineSubmit(() => handoverDraft.saveNow()))) return;
     try {
       await overrideShift.mutateAsync({
         outstanding_id: selectedOutId,
@@ -102,6 +104,7 @@ export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutsta
       setCatatan('');
       alert(`Serah terima & banner Outstanding berhasil diarahkan ke Shift ${targetShift}.`);
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => handoverDraft.saveNow())) return;
       alert(err instanceof Error ? err.message : 'Gagal mengirim serah terima shift.');
     }
   };

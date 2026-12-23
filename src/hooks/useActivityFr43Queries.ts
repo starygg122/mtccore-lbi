@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { useTabStore } from '../stores/useTabStore';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import { normalizePicMembers, type ActivityUsedPart, type PicMember } from './useMaintenanceQueries';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
@@ -142,6 +144,8 @@ export interface ActivityLogFr43 {
   pic_technician_ids?: string[];
   created_by_name: string;
   created_at: string;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
 }
 
 export interface ActivityOutstandingRecord {
@@ -176,6 +180,8 @@ export interface ActivityOutstandingRecord {
   closed_at: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
+  deleted_by?: string | null;
 }
 
 export interface TechnicianKpiEventRecord {
@@ -575,6 +581,7 @@ export function useActivityLogsFr43() {
           created_by_name, created_at
         `
         )
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(400);
       if (error) throw error;
@@ -609,6 +616,7 @@ export function useActivityOutstandings() {
         .select(
           'id, outstanding_code, status, temporary_sub_status, bagian, target_shift, target_operational_date, title, description, source_handover_id, escalation_status, escalation_reason, escalation_action, escalated_by, escalated_by_name, escalated_at, kpi_penalty_flag, kpi_excused_flag, missed_at, assigned_technician_ids, root_activity_id, latest_activity_id, closed_by_activity_id, closed_at, created_at, updated_at'
         )
+        .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(300);
       if (error) throw error;
@@ -672,44 +680,46 @@ export function useSubmitActivityFr43() {
       override_date?: string | null;
       override_shift?: number | null;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_submit_activity_fr43', {
-        p_bagian_dept: params.bagian_dept,
-        p_area_id: params.area_id || null,
-        p_room_id: params.room_id || null,
-        p_room_name: params.room_name || '',
-        p_asset_id: params.asset_id || null,
-        p_is_non_machine: params.is_non_machine,
-        p_activity_types: params.activity_types,
-        p_pic: params.pic,
-        p_started_at: params.started_at || null,
-        p_finished_at: params.finished_at || null,
-        p_planning_text: params.planning_text,
-        p_issue_text: params.issue_text,
-        p_issue_photos: params.issue_photos,
-        p_detail_text: params.detail_text,
-        p_action_photos: params.action_photos,
-        p_result_photos: params.result_photos,
-        p_tools_out: params.tools_out,
-        p_tools_in: params.tools_in,
-        p_parts: params.parts,
-        p_completion_status: params.completion_status,
-        p_temporary_sub_status: params.temporary_sub_status,
-        p_outstanding_id: params.outstanding_id || null,
-        p_parent_activity_id: params.parent_activity_id || null,
-        p_signatures: params.signatures || {},
-        p_qc_checklist: params.qc_checklist || [],
-        p_override_date: params.override_date || null,
-        p_override_shift: params.override_shift ?? null,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_submit_activity_fr43', {
+          p_bagian_dept: params.bagian_dept,
+          p_area_id: params.area_id || null,
+          p_room_id: params.room_id || null,
+          p_room_name: params.room_name || '',
+          p_asset_id: params.asset_id || null,
+          p_is_non_machine: params.is_non_machine,
+          p_activity_types: params.activity_types,
+          p_pic: params.pic,
+          p_started_at: params.started_at || null,
+          p_finished_at: params.finished_at || null,
+          p_planning_text: params.planning_text,
+          p_issue_text: params.issue_text,
+          p_issue_photos: params.issue_photos,
+          p_detail_text: params.detail_text,
+          p_action_photos: params.action_photos,
+          p_result_photos: params.result_photos,
+          p_tools_out: params.tools_out,
+          p_tools_in: params.tools_in,
+          p_parts: params.parts,
+          p_completion_status: params.completion_status,
+          p_temporary_sub_status: params.temporary_sub_status,
+          p_outstanding_id: params.outstanding_id || null,
+          p_parent_activity_id: params.parent_activity_id || null,
+          p_signatures: params.signatures || {},
+          p_qc_checklist: params.qc_checklist || [],
+          p_override_date: params.override_date || null,
+          p_override_shift: params.override_shift ?? null,
+        });
+        if (error) throw error;
+        return data as {
+          id: string;
+          activity_code: string;
+          no_log: number;
+          outstanding_id: string | null;
+          approval_status: ApprovalStatus;
+          durasi_menit: number;
+        };
       });
-      if (error) throw error;
-      return data as {
-        id: string;
-        activity_code: string;
-        no_log: number;
-        outstanding_id: string | null;
-        approval_status: ApprovalStatus;
-        durasi_menit: number;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activity_logs'] });
@@ -733,16 +743,18 @@ export function useSignActivityFr43() {
       public_url?: string;
       qc_checklist?: QcChecklistItem[] | null;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_sign_activity_fr43', {
-        p_activity_id: params.activity_id,
-        p_slot: params.slot,
-        p_signer_name: params.signer_name,
-        p_storage_path: params.storage_path,
-        p_public_url: params.public_url || '',
-        p_qc_checklist: params.qc_checklist ?? null,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_sign_activity_fr43', {
+          p_activity_id: params.activity_id,
+          p_slot: params.slot,
+          p_signer_name: params.signer_name,
+          p_storage_path: params.storage_path,
+          p_public_url: params.public_url || '',
+          p_qc_checklist: params.qc_checklist ?? null,
+        });
+        if (error) throw error;
+        return data as { id: string; activity_code: string; approval_status: ApprovalStatus };
       });
-      if (error) throw error;
-      return data as { id: string; activity_code: string; approval_status: ApprovalStatus };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activity_logs'] });
@@ -897,8 +909,15 @@ export function useActivityAuditLogs(activityId?: string | null) {
   });
 }
 
+function getCurrentActorLabel(): string {
+  const user = useTabStore.getState().currentUser;
+  if (!user) return 'Admin';
+  if (user.full_name && user.username) return `${user.full_name} (${user.username})`;
+  return user.full_name || user.username || user.id;
+}
+
 /**
- * Hapus permanen item Outstanding Activity (eksklusif Admin & Super Admin; dijaga oleh RLS `is_admin_or_super()`).
+ * Soft delete item Outstanding Activity (eksklusif Admin & Super Admin; dijaga RLS + trigger audit_logs).
  */
 export function useDeleteActivityOutstanding() {
   const qc = useQueryClient();
@@ -906,22 +925,75 @@ export function useDeleteActivityOutstanding() {
     mutationFn: async (outstandingId: string) => {
       const { error } = await supabase
         .from('activity_outstandings')
-        .delete()
+        .update({
+          deleted_at: new Date().toISOString(),
+          deleted_by: getCurrentActorLabel(),
+        })
         .eq('id', outstandingId);
       if (error) throw error;
       return outstandingId;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['activity_outstandings_deleted'] });
       qc.invalidateQueries({ queryKey: ['activity_logs'] });
       qc.invalidateQueries({ queryKey: ['shift_handovers'] });
       qc.invalidateQueries({ queryKey: ['technician_kpi_events'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }
 
 /**
- * Hapus permanen baris History Logbook Activity (eksklusif Admin & Super Admin; dijaga oleh RLS `activity_logs_delete_admin`).
+ * Daftar Data Terhapus Outstanding Activity (khusus Super Admin).
+ */
+export function useDeletedActivityOutstandings(enabled = false) {
+  return useQuery({
+    queryKey: ['activity_outstandings_deleted'],
+    enabled,
+    staleTime: 1000 * 60,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_outstandings')
+        .select(
+          'id, outstanding_code, status, temporary_sub_status, bagian, target_shift, target_operational_date, title, description, source_handover_id, escalation_status, escalation_reason, escalation_action, escalated_by, escalated_by_name, escalated_at, kpi_penalty_flag, kpi_excused_flag, missed_at, assigned_technician_ids, root_activity_id, latest_activity_id, closed_by_activity_id, closed_at, created_at, updated_at, deleted_at, deleted_by'
+        )
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data || []) as ActivityOutstandingRecord[];
+    },
+  });
+}
+
+/**
+ * Pulihkan (Restore) item Outstanding Activity yang ter-soft delete (khusus Super Admin).
+ */
+export function useRestoreActivityOutstanding() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (outstandingId: string) => {
+      const { error } = await supabase
+        .from('activity_outstandings')
+        .update({
+          deleted_at: null,
+          deleted_by: null,
+        })
+        .eq('id', outstandingId);
+      if (error) throw error;
+      return outstandingId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+      qc.invalidateQueries({ queryKey: ['activity_outstandings_deleted'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+/**
+ * Soft delete baris History Logbook Activity (eksklusif Admin & Super Admin; dijaga RLS + trigger audit_logs).
  */
 export function useDeleteActivityLogFr43() {
   const qc = useQueryClient();
@@ -929,15 +1001,94 @@ export function useDeleteActivityLogFr43() {
     mutationFn: async (activityId: string) => {
       const { error } = await supabase
         .from('activity_logs')
-        .delete()
+        .update({
+          deleted_at: new Date().toISOString(),
+          deleted_by: getCurrentActorLabel(),
+        })
         .eq('id', activityId);
       if (error) throw error;
       return activityId;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_logs_deleted'] });
       qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
       qc.invalidateQueries({ queryKey: ['shift_handovers'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+/**
+ * Daftar Data Terhapus History Logbook Activity (khusus Super Admin).
+ */
+export function useDeletedActivityLogsFr43(enabled = false) {
+  return useQuery({
+    queryKey: ['activity_logs_deleted'],
+    enabled,
+    staleTime: 1000 * 60,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('activity_logs')
+        .select(
+          `
+          id, no_log, activity_code, tanggal, shift, pic, pic_names,
+          waktu_mulai, waktu_akhir, started_at, finished_at, durasi_menit,
+          bagian_dept, area_id, room_id, room_name, asset_id, is_non_machine,
+          id_mesin, nama_mesin, lokasi, activity_types, planning_text, issue_text,
+          issue_photos, detail_text, action_photos, result_photos, tools_out,
+          tools_in, qc_checklist, part_used, completion_status, temporary_sub_status,
+          outstanding_id, parent_activity_id, signatures, approval_status,
+          status, operational_date, shift_code, pic_technician_ids,
+          created_by_name, created_at, deleted_at, deleted_by
+        `
+        )
+        .not('deleted_at', 'is', null)
+        .order('deleted_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data || []).map((r) => ({
+        ...r,
+        activity_code: r.activity_code || `ACT-#${r.no_log}`,
+        pic: normalizePicMembers(r.pic),
+        activity_types: Array.isArray(r.activity_types) ? (r.activity_types as string[]) : [],
+        issue_photos: Array.isArray(r.issue_photos) ? (r.issue_photos as ActivityPhotoItem[]) : [],
+        action_photos: Array.isArray(r.action_photos) ? (r.action_photos as ActivityPhotoItem[]) : [],
+        result_photos: Array.isArray(r.result_photos) ? (r.result_photos as ActivityPhotoItem[]) : [],
+        tools_out: Array.isArray(r.tools_out) ? (r.tools_out as ActivityToolRow[]) : [],
+        tools_in: Array.isArray(r.tools_in) ? (r.tools_in as ActivityToolRow[]) : [],
+        qc_checklist: Array.isArray(r.qc_checklist) ? (r.qc_checklist as QcChecklistItem[]) : [],
+        part_used: Array.isArray(r.part_used) ? (r.part_used as ActivityUsedPart[]) : [],
+        signatures:
+          r.signatures && typeof r.signatures === 'object'
+            ? (r.signatures as ActivitySignaturesMap)
+            : {},
+      })) as ActivityLogFr43[];
+    },
+  });
+}
+
+/**
+ * Pulihkan (Restore) baris History Logbook Activity yang ter-soft delete (khusus Super Admin).
+ */
+export function useRestoreActivityLogFr43() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (activityId: string) => {
+      const { error } = await supabase
+        .from('activity_logs')
+        .update({
+          deleted_at: null,
+          deleted_by: null,
+        })
+        .eq('id', activityId);
+      if (error) throw error;
+      return activityId;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['activity_logs'] });
+      qc.invalidateQueries({ queryKey: ['activity_logs_deleted'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

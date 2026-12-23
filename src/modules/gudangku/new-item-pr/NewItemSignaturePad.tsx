@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { supabase } from '../../../lib/supabase';
+import { withUploadGuard } from '../../../stores/useUploadGuardStore';
 import { ErrorBoundary } from '../../../components/ui/ErrorBoundary';
 import { FlaticonIcon } from '../../../components/ui/FlaticonIcon';
 
@@ -326,17 +327,19 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
                   ? 'webp'
                   : 'png';
             const storagePath = `new_item_pr/${safePrefix}_${Date.now()}.${ext}`;
-            const { error } = await supabase.storage
-              .from('cmms-signatures')
-              .upload(storagePath, uploadedFile, { contentType: uploadedFile.type });
-            if (error) {
-              setErrorMsg(error.message);
-              throw error;
-            }
-            const { data: urlData } = supabase.storage
-              .from('cmms-signatures')
-              .getPublicUrl(storagePath);
-            return { storagePath, publicUrl: urlData.publicUrl };
+            return withUploadGuard(async () => {
+              const { error } = await supabase.storage
+                .from('cmms-signatures')
+                .upload(storagePath, uploadedFile, { contentType: uploadedFile.type });
+              if (error) {
+                setErrorMsg(error.message);
+                throw error;
+              }
+              const { data: urlData } = supabase.storage
+                .from('cmms-signatures')
+                .getPublicUrl(storagePath);
+              return { storagePath, publicUrl: urlData.publicUrl };
+            });
           }
 
           // 2. Live canvas stroke (pakai toDataURL('image/png') yang aman di semua bundler Vite tanpa trim-canvas)
@@ -355,24 +358,27 @@ const NewItemSignaturePadInner = forwardRef<NewItemSignaturePadHandle, NewItemSi
             }
 
             if (blob) {
+              const validBlob = blob;
               const storagePath = `new_item_pr/${safePrefix}_${Date.now()}.png`;
-              const { error } = await supabase.storage
-                .from('cmms-signatures')
-                .upload(storagePath, blob, { contentType: 'image/png' });
-
-              if (!error) {
-                const { data: urlData } = supabase.storage
+              return withUploadGuard(async () => {
+                const { error } = await supabase.storage
                   .from('cmms-signatures')
-                  .getPublicUrl(storagePath);
-                return { storagePath, publicUrl: urlData.publicUrl };
-              }
+                  .upload(storagePath, validBlob, { contentType: 'image/png' });
 
-              // Fallback aman jika storage bucket sementara gagal diakses namun PNG raster valid
-              if (dataUrl.startsWith('data:image/png;base64,')) {
-                return { storagePath: '', publicUrl: dataUrl };
-              }
-              setErrorMsg(error.message);
-              throw error;
+                if (!error) {
+                  const { data: urlData } = supabase.storage
+                    .from('cmms-signatures')
+                    .getPublicUrl(storagePath);
+                  return { storagePath, publicUrl: urlData.publicUrl };
+                }
+
+                // Fallback aman jika storage bucket sementara gagal diakses namun PNG raster valid
+                if (dataUrl.startsWith('data:image/png;base64,')) {
+                  return { storagePath: '', publicUrl: dataUrl };
+                }
+                setErrorMsg(error.message);
+                throw error;
+              });
             }
 
             if (dataUrl.startsWith('data:image/png;base64,')) {

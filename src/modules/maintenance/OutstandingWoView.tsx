@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   useDeleteWorkOrder,
+  useDeletedWorkOrders,
+  useRestoreWorkOrder,
   useUpdateWoTargetShift,
   useWorkOrdersV4,
   type WorkOrderV4,
@@ -10,7 +12,7 @@ import { useShiftRulesConfig } from '../../hooks/useShiftSecurityQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { useTabStore } from '../../stores/useTabStore';
-import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
+import { isAdminOrSuper, isOperationalRole, isSuperAdmin } from '../../lib/rbac';
 import { getErrorMessage } from '../../lib/supabase';
 import {
   WORK_ORDER_OUTSTANDING_STATUSES,
@@ -56,14 +58,21 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const { currentUser, openTab } = useTabStore();
   const canOperate = isOperationalRole(currentUser?.role);
   const canAdmin = isAdminOrSuper(currentUser?.role);
+  const isSA = isSuperAdmin(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+
+  const [showDeletedWos, setShowDeletedWos] = useState(false);
 
   const { data: rules = [] } = useShiftRulesConfig();
   const { wibDate, wibTimeShort } = useServerTime(30_000);
   const { data: workOrders = [], isLoading } = useWorkOrdersV4();
+  const { data: deletedWos = [], isLoading: isLoadingDeletedWos } = useDeletedWorkOrders(
+    isSA && showDeletedWos
+  );
   const updateTargetShift = useUpdateWoTargetShift();
   const deleteWorkOrder = useDeleteWorkOrder();
+  const restoreWorkOrder = useRestoreWorkOrder();
   const { mutateAsync: syncMissedAsync } = useSyncMissedOutstandings();
 
   const activeShiftNo = useMemo(
@@ -170,11 +179,24 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
     try {
       await deleteWorkOrder.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
-      const msg = `Work Order ${woNo} berhasil dihapus permanen.`;
+      const msg = `Work Order ${woNo} dipindahkan ke Data Terhapus (tercatat di Audit Log).`;
       setNotice({ type: 'ok', text: msg });
       showRealtimeToast(msg, 'info', 3000);
     } catch (err) {
       setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal menghapus Work Order.') });
+    }
+  };
+
+  const handleRestoreWo = async (wo: { id: string; wo_number: string }) => {
+    if (!isSA) return;
+    setNotice(null);
+    try {
+      await restoreWorkOrder.mutateAsync(wo.id);
+      const msg = `Work Order ${wo.wo_number} berhasil dipulihkan.`;
+      setNotice({ type: 'ok', text: msg });
+      showRealtimeToast(msg, 'success', 3000);
+    } catch (err) {
+      setNotice({ type: 'err', text: getErrorMessage(err, 'Gagal memulihkan Work Order.') });
     }
   };
 
@@ -243,6 +265,21 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               <option value="missed">Missed / Penalti KPI ({missedCount})</option>
             </SearchableSelect>
           )}
+          {isSA && (
+            <button
+              type="button"
+              onClick={() => setShowDeletedWos((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                showDeletedWos
+                  ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-700 dark:text-rose-300'
+                  : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-rose-400/40'
+              }`}
+              title="Lihat arsip Work Order yang terhapus (Khusus Super Admin)"
+            >
+              <FlaticonIcon name="trash" size="xs" />
+              <span>Data Terhapus</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -258,7 +295,73 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
         </div>
       )}
 
-      {isLoading ? (
+      {showDeletedWos && isSA ? (
+        <div className="space-y-3">
+          <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200">
+            <span className="font-medium">
+              Arsip Data Terhapus — Work Order (Khusus Super Admin)
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowDeletedWos(false)}
+              className="text-[11px] font-semibold underline cursor-pointer"
+            >
+              Kembali ke Daftar Aktif
+            </button>
+          </div>
+          {isLoadingDeletedWos ? (
+            <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
+              Memuat arsip Data Terhapus...
+            </div>
+          ) : deletedWos.length === 0 ? (
+            <EmptyState
+              icon="trash"
+              title="Belum ada Work Order Terhapus"
+              description="Work Order yang dihapus (soft delete) akan tampil di sini untuk kebutuhan audit & pemulihan."
+            />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+              {deletedWos.map((w) => (
+                <div
+                  key={w.id}
+                  className="bg-white dark:bg-[#152033] rounded-2xl border border-rose-200 dark:border-rose-500/30 p-4 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
+                          {w.wo_number}
+                        </span>
+                        <StatusBadge tone="kritis" label="Terhapus" />
+                        <StatusBadge tone="neutral" label={w.status} />
+                      </div>
+                      <h4 className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-1 truncate">
+                        {w.master_assets?.asset_name || w.objek_non_mesin || w.wo_number}
+                      </h4>
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                        Dihapus oleh <strong>{w.deleted_by || '-'}</strong> pada{' '}
+                        {w.deleted_at ? new Date(w.deleted_at).toLocaleString('id-ID') : '-'}
+                      </p>
+                    </div>
+                    <TactileButton
+                      variant="gold"
+                      icon="undo"
+                      disabled={restoreWorkOrder.isPending}
+                      onClick={() => void handleRestoreWo(w)}
+                      className="px-3 py-1.5 text-xs shrink-0"
+                    >
+                      Pulihkan
+                    </TactileButton>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 rounded-xl p-2.5 line-clamp-2">
+                    {w.problem_description || '-'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : isLoading ? (
         <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
           Memuat daftar Outstanding Work Order...
         </div>
@@ -490,14 +593,14 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                 onClick={() => void handleConfirmDeleteWo()}
                 className="px-3.5 py-1.5 text-xs"
               >
-                {deleteWorkOrder.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+                {deleteWorkOrder.isPending ? 'Menghapus...' : 'Hapus WO'}
               </TactileButton>
             </>
           }
         >
           <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
             <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Yakin ingin menghapus item ini secara permanen?
+              Yakin ingin menghapus Work Order ini?
             </p>
             {deleteTarget && (
               <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
@@ -512,7 +615,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               </div>
             )}
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Tindakan ini tidak dapat dibatalkan dan akan menghapus Work Order dari database.
+              Work Order akan dipindahkan ke arsip Data Terhapus (Soft Delete), tercatat otomatis di Audit Log, dan dapat dipulihkan kembali oleh Super Admin.
             </p>
           </div>
         </DraggableModal>

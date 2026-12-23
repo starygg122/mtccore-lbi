@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { supabase } from '../../lib/supabase';
 import { isSuperAdmin } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
+import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import {
   useBackupSnapshots,
   useExecuteSystemRestore,
@@ -92,9 +93,11 @@ export const BackupRestoreModule: React.FC = () => {
 
       // Unggah salinan aman ke private bucket `cmms-backups`
       let uploadedPath = '';
-      const { error: uploadErr } = await supabase.storage
-        .from('cmms-backups')
-        .upload(storagePath, jsonBlob, { contentType: 'application/json', upsert: false });
+      const { error: uploadErr } = await withUploadGuard(async () =>
+        supabase.storage
+          .from('cmms-backups')
+          .upload(storagePath, jsonBlob, { contentType: 'application/json', upsert: false })
+      );
       if (!uploadErr) {
         uploadedPath = storagePath;
       }
@@ -164,9 +167,11 @@ export const BackupRestoreModule: React.FC = () => {
       const preBlob = new Blob([JSON.stringify(currentSnap, null, 2)], { type: 'application/json' });
       const preStoragePath = `pre-restore/PRE_RESTORE_${stamp}.json`;
 
-      const { error: upErr } = await supabase.storage
-        .from('cmms-backups')
-        .upload(preStoragePath, preBlob, { contentType: 'application/json', upsert: false });
+      const { error: upErr } = await withUploadGuard(async () =>
+        supabase.storage
+          .from('cmms-backups')
+          .upload(preStoragePath, preBlob, { contentType: 'application/json', upsert: false })
+      );
       if (upErr) {
         throw new Error(
           `Restore dibatalkan: gagal mengunggah snapshot wajib PRE_RESTORE ke bucket cmms-backups (${upErr.message}).`
@@ -182,12 +187,14 @@ export const BackupRestoreModule: React.FC = () => {
       });
 
       // 2. Jalankan RPC Restore Terproteksi
-      const res = await restoreMut.mutateAsync({
-        confirmation: restoreConfirmText.trim(),
-        snapshotPayload: restorePayload,
-        preRestoreSnapshotId: preRec.id,
-        notes: restoreNotes.trim() || restoreFileName,
-      });
+      const res = await withUploadGuard(async () =>
+        restoreMut.mutateAsync({
+          confirmation: restoreConfirmText.trim(),
+          snapshotPayload: restorePayload,
+          preRestoreSnapshotId: preRec.id,
+          notes: restoreNotes.trim() || restoreFileName,
+        })
+      );
 
       setRestoreMsg(
         `Restore selesai: ${res.total_rows} baris dipulihkan. Auto-backup PRE_RESTORE tersimpan dengan kode ${res.pre_restore_snapshot_code}.`

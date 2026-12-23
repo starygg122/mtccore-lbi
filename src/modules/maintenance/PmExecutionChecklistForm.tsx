@@ -12,6 +12,12 @@ import {
   type ShiftDraftItem,
 } from '../../store/useShiftSessionStore';
 import { useServerTime } from '../../hooks/useServerTime';
+import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+  isLikelyNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from '../../hooks/useNetworkStatus';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
 import {
@@ -68,6 +74,15 @@ export interface PmExecutionChecklistFormProps {
 interface LocalStoragePmDraftV2 {
   version: 2;
   savedAtIso: string;
+  pmMeta?: {
+    machineId: string;
+    machineName: string;
+    assetCode?: string;
+    lokasi?: string;
+    planId?: string | null;
+    targetDate?: string;
+    frekuensi?: string;
+  };
   execMesin: string;
   execLokasi: string;
   execFreq: PmFrequency;
@@ -489,6 +504,15 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         const payload: LocalStoragePmDraftV2 = {
           version: 2,
           savedAtIso: new Date().toISOString(),
+          pmMeta: {
+            machineId: resolvedAsset?.id || machineId || execMesin || 'adhoc',
+            machineName: execMesin || defaultMesin || 'Mesin',
+            assetCode: resolvedAsset?.asset_code || assetCode,
+            lokasi: execLokasi,
+            planId: resolvedPlan?.id || planId || null,
+            targetDate: targetDate || execDate || defaultDate,
+            frekuensi: execFreq,
+          },
           execMesin,
           execLokasi,
           execFreq,
@@ -556,6 +580,15 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       const payload: LocalStoragePmDraftV2 = {
         version: 2,
         savedAtIso: new Date().toISOString(),
+        pmMeta: {
+          machineId: resolvedAsset?.id || machineId || execMesin || 'adhoc',
+          machineName: execMesin || defaultMesin || 'Mesin',
+          assetCode: resolvedAsset?.asset_code || assetCode,
+          lokasi: execLokasi,
+          planId: resolvedPlan?.id || planId || null,
+          targetDate: targetDate || execDate || defaultDate,
+          frekuensi: execFreq,
+        },
         execMesin,
         execLokasi,
         execFreq,
@@ -739,9 +772,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       setFormDirty(true);
     } catch (err: unknown) {
       showRealtimeToast(
-        err instanceof Error ? err.message : 'Gagal memproses & mengunggah foto item.',
-        'danger',
-        4000
+        isLikelyNetworkError(err)
+          ? 'Koneksi terputus. Gagal mengunggah foto, progres checklist tetap aman di draft lokal.'
+          : err instanceof Error
+          ? err.message
+          : 'Gagal memproses & mengunggah foto item.',
+        isLikelyNetworkError(err) ? 'warning' : 'danger',
+        4500
       );
     } finally {
       setUploadingByIndex((prev) => {
@@ -836,6 +873,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
     submittingLockRef.current = true;
     try {
+      if (!(await guardOfflineSubmit(() => saveServerDraftInternal(false)))) {
+        setValidationAlert(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       if (!(await verifyTechnicianSecurityBeforeSave())) {
         return;
       }
@@ -935,6 +976,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         items: normalizedDetailCek,
       });
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => saveServerDraftInternal(false))) {
+        setValidationAlert(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Gagal menyimpan eksekusi Checklist PM.';
       setValidationAlert(msg);
       showRealtimeToast(msg, 'danger', 5000);
@@ -1528,7 +1573,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                           className="text-amber-700 dark:text-amber-300"
                         />
                         <span className="text-[10px] font-medium text-amber-800 dark:text-amber-300 leading-tight">
-                          Kompres 1:1...
+                          Kompres &amp; watermark...
                         </span>
                       </div>
                     ) : ans.foto_url ? (

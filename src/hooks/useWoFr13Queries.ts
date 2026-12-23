@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import type { ShiftRuleConfig } from '../store/useShiftSessionStore';
 import type { PicMember, WoPriority, WoStatus } from './useMaintenanceQueries';
 
@@ -487,27 +488,29 @@ export function useCreateWorkOrderFr13() {
       template_snapshot?: WoFormTemplateSnapshot | null;
       target_shift?: number;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_create_work_order_fr13', {
-        p_asset_id: params.asset_id || null,
-        p_objek_non_mesin: params.objek_non_mesin || '',
-        p_departemen: params.departemen || 'Produksi',
-        p_lokasi_wo: params.lokasi_wo || '',
-        p_priority: params.priority,
-        p_problem_description: params.problem_description,
-        p_target_selesai: params.target_selesai || null,
-        p_sumber: params.sumber || 'Manual',
-        p_request_date: params.request_date || null,
-        p_request_time: params.request_time || '',
-        p_request_shift: params.request_shift ?? null,
-        p_request_photos: params.request_photos,
-        p_request_signatures: params.request_signatures,
-        p_assigned_technician_id: params.assigned_technician_id || null,
-        p_multi_pic: params.multi_pic || [],
-        p_template_snapshot: params.template_snapshot || null,
-        p_target_shift: params.target_shift ?? 0,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_create_work_order_fr13', {
+          p_asset_id: params.asset_id || null,
+          p_objek_non_mesin: params.objek_non_mesin || '',
+          p_departemen: params.departemen || 'Produksi',
+          p_lokasi_wo: params.lokasi_wo || '',
+          p_priority: params.priority,
+          p_problem_description: params.problem_description,
+          p_target_selesai: params.target_selesai || null,
+          p_sumber: params.sumber || 'Manual',
+          p_request_date: params.request_date || null,
+          p_request_time: params.request_time || '',
+          p_request_shift: params.request_shift ?? null,
+          p_request_photos: params.request_photos,
+          p_request_signatures: params.request_signatures,
+          p_assigned_technician_id: params.assigned_technician_id || null,
+          p_multi_pic: params.multi_pic || [],
+          p_template_snapshot: params.template_snapshot || null,
+          p_target_shift: params.target_shift ?? 0,
+        });
+        if (error) throw error;
+        return data as { id: string; wo_number: string; status: WoStatus; target_shift?: number };
       });
-      if (error) throw error;
-      return data as { id: string; wo_number: string; status: WoStatus; target_shift?: number };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -535,29 +538,31 @@ export function useCompleteWoFr13() {
       handover_signatures: WoHandoverSignaturesMap;
       outstanding_shift?: number | null;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_complete_wo_fr13', {
-        p_wo_id: params.wo_id,
-        p_action_taken: params.action_taken,
-        p_penyebab: params.penyebab || '',
-        p_detail_penyebab: params.detail_penyebab || '',
-        p_rca: params.rca || '',
-        p_downtime_override: params.downtime_override ?? null,
-        p_execution_date: params.execution_date || null,
-        p_execution_team: params.execution_team || '',
-        p_execution_photos: params.execution_photos,
-        p_hygiene_checklist: params.hygiene_checklist,
-        p_parts: params.parts,
-        p_handover_signatures: params.handover_signatures,
-        p_outstanding_shift: params.outstanding_shift ?? null,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_complete_wo_fr13', {
+          p_wo_id: params.wo_id,
+          p_action_taken: params.action_taken,
+          p_penyebab: params.penyebab || '',
+          p_detail_penyebab: params.detail_penyebab || '',
+          p_rca: params.rca || '',
+          p_downtime_override: params.downtime_override ?? null,
+          p_execution_date: params.execution_date || null,
+          p_execution_team: params.execution_team || '',
+          p_execution_photos: params.execution_photos,
+          p_hygiene_checklist: params.hygiene_checklist,
+          p_parts: params.parts,
+          p_handover_signatures: params.handover_signatures,
+          p_outstanding_shift: params.outstanding_shift ?? null,
+        });
+        if (error) throw error;
+        return data as {
+          wo_number: string;
+          status: WoStatus;
+          outstanding_shift: number | null;
+          menit_kerja: number;
+          menit_tunggu: number;
+        };
       });
-      if (error) throw error;
-      return data as {
-        wo_number: string;
-        status: WoStatus;
-        outstanding_shift: number | null;
-        menit_kerja: number;
-        menit_tunggu: number;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });
@@ -576,18 +581,20 @@ export function useCompleteWoPendingSignatures() {
       wo_id: string;
       handover_signatures: WoHandoverSignaturesMap;
     }) => {
-      const { data, error } = await supabase.rpc('rpc_complete_wo_pending_signatures', {
-        p_wo_id: params.wo_id,
-        p_handover_signatures: params.handover_signatures,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_complete_wo_pending_signatures', {
+          p_wo_id: params.wo_id,
+          p_handover_signatures: params.handover_signatures,
+        });
+        if (error) throw error;
+        return data as {
+          wo_number: string;
+          status: WoStatus;
+          qc_status: string;
+          user_status: string;
+          koor_mtc_status: string;
+        };
       });
-      if (error) throw error;
-      return data as {
-        wo_number: string;
-        status: WoStatus;
-        qc_status: string;
-        user_status: string;
-        koor_mtc_status: string;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['work_orders'] });

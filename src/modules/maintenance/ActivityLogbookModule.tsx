@@ -20,6 +20,8 @@ import {
   useActivityLogsFr43,
   useActivityOutstandings,
   useDeleteActivityLogFr43,
+  useDeletedActivityLogsFr43,
+  useRestoreActivityLogFr43,
   useSuperAdminEditActivity,
 } from '../../hooks/useActivityFr43Queries';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
@@ -76,11 +78,16 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     isAdmin
   );
 
+  const [showDeletedLogs, setShowDeletedLogs] = useState(false);
   const { data: logs = [], isLoading } = useActivityLogsFr43();
+  const { data: deletedLogs = [], isLoading: isLoadingDeletedLogs } = useDeletedActivityLogsFr43(
+    isSA && showDeletedLogs
+  );
   const { data: outstandings = [] } = useActivityOutstandings();
   const { data: handoverBanners = [] } = useActiveShiftHandoverBanners();
   const silentEdit = useSuperAdminEditActivity();
   const deleteLog = useDeleteActivityLogFr43();
+  const restoreLog = useRestoreActivityLogFr43();
 
   const [secView, setSecView] = usePersistedTabSection<ActivitySecView>(
     parentTab.id,
@@ -146,9 +153,23 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     try {
       await deleteLog.mutateAsync(deleteLogTarget.id);
       setDeleteLogTarget(null);
-      showRealtimeToast(`History Logbook ${code} berhasil dihapus permanen.`, 'info', 3000);
+      showRealtimeToast(
+        `History Logbook ${code} dipindahkan ke Data Terhapus (tercatat di Audit Log).`,
+        'info',
+        3000
+      );
     } catch (err) {
       alert(getErrorMessage(err, 'Gagal menghapus History Logbook.'));
+    }
+  };
+
+  const handleRestoreLog = async (log: ActivityLogFr43) => {
+    if (!isSA) return;
+    try {
+      await restoreLog.mutateAsync(log.id);
+      showRealtimeToast(`History Logbook ${log.activity_code} berhasil dipulihkan.`, 'success', 3000);
+    } catch (err) {
+      alert(getErrorMessage(err, 'Gagal memulihkan History Logbook.'));
     }
   };
 
@@ -569,26 +590,109 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                   </SearchableSelect>
                 </div>
 
-                <TactileButton
-                  variant="obsidian"
-                  onClick={handleExportExcel}
-                  icon="file-excel"
-                  iconVariant="sr"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Ekspor Excel
-                </TactileButton>
+                <div className="flex items-center gap-2">
+                  {isSA && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeletedLogs((v) => !v)}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                        showDeletedLogs
+                          ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-400/60 text-rose-700 dark:text-rose-300'
+                          : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-200 hover:border-rose-400/40'
+                      }`}
+                      title="Lihat arsip History Logbook yang terhapus (Khusus Super Admin)"
+                    >
+                      <FlaticonIcon name="trash" size="xs" />
+                      <span>Data Terhapus</span>
+                    </button>
+                  )}
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={handleExportExcel}
+                    icon="file-excel"
+                    iconVariant="sr"
+                    className="px-3.5 py-2 text-xs"
+                  >
+                    Ekspor Excel
+                  </TactileButton>
+                </div>
               </div>
 
-              <VirtualTable
-                data={filteredLogs}
-                columns={columns}
-                getRowKey={(r) => r.id}
-                isLoading={isLoading}
-                emptyIcon="memo-pad"
-                emptyTitle="Belum ada riwayat Activity FR.PMT.43-00"
-                onRowClick={(r) => setSignTargetId(r.id)}
-              />
+              {showDeletedLogs && isSA ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-rose-800 dark:text-rose-200">
+                    <span className="font-medium">
+                      Arsip Data Terhapus — History Logbook (Khusus Super Admin)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowDeletedLogs(false)}
+                      className="text-[11px] font-semibold underline cursor-pointer"
+                    >
+                      Kembali ke History Aktif
+                    </button>
+                  </div>
+                  {isLoadingDeletedLogs ? (
+                    <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
+                      Memuat arsip Data Terhapus...
+                    </div>
+                  ) : deletedLogs.length === 0 ? (
+                    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-[#475569] dark:text-slate-400">
+                      Belum ada History Logbook yang terhapus.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {deletedLogs.map((log) => (
+                        <div
+                          key={log.id}
+                          className="bg-white dark:bg-[#152033] rounded-2xl border border-rose-200 dark:border-rose-500/30 p-3.5 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-mono text-xs font-bold text-rose-700 dark:text-rose-300">
+                                {log.activity_code}
+                              </span>
+                              <StatusBadge tone="kritis" label="Terhapus" />
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {log.tanggal} · Shift {log.shift} · {log.bagian_dept}
+                              </span>
+                            </div>
+                            <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
+                              {log.is_non_machine ? 'Umum / Non-Mesin' : log.nama_mesin || log.lokasi || '-'}
+                            </p>
+                            <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+                              {log.issue_text || log.detail_text || '-'}
+                            </p>
+                            <p className="text-[11px] text-rose-700 dark:text-rose-300">
+                              Dihapus oleh <strong>{log.deleted_by || '-'}</strong> pada{' '}
+                              {log.deleted_at ? new Date(log.deleted_at).toLocaleString('id-ID') : '-'}
+                            </p>
+                          </div>
+                          <TactileButton
+                            variant="gold"
+                            icon="undo"
+                            disabled={restoreLog.isPending}
+                            onClick={() => void handleRestoreLog(log)}
+                            className="px-3 py-1.5 text-xs shrink-0"
+                          >
+                            Pulihkan
+                          </TactileButton>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <VirtualTable
+                  data={filteredLogs}
+                  columns={columns}
+                  getRowKey={(r) => r.id}
+                  isLoading={isLoading}
+                  emptyIcon="memo-pad"
+                  emptyTitle="Belum ada riwayat Activity FR.PMT.43-00"
+                  onRowClick={(r) => setSignTargetId(r.id)}
+                />
+              )}
             </div>
           )}
 
@@ -724,14 +828,14 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                 onClick={() => void handleConfirmDeleteLog()}
                 className="px-3.5 py-1.5 text-xs"
               >
-                {deleteLog.isPending ? 'Menghapus...' : 'Hapus Permanen'}
+                {deleteLog.isPending ? 'Menghapus...' : 'Hapus Logbook'}
               </TactileButton>
             </>
           }
         >
           <div className="space-y-2 text-xs text-[#475569] dark:text-slate-300">
             <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Yakin ingin menghapus item ini secara permanen?
+              Yakin ingin menghapus baris History Logbook ini?
             </p>
             {deleteLogTarget && (
               <div className="rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 p-3 space-y-1">
@@ -747,7 +851,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
               </div>
             )}
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Tindakan ini tidak dapat dibatalkan dan akan menghapus data logbook dari database.
+              Data akan dipindahkan ke arsip Data Terhapus (Soft Delete), tercatat di Audit Log, dan dapat dipulihkan kembali oleh Super Admin.
             </p>
           </div>
         </DraggableModal>

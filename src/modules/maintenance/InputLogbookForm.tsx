@@ -15,6 +15,11 @@ import {
 } from '../../lib/selectOptionBuilders';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
+import {
+  guardOfflineSubmit,
+  handleSubmitNetworkError,
+  OFFLINE_SUBMIT_SAFE_MESSAGE,
+} from '../../hooks/useNetworkStatus';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { getErrorMessage, supabase } from '../../lib/supabase';
@@ -34,6 +39,7 @@ import {
 import { compressAndUploadActivityPhoto } from '../../lib/imageCompress';
 import {
   convertQtyToBase,
+  evaluateSparepartStockGuard,
   formatNumberId,
   getSparepartUomOptions,
   resolveSparepartUomOption,
@@ -54,6 +60,7 @@ import {
 import type { PicMember } from '../../hooks/useMaintenanceQueries';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { QuickSnippetChips } from '../../components/ui/QuickSnippetChips';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 
 interface InputLogbookFormProps {
@@ -374,6 +381,11 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       return;
     }
 
+    if (!(await guardOfflineSubmit(() => localDraft.saveNow()))) {
+      setValidationError(OFFLINE_SUBMIT_SAFE_MESSAGE);
+      return;
+    }
+
     if (!(await verifyTechnicianSecurityBeforeSave())) {
       return;
     }
@@ -441,6 +453,10 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       onDirtyChange(false);
       onSaved({ id: res.id, activity_code: res.activity_code });
     } catch (err: unknown) {
+      if (await handleSubmitNetworkError(err, () => localDraft.saveNow())) {
+        setValidationError(OFFLINE_SUBMIT_SAFE_MESSAGE);
+        return;
+      }
       setValidationError(getErrorMessage(err, 'Gagal menyimpan Activity Logbook.'));
     }
   };
@@ -1007,7 +1023,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres <200KB...' : 'Unggah Foto'}</span>
+                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
                     </button>
                   )}
                 </div>
@@ -1027,6 +1043,13 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               label={`${actionPhotos.filter(Boolean).length + resultPhotos.filter(Boolean).length}/6 Foto (Min 1 Wajib)`}
             />
           </div>
+          <QuickSnippetChips
+            value={detailText}
+            onChange={(nextVal) => {
+              setDetailText(nextVal);
+              markDirty();
+            }}
+          />
           <textarea
             required
             rows={3}
@@ -1080,7 +1103,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres...' : 'Unggah Foto'}</span>
+                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
                     </button>
                   )}
                 </div>
@@ -1129,7 +1152,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
                     >
                       <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres...' : 'Unggah Foto'}</span>
+                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
                     </button>
                   )}
                 </div>
@@ -1233,6 +1256,12 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               pickedSp && activePickOpt && Number(pickPartQty) > 0
                 ? convertQtyToBase(Number(pickPartQty), activePickOpt.conversion_factor)
                 : null;
+            const stockGuard = evaluateSparepartStockGuard({
+              part: pickedSp,
+              qtyInput: pickPartQty,
+              activeOption: activePickOpt,
+              existingRows: partsUsed,
+            });
 
             const selectedRoomObj = allRooms.find((r) => r.id === roomId) || null;
             const actCtx = {
@@ -1268,8 +1297,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                       const nextId = val;
                       setPickPartId(nextId);
                       const sp = spareparts.find((s) => s.id === nextId);
-                      setPickPartSatuan(sp?.unit || '');
-                      setPickPartUomId(sp?.base_uom_id || null);
+                      const firstOpt = sp ? getSparepartUomOptions(sp)[0] : null;
+                      setPickPartSatuan(firstOpt?.kode_satuan || sp?.unit || '');
+                      setPickPartUomId(firstOpt?.uom_id ?? sp?.base_uom_id ?? null);
                     }}
                     options={[
                       { value: '', label: '-- Pilih Sparepart --' },
@@ -1297,7 +1327,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     step="any"
                     value={pickPartQty}
                     onChange={(e) => setPickPartQty(e.target.value)}
-                    className="luxury-input w-20 px-2 py-2 rounded-xl text-xs text-center tabular-nums"
+                    className={`luxury-input w-20 px-2 py-2 rounded-xl text-xs text-center tabular-nums ${
+                      stockGuard.warningMessage ? 'border-red-500/70 dark:border-red-500/60' : ''
+                    }`}
                   />
                   <SearchableSelect
                     value={activePickOpt?.kode_satuan || pickPartSatuan}
@@ -1321,7 +1353,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                   </SearchableSelect>
                   <TactileButton
                     variant="obsidian"
+                    disabled={!stockGuard.canAdd}
                     onClick={() => {
+                      if (!stockGuard.canAdd) return;
                       const q = Number(pickPartQty);
                       if (!pickPartId || !pickedSp || !Number.isFinite(q) || q <= 0) return;
                       const chosenSatuan = activePickOpt?.kode_satuan || pickedSp.unit || 'pcs';
@@ -1347,10 +1381,29 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                     Tambah
                   </TactileButton>
                 </div>
-                {pickedSp && activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300 tabular-nums">
-                    Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
+                {stockGuard.warningMessage && (
+                  <p className="text-[11px] font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/15 border border-red-300 dark:border-red-500/40 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 tabular-nums">
+                    <FlaticonIcon name="triangle-warning" variant="sr" size="xs" className="shrink-0" />
+                    <span>{stockGuard.warningMessage}</span>
                   </p>
+                )}
+                {pickedSp && !stockGuard.warningMessage && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#475569] dark:text-slate-400 tabular-nums">
+                    <span>
+                      Satuan: <strong className="text-[#0f172a] dark:text-[#f8fafc]">{activePickOpt?.kode_satuan || pickedSp.unit || 'pcs'}</strong>
+                    </span>
+                    <span>
+                      Stok tersedia:{' '}
+                      <strong className="text-emerald-700 dark:text-emerald-300">
+                        {formatNumberId(stockGuard.remainingBase, 2)} {stockGuard.baseUnit}
+                      </strong>
+                    </span>
+                    {activePickOpt && activePickOpt.conversion_factor !== 1 && previewBaseQty !== null && (
+                      <span className="text-amber-700 dark:text-amber-300">
+                        Potong stok: {formatNumberId(previewBaseQty, 2)} {pickedSp.unit}
+                      </span>
+                    )}
+                  </div>
                 )}
               </>
             );

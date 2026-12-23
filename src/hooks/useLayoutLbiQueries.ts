@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { withUploadGuard } from '../stores/useUploadGuardStore';
 import type { LbiAreaKey, LbiConditionStatus, LbiLayerKey } from '../modules/lbi/lbiConstants';
 
 export interface LbiArea {
@@ -405,6 +406,7 @@ export function useLbiItemCardHistory(
               .from('work_orders')
               .select('id, wo_number, status, priority, issue_description, action_taken, created_at')
               .eq('asset_id', assetId)
+              .is('deleted_at', null)
               .order('created_at', { ascending: false })
               .limit(20)
           : Promise.resolve({ data: [], error: null }),
@@ -421,6 +423,7 @@ export function useLbiItemCardHistory(
               .from('activity_logs')
               .select('id, activity_code, tanggal, shift, pic_names, problems, do_action, status')
               .eq('asset_id', assetId)
+              .is('deleted_at', null)
               .order('tanggal', { ascending: false })
               .limit(20)
           : itemCode
@@ -428,6 +431,7 @@ export function useLbiItemCardHistory(
               .from('activity_logs')
               .select('id, activity_code, tanggal, shift, pic_names, problems, do_action, status')
               .eq('id_mesin', itemCode)
+              .is('deleted_at', null)
               .order('tanggal', { ascending: false })
               .limit(20)
           : Promise.resolve({ data: [], error: null }),
@@ -464,26 +468,28 @@ export function useLbiReplaceComponent() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: ReplaceComponentInput) => {
-      const { data, error } = await supabase.rpc('rpc_lbi_replace_component', {
-        p_layout_item_id: input.layout_item_id,
-        p_action_type: input.action_type,
-        p_reason: input.reason,
-        p_sparepart_id: input.sparepart_id || null,
-        p_qty_used: input.qty_used ?? 0,
-        p_notes: input.notes ?? '',
-        p_new_spec_name: input.new_spec_name || null,
-        p_new_brand: input.new_brand || null,
-        p_new_installed_at: input.new_installed_at || null,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_lbi_replace_component', {
+          p_layout_item_id: input.layout_item_id,
+          p_action_type: input.action_type,
+          p_reason: input.reason,
+          p_sparepart_id: input.sparepart_id || null,
+          p_qty_used: input.qty_used ?? 0,
+          p_notes: input.notes ?? '',
+          p_new_spec_name: input.new_spec_name || null,
+          p_new_brand: input.new_brand || null,
+          p_new_installed_at: input.new_installed_at || null,
+        });
+        if (error) throw error;
+        return data as {
+          replacement_id: string;
+          replacement_code: string;
+          activity_id: string;
+          activity_code: string;
+          mutasi_code: string;
+          new_stock: number | null;
+        };
       });
-      if (error) throw error;
-      return data as {
-        replacement_id: string;
-        replacement_code: string;
-        activity_id: string;
-        activity_code: string;
-        mutasi_code: string;
-        new_stock: number | null;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lbi_items'] });
@@ -517,22 +523,24 @@ export function useLbiSubmitInspection() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: SubmitInspectionInput) => {
-      const { data, error } = await supabase.rpc('rpc_lbi_submit_inspection', {
-        p_area_id: input.area_id,
-        p_layer_key: input.layer_key,
-        p_shift: input.shift,
-        p_notes: input.notes,
-        p_items: input.items,
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_lbi_submit_inspection', {
+          p_area_id: input.area_id,
+          p_layer_key: input.layer_key,
+          p_shift: input.shift,
+          p_notes: input.notes,
+          p_items: input.items,
+        });
+        if (error) throw error;
+        return data as {
+          report_id: string;
+          report_code: string;
+          total_items: number;
+          normal_count: number;
+          warning_count: number;
+          broken_count: number;
+        };
       });
-      if (error) throw error;
-      return data as {
-        report_id: string;
-        report_code: string;
-        total_items: number;
-        normal_count: number;
-        warning_count: number;
-        broken_count: number;
-      };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lbi_items'] });
