@@ -14,7 +14,14 @@ import { useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
-import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { SkeletonTableRows } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { TableDensityToggle } from '../../components/ui/TableDensityToggle';
+import {
+  getDensityCellClasses,
+  getDensityHeaderClasses,
+  useEffectiveTableDensity,
+} from '../../stores/useTableDensityStore';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DateNavigator } from '../../components/ui/DateNavigator';
@@ -58,6 +65,9 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
   const canEditHistory = isAdminOrSuper(currentUser?.role) && histPerm.edit;
   const canAddHistory = isAdminOrSuper(currentUser?.role) && histPerm.create;
   const canCreateWo = isOperationalRole(currentUser?.role) && histPerm.create;
+  const { density, isCompact } = useEffectiveTableDensity();
+  const cellPad = getDensityCellClasses(density);
+  const headerPad = getDensityHeaderClasses(density);
 
   const [filterDate, setFilterDate] = useState('');
   const [filterShift, setFilterShift] = useState<number | 'all'>('all');
@@ -335,6 +345,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <TableDensityToggle />
           <TactileButton
             variant="secondary"
             onClick={() => triggerAutoLightPrint()}
@@ -443,68 +454,82 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
 
       {/* Tabel Batch */}
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)]">
-        <table className="w-full text-left border-collapse text-xs">
+        <table className="w-full text-left border-collapse text-xs tabular-nums">
           <thead>
-            <tr className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 uppercase text-[#475569] dark:text-slate-400">
+            <tr className="bg-slate-100 dark:bg-[#1e293b] border-b border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400">
               <PmSortableTh
                 label="Tanggal & Batch"
                 sortKey="date"
                 activeSort={sortState}
                 onSort={handleSort}
-                className="py-3.5 px-4"
+                className={headerPad}
               />
               <PmSortableTh
                 label="Shift"
                 sortKey="shift"
                 activeSort={sortState}
                 onSort={handleSort}
-                className="py-3.5 px-4"
+                className={headerPad}
               />
               <PmSortableTh
                 label="Sumber Input"
                 sortKey="source"
                 activeSort={sortState}
                 onSort={handleSort}
-                className="py-3.5 px-4"
+                className={headerPad}
               />
               <PmSortableTh
                 label="Ringkasan Status"
                 sortKey="status"
                 activeSort={sortState}
                 onSort={handleSort}
-                className="py-3.5 px-4"
+                className={headerPad}
               />
               <PmSortableTh
                 label="Diinput Oleh"
                 sortKey="by"
                 activeSort={sortState}
                 onSort={handleSort}
-                className="py-3.5 px-4"
+                className={headerPad}
               />
-              <th className="py-3.5 px-4 text-right">Aksi</th>
+              <th className={`${headerPad} text-right font-semibold`}>Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
             {loading ? (
-              <SkeletonTableRows rows={5} columns={6} />
+              <SkeletonTableRows rows={5} columns={6} compact={isCompact} />
             ) : enrichedLogs.length === 0 ? (
               <tr>
-                <td colSpan={6} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                  Belum ada riwayat monitoring sesuai filter.
+                <td colSpan={6} className="p-4">
+                  <EmptyState
+                    compact
+                    icon="thermometer-half"
+                    title="Belum ada riwayat monitoring sesuai filter"
+                    description="Sesuaikan tanggal, shift, atau status untuk melihat riwayat batch monitoring."
+                    secondaryActionLabel="Reset Filter"
+                    onSecondaryAction={() => {
+                      setSearch('');
+                      setFilterDate('');
+                      setFilterShift('all');
+                      setFilterStatus('all');
+                      setFilterMode('Normal');
+                      setSortState(null);
+                    }}
+                  />
                 </td>
               </tr>
             ) : (
               enrichedLogs.map(({ log, total, bahaya, waspada, foto }) => (
                 <tr key={log.id} className="hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-colors">
-                  <td className="py-3 px-4">
-                    <p className="font-bold text-[#0f172a] dark:text-[#f8fafc]">{log.log_date}</p>
-                    <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+                  <td className={cellPad}>
+                    <p className="font-bold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">{log.log_date}</p>
+                    <p className="mono-code text-slate-500 dark:text-slate-400 mt-0.5">
                       {log.batch_code || log.id.slice(0, 8)}
                     </p>
                   </td>
-                  <td className="py-3 px-4">
+                  <td className={cellPad}>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full font-semibold bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
+                      <span className="px-2.5 py-0.5 rounded-full font-semibold tabular-nums bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40">
                         Shift {log.shift}
                       </span>
                       {log.status === 'DRAFT' && (
@@ -514,7 +539,7 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                       {log.is_revisi && <StatusBadge tone="info" label="Revisi" icon="edit" />}
                     </div>
                   </td>
-                  <td className="py-3 px-4">
+                  <td className={cellPad}>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap ${
                         log.source_type === 'Data Grup WA'
@@ -525,8 +550,8 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                       {log.source_type || 'Input Monitoring Web'}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <td className={cellPad}>
+                    <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                       {bahaya > 0 && (
                         <StatusBadge tone="kritis" label={`${bahaya} Bahaya`} />
                       )}
@@ -537,20 +562,20 @@ export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRev
                         <StatusBadge tone="normal" label={`${total} Titik Normal`} />
                       )}
                       {foto > 0 && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tabular-nums bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/60">
                           <FlaticonIcon name="camera" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
                           {foto}
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-4">
+                  <td className={cellPad}>
                     <p className="text-slate-700 dark:text-slate-200 font-medium">{log.submitted_by}</p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
                       {new Date(log.submitted_at).toLocaleString('id-ID')}
                     </p>
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap print:hidden">
+                  <td className={`${cellPad} text-right space-x-2 whitespace-nowrap print:hidden`}>
                     <button
                       type="button"
                       onClick={() =>

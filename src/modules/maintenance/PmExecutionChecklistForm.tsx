@@ -53,7 +53,10 @@ import {
 } from '../../hooks/useLocalDraft';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { StickyFormFooter, type ReadinessCheckItem } from '../../components/ui/StickyFormFooter';
+import { openImageLightbox } from '../../components/ui/ImageLightbox';
+import { MonoCode } from '../../components/ui/MonoCode';
+import { FormSkeleton } from '../../components/ui/Skeleton';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmExecutionReportPanel } from './PmExecutionReportModal';
 
@@ -1027,12 +1030,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     : '';
 
   if (loadingAssets || loadingPlans || loadingTemplates) {
-    return (
-      <div className="space-y-3">
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
-    );
+    return <FormSkeleton sections={2} fieldsPerSection={4} />;
   }
 
   if (!canOperate) {
@@ -1063,7 +1061,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-3.5 w-full overflow-x-hidden">
+      <form onSubmit={handleSubmit} className="space-y-3.5 w-full overflow-x-hidden pb-6">
         {/* =================================================================== */}
         {/* 1. HEADER INFORMASI MESIN, FREKUENSI TERDETEKSI & TIM TEKNISI       */}
         {/* =================================================================== */}
@@ -1076,9 +1074,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   Input Preventive Maintenance (PM)
                 </span>
                 {(resolvedAsset?.asset_code || assetCode) && (
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
+                  <MonoCode pill>
                     {resolvedAsset?.asset_code || assetCode}
-                  </span>
+                  </MonoCode>
                 )}
                 <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
               </div>
@@ -1604,26 +1602,60 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                       </div>
                     ) : ans.foto_url ? (
                       <>
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => setLightboxIndex(idx)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') setLightboxIndex(idx);
-                          }}
-                          title="Klik untuk memperbesar (Zoom) foto 1:1"
-                          className="group relative w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl overflow-hidden border border-emerald-500/45 bg-black cursor-pointer"
-                        >
-                          <img
-                            src={ans.foto_url}
-                            alt={`Foto item ${idx + 1}`}
-                            className="w-full h-full object-cover aspect-square"
-                          />
-                          <div className="absolute inset-x-0 bottom-0 bg-slate-900/45 dark:bg-black/75 px-1.5 py-0.5 text-[9.5px] font-medium text-white flex items-center justify-center gap-1 opacity-90 group-hover:opacity-100">
-                            <FlaticonIcon name="zoom-in" size="xs" />
-                            <span>Zoom</span>
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => {
+                              const gallery = answers
+                                .map((item, i) =>
+                                  item.foto_url
+                                    ? {
+                                        idx: i,
+                                        url: item.foto_url,
+                                        alt: `Item #${i + 1}: ${item.pertanyaan}`,
+                                        caption: `Item #${i + 1} · ${item.pertanyaan}`,
+                                      }
+                                    : null
+                                )
+                                .filter((x): x is NonNullable<typeof x> => x !== null);
+                              const activeIdx = gallery.findIndex((g) => g.idx === idx);
+                              if (activeIdx >= 0) {
+                                openImageLightbox({ items: gallery, index: activeIdx });
+                              } else {
+                                setLightboxIndex(idx);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                openImageLightbox({
+                                  url: ans.foto_url || '',
+                                  alt: ans.pertanyaan,
+                                  caption: `Item #${idx + 1} · ${ans.pertanyaan}`,
+                                });
+                              }
+                            }}
+                            title="Klik untuk memperbesar (Zoom) foto 1:1"
+                            className="group relative w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-lg overflow-hidden border border-emerald-500/45 bg-slate-950 cursor-zoom-in shadow-2xs"
+                          >
+                            <img
+                              src={ans.foto_url}
+                              alt={`Foto item ${idx + 1}`}
+                              className="w-full h-full object-cover aspect-square transition-transform duration-200 group-hover:scale-[1.03]"
+                            />
+                            <span className="pointer-events-none absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-[9.5px] font-mono font-medium text-white tabular-nums">
+                              #{idx + 1}
+                            </span>
+                            <span
+                              aria-label="Foto terunggah"
+                              className="pointer-events-none absolute top-1 right-1 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs"
+                            >
+                              <FlaticonIcon name="check" size="xs" />
+                            </span>
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 to-transparent px-1.5 py-1 text-[9.5px] font-medium text-white flex items-center justify-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                              <FlaticonIcon name="search" size="xs" />
+                              <span>Zoom</span>
+                            </div>
                           </div>
-                        </div>
 
                         <div className="w-full grid grid-cols-3 gap-1 text-[10px]">
                           <button
@@ -1725,9 +1757,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         </div>
 
         {/* =================================================================== */}
-        {/* 4. CATATAN UMUM & TOMBOL AKSI SIMPAN PM                             */}
+        {/* 4. CATATAN UMUM & STICKY BOTTOM ACTION BAR                          */}
         {/* =================================================================== */}
-        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
+        <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3 shadow-[var(--shadow-luxury-card)] mb-2">
           <div>
             <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
               Catatan Umum PM (Opsional)
@@ -1743,34 +1775,92 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
           </div>
-
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2">
-            <TactileButton
-              variant="secondary"
-              disabled={savingDraft || submitPm.isPending || anyUploading}
-              onClick={() => void handleManualSaveServerDraft()}
-              icon="disk"
-              className="px-4 py-2.5 text-xs"
-            >
-              {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft Shift'}
-            </TactileButton>
-
-            <TactileButton
-              type="submit"
-              variant="gold"
-              disabled={submitPm.isPending || anyUploading}
-              icon="check"
-              iconVariant="sr"
-              className="px-6 py-2.5 text-xs sm:text-sm font-semibold"
-            >
-              {anyUploading
-                ? 'Menunggu Upload Foto...'
-                : submitPm.isPending
-                  ? 'Menyimpan PM...'
-                  : 'Simpan & Selesaikan PM'}
-            </TactileButton>
-          </div>
         </div>
+
+        {(() => {
+          const totalItemsCount = answers.length;
+          const filledItemsCount = answers.filter((a) => isAnswerActualFilled(a)).length;
+          const reqPhotoItems = answers.filter(
+            (a) => photoPolicy.globalWajibFoto && a.wajib_foto !== false
+          );
+          const filledReqPhotoCount = reqPhotoItems.filter((a) => Boolean(a.foto_url)).length;
+          const invalidTemuanCount = answers.filter((a) => !isAnswerTemuanValid(a)).length;
+          const hasTech =
+            execPicTechIds.length > 0 ||
+            Boolean(execTek1.trim() || execTek2.trim() || execTek3.trim());
+
+          const pmChecks: ReadinessCheckItem[] = [
+            {
+              id: 'mesin',
+              label: execMesin ? 'Mesin' : 'Mesin kosong',
+              tone: execMesin ? 'done' : 'warning',
+            },
+            {
+              id: 'pic',
+              label: hasTech ? `PIC (${Math.max(1, execPicTechIds.length)})` : 'PIC belum dipilih',
+              tone: hasTech ? 'done' : 'warning',
+            },
+            {
+              id: 'items',
+              label: `Item ${filledItemsCount}/${totalItemsCount}`,
+              tone: totalItemsCount > 0 && filledItemsCount === totalItemsCount ? 'done' : 'warning',
+            },
+            ...(reqPhotoItems.length > 0
+              ? [
+                  {
+                    id: 'photos',
+                    label: `Foto ${filledReqPhotoCount}/${reqPhotoItems.length}`,
+                    tone: (
+                      filledReqPhotoCount === reqPhotoItems.length ? 'done' : 'warning'
+                    ) as ReadinessCheckItem['tone'],
+                  },
+                ]
+              : []),
+            ...(invalidTemuanCount > 0
+              ? [
+                  {
+                    id: 'temuan',
+                    label: `${invalidTemuanCount} Temuan belum dijelaskan`,
+                    tone: 'warning' as const,
+                  },
+                ]
+              : []),
+          ];
+
+          return (
+            <StickyFormFooter
+              checks={pmChecks}
+              actions={
+                <>
+                  <TactileButton
+                    variant="secondary"
+                    disabled={savingDraft || submitPm.isPending || anyUploading}
+                    onClick={() => void handleManualSaveServerDraft()}
+                    icon="disk"
+                    className="px-3.5 py-2 text-xs"
+                  >
+                    {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft Shift'}
+                  </TactileButton>
+
+                  <TactileButton
+                    type="submit"
+                    variant="gold"
+                    disabled={submitPm.isPending || anyUploading}
+                    icon="check"
+                    iconVariant="sr"
+                    className="px-5 py-2 text-xs font-semibold"
+                  >
+                    {anyUploading
+                      ? 'Menunggu Upload Foto...'
+                      : submitPm.isPending
+                        ? 'Menyimpan PM...'
+                        : 'Simpan & Selesaikan PM'}
+                  </TactileButton>
+                </>
+              }
+            />
+          );
+        })()}
       </form>
 
       {/* Modal Lightbox Zoom Foto 1:1 */}

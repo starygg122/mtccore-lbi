@@ -25,6 +25,9 @@ import { OutstandingEscalationModal } from './OutstandingEscalationModal';
 import { WoPendingSignatureModal } from '../wo/WoPendingSignatureModal';
 import { getWoPendingSignatureLabels } from '../../hooks/useWoFr13Queries';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
+import { TableDensityToggle } from '../../components/ui/TableDensityToggle';
+import { useEffectiveTableDensity } from '../../stores/useTableDensityStore';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge, type MierukaStatusTone } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -66,6 +69,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   const isSA = isSuperAdmin(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const { isCompact } = useEffectiveTableDensity();
 
   const [showDeletedWos, setShowDeletedWos] = useState(false);
 
@@ -339,6 +343,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
           >
             Cetak / PDF
           </TactileButton>
+          <TableDensityToggle />
           {isSA && (
             <button
               type="button"
@@ -384,9 +389,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
             </button>
           </div>
           {isLoadingDeletedWos ? (
-            <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
-              Memuat arsip Data Terhapus...
-            </div>
+            <CardGridSkeleton count={4} lines={3} colsClass="grid-cols-1 lg:grid-cols-2" />
           ) : deletedWos.length === 0 ? (
             <EmptyState
               icon="trash"
@@ -436,9 +439,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
           )}
         </div>
       ) : isLoading ? (
-        <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
-          Memuat daftar Outstanding Work Order...
-        </div>
+        <CardGridSkeleton count={4} lines={3} colsClass="grid-cols-1 lg:grid-cols-2" />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="check-circle"
@@ -448,9 +449,20 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               ? `Tidak ada WO untuk Shift ${activeShiftNo} saat ini (${hiddenByShiftCount} WO ditugaskan ke shift lain).`
               : 'Seluruh Work Order aktif untuk filter ini sudah selesai atau dijadwalkan.'
           }
+          secondaryActionLabel={
+            search.trim() || filterShift !== 'all' ? 'Reset Filter' : undefined
+          }
+          onSecondaryAction={
+            search.trim() || filterShift !== 'all'
+              ? () => {
+                  setSearch('');
+                  setFilterShift('all');
+                }
+              : undefined
+          }
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 ${isCompact ? 'gap-2.5' : 'gap-3.5'}`}>
           {filtered.map((w) => {
             const escBadge = formatEscalationStatusBadge(w.escalation_status);
             const curTarget = editingTargetMap[w.id] ?? Number(w.target_shift ?? 0);
@@ -460,7 +472,9 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
               <div
                 key={w.id}
                 data-outstanding-wo-id={w.id}
-                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border p-4 space-y-3 transition-colors ${
+                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border ${
+                  isCompact ? 'p-3 space-y-2' : 'p-4 space-y-3'
+                } transition-colors ${
                   highlightedId === w.id
                     ? 'border-amber-500 ring-2 ring-amber-400/50 dark:ring-[#f59e0b]/45'
                     : 'border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
@@ -469,7 +483,7 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
+                      <span className="mono-code font-bold text-amber-800 dark:text-amber-300">
                         {w.wo_number}
                       </span>
                       <StatusBadge tone={woStatusTone(w.status)} label={w.status === 'Kurang TTD' ? 'Outstanding (Pending TTD)' : w.status} />

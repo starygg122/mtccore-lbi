@@ -62,6 +62,11 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { QuickSnippetChips } from '../../components/ui/QuickSnippetChips';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { StickyFormFooter, type ReadinessCheckItem } from '../../components/ui/StickyFormFooter';
+import { PhotoSlotCard } from '../../components/ui/PhotoSlotCard';
+import { SelectionCard } from '../../components/ui/SelectionCard';
+import { openImageLightbox } from '../../components/ui/ImageLightbox';
+import { MonoCode } from '../../components/ui/MonoCode';
 
 interface InputLogbookFormProps {
   onDirtyChange: (dirty: boolean) => void;
@@ -620,8 +625,88 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     }
   }, [pendingDraftToResume, setPendingDraftToResume]);
 
+  const issueFilledCount = issuePhotos.filter(Boolean).length;
+  const actionResultFilledCount =
+    actionPhotos.filter(Boolean).length + resultPhotos.filter(Boolean).length;
+  const isDetailFilled = detailText.trim().length > 0;
+  const isIssueTextFilled = issueText.trim().length > 0;
+
+  const allFormPhotosForLightbox = useMemo(() => {
+    const items: Array<{ url: string; caption: string; slotKey: string }> = [];
+    issuePhotos.forEach((p, idx) => {
+      if (p?.url) items.push({ url: p.url, caption: p.label || `Issue ${idx + 1}`, slotKey: `issue-${idx}` });
+    });
+    actionPhotos.forEach((p, idx) => {
+      if (p?.url) items.push({ url: p.url, caption: p.label || `Langkah ${idx + 1}`, slotKey: `action-${idx}` });
+    });
+    resultPhotos.forEach((p, idx) => {
+      if (p?.url) items.push({ url: p.url, caption: p.label || `Hasil ${idx + 1}`, slotKey: `result-${idx}` });
+    });
+    return items;
+  }, [issuePhotos, actionPhotos, resultPhotos]);
+
+  const openSlotLightbox = useCallback(
+    (slotKey: string) => {
+      const idx = allFormPhotosForLightbox.findIndex((it) => it.slotKey === slotKey);
+      if (idx < 0) return;
+      openImageLightbox({
+        items: allFormPhotosForLightbox.map((it) => ({
+          url: it.url,
+          alt: it.caption,
+          caption: it.caption,
+        })),
+        index: idx,
+      });
+    },
+    [allFormPhotosForLightbox]
+  );
+
+  const readinessChecks = useMemo<ReadinessCheckItem[]>(() => {
+    const statusOk = completionStatus === 'Final' || Boolean(tempSubStatus);
+    return [
+      {
+        id: 'pic',
+        label: picIds.length > 0 ? `PIC (${picIds.length})` : 'PIC belum dipilih',
+        tone: picIds.length > 0 ? 'done' : 'warning',
+      },
+      {
+        id: 'issue',
+        label: `Issue ${issueFilledCount}/3`,
+        tone: isIssueTextFilled && issueFilledCount >= 1 ? 'done' : 'warning',
+        title: 'Uraian issue & minimal 1 foto kondisi sebelumnya',
+      },
+      {
+        id: 'detail',
+        label: isDetailFilled ? 'Rincian' : 'Rincian kosong',
+        tone: isDetailFilled ? 'done' : 'pending',
+      },
+      {
+        id: 'photos',
+        label: `Foto ${actionResultFilledCount}/6`,
+        tone: actionResultFilledCount >= 1 ? 'done' : 'warning',
+        title: 'Minimal 1 foto langkah pengerjaan / hasil perbaikan',
+      },
+      {
+        id: 'status',
+        label:
+          completionStatus === 'Final'
+            ? 'Status: Final'
+            : `Status: Temporary${tempSubStatus ? ` (${tempSubStatus})` : ''}`,
+        tone: statusOk ? (completionStatus === 'Final' ? 'done' : 'info') : 'warning',
+      },
+    ];
+  }, [
+    picIds.length,
+    issueFilledCount,
+    isIssueTextFilled,
+    isDetailFilled,
+    actionResultFilledCount,
+    completionStatus,
+    tempSubStatus,
+  ]);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4 pb-6">
       <input
         ref={fileInputRef}
         type="file"
@@ -656,10 +741,12 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700/60 pb-3">
           <div>
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
-              Form Baku FR.PMT.43-00 · Rev 00
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              <span>Form Baku</span>
+              <MonoCode pill>FR.PMT.43-00</MonoCode>
+              <span>· Rev 00</span>
             </span>
-            <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+            <h3 className="text-base font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">
               Input Activity Maintenance Equipment
             </h3>
           </div>
@@ -776,23 +863,19 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
               Bagian (Jalur Approval) *
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Bagian jalur approval">
               {(['Machine', 'Facility'] as BagianDept[]).map((b) => (
-                <button
+                <SelectionCard
                   key={b}
-                  type="button"
+                  compact
+                  selected={bagianDept === b}
+                  tone="amber"
+                  title={b === 'Machine' ? 'Machine' : 'Facility / Utility'}
                   onClick={() => {
                     setBagianDept(b);
                     markDirty();
                   }}
-                  className={`py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
-                    bagianDept === b
-                      ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
-                      : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
-                  }`}
-                >
-                  {b === 'Machine' ? 'Machine (Mesin)' : 'Facility / Utility'}
-                </button>
+                />
               ))}
             </div>
           </div>
@@ -888,7 +971,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">ID Mesin (Otomatis)</label>
-            <div className="luxury-input px-3 py-2 rounded-xl text-xs font-mono text-amber-700 dark:text-amber-300">
+            <div className="luxury-input px-3 py-2 rounded-xl mono-code text-amber-700 dark:text-amber-300">
               {isNonMachine ? 'NON-MESIN' : selectedAsset?.asset_code || '-'}
             </div>
           </div>
@@ -982,65 +1065,49 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             placeholder="Uraikan masalah / kondisi awal sebelum pengerjaan..."
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {ISSUE_SLOT_LABELS.map((lbl, idx) => {
               const photo = issuePhotos[idx];
               const busy = uploadingSlot === `issue-${idx}`;
+              const shortPill = `Issue ${idx + 1}`;
               return (
-                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
-                    <span className="truncate">{photo?.label || lbl}</span>
-                    {photo && (
-                      <button
-                        type="button"
-                        onClick={() => setIssuePhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-600 dark:text-red-400 cursor-pointer"
-                      >
-                        <FlaticonIcon name="trash" size="xs" />
-                      </button>
-                    )}
-                  </div>
-                  {photo ? (
-                    <>
-                      <img src={photo.url} alt={photo.label} className="w-full aspect-video object-cover rounded-lg bg-black" />
-                      <input
-                        type="text"
-                        value={photo.label}
-                        onChange={(e) =>
+                <PhotoSlotCard
+                  key={lbl}
+                  slotLabel={shortPill}
+                  imageUrl={photo?.url || null}
+                  caption={photo?.label || ''}
+                  onCaptionChange={
+                    photo
+                      ? (nextCaption) =>
                           setIssuePhotos((p) =>
-                            p.map((x, i) => (i === idx && x ? { ...x, label: e.target.value } : x))
+                            p.map((x, i) => (i === idx && x ? { ...x, label: nextCaption } : x))
                           )
-                        }
-                        placeholder="Keterangan foto..."
-                        className="luxury-input w-full px-2 py-1 rounded-lg text-[11px]"
-                      />
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => triggerPhotoUpload('issue', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
-                    >
-                      <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
-                    </button>
-                  )}
-                </div>
+                      : undefined
+                  }
+                  captionPlaceholder="Keterangan foto issue..."
+                  busy={busy}
+                  busyText="Mengompres..."
+                  required={idx === 0 && issueFilledCount === 0}
+                  onUploadClick={() => triggerPhotoUpload('issue', idx, lbl)}
+                  onRemove={() =>
+                    setIssuePhotos((p) => p.map((x, i) => (i === idx ? null : x)))
+                  }
+                  onZoom={() => openSlotLightbox(`issue-${idx}`)}
+                />
               );
             })}
           </div>
         </div>
 
-        {/* Blok c) Rincian Aktivitas & Kondisi Setelahnya (6 Slot Foto, Min 1 Wajib) */}
+        {/* Blok c) Rincian Aktivitas & Kondisi Setelahnya (6 Slot Foto Kompak Full-Bleed, Min 1 Wajib) */}
         <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-700/60">
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-amber-700 dark:text-amber-300">
               c) Rincian Aktivitas &amp; Kondisi Setelahnya *
             </label>
             <StatusBadge
-              tone={actionPhotos.some(Boolean) || resultPhotos.some(Boolean) ? 'normal' : 'kritis'}
-              label={`${actionPhotos.filter(Boolean).length + resultPhotos.filter(Boolean).length}/6 Foto (Min 1 Wajib)`}
+              tone={actionResultFilledCount > 0 ? 'normal' : 'kritis'}
+              label={`${actionResultFilledCount}/6 Foto (Min 1 Wajib)`}
             />
           </div>
           <QuickSnippetChips
@@ -1062,100 +1129,82 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
           />
 
-          <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">3 Foto Langkah Pengerjaan / Aksi</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+              3 Foto Langkah Pengerjaan / Aksi
+            </p>
+            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+              {actionPhotos.filter(Boolean).length}/3
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {ACTION_SLOT_LABELS.map((lbl, idx) => {
               const photo = actionPhotos[idx];
               const busy = uploadingSlot === `action-${idx}`;
+              const shortPill = `Langkah ${idx + 1}`;
               return (
-                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
-                    <span className="truncate">{photo?.label || lbl}</span>
-                    {photo && (
-                      <button
-                        type="button"
-                        onClick={() => setActionPhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-600 dark:text-red-400 cursor-pointer"
-                      >
-                        <FlaticonIcon name="trash" size="xs" />
-                      </button>
-                    )}
-                  </div>
-                  {photo ? (
-                    <>
-                      <img src={photo.url} alt={photo.label} className="w-full aspect-video object-cover rounded-lg bg-black" />
-                      <input
-                        type="text"
-                        value={photo.label}
-                        onChange={(e) =>
+                <PhotoSlotCard
+                  key={lbl}
+                  slotLabel={shortPill}
+                  imageUrl={photo?.url || null}
+                  caption={photo?.label || ''}
+                  onCaptionChange={
+                    photo
+                      ? (nextCaption) =>
                           setActionPhotos((p) =>
-                            p.map((x, i) => (i === idx && x ? { ...x, label: e.target.value } : x))
+                            p.map((x, i) => (i === idx && x ? { ...x, label: nextCaption } : x))
                           )
-                        }
-                        className="luxury-input w-full px-2 py-1 rounded-lg text-[11px]"
-                      />
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => triggerPhotoUpload('action', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
-                    >
-                      <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
-                    </button>
-                  )}
-                </div>
+                      : undefined
+                  }
+                  captionPlaceholder="Keterangan langkah..."
+                  busy={busy}
+                  busyText="Mengompres..."
+                  onUploadClick={() => triggerPhotoUpload('action', idx, lbl)}
+                  onRemove={() =>
+                    setActionPhotos((p) => p.map((x, i) => (i === idx ? null : x)))
+                  }
+                  onZoom={() => openSlotLightbox(`action-${idx}`)}
+                />
               );
             })}
           </div>
 
-          <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">3 Foto Hasil Perbaikan / Aktivitas</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="flex items-center justify-between pt-1">
+            <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+              3 Foto Hasil Perbaikan / Aktivitas
+            </p>
+            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+              {resultPhotos.filter(Boolean).length}/3
+            </span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
             {RESULT_SLOT_LABELS.map((lbl, idx) => {
               const photo = resultPhotos[idx];
               const busy = uploadingSlot === `result-${idx}`;
+              const shortPill = `Hasil ${idx + 1}`;
               return (
-                <div key={lbl} className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#475569] dark:text-slate-400">
-                    <span className="truncate">{photo?.label || lbl}</span>
-                    {photo && (
-                      <button
-                        type="button"
-                        onClick={() => setResultPhotos((p) => p.map((x, i) => (i === idx ? null : x)))}
-                        className="text-red-600 dark:text-red-400 cursor-pointer"
-                      >
-                        <FlaticonIcon name="trash" size="xs" />
-                      </button>
-                    )}
-                  </div>
-                  {photo ? (
-                    <>
-                      <img src={photo.url} alt={photo.label} className="w-full aspect-video object-cover rounded-lg bg-black" />
-                      <input
-                        type="text"
-                        value={photo.label}
-                        onChange={(e) =>
+                <PhotoSlotCard
+                  key={lbl}
+                  slotLabel={shortPill}
+                  imageUrl={photo?.url || null}
+                  caption={photo?.label || ''}
+                  onCaptionChange={
+                    photo
+                      ? (nextCaption) =>
                           setResultPhotos((p) =>
-                            p.map((x, i) => (i === idx && x ? { ...x, label: e.target.value } : x))
+                            p.map((x, i) => (i === idx && x ? { ...x, label: nextCaption } : x))
                           )
-                        }
-                        className="luxury-input w-full px-2 py-1 rounded-lg text-[11px]"
-                      />
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => triggerPhotoUpload('result', idx, lbl)}
-                      className="w-full aspect-video rounded-lg border border-dashed border-slate-300 dark:border-slate-600/80 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 flex flex-col items-center justify-center gap-1 text-[11px] text-[#475569] dark:text-slate-400 cursor-pointer"
-                    >
-                      <FlaticonIcon name={busy ? 'refresh' : 'camera'} spin={busy} size="md" />
-                      <span>{busy ? 'Mengompres & watermark...' : 'Unggah Foto'}</span>
-                    </button>
-                  )}
-                </div>
+                      : undefined
+                  }
+                  captionPlaceholder="Keterangan hasil..."
+                  busy={busy}
+                  busyText="Mengompres..."
+                  onUploadClick={() => triggerPhotoUpload('result', idx, lbl)}
+                  onRemove={() =>
+                    setResultPhotos((p) => p.map((x, i) => (i === idx ? null : x)))
+                  }
+                  onZoom={() => openSlotLightbox(`result-${idx}`)}
+                />
               );
             })}
           </div>
@@ -1443,71 +1492,67 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
         </div>
       </div>
 
-      {/* STATUS TEMPORARY (2 SUB-OPSI) / FINAL */}
+      {/* STATUS TEMPORARY (2 SUB-OPSI) / FINAL — Selection Cards Tegas */}
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-5 space-y-3 shadow-[var(--shadow-luxury-card)]">
-        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Status Penyelesaian (FR.PMT.43-00)</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
+        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+          <span>Status Penyelesaian</span>
+          <MonoCode pill>FR.PMT.43-00</MonoCode>
+        </p>
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+          role="radiogroup"
+          aria-label="Status Penyelesaian"
+        >
+          <SelectionCard
+            selected={completionStatus === 'Final'}
+            tone="emerald"
+            icon="check-circle"
+            title="Final (Tuntas)"
+            description="Pekerjaan selesai tuntas & menutup rantai Outstanding bila ada."
             onClick={() => {
               setCompletionStatus('Final');
               setTempSubStatus('');
               markDirty();
             }}
-            className={`p-3.5 rounded-xl border text-left cursor-pointer transition-colors ${
-              completionStatus === 'Final'
-                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/45 text-emerald-700 dark:text-emerald-300'
-                : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
-            }`}
-          >
-            <p className="text-sm font-semibold">Final (Tuntas)</p>
-            <p className="text-[11px] opacity-80 mt-0.5">
-              Pekerjaan selesai tuntas &amp; menutup rantai Outstanding bila ada.
-            </p>
-          </button>
+          />
 
-          <button
-            type="button"
+          <SelectionCard
+            selected={completionStatus === 'Temporary'}
+            tone="amber"
+            icon="time-past"
+            title="Temporary (Otomatis ke Shift Berikutnya)"
+            description="Otomatis masuk Serah Terima Shift & Outstanding Activity shift selanjutnya."
             onClick={() => {
               setCompletionStatus('Temporary');
               if (!tempSubStatus) setTempSubStatus('Jalan dengan catatan');
               markDirty();
             }}
-            className={`p-3.5 rounded-xl border text-left cursor-pointer transition-colors ${
-              completionStatus === 'Temporary'
-                ? 'bg-amber-500/14 border-amber-500/45 text-amber-800 dark:text-amber-300'
-                : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
-            }`}
-          >
-            <p className="text-sm font-semibold">Temporary (Otomatis ke Shift Berikutnya)</p>
-            <p className="text-[11px] opacity-80 mt-0.5">
-              Otomatis masuk Serah Terima Shift &amp; Outstanding Activity shift selanjutnya.
-            </p>
-          </button>
+          />
         </div>
 
         {completionStatus === 'Temporary' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1" role="radiogroup" aria-label="Sub-status Temporary">
             {(['Jalan dengan catatan', 'Not Done'] as const).map((sub) => (
-              <button
+              <SelectionCard
                 key={sub}
-                type="button"
+                compact
+                selected={tempSubStatus === sub}
+                tone={sub === 'Not Done' ? 'red' : 'amber'}
+                title={
+                  sub === 'Jalan dengan catatan'
+                    ? 'Opsi A: Jalan dengan catatan'
+                    : 'Opsi B: Not Done'
+                }
+                description={
+                  sub === 'Jalan dengan catatan'
+                    ? 'PDF: Temporary · Mesin berjalan dengan catatan pemantauan.'
+                    : 'PDF: Temporary + Not Done · Pekerjaan belum tuntas.'
+                }
                 onClick={() => {
                   setTempSubStatus(sub);
                   markDirty();
                 }}
-                className={`p-3 rounded-xl border text-left text-xs font-semibold cursor-pointer ${
-                  tempSubStatus === sub
-                    ? sub === 'Not Done'
-                      ? 'mieruka-pill-kritis'
-                      : 'mieruka-pill-waspada'
-                    : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400'
-                }`}
-              >
-                {sub === 'Jalan dengan catatan'
-                  ? 'Opsi A: Jalan dengan catatan (PDF: Temporary)'
-                  : 'Opsi B: Not Done (PDF: Temporary + Not Done)'}
-              </button>
+              />
             ))}
           </div>
         )}
@@ -1518,20 +1563,24 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
             {validationError}
           </p>
         )}
+      </div>
 
-        <div className="flex justify-end pt-2">
+      {/* Sticky Bottom Action Bar + Indikator Kesiapan Real-Time */}
+      <StickyFormFooter
+        checks={readinessChecks}
+        actions={
           <TactileButton
             type="submit"
             variant="gold"
             disabled={submitActivity.isPending || uploadingSlot !== null}
             icon="disk"
             iconVariant="sr"
-            className="px-6 py-2.5 text-xs"
+            className="px-5 py-2 text-xs"
           >
             {submitActivity.isPending ? 'Menyimpan Activity...' : 'Simpan Activity & Lanjut TTD'}
           </TactileButton>
-        </div>
-      </div>
+        }
+      />
     </form>
   );
 };

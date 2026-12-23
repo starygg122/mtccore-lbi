@@ -20,7 +20,14 @@ import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
-import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { TableSkeleton } from '../../components/ui/Skeleton';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { TableDensityToggle } from '../../components/ui/TableDensityToggle';
+import {
+  getDensityCellClasses,
+  getDensityHeaderClasses,
+  useEffectiveTableDensity,
+} from '../../stores/useTableDensityStore';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import {
@@ -76,6 +83,9 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
   onDurationFilterChange,
 }) => {
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
+  const { density, isCompact } = useEffectiveTableDensity();
+  const cellPad = getDensityCellClasses(density);
+  const headerPad = getDensityHeaderClasses(density);
   const [searchQuery, setSearchQuery] = useState('');
   const [lokasiFilter, setLokasiFilter] = useState('Semua Lokasi');
   const [customFrom, setCustomFrom] = useState('');
@@ -418,33 +428,48 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
             <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
             <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
           </SearchableSelect>
-          <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-auto">
-            Klik <strong>Checklist</strong> untuk membuka tab kerja mesin paralel di Tab Bar atas
-          </span>
+          <div className="flex items-center gap-2 ml-auto">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden xl:inline">
+              Klik <strong>Checklist</strong> untuk membuka tab kerja mesin paralel
+            </span>
+            <TableDensityToggle />
+          </div>
         </div>
       </div>
 
       {/* Daftar Jadwal Outstanding PM */}
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
         {loadingAssets ? (
-          <div className="p-4">
-            <SkeletonTableRows rows={6} />
-          </div>
+          <TableSkeleton
+            rows={6}
+            columns={canOperate ? 7 : 6}
+            compact={isCompact}
+            showToolbar={false}
+            className="border-0 shadow-none rounded-none"
+          />
         ) : filteredItems.length === 0 ? (
-          <div className="p-10 text-center space-y-1.5">
-            <div className="w-11 h-11 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-2">
-              <FlaticonIcon name="check-circle" variant="sr" size="lg" />
-            </div>
-            <p className="text-sm font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-              Tidak ada tunggakan PM pada rentang {dateWindow.label}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Semua jadwal Preventive Maintenance pada filter ini sudah selesai atau tidak ada jadwal jatuh tempo.
-            </p>
+          <div className="p-4">
+            <EmptyState
+              icon="check-circle"
+              title={`Tidak ada tunggakan PM pada rentang ${dateWindow.label}`}
+              description="Semua jadwal Preventive Maintenance pada filter ini sudah selesai atau tidak ada jadwal jatuh tempo."
+              secondaryActionLabel={
+                searchQuery.trim() || lokasiFilter !== 'Semua Lokasi' ? 'Reset Filter' : undefined
+              }
+              onSecondaryAction={
+                searchQuery.trim() || lokasiFilter !== 'Semua Lokasi'
+                  ? () => {
+                      setSearchQuery('');
+                      setLokasiFilter('Semua Lokasi');
+                    }
+                  : undefined
+              }
+              className="border-0 shadow-none"
+            />
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[calc(100vh-245px)] min-h-[380px] lenis-scroller">
-            <table className="w-full text-xs border-collapse">
+            <table className="w-full text-xs border-collapse tabular-nums">
               <thead className="sticky top-0 z-10 bg-slate-100 dark:bg-[#1e293b]">
                 <tr className="text-[#475569] dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/60">
                   <PmSortableTh
@@ -453,28 +478,28 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                     activeSort={sortState}
                     onSort={handleSort}
                     align="center"
-                    className="px-2.5 py-2 w-12"
+                    className={`${headerPad} w-12`}
                   />
                   <PmSortableTh
                     label="Tanggal Rencana"
                     sortKey="tanggal"
                     activeSort={sortState}
                     onSort={handleSort}
-                    className="px-2.5 py-2"
+                    className={headerPad}
                   />
                   <PmSortableTh
                     label="Mesin / Equipment"
                     sortKey="mesin"
                     activeSort={sortState}
                     onSort={handleSort}
-                    className="px-2.5 py-2"
+                    className={headerPad}
                   />
                   <PmSortableTh
                     label="Lokasi & Ruangan"
                     sortKey="lokasi"
                     activeSort={sortState}
                     onSort={handleSort}
-                    className="px-2.5 py-2"
+                    className={headerPad}
                   />
                   <PmSortableTh
                     label="Frekuensi"
@@ -482,7 +507,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                     activeSort={sortState}
                     onSort={handleSort}
                     align="center"
-                    className="px-2.5 py-2"
+                    className={headerPad}
                   />
                   <PmSortableTh
                     label="Status"
@@ -490,10 +515,10 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                     activeSort={sortState}
                     onSort={handleSort}
                     align="center"
-                    className="px-2.5 py-2"
+                    className={headerPad}
                   />
                   {canOperate && (
-                    <th className="text-right font-semibold px-2.5 py-2">Aksi</th>
+                    <th className={`text-right font-semibold ${headerPad}`}>Aksi</th>
                   )}
                 </tr>
               </thead>
@@ -503,11 +528,11 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                       key={item.planRow.planKey}
                       className="hover:bg-slate-50 dark:hover:bg-white/[0.025] transition-colors"
                     >
-                      <td className="px-2.5 py-1.5 text-center text-slate-500 dark:text-slate-400 tabular-nums">
+                      <td className={`${cellPad} text-center text-slate-500 dark:text-slate-400 tabular-nums`}>
                         {idx + 1}
                       </td>
-                      <td className="px-2.5 py-1.5 whitespace-nowrap">
-                        <span className="font-mono font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
+                      <td className={`${cellPad} whitespace-nowrap`}>
+                        <span className="mono-code font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                           {formatShortDateId(item.planRow.finalDateIso)}
                         </span>
                         <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
@@ -516,13 +541,13 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                             : `Lewat ${item.daysLate} hari`}
                         </span>
                       </td>
-                      <td className="px-2.5 py-1.5">
+                      <td className={cellPad}>
                         <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">{item.asset.asset_name}</p>
-                        <p className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
+                        <p className="mono-code text-amber-700 dark:text-amber-300">
                           {item.asset.asset_code}
                         </p>
                       </td>
-                      <td className="px-2.5 py-1.5">
+                      <td className={cellPad}>
                         <p className="text-slate-700 dark:text-slate-200 leading-snug">{item.asset.lokasi}</p>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400">
                           {item.roomDisplay}
@@ -531,10 +556,10 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                             : ''}
                         </p>
                       </td>
-                      <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
+                      <td className={`${cellPad} text-center whitespace-nowrap`}>
                         <StatusBadge tone="gold" icon={false} label={item.planRow.frekuensi} />
                       </td>
-                      <td className="px-2.5 py-1.5 text-center whitespace-nowrap">
+                      <td className={`${cellPad} text-center whitespace-nowrap`}>
                         {item.isToday ? (
                           <StatusBadge tone="info" dot label="Pending (Hari Ini)" />
                         ) : (
@@ -546,7 +571,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                         )}
                       </td>
                       {canOperate && (
-                        <td className="px-2.5 py-1.5 text-right whitespace-nowrap">
+                        <td className={`${cellPad} text-right whitespace-nowrap`}>
                           <button
                             type="button"
                             onClick={() =>

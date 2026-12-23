@@ -67,7 +67,9 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { LiveCameraCapture } from '../../components/ui/LiveCameraCapture';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
-import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { FormSkeleton } from '../../components/ui/Skeleton';
+import { StickyFormFooter, type ReadinessCheckItem } from '../../components/ui/StickyFormFooter';
+import { PhotoSlotCard } from '../../components/ui/PhotoSlotCard';
 
 interface Props {
   parentTab: WorkspaceTab;
@@ -1870,10 +1872,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
               )}
 
               {loadingItems ? (
-                <div className="space-y-3">
-                  <SkeletonCard />
-                  <SkeletonCard />
-                </div>
+                <FormSkeleton sections={2} fieldsPerSection={4} />
               ) : (
                 groupedItems.map((grp, grpIdx) => (
                   <div key={`${grp.zone}-${grp.group}-${grp.sub}-${grpIdx}`} className="space-y-3">
@@ -2049,7 +2048,7 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                                       updateEntry(item.id, { value: e.target.value })
                                     }
                                     placeholder={valObj.is_off ? 'OFF' : '—'}
-                                    className="luxury-input w-28 text-right font-bold text-base px-3 py-2 rounded-xl"
+                                    className="luxury-input w-28 text-right font-bold text-base tabular-nums px-3 py-2 rounded-xl"
                                   />
                                   <span className="text-xs font-semibold text-[#475569] dark:text-slate-400 w-9">
                                     {item.unit}
@@ -2130,35 +2129,39 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                             </div>
 
                             <div className="flex flex-col items-end gap-1 shrink-0">
-                              <div className="flex items-center gap-2">
-                                {valObj.photo_url && (
-                                  <a
-                                    href={valObj.photo_url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-xs text-amber-700 dark:text-amber-300 underline font-medium"
-                                  >
-                                    Lihat Foto
-                                  </a>
-                                )}
-                                <button
-                                  type="button"
+                              {valObj.photo_url ? (
+                                <PhotoSlotCard
+                                  slotLabel="Foto Kamera"
+                                  imageUrl={valObj.photo_url}
+                                  caption={`${item.name} (${item.group_name})`}
                                   disabled={valObj.is_off}
-                                  onClick={() => setCameraItem(item)}
-                                  className={`luxury-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
-                                    !valObj.is_off && !valObj.photo_url
-                                      ? 'bg-red-50 dark:bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300'
-                                      : 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-amber-800 dark:text-amber-300'
-                                  }`}
-                                >
-                                  <FlaticonIcon name="camera" variant="sr" size="sm" />
-                                  {valObj.photo_url ? 'Ulang Foto' : 'Ambil Foto Wajib'}
-                                </button>
-                              </div>
-                              {!valObj.is_off && !valObj.photo_url && (
-                                <span className="text-[10px] text-red-700 dark:text-[#FCA5A5]/90">
-                                  Pastikan foto fokus &amp; angka display/gauge terbaca jelas
-                                </span>
+                                  sizeClass="w-36 h-[84px]"
+                                  onUploadClick={() => setCameraItem(item)}
+                                  onRemove={() =>
+                                    updateEntry(item.id, { photo_url: '', photo_path: '' })
+                                  }
+                                />
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={valObj.is_off}
+                                    onClick={() => setCameraItem(item)}
+                                    className={`luxury-tactile flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
+                                      !valObj.is_off && !valObj.photo_url
+                                        ? 'bg-red-50 dark:bg-red-500/15 border-red-500/50 text-red-700 dark:text-red-300'
+                                        : 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 hover:bg-amber-100 dark:hover:bg-[#f59e0b]/25 text-amber-800 dark:text-amber-300'
+                                    }`}
+                                  >
+                                    <FlaticonIcon name="camera" variant="sr" size="sm" />
+                                    Ambil Foto Wajib
+                                  </button>
+                                  {!valObj.is_off && (
+                                    <span className="text-[10px] text-red-700 dark:text-[#FCA5A5]/90">
+                                      Pastikan foto fokus &amp; angka display/gauge terbaca jelas
+                                    </span>
+                                  )}
+                                </>
                               )}
                             </div>
                           </div>
@@ -2168,6 +2171,96 @@ export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSectio
                   </div>
                 ))
               )}
+
+              {/* Sticky Bottom Action Bar + Indikator Kesiapan Real-Time */}
+              {!loadingItems && displayedItems.length > 0 && (() => {
+                const nonOffItems = displayedItems.filter((it) => !formValues[it.id]?.is_off);
+                const photoFilled = nonOffItems.filter((it) =>
+                  Boolean(formValues[it.id]?.photo_url?.trim())
+                ).length;
+                const abnormalNow = displayedItems.filter((it) => {
+                  const e = formValues[it.id];
+                  if (!e || e.is_off) return false;
+                  return (
+                    resolveMonitoringAbnormalStatus(it, e.value, e.is_off, e.manual_status) ===
+                    'ABNORMAL'
+                  );
+                }).length;
+
+                const suhuChecks: ReadinessCheckItem[] = [
+                  ...(!practiceMode
+                    ? [
+                        {
+                          id: 'pic-suhu',
+                          label: picSuhuId ? 'PIC Suhu' : 'PIC Suhu kosong',
+                          tone: (picSuhuId ? 'done' : 'warning') as ReadinessCheckItem['tone'],
+                        },
+                        {
+                          id: 'pic-energi',
+                          label: picEnergiId ? 'PIC Energi' : 'PIC Energi kosong',
+                          tone: (picEnergiId ? 'done' : 'warning') as ReadinessCheckItem['tone'],
+                        },
+                      ]
+                    : [
+                        {
+                          id: 'mode',
+                          label: 'Mode Latihan',
+                          tone: 'info' as const,
+                        },
+                      ]),
+                  {
+                    id: 'points',
+                    label: `Titik ${filledCompleteCount}/${displayedItems.length}`,
+                    tone: filledCompleteCount === displayedItems.length ? 'done' : 'warning',
+                  },
+                  {
+                    id: 'photos',
+                    label: `Foto ${photoFilled}/${nonOffItems.length}`,
+                    tone: photoFilled === nonOffItems.length ? 'done' : 'warning',
+                  },
+                  ...(abnormalNow > 0
+                    ? [
+                        {
+                          id: 'abn',
+                          label: `${abnormalNow} Abnormal`,
+                          tone: 'warning' as const,
+                        },
+                      ]
+                    : []),
+                ];
+
+                return (
+                  <StickyFormFooter
+                    className="mt-4"
+                    checks={suhuChecks}
+                    actions={
+                      <>
+                        {!practiceMode && (
+                          <TactileButton
+                            variant="secondary"
+                            onClick={() => void saveMonitoringDraftNow(false)}
+                            disabled={savingDraft}
+                            icon="clock"
+                            className="px-3.5 py-2 text-xs"
+                          >
+                            {savingDraft ? 'Menyimpan Draft...' : 'Simpan Draft'}
+                          </TactileButton>
+                        )}
+                        <TactileButton
+                          variant="gold"
+                          onClick={handleSaveAll}
+                          disabled={submitBatch.isPending}
+                          icon="disk"
+                          iconVariant="sr"
+                          className="px-5 py-2 text-xs font-bold"
+                        >
+                          {submitBatch.isPending ? 'Menyimpan...' : 'Simpan Batch'}
+                        </TactileButton>
+                      </>
+                    }
+                  />
+                );
+              })()}
             </div>
           )}
         </div>

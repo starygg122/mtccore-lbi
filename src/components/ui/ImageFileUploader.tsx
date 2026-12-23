@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 import { processImageFile } from '../../utils/imageProcessor';
 import { withUploadGuard } from '../../stores/useUploadGuardStore';
 import { FlaticonIcon } from './FlaticonIcon';
-import { TactileButton } from './MotionPrimitives';
+import { PhotoSlotCard } from './PhotoSlotCard';
 
 export interface ImageUploadResult {
   bucket: 'cmms-attachments';
@@ -16,6 +16,8 @@ interface ImageFileUploaderProps {
   filePrefix?: string;
   currentUrl?: string;
   disabled?: boolean;
+  compact?: boolean;
+  required?: boolean;
   onUploaded: (result: ImageUploadResult) => void;
   onClear?: () => void;
 }
@@ -30,6 +32,8 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
   filePrefix = 'attachment',
   currentUrl,
   disabled = false,
+  compact = true,
+  required = false,
   onUploaded,
   onClear,
 }) => {
@@ -95,7 +99,7 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-1.5">
       <input
         ref={inputRef}
         type="file"
@@ -105,55 +109,22 @@ export const ImageFileUploader: React.FC<ImageFileUploaderProps> = ({
         className="hidden"
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        {!disabled && (
-          <TactileButton
-            variant="obsidian"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-            icon={busy ? 'refresh' : 'upload'}
-            className="px-3.5 py-2 text-xs"
-          >
-            {stageLabel === 'compressing'
-              ? 'Mengompres & watermark...'
-              : stageLabel === 'uploading'
-              ? 'Mengunggah...'
-              : label}
-          </TactileButton>
-        )}
-
-        {busy && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-            <FlaticonIcon name="refresh" spin size="xs" />
-            <span>{stageLabel === 'compressing' ? 'Memproses gambar...' : 'Menyimpan ke server...'}</span>
-          </span>
-        )}
-
-        {!disabled && currentUrl && onClear && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="luxury-tactile px-3 py-2 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/30 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/20 cursor-pointer flex items-center gap-1"
-          >
-            <FlaticonIcon name="trash" size="xs" /> Hapus Foto
-          </button>
-        )}
-      </div>
+      <PhotoSlotCard
+        slotLabel={label}
+        imageUrl={currentUrl || null}
+        busy={busy}
+        busyText={stageLabel === 'compressing' ? 'Mengompres...' : 'Mengunggah...'}
+        disabled={disabled}
+        required={required}
+        sizeClass={compact ? 'h-[112px] sm:h-[124px]' : 'h-[144px] sm:h-[164px]'}
+        onUploadClick={() => inputRef.current?.click()}
+        onRemove={onClear}
+      />
 
       {errorMsg && (
         <p className="text-[11px] font-medium text-red-700 dark:text-red-300 flex items-center gap-1">
           <FlaticonIcon name="triangle-warning" variant="sr" size="xs" /> {errorMsg}
         </p>
-      )}
-
-      {currentUrl ? (
-        <img
-          src={currentUrl}
-          alt="Lampiran gambar"
-          className="max-h-52 rounded-xl border border-slate-200 dark:border-slate-700/60 object-contain bg-black"
-        />
-      ) : (
-        <p className="text-[11px] text-slate-500 dark:text-slate-400">Belum ada foto terlampir.</p>
       )}
     </div>
   );

@@ -57,15 +57,27 @@ export const TabScrollContainer: React.FC<TabScrollContainerProps> = React.memo(
 
     useEffect(() => {
       isActiveRef.current = isActive;
+      const wrapper = wrapperRef.current;
+      const syncScrollShadow = () => {
+        if (!isActiveRef.current || typeof document === 'undefined') return;
+        const root = document.querySelector('[data-workspace-root="true"]');
+        if (!root) return;
+        const scrolled = !disableScroll && Boolean(wrapper && wrapper.scrollTop > 4);
+        root.setAttribute('data-scrolled', scrolled ? 'true' : 'false');
+      };
+
+      syncScrollShadow();
+
       if (disableScroll) return;
       const lenis = lenisRef.current;
-      const wrapper = wrapperRef.current;
       if (!lenis || !wrapper) return;
 
       if (!isActive) {
         lenis.stop();
         return;
       }
+
+      wrapper.addEventListener('scroll', syncScrollShadow, { passive: true });
 
       lenis.start();
       lenis.resize();
@@ -87,6 +99,7 @@ export const TabScrollContainer: React.FC<TabScrollContainerProps> = React.memo(
       ro.observe(wrapper);
 
       return () => {
+        wrapper.removeEventListener('scroll', syncScrollShadow);
         ro.disconnect();
         cancelAnimationFrame(resizeRaf);
         cancelAnimationFrame(rafId);

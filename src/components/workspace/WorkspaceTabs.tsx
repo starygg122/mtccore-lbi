@@ -394,16 +394,16 @@ export const WorkspaceTabs: React.FC = () => {
   return (
     <div
       data-workspace-main="true"
-      className="flex-1 flex flex-col min-w-0 bg-[#f8fafc] dark:bg-[#0f172a]"
+      className="flex-1 flex flex-col min-w-0 bg-[var(--theme-canvas)]"
     >
-      {/* Zona 2 — Top Tab Bar (0ms Instant Switch, Dual-Theme, Hidden in Print) */}
+      {/* Zona 2 — Top Tab Bar (0ms Instant Switch, Glassmorphism, Dual-Theme, Hidden in Print) */}
       <div
         data-app-tabbar="true"
         onScroll={() => {
           setHoveredTabTooltip(null);
           setContextMenu(null);
         }}
-        className="print:hidden no-print bg-slate-100/90 dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-2.5 py-1 flex items-center gap-1 overflow-x-auto select-none shrink-0"
+        className="print:hidden no-print bg-slate-100/80 dark:bg-[#0b1220]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-2.5 py-1 flex items-center gap-1 overflow-x-auto select-none shrink-0 z-20 transition-shadow duration-150"
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
@@ -680,7 +680,7 @@ export const WorkspaceTabs: React.FC = () => {
       {/* Keep-Alive Render Container */}
       <div
         data-keepalive-host="true"
-        className="flex-1 relative overflow-hidden bg-[#f8fafc] dark:bg-[#0f172a]"
+        className="flex-1 relative overflow-hidden bg-[var(--theme-canvas)]"
       >
         {tabs.map((tab) => (
           <WorkspaceTabPane

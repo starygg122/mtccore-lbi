@@ -1,8 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { SkeletonTableRows } from './SkeletonShimmer';
+import { SkeletonTableRows } from './Skeleton';
 import { EmptyState } from './EmptyState';
 import { FlaticonIcon, type FlaticonName } from './FlaticonIcon';
+import { TableDensityToggle } from './TableDensityToggle';
+import {
+  getDensityCellClasses,
+  getDensityHeaderClasses,
+  useEffectiveTableDensity,
+  type TableDensity,
+} from '../../stores/useTableDensityStore';
 import { naturalCompare } from '../../utils/pmNaturalSort';
 
 export interface VirtualColumn<T> {
@@ -33,6 +40,9 @@ interface VirtualTableProps<T> {
   defaultViewMode?: 'page' | 'scroll';
   defaultPageSize?: number;
   showTableControls?: boolean;
+  showDensityToggle?: boolean;
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
 }
 
 const NON_DATA_COLUMN_KEYS = new Set([
@@ -116,6 +126,7 @@ interface TableRowItemProps<T> {
   row: T;
   rowIndex: number;
   visibleColumns: VirtualColumn<T>[];
+  density: TableDensity;
   onRowClick?: (row: T) => void;
   measureRef?: (node: HTMLTableRowElement | null) => void;
   dataIndex?: number;
@@ -125,10 +136,12 @@ function TableRowInner<T>({
   row,
   rowIndex,
   visibleColumns,
+  density,
   onRowClick,
   measureRef,
   dataIndex,
 }: TableRowItemProps<T>) {
+  const cellPad = getDensityCellClasses(density);
   return (
     <tr
       data-index={dataIndex}
@@ -143,7 +156,7 @@ function TableRowInner<T>({
       {visibleColumns.map((col) => (
         <td
           key={col.key}
-          className={`py-2 px-3 ${NON_DATA_COLUMN_KEYS.has(col.key) ? 'print:hidden' : ''} ${
+          className={`${cellPad} ${NON_DATA_COLUMN_KEYS.has(col.key) ? 'print:hidden' : ''} ${
             col.align === 'right'
               ? 'text-right'
               : col.align === 'center'
@@ -179,7 +192,12 @@ function VirtualTableInner<T>({
   defaultViewMode = 'page',
   defaultPageSize = 15,
   showTableControls = true,
+  showDensityToggle = true,
+  emptyActionLabel,
+  onEmptyAction,
 }: VirtualTableProps<T>) {
+  const { density, isCompact } = useEffectiveTableDensity();
+  const headerPad = getDensityHeaderClasses(density);
   const parentRef = useRef<HTMLDivElement | null>(null);
   const colMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -273,10 +291,12 @@ function VirtualTableInner<T>({
     return processedData.slice(start, start + safePageSize);
   }, [processedData, isPrinting, viewMode, clampedPage, safePageSize]);
 
+  const effectiveEstimateRowHeight = isCompact ? Math.min(32, estimateRowHeight) : estimateRowHeight;
+
   const rowVirtualizer = useVirtualizer({
     count: displayData.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => estimateRowHeight,
+    estimateSize: () => effectiveEstimateRowHeight,
     overscan: 8,
   });
 
@@ -353,7 +373,7 @@ function VirtualTableInner<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
-            <SkeletonTableRows rows={skeletonRows} columns={visibleColumns.length} />
+            <SkeletonTableRows rows={skeletonRows} columns={visibleColumns.length} compact={isCompact} />
           </tbody>
         </table>
       </div>
@@ -366,6 +386,8 @@ function VirtualTableInner<T>({
         icon={emptyIcon}
         title={emptyTitle}
         description={emptyDescription}
+        actionLabel={emptyActionLabel}
+        onAction={onEmptyAction}
         className={className}
       />
     );
@@ -481,6 +503,8 @@ function VirtualTableInner<T>({
                 : ''}
             </span>
 
+            {showDensityToggle && <TableDensityToggle />}
+
             {/* Pilih Kolom */}
             <div ref={colMenuRef} className="relative">
               <button
@@ -553,7 +577,7 @@ function VirtualTableInner<T>({
                   <th
                     key={col.key}
                     style={col.width ? { width: col.width } : undefined}
-                    className={`py-2 px-3 font-semibold whitespace-nowrap align-top ${
+                    className={`${headerPad} font-semibold whitespace-nowrap align-top ${
                       NON_DATA_COLUMN_KEYS.has(col.key) ? 'print:hidden' : ''
                     } ${
                       col.align === 'right'
@@ -698,6 +722,7 @@ function VirtualTableInner<T>({
                       row={row}
                       rowIndex={vRow.index}
                       dataIndex={vRow.index}
+                      density={density}
                       measureRef={rowVirtualizer.measureElement}
                       visibleColumns={visibleColumns}
                       onRowClick={onRowClick}
@@ -715,11 +740,24 @@ function VirtualTableInner<T>({
               </>
             ) : displayData.length === 0 ? (
               <tr>
-                <td
-                  colSpan={visibleColumns.length}
-                  className="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
-                >
-                  Tidak ada baris sesuai filter
+                <td colSpan={visibleColumns.length} className="p-4">
+                  <EmptyState
+                    compact
+                    icon="search"
+                    title="Tidak ada baris sesuai filter"
+                    description="Ubah kata kunci filter kolom untuk melihat data lainnya."
+                    actionLabel={activeColFilterEntries.length > 0 ? 'Reset Filter' : undefined}
+                    actionIcon="refresh"
+                    onAction={
+                      activeColFilterEntries.length > 0
+                        ? () => {
+                            setColFilters({});
+                            setOpenFilterKey(null);
+                            setCurrentPage(1);
+                          }
+                        : undefined
+                    }
+                  />
                 </td>
               </tr>
             ) : (
@@ -728,6 +766,7 @@ function VirtualTableInner<T>({
                   key={getRowKey(row, pageStartIdx + idx)}
                   row={row}
                   rowIndex={pageStartIdx + idx}
+                  density={density}
                   visibleColumns={visibleColumns}
                   onRowClick={onRowClick}
                 />

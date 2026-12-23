@@ -507,7 +507,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                       }
                     }}
                     title={`${pmAlertCount} jadwal PM H-2 s/d Hari Ini`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-600 text-white hover:bg-rose-500"
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-rose-600 text-white hover:bg-rose-500 badge-soft-pulse"
                   >
                     {pmAlertCount}
                   </span>
@@ -528,7 +528,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                       }
                     }}
                     title={`${outstandingCount} Outstanding Activity aktif`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis"
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums mieruka-pill-kritis badge-soft-pulse"
                   >
                     {outstandingCount}
                   </span>
@@ -557,7 +557,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                 {sub.moduleKey === 'sys_devices' && pendingDevicesCount > 0 && (
                   <span
                     title={`${pendingDevicesCount} perangkat menunggu approval`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white badge-soft-pulse"
                   >
                     {pendingDevicesCount}
                   </span>
@@ -565,7 +565,7 @@ const FloatingGroupPopover: React.FC<FloatingGroupPopoverProps> = ({
                 {sub.moduleKey === 'gdk_new_item_pr' && pendingNewItemPrCount > 0 && (
                   <span
                     title={`${pendingNewItemPrCount} permintaan barang baru`}
-                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white"
+                    className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold tabular-nums bg-red-600 text-white badge-soft-pulse"
                   >
                     {pendingNewItemPrCount}
                   </span>
@@ -702,6 +702,8 @@ export const SidebarPopover: React.FC = React.memo(() => {
   const [hoveredRail, setHoveredRail] = useState<{
     id: string;
     label: string;
+    badgeCount: number;
+    badgeTone?: 'critical' | 'amber';
     top: number;
   } | null>(null);
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
@@ -812,9 +814,26 @@ export const SidebarPopover: React.FC = React.memo(() => {
                   (activeTab && grp.extraModuleKeys?.includes(activeTab.moduleKey))
               );
           const isAccOpen = isSidebarExpanded && expandedAccordionId === grp.id;
+          const groupBadgeCount =
+            grp.id === 'grp-maintenance'
+              ? outstandingCount + outstandingWoCount + pmAlertCount
+              : grp.id === 'grp-sistem'
+                ? pendingDevicesCount
+                : grp.id === 'grp-gudangku'
+                  ? pendingNewItemPrCount
+                  : 0;
+          const isGroupBadgeCritical = groupBadgeCount > 0;
 
           return (
             <div key={grp.id} className="relative w-full shrink-0">
+              {/* Active Accent Bar menempel di sisi kiri rail untuk grup menu aktif */}
+              {isGroupActive && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-2 top-1.5 bottom-1.5 w-1 rounded-r-full bg-amber-500 dark:bg-amber-400 z-10"
+                />
+              )}
+
               <button
                 type="button"
                 onMouseEnter={(e) => {
@@ -828,6 +847,8 @@ export const SidebarPopover: React.FC = React.memo(() => {
                     setHoveredRail({
                       id: grp.id,
                       label: grp.label,
+                      badgeCount: groupBadgeCount,
+                      badgeTone: isGroupBadgeCritical ? 'critical' : undefined,
                       top: rect.top + rect.height / 2,
                     });
                   }
@@ -877,7 +898,7 @@ export const SidebarPopover: React.FC = React.memo(() => {
                     outstandingCount + outstandingWoCount + pmAlertCount > 0 && (
                       <span
                         title={`${outstandingCount} Outstanding Activity · ${outstandingWoCount} Outstanding WO · ${pmAlertCount} PM`}
-                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center badge-soft-pulse"
                       >
                         {outstandingCount + outstandingWoCount + pmAlertCount > 99
                           ? '99+'
@@ -887,7 +908,7 @@ export const SidebarPopover: React.FC = React.memo(() => {
                   {!isSidebarExpanded && grp.id === 'grp-sistem' && pendingDevicesCount > 0 && (
                     <span
                       title={`${pendingDevicesCount} perangkat menunggu approval`}
-                      className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                      className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center badge-soft-pulse"
                     >
                       {pendingDevicesCount > 99 ? '99+' : pendingDevicesCount}
                     </span>
@@ -897,7 +918,7 @@ export const SidebarPopover: React.FC = React.memo(() => {
                     pendingNewItemPrCount > 0 && (
                       <span
                         title={`${pendingNewItemPrCount} permintaan barang baru`}
-                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center"
+                        className="absolute top-1 right-1 min-w-4 h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-mono font-bold tabular-nums flex items-center justify-center badge-soft-pulse"
                       >
                         {pendingNewItemPrCount > 99 ? '99+' : pendingNewItemPrCount}
                       </span>
@@ -1041,17 +1062,30 @@ export const SidebarPopover: React.FC = React.memo(() => {
         })}
       </nav>
 
-      {/* Portaled Rail Hover Tooltip (Instant 0ms) */}
+      {/* Portaled Rail Hover Tooltip (Instant 0ms, Zero-Clipping + Info Badge) */}
       {typeof document !== 'undefined' &&
         !isSidebarExpanded &&
         hoveredRail &&
         openGroupId !== hoveredRail.id &&
         createPortal(
           <div
+            role="tooltip"
             style={{ top: hoveredRail.top, transform: 'translateY(-50%)' }}
-            className="pointer-events-none select-none fixed left-14 ml-2 z-[80] px-2.5 py-1 rounded-md bg-[#0f172a] dark:bg-[#1e293b] border border-slate-700 shadow-lg text-xs font-medium text-[#f8fafc] whitespace-nowrap"
+            className="print:hidden pointer-events-none select-none fixed left-14 ml-2.5 z-[80] px-2.5 py-1.5 rounded-lg bg-[#0f172a] dark:bg-[#1e293b] border border-slate-700/90 shadow-lg text-xs font-medium text-[#f8fafc] whitespace-nowrap flex items-center gap-1.5"
           >
-            {hoveredRail.label}
+            <span
+              aria-hidden="true"
+              className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 rotate-45 bg-[#0f172a] dark:bg-[#1e293b] border-l border-b border-slate-700/90"
+            />
+            <span>{hoveredRail.label}</span>
+            {hoveredRail.badgeCount > 0 && (
+              <>
+                <span className="text-slate-400">•</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-mono font-bold tabular-nums leading-none">
+                  {hoveredRail.badgeCount > 99 ? '99+' : hoveredRail.badgeCount}
+                </span>
+              </>
+            )}
           </div>,
           document.body
         )}

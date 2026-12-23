@@ -19,9 +19,11 @@ import {
 } from './hooks/useDeepLinkRouter';
 import { useTabStore } from './stores/useTabStore';
 import { useThemeSystemListener } from './stores/useThemeStore';
+import { useTableDensityStore } from './stores/useTableDensityStore';
 import { attachZustandQueryCacheBridge, useQueryCacheStore } from './stores/useQueryCacheStore';
 import { preloadCoreModulesOnIdle } from './lib/modulePreloader';
 import { ThemeSwitcher } from './components/ui/ThemeSwitcher';
+import { ImageLightbox } from './components/ui/ImageLightbox';
 import { useGlobalPrintLightModeGuard } from './components/ui/PrintHeader';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { AccountMenu } from './components/auth/AccountMenu';
@@ -122,6 +124,10 @@ const AuthenticatedWorkspace: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    useTableDensityStore.getState().syncForUser(currentUser?.id);
+  }, [currentUser?.id]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.has('lbi_monitor')) {
@@ -140,12 +146,13 @@ const AuthenticatedWorkspace: React.FC = () => {
   return (
     <div
       data-workspace-root="true"
-      className="h-dvh w-full overflow-hidden flex flex-col bg-[#f8fafc] dark:bg-[#0f172a] text-[#0f172a] dark:text-[#f8fafc]"
+      data-scrolled="false"
+      className="h-dvh w-full overflow-hidden flex flex-col bg-[var(--theme-canvas)] text-[#0f172a] dark:text-[#f8fafc]"
     >
-      {/* Compact Top Application Header */}
+      {/* Compact Top Application Header (Sticky Glassmorphism) */}
       <header
         data-app-navbar="true"
-        className="print:hidden no-print h-11 bg-white dark:bg-[#0b1220] border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 min-w-0"
+        className="print:hidden no-print h-11 bg-white/85 dark:bg-[#0b1220]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 z-30 min-w-0 transition-shadow duration-150"
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="font-semibold text-xs text-[#0f172a] dark:text-[#f8fafc] truncate">
@@ -235,7 +242,7 @@ const AuthenticatedWorkspace: React.FC = () => {
             <span
               className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold tabular-nums leading-none ${
                 shiftPmAlerts.count > 0
-                  ? 'bg-rose-600 text-white'
+                  ? 'bg-rose-600 text-white badge-soft-pulse'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
               }`}
             >
@@ -575,6 +582,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <QueryClientProvider client={queryClient}>
         <VersionUpdateToast />
+        <ImageLightbox />
         <WorkspaceShell />
       </QueryClientProvider>
     </MotionConfig>

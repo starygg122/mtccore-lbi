@@ -46,6 +46,10 @@ import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge'
 import { ImageFileUploader } from '../../components/ui/ImageFileUploader';
 import { QuickSnippetChips } from '../../components/ui/QuickSnippetChips';
 import { SignatureCanvas } from '../../components/ui/SignatureCanvas';
+import { StickyFormFooter, type ReadinessCheckItem } from '../../components/ui/StickyFormFooter';
+import { SelectionCard } from '../../components/ui/SelectionCard';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { MonoCode } from '../../components/ui/MonoCode';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import {
@@ -1420,25 +1424,40 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Prioritas</label>
-                    <SearchableSelect
-                      value={newPriority}
-                      onChange={(val) => {
-                        setNewPriority(val as WoPriority);
-                        setInputDirty(true);
-                      }}
-                      className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:col-span-2">
+                  <div className="md:col-span-2">
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">
+                      Prioritas Work Order
+                    </label>
+                    <div
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                      role="radiogroup"
+                      aria-label="Prioritas Work Order"
                     >
-                      <option value="Low">Low</option>
-                      <option value="Medium">Medium</option>
-                      <option value="High">High</option>
-                      <option value="Critical">Critical</option>
-                    </SearchableSelect>
+                      {(
+                        [
+                          { val: 'Low', tone: 'sky' },
+                          { val: 'Medium', tone: 'amber' },
+                          { val: 'High', tone: 'red' },
+                          { val: 'Critical', tone: 'red' },
+                        ] as const
+                      ).map((opt) => (
+                        <SelectionCard
+                          key={opt.val}
+                          compact
+                          selected={newPriority === opt.val}
+                          tone={opt.tone}
+                          title={opt.val}
+                          onClick={() => {
+                            setNewPriority(opt.val);
+                            setInputDirty(true);
+                          }}
+                        />
+                      ))}
+                    </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Target Selesai</label>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1.5">Target Selesai</label>
                     <input
                       type="date"
                       value={newTargetSelesai}
@@ -1593,18 +1612,22 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
               {/* Area Foto Permohonan (Foto 1 Wajib, Foto 2 Opsional -> Auto-Center jika kosong) */}
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Area Foto Permohonan (FR.PMT.13 — Foto 1 Wajib, Foto 2 Opsional)
-                </p>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  <div className="bg-slate-100 dark:bg-[#1e293b] rounded-2xl border border-amber-400/60 dark:border-[#f59e0b]/40 p-4 space-y-2.5">
-                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                      FOTO 1 <span className="text-rose-600 dark:text-rose-400">* (Wajib)</span>
-                    </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                    <span>Area Foto Permohonan</span>
+                    <MonoCode pill>FR.PMT.13</MonoCode>
+                  </p>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {(newFotoUrl ? 1 : 0) + (newFoto2Url ? 1 : 0)}/2 Foto
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 dark:bg-[#1e293b]/70 rounded-xl border border-amber-400/50 dark:border-[#f59e0b]/40 p-3 space-y-2">
                     <ImageFileUploader
-                      label="Unggah Foto 1 Permohonan"
+                      label="Foto 1 Permohonan"
                       filePrefix="wo_req_foto1"
                       currentUrl={newFotoUrl}
+                      required
                       onUploaded={(r) => {
                         setNewFotoPath(r.storagePath);
                         setNewFotoUrl(r.publicUrl);
@@ -1622,17 +1645,14 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         setNewFoto1Caption(e.target.value);
                         setInputDirty(true);
                       }}
-                      placeholder="Keterangan Foto 1 (contoh: Motor conveyor overheat & belt kendur)"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      placeholder="Keterangan Foto 1 (mis. Motor overheat)..."
+                      className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-[11px]"
                     />
                   </div>
 
-                  <div className="bg-slate-100 dark:bg-[#1e293b] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-2.5">
-                    <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                      FOTO 2 <span className="text-[#475569] dark:text-slate-400 font-normal">(Opsional — otomatis center jika kosong)</span>
-                    </p>
+                  <div className="bg-slate-50 dark:bg-[#1e293b]/70 rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2">
                     <ImageFileUploader
-                      label="Unggah Foto 2 Permohonan (Opsional)"
+                      label="Foto 2 (Opsional)"
                       filePrefix="wo_req_foto2"
                       currentUrl={newFoto2Url}
                       onUploaded={(r) => {
@@ -1652,8 +1672,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                         setNewFoto2Caption(e.target.value);
                         setInputDirty(true);
                       }}
-                      placeholder="Keterangan Foto 2 (opsional)"
-                      className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      placeholder="Keterangan Foto 2 (opsional)..."
+                      className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-[11px]"
                     />
                   </div>
                 </div>
@@ -1705,18 +1725,57 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                 </div>
               </div>
 
-              <div className="flex justify-end pt-2">
-                <TactileButton
-                  type="submit"
-                  variant="gold"
-                  disabled={createWoFr13.isPending}
-                  icon="disk"
-                  iconVariant="sr"
-                  className="px-5 py-2.5 text-xs"
-                >
-                  {createWoFr13.isPending ? 'Menyimpan WO...' : 'Kirim Work Order (FR.PMT.13)'}
-                </TactileButton>
-              </div>
+              {(() => {
+                const hasTargetObj = Boolean(newAssetId || newObjekNonMesin.trim());
+                const hasProblem = Boolean(newProblem.trim());
+                const hasFoto1 = Boolean(newFotoUrl);
+                const hasPemohonSig = Boolean(newSigPemohon.name.trim() && newSigPemohon.signature_url);
+                const woChecks: ReadinessCheckItem[] = [
+                  {
+                    id: 'obj',
+                    label: hasTargetObj ? 'Mesin/Objek' : 'Mesin/Objek kosong',
+                    tone: hasTargetObj ? 'done' : 'warning',
+                  },
+                  {
+                    id: 'problem',
+                    label: hasProblem ? 'Keluhan' : 'Keluhan kosong',
+                    tone: hasProblem ? 'done' : 'warning',
+                  },
+                  {
+                    id: 'foto',
+                    label: `Foto ${(newFotoUrl ? 1 : 0) + (newFoto2Url ? 1 : 0)}/2`,
+                    tone: hasFoto1 ? 'done' : 'warning',
+                  },
+                  {
+                    id: 'sig',
+                    label: hasPemohonSig ? 'TTD Pemohon' : 'TTD Pemohon',
+                    tone: hasPemohonSig ? 'done' : 'pending',
+                  },
+                  {
+                    id: 'prio',
+                    label: `Prioritas: ${newPriority}`,
+                    tone: newPriority === 'Critical' || newPriority === 'High' ? 'warning' : 'info',
+                  },
+                ];
+
+                return (
+                  <StickyFormFooter
+                    checks={woChecks}
+                    actions={
+                      <TactileButton
+                        type="submit"
+                        variant="gold"
+                        disabled={createWoFr13.isPending}
+                        icon="disk"
+                        iconVariant="sr"
+                        className="px-5 py-2 text-xs"
+                      >
+                        {createWoFr13.isPending ? 'Menyimpan WO...' : 'Simpan WO (FR.PMT.13)'}
+                      </TactileButton>
+                    }
+                  />
+                );
+              })()}
             </form>
           )}
 
@@ -1763,9 +1822,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                   </div>
                 ))}
               {counts.approval === 0 && (
-                <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                  Tidak ada Work Order yang menunggu persetujuan.
-                </div>
+                <EmptyState
+                  icon="shield-check"
+                  title="Tidak ada WO menunggu persetujuan"
+                  description="Semua pengajuan Work Order telah ditinjau atau belum ada permohonan baru."
+                />
               )}
             </div>
           )}
@@ -2335,18 +2396,23 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
                       {/* 6 Slot Foto Pelaksanaan (Before 1-2, Action 1-2, After 1-2) */}
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          Area Foto Pelaksanaan (Auto-Collapse di PDF jika Foto 2 opsional kosong)
-                        </p>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            Area Foto Pelaksanaan (Auto-Collapse di PDF jika Foto 2 opsional kosong)
+                          </p>
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                            {Object.values(execPhotos).filter((p) => Boolean(p.url)).length}/6 Foto
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                           {(
                             [
-                              { slot: 'before_1', label: 'Before FOTO 1', required: true },
-                              { slot: 'before_2', label: 'Before Foto 2', required: false },
-                              { slot: 'action_1', label: 'Action Foto 1', required: true },
-                              { slot: 'action_2', label: 'Action Foto 2', required: false },
-                              { slot: 'after_1', label: 'After Foto 1', required: true },
-                              { slot: 'after_2', label: 'After Foto 2', required: false },
+                              { slot: 'before_1', label: 'Before 1', required: true },
+                              { slot: 'before_2', label: 'Before 2', required: false },
+                              { slot: 'action_1', label: 'Action 1', required: true },
+                              { slot: 'action_2', label: 'Action 2', required: false },
+                              { slot: 'after_1', label: 'After 1', required: true },
+                              { slot: 'after_2', label: 'After 2', required: false },
                             ] as const
                           ).map((cfg) => {
                             const cur = execPhotos[cfg.slot] || {
@@ -2357,24 +2423,15 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                             return (
                               <div
                                 key={cfg.slot}
-                                className={`bg-white dark:bg-[#152033] rounded-2xl border ${
-                                  cfg.required ? 'border-amber-400/60 dark:border-[#f59e0b]/40' : 'border-slate-200 dark:border-slate-700/60'
-                                } p-3 space-y-2`}
+                                className={`bg-white dark:bg-[#152033] rounded-xl border ${
+                                  cfg.required ? 'border-amber-400/50 dark:border-[#f59e0b]/40' : 'border-slate-200 dark:border-slate-700/60'
+                                } p-2 space-y-1.5`}
                               >
-                                <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                                  {cfg.label}{' '}
-                                  {cfg.required ? (
-                                    <span className="text-rose-600 dark:text-rose-400">*</span>
-                                  ) : (
-                                    <span className="text-[10px] text-[#475569] dark:text-slate-400 font-normal">
-                                      (Opsional)
-                                    </span>
-                                  )}
-                                </p>
                                 <ImageFileUploader
-                                  label={`Unggah ${cfg.label}`}
+                                  label={cfg.label}
                                   filePrefix={`wo_${cfg.slot}_${execTarget.wo_number}`}
                                   currentUrl={cur.url}
+                                  required={cfg.required}
                                   onUploaded={(r) =>
                                     setExecPhotos((prev) => ({
                                       ...prev,
@@ -2402,7 +2459,7 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                                     }))
                                   }
                                   placeholder={`Keterangan ${cfg.label}`}
-                                  className="luxury-input w-full px-2.5 py-1.5 rounded-lg text-[11px]"
+                                  className="luxury-input w-full px-2 py-1 rounded-lg text-[11px]"
                                 />
                               </div>
                             );

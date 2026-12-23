@@ -32,6 +32,8 @@ import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge, MierukaStatusTone } from '../../components/ui/StatusBadge';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
@@ -614,7 +616,18 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                     </div>
                   ))}
                   {logs.length === 0 && (
-                    <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">Belum ada data Activity.</p>
+                    <EmptyState
+                      compact
+                      icon="memo-pad"
+                      title="Belum ada data Activity"
+                      description="Mulai catat aktivitas perawatan atau perbaikan shift di menu Input Logbook."
+                      actionLabel={canOperate && inputPerm.view && inputPerm.create ? 'Input Activity Baru' : undefined}
+                      onAction={
+                        canOperate && inputPerm.view && inputPerm.create
+                          ? () => setSecView('input')
+                          : undefined
+                      }
+                    />
                   )}
                 </div>
               </div>
@@ -742,13 +755,14 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                     </button>
                   </div>
                   {isLoadingDeletedLogs ? (
-                    <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
-                      Memuat arsip Data Terhapus...
-                    </div>
+                    <CardGridSkeleton count={3} lines={2} colsClass="grid-cols-1" />
                   ) : deletedLogs.length === 0 ? (
-                    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-8 text-center text-xs text-[#475569] dark:text-slate-400">
-                      Belum ada History Logbook yang terhapus.
-                    </div>
+                    <EmptyState
+                      compact
+                      icon="trash"
+                      title="Belum ada History Logbook yang terhapus"
+                      description="Logbook yang dihapus secara lunak (soft delete) akan muncul di arsip ini."
+                    />
                   ) : (
                     <div className="space-y-2.5">
                       {deletedLogs.map((log) => (
@@ -799,6 +813,35 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
                   isLoading={isLoading}
                   emptyIcon="memo-pad"
                   emptyTitle="Belum ada riwayat Activity FR.PMT.43-00"
+                  emptyDescription={
+                    search.trim() ||
+                    filterBagian !== 'all' ||
+                    filterCompletion !== 'all' ||
+                    filterApproval !== 'all'
+                      ? 'Tidak ada logbook yang cocok dengan filter aktif saat ini.'
+                      : 'Data logbook shift yang tersimpan akan ditampilkan di tabel ini.'
+                  }
+                  emptyActionLabel={
+                    search.trim() ||
+                    filterBagian !== 'all' ||
+                    filterCompletion !== 'all' ||
+                    filterApproval !== 'all'
+                      ? 'Reset Filter'
+                      : undefined
+                  }
+                  onEmptyAction={
+                    search.trim() ||
+                    filterBagian !== 'all' ||
+                    filterCompletion !== 'all' ||
+                    filterApproval !== 'all'
+                      ? () => {
+                          setSearch('');
+                          setFilterBagian('all');
+                          setFilterCompletion('all');
+                          setFilterApproval('all');
+                        }
+                      : undefined
+                  }
                   onRowClick={(r) => setSignTargetId(r.id)}
                 />
               )}

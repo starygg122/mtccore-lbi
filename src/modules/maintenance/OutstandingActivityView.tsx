@@ -29,6 +29,9 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { CardGridSkeleton } from '../../components/ui/Skeleton';
+import { TableDensityToggle } from '../../components/ui/TableDensityToggle';
+import { useEffectiveTableDensity } from '../../stores/useTableDensityStore';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
@@ -68,6 +71,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   const isSA = isSuperAdmin(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const { isCompact } = useEffectiveTableDensity();
 
   const [showDeletedTrash, setShowDeletedTrash] = useState(false);
 
@@ -383,6 +387,8 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             Tampilkan Done
           </label>
 
+          <TableDensityToggle />
+
           <TactileButton
             variant="secondary"
             icon="print"
@@ -437,9 +443,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
             </button>
           </div>
           {isLoadingDeleted ? (
-            <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
-              Memuat arsip Data Terhapus...
-            </div>
+            <CardGridSkeleton count={4} lines={3} colsClass="grid-cols-1 lg:grid-cols-2" />
           ) : deletedOutstandings.length === 0 ? (
             <EmptyState
               icon="trash"
@@ -490,9 +494,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
           )}
         </div>
       ) : isLoading ? (
-        <div className="text-xs text-[#475569] dark:text-slate-400 py-8 text-center">
-          Memuat antrean Outstanding Activity...
-        </div>
+        <CardGridSkeleton count={4} lines={3} colsClass="grid-cols-1 lg:grid-cols-2" />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon="check-circle"
@@ -502,9 +504,20 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
               ? `Tidak ada tugas Temporary/Serah Terima untuk Shift ${activeShiftNo} saat ini (${hiddenByShiftCount} item ditugaskan ke shift lain).`
               : 'Semua pekerjaan untuk filter saat ini telah berstatus Final atau Done.'
           }
+          secondaryActionLabel={
+            filterBagian !== 'all' || filterShift !== 'all' ? 'Reset Filter' : undefined
+          }
+          onSecondaryAction={
+            filterBagian !== 'all' || filterShift !== 'all'
+              ? () => {
+                  setFilterBagian('all');
+                  setFilterShift('all');
+                }
+              : undefined
+          }
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 ${isCompact ? 'gap-2.5' : 'gap-3.5'}`}>
           {filtered.map((o) => {
             const latest = o.latest_activity_id ? actMap.get(o.latest_activity_id) : undefined;
             const linkedHandover = o.source_handover_id
@@ -530,7 +543,9 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
               <div
                 key={o.id}
                 data-outstanding-act-id={o.id}
-                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border p-4 space-y-3 transition-colors ${
+                className={`print-card-item bg-white dark:bg-[#152033] rounded-2xl border ${
+                  isCompact ? 'p-3 space-y-2' : 'p-4 space-y-3'
+                } transition-colors ${
                   highlightedId === o.id
                     ? 'border-amber-500 ring-2 ring-amber-400/50 dark:ring-[#f59e0b]/45'
                     : 'border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55'
@@ -539,7 +554,7 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
+                      <span className="mono-code font-bold text-amber-800 dark:text-amber-300">
                         {o.outstanding_code}
                       </span>
                       <StatusBadge

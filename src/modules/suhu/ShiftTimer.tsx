@@ -13,7 +13,11 @@ interface LiveClockProps {
  */
 export const LiveClock: React.FC<LiveClockProps> = React.memo(({ format = 'short', className = '' }) => {
   const { wibTimeShort, wibTimeFull } = useServerTime(format === 'short' ? 10000 : 1000);
-  return <span className={className}>{format === 'short' ? wibTimeShort : wibTimeFull}</span>;
+  return (
+    <span className={`tabular-nums ${className}`}>
+      {format === 'short' ? wibTimeShort : wibTimeFull}
+    </span>
+  );
 });
 
 LiveClock.displayName = 'LiveClock';
@@ -52,17 +56,17 @@ export const ShiftCountdown: React.FC<ShiftCountdownProps> = React.memo(
     }
 
     return (
-      <div className="text-xs text-[#475569] dark:text-slate-400 flex flex-wrap items-center gap-1.5">
+      <div className="text-xs text-[#475569] dark:text-slate-400 flex flex-wrap items-center gap-1.5 tabular-nums">
         <FlaticonIcon name="clock" size="sm" className="text-amber-700 dark:text-amber-300" />
         <span>
-          {labelPrefix} <strong className="text-[#0f172a] dark:text-[#f8fafc]">{deadlineStr} WIB</strong>
+          {labelPrefix} <strong className="text-[#0f172a] dark:text-[#f8fafc] font-mono tabular-nums">{deadlineStr} WIB</strong>
           {extendMinutes > 0 && (
-            <span className="text-amber-700 dark:text-amber-300 ml-1">(+{extendMinutes} mnt extend)</span>
+            <span className="text-amber-700 dark:text-amber-300 ml-1 tabular-nums">(+{extendMinutes} mnt extend)</span>
           )}
         </span>
         <span>• sisa</span>
         <span
-          className={`px-2 py-0.5 rounded font-mono font-bold ${
+          className={`px-2 py-0.5 rounded font-mono font-bold tabular-nums ${
             expired
               ? 'mieruka-pill-kritis'
               : 'bg-slate-100 dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
