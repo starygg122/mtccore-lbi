@@ -64,7 +64,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
 
   const withPhoto = option === 'with_photo';
   const ddmmyyyy = formatPmDateDDMMYYYY(payload.tanggalIso);
-  const wibTime = formatPmTimeWib(payload.submittedAtIso);
+  const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
   const techStr = formatPmTechniciansList(payload.technicians);
   const temuanCount = countPmTemuan(payload.items);
 
@@ -564,8 +564,9 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
               <span className="text-amber-800 dark:text-amber-300 font-medium">{payload.frekuensi}</span>
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              {formatPmDateDDMMYYYY(payload.tanggalIso)} • {formatPmTimeWib(payload.submittedAtIso)} ·{' '}
-              {techStr} (Shift {payload.shift})
+              {formatPmDateDDMMYYYY(payload.tanggalIso)} •{' '}
+              {formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan)} · {techStr} (Shift{' '}
+              {payload.shift})
             </p>
           </div>
         </div>

@@ -2,6 +2,7 @@ import type { Styles } from 'jspdf-autotable';
 import { supabase } from '../lib/supabase';
 import { formatWibTime } from '../hooks/useServerTime';
 import {
+  getPmHistoryTechnicians,
   normalizePmFrequencyLabel,
   type PmChecklistAnswer,
   type PmHistoryRecord,
@@ -17,6 +18,7 @@ export interface PmExecutionReportPayload {
   areaLabel: string;
   frekuensi: string;
   tanggalIso: string; // YYYY-MM-DD
+  jamPelaksanaan?: string | null; // HH:MM WIB
   submittedAtIso?: string | null; // ISO timestamp
   shift: number;
   technicians: string[];
@@ -52,7 +54,14 @@ export function formatPmDateDDMMYYYY(isoDate: string): string {
   return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
-export function formatPmTimeWib(isoTimestamp?: string | null): string {
+export function formatPmTimeWib(
+  isoTimestamp?: string | null,
+  explicitJamHHMM?: string | null
+): string {
+  const cleanExplicit = String(explicitJamHHMM || '').trim().slice(0, 5);
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(cleanExplicit)) {
+    return `${cleanExplicit} WIB`;
+  }
   if (!isoTimestamp) return '- WIB';
   const ms = Date.parse(isoTimestamp);
   if (!Number.isFinite(ms)) return '- WIB';
@@ -174,9 +183,10 @@ export function buildPmReportPayloadFromHistory(
     areaLabel,
     frekuensi: normalizePmFrequencyLabel(h.frekuensi, h.catatan),
     tanggalIso: h.tanggal,
+    jamPelaksanaan: h.jam_pelaksanaan || null,
     submittedAtIso: h.created_at || null,
     shift: h.shift || 1,
-    technicians: [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean),
+    technicians: getPmHistoryTechnicians(h),
     catatanUmum: h.catatan || '',
     noWo: h.no_wo || '',
     isQuickMode: Boolean(h.is_quick_mode),
@@ -204,7 +214,7 @@ export function buildPmPdfFileName(
 
 export function buildPmWhatsAppSummaryText(payload: PmExecutionReportPayload): string {
   const ddmmyyyy = formatPmDateDDMMYYYY(payload.tanggalIso);
-  const wibTime = formatPmTimeWib(payload.submittedAtIso);
+  const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
   const techStr = formatPmTechniciansList(payload.technicians);
   const temuanItems = payload.items
     .map((it, idx) => ({ it, no: idx + 1 }))
@@ -441,7 +451,7 @@ export async function generatePmExecutionPdf(
   const usableWidth = pageWidth - margin * 2; // 277 mm
 
   const ddmmyyyy = formatPmDateDDMMYYYY(payload.tanggalIso);
-  const wibTime = formatPmTimeWib(payload.submittedAtIso);
+  const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
   const techStr = formatPmTechniciansList(payload.technicians);
   const temuanCount = countPmTemuan(payload.items);
 

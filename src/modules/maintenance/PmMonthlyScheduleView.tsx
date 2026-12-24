@@ -9,6 +9,7 @@ import type {
   PmScheduleRevision,
 } from '../../hooks/useMaintenanceQueries';
 import {
+  formatPmHistoryTechnicians,
   usePmHistoriesByYear,
   useReorderPmAssets,
 } from '../../hooks/useMaintenanceQueries';
@@ -71,12 +72,7 @@ function formatHistoryShiftLabel(h: PmHistoryRecord): string {
 }
 
 function formatHistoryTechnicians(h: PmHistoryRecord): string {
-  const names = [h.teknisi_1, h.teknisi_2, h.teknisi_3]
-    .map((s) => (s || '').trim())
-    .filter(Boolean);
-  if (names.length > 0) return names.join(', ');
-  if (h.created_by_name && h.created_by_name.trim()) return h.created_by_name.trim();
-  return 'Teknisi MTC';
+  return formatPmHistoryTechnicians(h, 'Teknisi MTC');
 }
 
 interface PmMonthlyScheduleViewProps {
@@ -1516,9 +1512,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                           </div>
                         </div>
                         <p className="text-[11px] text-[#475569] dark:text-slate-400">
-                          Shift {h.shift} ·{' '}
-                          {[h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') ||
-                            'Teknisi belum tercatat'}
+                          Shift {h.shift}
+                          {h.jam_pelaksanaan ? ` (${h.jam_pelaksanaan} WIB)` : ''} ·{' '}
+                          {formatPmHistoryTechnicians(h, 'Teknisi belum tercatat')}
                         </p>
                         {h.catatan && <p className="text-[11px] text-slate-700 dark:text-slate-200">{h.catatan}</p>}
                         {h.status !== 'DRAFT' && (

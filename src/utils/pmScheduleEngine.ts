@@ -1,8 +1,9 @@
 import type { MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
-import type {
-  PmHistoryRecord,
-  PmPlanRecord,
-  PmScheduleRevision,
+import {
+  formatPmHistoryTechnicians,
+  type PmHistoryRecord,
+  type PmPlanRecord,
+  type PmScheduleRevision,
 } from '../hooks/useMaintenanceQueries';
 
 // ============================================================================
@@ -1287,7 +1288,7 @@ export function buildPmMachineCardData(
     .sort((a, b) => FREQ_SORT_RANK[a.effectiveFreq] - FREQ_SORT_RANK[b.effectiveFreq]);
 
   const recentHistories = allHistories.slice(0, 12).map((h) => {
-    const teknisi = [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '—';
+    const teknisi = formatPmHistoryTechnicians(h, '—');
     const isNg = h.hasil !== 'Normal';
     return {
       id: h.id,

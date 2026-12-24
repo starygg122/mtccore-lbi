@@ -9,6 +9,7 @@ import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard } from '../../lib/dateFormat';
 import {
+  formatPmHistoryTechnicians,
   usePmChecklistTemplates,
   usePmHistories,
   usePmHistoriesByYear,
@@ -215,12 +216,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     const rows = histories.map((h) => ({
       Kode: h.history_code,
       Tanggal: h.tanggal,
+      Jam: h.jam_pelaksanaan || '-',
       Periode: h.masuk_periode,
       Lokasi: h.lokasi,
       Mesin: h.mesin,
       Frekuensi: h.frekuensi,
       Shift: `Shift ${h.shift}`,
-      Teknisi: [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', '),
+      Teknisi: formatPmHistoryTechnicians(h, '-'),
       Mode: h.is_quick_mode ? 'Mode Cepat' : 'Checklist Lengkap',
       Hasil: h.hasil,
       'No WO': h.no_wo || '-',
@@ -246,15 +248,21 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     },
     {
       key: 'tanggal',
-      header: 'Tanggal',
-      width: '125px',
+      header: 'Tanggal / Jam',
+      width: '140px',
       sortable: true,
-      sortValue: (h) => h.tanggal || '',
-      filterValue: (h) => `${formatDateIdStandard(h.tanggal)} ${h.tanggal}`,
+      sortValue: (h) => `${h.tanggal || ''} ${h.jam_pelaksanaan || ''}`,
+      filterValue: (h) => `${formatDateIdStandard(h.tanggal)} ${h.tanggal} ${h.jam_pelaksanaan || ''}`,
       render: (h) => (
-        <span className="font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
-          {formatDateIdStandard(h.tanggal)}
-        </span>
+        <div className="font-mono tabular-nums">
+          <span className="text-[#0f172a] dark:text-[#f8fafc] block">
+            {formatDateIdStandard(h.tanggal)}
+          </span>
+          <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
+            Shift {h.shift}
+            {h.jam_pelaksanaan ? ` · ${h.jam_pelaksanaan} WIB` : ''}
+          </span>
+        </div>
       ),
     },
     {
@@ -292,15 +300,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'tek',
       header: 'Teknisi',
-      width: '150px',
+      width: '175px',
       sortable: true,
-      sortValue: (h) =>
-        [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '',
-      filterValue: (h) =>
-        [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ') || '',
+      sortValue: (h) => formatPmHistoryTechnicians(h, ''),
+      filterValue: (h) => formatPmHistoryTechnicians(h, ''),
       render: (h) => (
         <span className="text-slate-700 dark:text-slate-200">
-          {[h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ')}
+          {formatPmHistoryTechnicians(h, '—')}
         </span>
       ),
     },

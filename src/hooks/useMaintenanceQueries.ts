@@ -307,10 +307,12 @@ export interface PmHistoryRecord {
   lokasi: string;
   mesin: string;
   tanggal: string;
+  jam_pelaksanaan?: string;
   shift: number;
   teknisi_1: string;
   teknisi_2: string;
   teknisi_3: string;
+  pelaksana_names?: string[];
   frekuensi: string;
   masuk_periode: string;
   catatan: string;
@@ -327,6 +329,55 @@ export interface PmHistoryRecord {
   is_quick_mode?: boolean;
   created_by_name: string;
   created_at: string;
+}
+
+/**
+ * Normalisasi daftar nama teknisi pelaksana PM agar kompatibel dengan
+ * data lama (`teknisi_1..3` / single string koma) maupun data baru (`pelaksana_names` array).
+ */
+export function getPmHistoryTechnicians(
+  h: Pick<PmHistoryRecord, 'pelaksana_names' | 'teknisi_1' | 'teknisi_2' | 'teknisi_3'>
+): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  const pushRaw = (raw: string | null | undefined) => {
+    const clean = String(raw || '').trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(clean);
+  };
+
+  if (Array.isArray(h.pelaksana_names) && h.pelaksana_names.length > 0) {
+    for (const n of h.pelaksana_names) pushRaw(n);
+  }
+  if (out.length === 0) {
+    for (const raw of [h.teknisi_1, h.teknisi_2, h.teknisi_3]) {
+      const str = String(raw || '').trim();
+      if (!str) continue;
+      if (str.includes(',')) {
+        for (const part of str.split(',')) pushRaw(part);
+      } else {
+        pushRaw(str);
+      }
+    }
+  }
+  return out;
+}
+
+export function formatPmHistoryTechnicians(
+  h: Pick<
+    PmHistoryRecord,
+    'pelaksana_names' | 'teknisi_1' | 'teknisi_2' | 'teknisi_3' | 'created_by_name'
+  >,
+  fallback = '—'
+): string {
+  const list = getPmHistoryTechnicians(h);
+  if (list.length > 0) return list.join(', ');
+  if (h.created_by_name && h.created_by_name.trim()) return h.created_by_name.trim();
+  return fallback;
 }
 
 export interface PmChecklistTemplate {
@@ -1055,7 +1106,7 @@ export function usePmHistoriesByYear(year: number) {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
         )
         .gte('tanggal', startIso)
         .lte('tanggal', endIso)
@@ -1065,6 +1116,10 @@ export function usePmHistoriesByYear(year: number) {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
+        pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
+          ? ((r as { pelaksana_names: string[] }).pelaksana_names)
+          : [],
         is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
       })) as PmHistoryRecord[];
@@ -1080,7 +1135,7 @@ export function usePmHistories() {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
         )
         .order('tanggal', { ascending: false })
         .order('created_at', { ascending: false })
@@ -1088,6 +1143,10 @@ export function usePmHistories() {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
+        pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
+          ? ((r as { pelaksana_names: string[] }).pelaksana_names)
+          : [],
         is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
       })) as PmHistoryRecord[];
@@ -1402,10 +1461,12 @@ export function useSubmitPmExecution() {
       lokasi: string;
       mesin: string;
       tanggal: string;
+      jam_pelaksanaan?: string;
       shift: number;
       teknisi_1: string;
       teknisi_2?: string;
       teknisi_3?: string;
+      pelaksana_names?: string[];
       frekuensi: string;
       masuk_periode?: string;
       catatan?: string;
@@ -1434,6 +1495,11 @@ export function useSubmitPmExecution() {
           p_foto_url: params.foto_url || '',
           p_auto_create_wo_on_ng: params.auto_create_wo_on_ng,
           p_is_quick_mode: params.is_quick_mode ?? null,
+          p_jam_pelaksanaan: params.jam_pelaksanaan || '',
+          p_pelaksana_names:
+            params.pelaksana_names && params.pelaksana_names.length > 0
+              ? params.pelaksana_names
+              : null,
         });
         if (error) throw error;
         return data as {
@@ -1442,6 +1508,8 @@ export function useSubmitPmExecution() {
           hasil: string;
           temuan_count?: number;
           is_quick_mode?: boolean;
+          jam_pelaksanaan?: string;
+          pelaksana_names?: string[];
           work_order_id: string | null;
           no_wo: string;
           created_at?: string;
@@ -1452,6 +1520,30 @@ export function useSubmitPmExecution() {
       qc.invalidateQueries({ queryKey: ['pm_histories'] });
       qc.invalidateQueries({ queryKey: ['work_orders'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+export function useShiftActiveSessionPicIds(
+  operationalDate: string | null | undefined,
+  shiftCode: 'SHIFT_1' | 'SHIFT_2' | 'SHIFT_3' | null | undefined
+) {
+  return useQuery({
+    queryKey: ['shift_active_sessions', 'pics', operationalDate || '', shiftCode || ''],
+    enabled: Boolean(operationalDate && shiftCode),
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (!operationalDate || !shiftCode) return [] as string[];
+      const { data, error } = await supabase
+        .from('shift_active_sessions')
+        .select('technician_ids')
+        .eq('operational_date', operationalDate)
+        .eq('shift_code', shiftCode)
+        .maybeSingle();
+      if (error || !data || !Array.isArray(data.technician_ids)) {
+        return [] as string[];
+      }
+      return data.technician_ids as string[];
     },
   });
 }

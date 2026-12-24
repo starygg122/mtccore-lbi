@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
+  formatPmHistoryTechnicians,
   stripLegacyFrequencyTag,
   useDeletePmPlan,
   useSavePmPlan,
@@ -177,7 +178,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     for (const h of histories) {
       const k = `${h.lokasi.trim().toLowerCase()}|${h.mesin.trim().toLowerCase()}`;
       if (map.has(k)) continue;
-      const pic = [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', ');
+      const pic = formatPmHistoryTechnicians(h, '');
       const shiftLabel = h.shift ? `Shift ${h.shift}` : '';
       if (pic || shiftLabel) {
         map.set(k, { pic, shiftLabel });
