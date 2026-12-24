@@ -108,6 +108,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const saveRevision = useSavePmRevision();
 
   const [secCollapsed, setSecCollapsed] = useState(false);
+  const [scheduleFocusHidden, setScheduleFocusHidden] = useState(false);
   const [monthlyReorderDirty, setMonthlyReorderDirty] = useState(false);
   const [outstandingFilter, setOutstandingFilter] =
     useState<OutstandingDurationFilter>('today');
@@ -418,6 +419,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
             <button
               type="button"
               onClick={() => {
+                setScheduleFocusHidden(false);
                 setOutstandingFilter('h2_today');
                 setSecView('outstanding');
               }}
@@ -431,20 +433,22 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       )}
 
       <div className="flex flex-col lg:flex-row gap-3 items-start">
-        <SecondarySidebar
-          title="Preventive (PM)"
-          items={secItems}
-          activeItemId={secView}
-          onSelect={(id) => {
-            const next = id as PmSecView;
-            if (next === 'outstanding' && secView !== 'outstanding') {
-              setOutstandingFilter('today');
-            }
-            setSecView(next);
-          }}
-          collapsed={secCollapsed}
-          onToggleCollapse={() => setSecCollapsed((c) => !c)}
-        />
+        {!(secView === 'monthly_schedule' && scheduleFocusHidden) && (
+          <SecondarySidebar
+            title="Preventive (PM)"
+            items={secItems}
+            activeItemId={secView}
+            onSelect={(id) => {
+              const next = id as PmSecView;
+              if (next === 'outstanding' && secView !== 'outstanding') {
+                setOutstandingFilter('today');
+              }
+              setSecView(next);
+            }}
+            collapsed={secCollapsed}
+            onToggleCollapse={() => setSecCollapsed((c) => !c)}
+          />
+        )}
 
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
           {/* 1. JADWAL BULANAN (MATRIKS KALENDER, KARTU PM, ATUR URUTAN, CETAK & EXPORT) */}
@@ -459,6 +463,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               wibDate={todayIso}
               canOperate={canOperate && (monthlyPerm.create || monthlyPerm.edit)}
               canManage={canManage && monthlyPerm.edit}
+              isSidebarFocusHidden={scheduleFocusHidden}
+              onToggleSidebarFocus={() => setScheduleFocusHidden((f) => !f)}
               onDirtyChange={setMonthlyReorderDirty}
               onOpenCmmsCard={(assetId) => {
                 setPendingAssetCardId(assetId);
@@ -469,11 +475,15 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 });
               }}
               onOpenQrMonitoring={() => {
-                if (qrPerm.view) setSecView('qr_monitoring');
+                if (qrPerm.view) {
+                  setScheduleFocusHidden(false);
+                  setSecView('qr_monitoring');
+                }
               }}
               onOpenMasterChecklist={
                 masterPerm.view
                   ? (target) => {
+                      setScheduleFocusHidden(false);
                       setExternalChecklistFocus({
                         ...target,
                         nonce: Date.now(),

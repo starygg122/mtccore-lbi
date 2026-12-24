@@ -452,7 +452,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     if (matchedRunningShift && resolvedPicShiftTechnicians.length > 0) {
       return {
         mode: 'pic_shift',
-        badgeText: `PIC Shift ${matchedRunningShift.shiftNum} (${resolvedPicShiftTechnicians.length})`,
+        badgeText: `Menampilkan PIC Shift ${matchedRunningShift.shiftNum} (Aktif · ${resolvedPicShiftTechnicians.length})`,
         options: resolvedPicShiftTechnicians.map((t) => ({
           id: t.id,
           nama: t.nama,
@@ -465,7 +465,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     if (matchedRunningShift && resolvedPicShiftTechnicians.length === 0) {
       return {
         mode: 'all_fallback',
-        badgeText: `Semua Teknisi (PIC Shift ${matchedRunningShift.shiftNum} belum ditetapkan)`,
+        badgeText: `Menampilkan semua teknisi aktif (PIC Shift ${matchedRunningShift.shiftNum} belum diatur)`,
         options: allMasterTechnicians.map((t) => ({
           id: t.id,
           nama: t.nama,
@@ -477,7 +477,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
     return {
       mode: 'all_open',
-      badgeText: 'Semua Teknisi Aktif (Di luar shift berjalan)',
+      badgeText: 'Menampilkan semua teknisi aktif',
       options: allMasterTechnicians.map((t) => ({
         id: t.id,
         nama: t.nama,
@@ -764,8 +764,11 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   // 1b. Dengarkan event pemulihan Undo Toast 5 detik untuk draft PM ini
   useEffect(() => {
     const onDraftRestored = (ev: Event) => {
-      const detail = (ev as CustomEvent<{ storageKey?: string; data?: unknown }>).detail;
-      if (!detail || detail.storageKey !== localDraftStorageKey) return;
+      const detail = (
+        ev as CustomEvent<{ key?: string; storageKey?: string; data?: unknown }>
+      ).detail;
+      const restoredKey = detail?.key ?? detail?.storageKey;
+      if (!detail || restoredKey !== localDraftStorageKey) return;
       const parsed = detail.data as LocalStoragePmDraftV2 | undefined;
       if (!parsed || parsed.version !== 2) return;
       if (parsed.execCatatan) setExecCatatan(parsed.execCatatan);
@@ -1129,7 +1132,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const smoothScrollToElement = useCallback(
     (el: HTMLElement | null) => {
       if (!el) return;
-      if (tabScroll?.lenisRef.current) {
+      const tabScroller = tabScroll?.scrollerRef.current;
+      if (tabScroll?.lenisRef.current && tabScroller && tabScroller.contains(el)) {
         tabScroll.lenisRef.current.scrollTo(el, { offset: -108 });
       } else {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1344,9 +1348,14 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       const submitTek2 = pelaksanaNames[1] || '';
       const submitTek3 = pelaksanaNames[2] || '';
 
+      const resolvedTargetAssetId =
+        resolvedAsset?.id ||
+        resolvedPlan?.asset_id ||
+        (machineId && UUID_REGEX.test(machineId) ? machineId : null);
+
       const res = await submitPm.mutateAsync({
         plan_id: resolvedPlan?.id || planId || null,
-        asset_id: resolvedAsset?.id || null,
+        asset_id: resolvedTargetAssetId,
         lokasi: execLokasi,
         mesin: execMesin.trim(),
         tanggal: submitDate,
@@ -1741,6 +1750,21 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                         setExecShift(sNum);
                         setShiftUserSelected(true);
                         setTimeError(null);
+                        if (!isAdminLevel) {
+                          const nextRule = getShiftRuleByNumber(shiftRules, sNum);
+                          const nextStart = normalizeHHMM(nextRule.work_start, '07:00');
+                          const nextEnd = normalizeHHMM(nextRule.work_end, '15:30');
+                          if (!isTimeWithinShiftRange(execTime, nextStart, nextEnd)) {
+                            const fallbackTime = isTimeWithinShiftRange(
+                              currentServerWibTime,
+                              nextStart,
+                              nextEnd
+                            )
+                              ? currentServerWibTime
+                              : clampTimeToShiftRange(execTime, nextStart, nextEnd);
+                            setTimeOverride(fallbackTime);
+                          }
+                        }
                         setFormDirty(true);
                       }}
                       className={`luxury-tactile py-2 px-3 rounded-xl text-xs font-semibold border transition-colors ${
@@ -2338,16 +2362,16 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 tone: hasShift ? 'done' : 'warning',
               },
               {
-                id: 'jam',
-                label: isTimeValid ? `${execTime} WIB ✓` : 'Jam di luar shift',
-                tone: isTimeValid ? 'done' : 'warning',
-              },
-              {
                 id: 'pelaksana',
                 label: hasTech
-                  ? `Pelaksana (${effectiveSelectedTechs.length}) ✓`
-                  : 'Pelaksana belum dipilih',
+                  ? `Teknisi (${effectiveSelectedTechs.length}) ✓`
+                  : 'Teknisi belum dipilih',
                 tone: hasTech ? 'done' : 'warning',
+              },
+              {
+                id: 'jam',
+                label: isTimeValid ? `Waktu ${execTime} ✓` : 'Waktu di luar shift',
+                tone: isTimeValid ? 'done' : 'warning',
               },
             ];
 

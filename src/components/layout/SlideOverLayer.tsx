@@ -17,6 +17,7 @@ interface SlideOverLayerProps {
   title: string;
   icon?: FlaticonName;
   badge?: React.ReactNode;
+  headerActions?: React.ReactNode;
   size?: SlideOverSize;
   isDirty?: boolean;
   dirtyConfirmText?: string;
@@ -33,12 +34,15 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
   title,
   icon = 'layers',
   badge,
+  headerActions,
   size = 'lg',
   isDirty = false,
   dirtyConfirmText = 'Ada perubahan yang belum disimpan. Tutup panel ini?',
   footer,
   children,
 }) => {
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+
   const attemptClose = useCallback(() => {
     if (isDirty && !window.confirm(dirtyConfirmText)) {
       return;
@@ -50,6 +54,12 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Hanya tutup drawer ini jika tidak ada dialog/modal di lapisan atasnya (mis. Lightbox / DraggableModal)
+        const dialogs = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+        const topmost = dialogs.length > 0 ? dialogs[dialogs.length - 1] : null;
+        if (topmost && rootRef.current && topmost !== rootRef.current) {
+          return;
+        }
         attemptClose();
       }
     };
@@ -61,6 +71,7 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
 
   const content = (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
       role="dialog"
       aria-modal="true"
@@ -92,14 +103,17 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={attemptClose}
-            aria-label="Tutup panel"
-            className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-          >
-            <FlaticonIcon name="cross-small" size="md" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerActions}
+            <button
+              type="button"
+              onClick={attemptClose}
+              aria-label="Tutup panel"
+              className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <FlaticonIcon name="cross-small" size="md" />
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto overscroll-contain p-5 bg-[#f8fafc] dark:bg-[#0f172a] lenis-scroller">

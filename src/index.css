@@ -484,6 +484,173 @@
 }
 
 /* ==========================================================================
+   PM Monthly Schedule Matrix — Sticky Separators & 60fps Crosshair Hover
+   ========================================================================== */
+.pm-schedule-scroller.pm-scrolled-x .pm-sticky-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -7px;
+  bottom: 0;
+  width: 7px;
+  pointer-events: none;
+  background: linear-gradient(to right, rgba(15, 23, 42, 0.08), transparent);
+}
+
+.dark .pm-schedule-scroller.pm-scrolled-x .pm-sticky-edge::after {
+  background: linear-gradient(to right, rgba(2, 6, 23, 0.52), transparent);
+}
+
+.pm-schedule-scroller.pm-scrolled-y thead.pm-sticky-thead {
+  box-shadow: 0 3px 8px -2px rgba(15, 23, 42, 0.09);
+}
+
+.dark .pm-schedule-scroller.pm-scrolled-y thead.pm-sticky-thead {
+  box-shadow: 0 4px 12px -2px rgba(2, 6, 23, 0.58);
+}
+
+/* 60fps Delegated Crosshair Hover (Zero React Re-render) */
+table.pm-schedule-matrix[data-hover-day="1"] thead th[data-day="1"],
+table.pm-schedule-matrix[data-hover-day="2"] thead th[data-day="2"],
+table.pm-schedule-matrix[data-hover-day="3"] thead th[data-day="3"],
+table.pm-schedule-matrix[data-hover-day="4"] thead th[data-day="4"],
+table.pm-schedule-matrix[data-hover-day="5"] thead th[data-day="5"],
+table.pm-schedule-matrix[data-hover-day="6"] thead th[data-day="6"],
+table.pm-schedule-matrix[data-hover-day="7"] thead th[data-day="7"],
+table.pm-schedule-matrix[data-hover-day="8"] thead th[data-day="8"],
+table.pm-schedule-matrix[data-hover-day="9"] thead th[data-day="9"],
+table.pm-schedule-matrix[data-hover-day="10"] thead th[data-day="10"],
+table.pm-schedule-matrix[data-hover-day="11"] thead th[data-day="11"],
+table.pm-schedule-matrix[data-hover-day="12"] thead th[data-day="12"],
+table.pm-schedule-matrix[data-hover-day="13"] thead th[data-day="13"],
+table.pm-schedule-matrix[data-hover-day="14"] thead th[data-day="14"],
+table.pm-schedule-matrix[data-hover-day="15"] thead th[data-day="15"],
+table.pm-schedule-matrix[data-hover-day="16"] thead th[data-day="16"],
+table.pm-schedule-matrix[data-hover-day="17"] thead th[data-day="17"],
+table.pm-schedule-matrix[data-hover-day="18"] thead th[data-day="18"],
+table.pm-schedule-matrix[data-hover-day="19"] thead th[data-day="19"],
+table.pm-schedule-matrix[data-hover-day="20"] thead th[data-day="20"],
+table.pm-schedule-matrix[data-hover-day="21"] thead th[data-day="21"],
+table.pm-schedule-matrix[data-hover-day="22"] thead th[data-day="22"],
+table.pm-schedule-matrix[data-hover-day="23"] thead th[data-day="23"],
+table.pm-schedule-matrix[data-hover-day="24"] thead th[data-day="24"],
+table.pm-schedule-matrix[data-hover-day="25"] thead th[data-day="25"],
+table.pm-schedule-matrix[data-hover-day="26"] thead th[data-day="26"],
+table.pm-schedule-matrix[data-hover-day="27"] thead th[data-day="27"],
+table.pm-schedule-matrix[data-hover-day="28"] thead th[data-day="28"],
+table.pm-schedule-matrix[data-hover-day="29"] thead th[data-day="29"],
+table.pm-schedule-matrix[data-hover-day="30"] thead th[data-day="30"],
+table.pm-schedule-matrix[data-hover-day="31"] thead th[data-day="31"] {
+  background-color: #fef3c7;
+  color: #92400e;
+  box-shadow: inset 0 -2px 0 #d97706;
+}
+
+.dark table.pm-schedule-matrix[data-hover-day="1"] thead th[data-day="1"],
+.dark table.pm-schedule-matrix[data-hover-day="2"] thead th[data-day="2"],
+.dark table.pm-schedule-matrix[data-hover-day="3"] thead th[data-day="3"],
+.dark table.pm-schedule-matrix[data-hover-day="4"] thead th[data-day="4"],
+.dark table.pm-schedule-matrix[data-hover-day="5"] thead th[data-day="5"],
+.dark table.pm-schedule-matrix[data-hover-day="6"] thead th[data-day="6"],
+.dark table.pm-schedule-matrix[data-hover-day="7"] thead th[data-day="7"],
+.dark table.pm-schedule-matrix[data-hover-day="8"] thead th[data-day="8"],
+.dark table.pm-schedule-matrix[data-hover-day="9"] thead th[data-day="9"],
+.dark table.pm-schedule-matrix[data-hover-day="10"] thead th[data-day="10"],
+.dark table.pm-schedule-matrix[data-hover-day="11"] thead th[data-day="11"],
+.dark table.pm-schedule-matrix[data-hover-day="12"] thead th[data-day="12"],
+.dark table.pm-schedule-matrix[data-hover-day="13"] thead th[data-day="13"],
+.dark table.pm-schedule-matrix[data-hover-day="14"] thead th[data-day="14"],
+.dark table.pm-schedule-matrix[data-hover-day="15"] thead th[data-day="15"],
+.dark table.pm-schedule-matrix[data-hover-day="16"] thead th[data-day="16"],
+.dark table.pm-schedule-matrix[data-hover-day="17"] thead th[data-day="17"],
+.dark table.pm-schedule-matrix[data-hover-day="18"] thead th[data-day="18"],
+.dark table.pm-schedule-matrix[data-hover-day="19"] thead th[data-day="19"],
+.dark table.pm-schedule-matrix[data-hover-day="20"] thead th[data-day="20"],
+.dark table.pm-schedule-matrix[data-hover-day="21"] thead th[data-day="21"],
+.dark table.pm-schedule-matrix[data-hover-day="22"] thead th[data-day="22"],
+.dark table.pm-schedule-matrix[data-hover-day="23"] thead th[data-day="23"],
+.dark table.pm-schedule-matrix[data-hover-day="24"] thead th[data-day="24"],
+.dark table.pm-schedule-matrix[data-hover-day="25"] thead th[data-day="25"],
+.dark table.pm-schedule-matrix[data-hover-day="26"] thead th[data-day="26"],
+.dark table.pm-schedule-matrix[data-hover-day="27"] thead th[data-day="27"],
+.dark table.pm-schedule-matrix[data-hover-day="28"] thead th[data-day="28"],
+.dark table.pm-schedule-matrix[data-hover-day="29"] thead th[data-day="29"],
+.dark table.pm-schedule-matrix[data-hover-day="30"] thead th[data-day="30"],
+.dark table.pm-schedule-matrix[data-hover-day="31"] thead th[data-day="31"] {
+  background-color: #2b261b;
+  color: #fde68a;
+  box-shadow: inset 0 -2px 0 #f59e0b;
+}
+
+table.pm-schedule-matrix[data-hover-day="1"] tbody td[data-day="1"],
+table.pm-schedule-matrix[data-hover-day="2"] tbody td[data-day="2"],
+table.pm-schedule-matrix[data-hover-day="3"] tbody td[data-day="3"],
+table.pm-schedule-matrix[data-hover-day="4"] tbody td[data-day="4"],
+table.pm-schedule-matrix[data-hover-day="5"] tbody td[data-day="5"],
+table.pm-schedule-matrix[data-hover-day="6"] tbody td[data-day="6"],
+table.pm-schedule-matrix[data-hover-day="7"] tbody td[data-day="7"],
+table.pm-schedule-matrix[data-hover-day="8"] tbody td[data-day="8"],
+table.pm-schedule-matrix[data-hover-day="9"] tbody td[data-day="9"],
+table.pm-schedule-matrix[data-hover-day="10"] tbody td[data-day="10"],
+table.pm-schedule-matrix[data-hover-day="11"] tbody td[data-day="11"],
+table.pm-schedule-matrix[data-hover-day="12"] tbody td[data-day="12"],
+table.pm-schedule-matrix[data-hover-day="13"] tbody td[data-day="13"],
+table.pm-schedule-matrix[data-hover-day="14"] tbody td[data-day="14"],
+table.pm-schedule-matrix[data-hover-day="15"] tbody td[data-day="15"],
+table.pm-schedule-matrix[data-hover-day="16"] tbody td[data-day="16"],
+table.pm-schedule-matrix[data-hover-day="17"] tbody td[data-day="17"],
+table.pm-schedule-matrix[data-hover-day="18"] tbody td[data-day="18"],
+table.pm-schedule-matrix[data-hover-day="19"] tbody td[data-day="19"],
+table.pm-schedule-matrix[data-hover-day="20"] tbody td[data-day="20"],
+table.pm-schedule-matrix[data-hover-day="21"] tbody td[data-day="21"],
+table.pm-schedule-matrix[data-hover-day="22"] tbody td[data-day="22"],
+table.pm-schedule-matrix[data-hover-day="23"] tbody td[data-day="23"],
+table.pm-schedule-matrix[data-hover-day="24"] tbody td[data-day="24"],
+table.pm-schedule-matrix[data-hover-day="25"] tbody td[data-day="25"],
+table.pm-schedule-matrix[data-hover-day="26"] tbody td[data-day="26"],
+table.pm-schedule-matrix[data-hover-day="27"] tbody td[data-day="27"],
+table.pm-schedule-matrix[data-hover-day="28"] tbody td[data-day="28"],
+table.pm-schedule-matrix[data-hover-day="29"] tbody td[data-day="29"],
+table.pm-schedule-matrix[data-hover-day="30"] tbody td[data-day="30"],
+table.pm-schedule-matrix[data-hover-day="31"] tbody td[data-day="31"] {
+  background-image: linear-gradient(rgba(245, 158, 11, 0.055), rgba(245, 158, 11, 0.055));
+}
+
+.dark table.pm-schedule-matrix[data-hover-day="1"] tbody td[data-day="1"],
+.dark table.pm-schedule-matrix[data-hover-day="2"] tbody td[data-day="2"],
+.dark table.pm-schedule-matrix[data-hover-day="3"] tbody td[data-day="3"],
+.dark table.pm-schedule-matrix[data-hover-day="4"] tbody td[data-day="4"],
+.dark table.pm-schedule-matrix[data-hover-day="5"] tbody td[data-day="5"],
+.dark table.pm-schedule-matrix[data-hover-day="6"] tbody td[data-day="6"],
+.dark table.pm-schedule-matrix[data-hover-day="7"] tbody td[data-day="7"],
+.dark table.pm-schedule-matrix[data-hover-day="8"] tbody td[data-day="8"],
+.dark table.pm-schedule-matrix[data-hover-day="9"] tbody td[data-day="9"],
+.dark table.pm-schedule-matrix[data-hover-day="10"] tbody td[data-day="10"],
+.dark table.pm-schedule-matrix[data-hover-day="11"] tbody td[data-day="11"],
+.dark table.pm-schedule-matrix[data-hover-day="12"] tbody td[data-day="12"],
+.dark table.pm-schedule-matrix[data-hover-day="13"] tbody td[data-day="13"],
+.dark table.pm-schedule-matrix[data-hover-day="14"] tbody td[data-day="14"],
+.dark table.pm-schedule-matrix[data-hover-day="15"] tbody td[data-day="15"],
+.dark table.pm-schedule-matrix[data-hover-day="16"] tbody td[data-day="16"],
+.dark table.pm-schedule-matrix[data-hover-day="17"] tbody td[data-day="17"],
+.dark table.pm-schedule-matrix[data-hover-day="18"] tbody td[data-day="18"],
+.dark table.pm-schedule-matrix[data-hover-day="19"] tbody td[data-day="19"],
+.dark table.pm-schedule-matrix[data-hover-day="20"] tbody td[data-day="20"],
+.dark table.pm-schedule-matrix[data-hover-day="21"] tbody td[data-day="21"],
+.dark table.pm-schedule-matrix[data-hover-day="22"] tbody td[data-day="22"],
+.dark table.pm-schedule-matrix[data-hover-day="23"] tbody td[data-day="23"],
+.dark table.pm-schedule-matrix[data-hover-day="24"] tbody td[data-day="24"],
+.dark table.pm-schedule-matrix[data-hover-day="25"] tbody td[data-day="25"],
+.dark table.pm-schedule-matrix[data-hover-day="26"] tbody td[data-day="26"],
+.dark table.pm-schedule-matrix[data-hover-day="27"] tbody td[data-day="27"],
+.dark table.pm-schedule-matrix[data-hover-day="28"] tbody td[data-day="28"],
+.dark table.pm-schedule-matrix[data-hover-day="29"] tbody td[data-day="29"],
+.dark table.pm-schedule-matrix[data-hover-day="30"] tbody td[data-day="30"],
+.dark table.pm-schedule-matrix[data-hover-day="31"] tbody td[data-day="31"] {
+  background-image: linear-gradient(rgba(245, 158, 11, 0.075), rgba(245, 158, 11, 0.075));
+}
+
+/* ==========================================================================
    @media print White-Paper Override (Wajib untuk Layout LBI, QR, FR.PMT.13 & FR.PMT.43-00)
    ========================================================================== */
 @media print {
