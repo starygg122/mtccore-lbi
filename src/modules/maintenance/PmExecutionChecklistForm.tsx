@@ -60,6 +60,7 @@ import { MonoCode } from '../../components/ui/MonoCode';
 import { FormSkeleton } from '../../components/ui/Skeleton';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmExecutionReportPanel } from './PmExecutionReportModal';
+import { PmCopyChecklistModal } from './PmCopyChecklistModal';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -433,6 +434,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const [uploadingByIndex, setUploadingByIndex] = useState<Record<number, boolean>>({});
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [masterModalOpen, setMasterModalOpen] = useState(false);
+  const [copyModalOpen, setCopyModalOpen] = useState(false);
+  const [copyModalNonce, setCopyModalNonce] = useState(0);
 
   // Validation & Auto-Scroll Refs
   const [techSelectorError, setTechSelectorError] = useState<string | null>(null);
@@ -1310,6 +1313,18 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   >
                     Atur Master Item ({execFreq})
                   </TactileButton>
+
+                  <TactileButton
+                    variant="secondary"
+                    onClick={() => {
+                      setCopyModalNonce(Date.now());
+                      setCopyModalOpen(true);
+                    }}
+                    icon="copy"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Salin dari Mesin Lain
+                  </TactileButton>
                 </>
               )}
 
@@ -1509,7 +1524,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     ...quickTechnicianOptions.map((t) => ({
                       value: t.value,
                       label: t.label,
-                      sublabel: t.sublabel,
+                      subLabel: t.sublabel,
                     })),
                   ]}
                   className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
@@ -2305,34 +2320,54 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
       {/* Modal Cepat Pengaturan Master Item Checklist (Khusus Admin & Super Admin) */}
       {isAdminLevel && (
-        <DraggableModal
-          open={masterModalOpen}
-          onClose={() => setMasterModalOpen(false)}
-          title={`Master Item Checklist · ${execMesin} (${execFreq})`}
-          icon="settings-sliders"
-          size="xl"
-          footer={
-            <TactileButton
-              variant="gold"
-              onClick={() => setMasterModalOpen(false)}
-              className="px-4 py-2 text-xs"
-            >
-              Selesai
-            </TactileButton>
-          }
-        >
-          <PmMasterChecklistManager
-            assets={assets}
-            plans={plans}
-            templates={templates}
-            initialAssetId={resolvedAsset?.id || null}
-            initialMesinKunci={buildCanonicalMesinKunci(execLokasi, execMesin)}
-            initialMachineName={execMesin}
-            initialLokasi={execLokasi}
-            initialFrekuensi={execFreq}
-            compactModalMode
+        <>
+          <DraggableModal
+            open={masterModalOpen}
+            onClose={() => setMasterModalOpen(false)}
+            title={`Master Item Checklist · ${execMesin} (${execFreq})`}
+            icon="settings-sliders"
+            size="xl"
+            footer={
+              <TactileButton
+                variant="gold"
+                onClick={() => setMasterModalOpen(false)}
+                className="px-4 py-2 text-xs"
+              >
+                Selesai
+              </TactileButton>
+            }
+          >
+            <PmMasterChecklistManager
+              assets={assets}
+              plans={plans}
+              templates={templates}
+              initialAssetId={resolvedAsset?.id || null}
+              initialMesinKunci={buildCanonicalMesinKunci(execLokasi, execMesin)}
+              initialMachineName={execMesin}
+              initialLokasi={execLokasi}
+              initialFrekuensi={execFreq}
+              compactModalMode
+            />
+          </DraggableModal>
+
+          <PmCopyChecklistModal
+            key={`pm-copy-tab-${copyModalNonce}`}
+            open={copyModalOpen}
+            onClose={() => setCopyModalOpen(false)}
+            direction="pull"
+            initialTarget={{
+              assetId: resolvedAsset?.id || resolvedPlan?.asset_id || null,
+              planId: resolvedPlan?.id || planId || null,
+              machineName: execMesin,
+              lokasi: execLokasi,
+              mesinKunci: buildCanonicalMesinKunci(execLokasi, execMesin),
+              frekuensi: execFreq,
+            }}
+            assetsProp={assets}
+            plansProp={plans}
+            templatesProp={templates}
           />
-        </DraggableModal>
+        </>
       )}
     </>
   );

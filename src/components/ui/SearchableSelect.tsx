@@ -915,7 +915,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           isMobile ? (
             <div
               data-searchable-select-panel="true"
-              className="fixed inset-0 z-[200] flex flex-col justify-end"
+              className="fixed inset-0 z-[1100] flex flex-col justify-end"
               onMouseDown={(e) => {
                 e.stopPropagation();
                 if (e.target === e.currentTarget) closeMenu(false);
@@ -934,7 +934,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 ref={panelRef}
                 role="dialog"
                 aria-modal="true"
-                className={`relative z-[201] w-full max-h-[82dvh] flex flex-col rounded-t-2xl bg-white dark:bg-[#152033] border-t border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] ${dropdownClassName}`}
+                className={`relative z-[1101] w-full max-h-[82dvh] flex flex-col rounded-t-2xl bg-white dark:bg-[#152033] border-t border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden pb-[env(safe-area-inset-bottom)] ${dropdownClassName}`}
               >
                 {renderPanelContent()}
               </div>
@@ -947,7 +947,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               onMouseDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               onWheel={(e) => e.stopPropagation()}
-              className={`z-[200] flex flex-col rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700/80 shadow-[var(--shadow-luxury-popover)] overflow-hidden ${
+              className={`z-[1100] flex flex-col rounded-xl bg-white dark:bg-[#182234] border border-slate-200 dark:border-slate-700/80 shadow-[var(--shadow-luxury-popover)] overflow-hidden ${
                 openUpward ? 'origin-bottom' : 'origin-top'
               } ${dropdownClassName}`}
             >

@@ -1350,6 +1350,49 @@ export function useCopyPmChecklistTemplates() {
   });
 }
 
+export interface BatchCopyPmChecklistParams {
+  source_asset_id?: string | null;
+  source_mesin_kunci?: string;
+  source_frekuensi?: string; // 'ALL' atau nama frekuensi spesifik
+  source_item_ids?: string[];
+  target_frekuensi?: string; // 'SAME' atau nama frekuensi spesifik
+  mode: 'merge' | 'replace';
+  enable_pm_items_on_targets: boolean;
+  targets: Array<{
+    asset_id?: string | null;
+    mesin_kunci?: string;
+    plan_id?: string | null;
+  }>;
+}
+
+export interface BatchCopyPmChecklistResult {
+  mode: 'merge' | 'replace';
+  source_items_count: number;
+  target_machines_count: number;
+  total_inserted_items: number;
+  replaced_deleted_items: number;
+  enabled_targets_count: number;
+}
+
+export function useBatchCopyPmChecklistTemplates() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: BatchCopyPmChecklistParams) => {
+      const { data, error } = await supabase.rpc('rpc_copy_pm_checklist_items_batch', {
+        p_payload: params,
+      });
+      if (error) throw error;
+      return data as BatchCopyPmChecklistResult;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
 export function useSubmitPmExecution() {
   const qc = useQueryClient();
   return useMutation({

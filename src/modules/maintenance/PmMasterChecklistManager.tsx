@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   normalizePmFrequencyLabel,
-  useCopyPmChecklistTemplates,
   useDeletePmChecklistTemplate,
   useReorderPmChecklistTemplates,
   useSavePmChecklistTemplate,
@@ -30,6 +29,10 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+import {
+  PmCopyChecklistModal,
+  type PmCopyDirection,
+} from './PmCopyChecklistModal';
 
 export interface PmMasterChecklistManagerProps {
   assets: MasterAssetFull[];
@@ -87,7 +90,6 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   const reorderTpl = useReorderPmChecklistTemplates();
   const setPhotoPolicy = useSetPmPhotoPolicy();
   const togglePmItems = useTogglePmItemsEnabled();
-  const copyTpl = useCopyPmChecklistTemplates();
 
   // Build unified machine catalogue (Master Assets + any unlinked legacy mesin_kunci groups)
   const machineGroups = useMemo<MachineGroupOption[]>(() => {
@@ -338,10 +340,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
     wajib_foto: true,
   });
 
-  // Modal Salin dari Mesin / Frekuensi Lain
-  const [copyModalOpen, setCopyModalOpen] = useState(false);
-  const [copySourceGroupKey, setCopySourceGroupKey] = useState('');
-  const [copySourceFreq, setCopySourceFreq] = useState<PmFrequency>('Bulanan');
+  // Modal Salin Daftar Item PM (Tarik dari Mesin Lain / Batch Salin ke Mesin Lain)
+  const [copyModalState, setCopyModalState] = useState<{
+    open: boolean;
+    direction: PmCopyDirection;
+    nonce: number;
+  }>({ open: false, direction: 'pull', nonce: 0 });
 
   // Drag & Drop Reorder State
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
@@ -609,32 +613,6 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
     }
   };
 
-  const handleExecuteCopy = async () => {
-    if (!canAdminManage || !activeGroup || !copySourceGroupKey) return;
-    const srcGroup = machineGroups.find((g) => g.key === copySourceGroupKey);
-    if (!srcGroup) return;
-    try {
-      const res = await copyTpl.mutateAsync({
-        source_asset_id: srcGroup.assetId,
-        source_mesin_kunci: srcGroup.mesinKunci,
-        source_frekuensi: copySourceFreq,
-        target_asset_id: activeGroup.assetId,
-        target_mesin_kunci: activeGroup.mesinKunci,
-        target_frekuensi: activeFreq,
-      });
-      setCopyModalOpen(false);
-      showRealtimeToast(
-        res.copied_count > 0
-          ? `${res.copied_count} item checklist berhasil disalin ke ${activeGroup.machineName} (${activeFreq}).`
-          : 'Tidak ditemukan item aktif pada sumber yang dipilih.',
-        res.copied_count > 0 ? 'info' : 'warning',
-        3500
-      );
-    } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Gagal menyalin item checklist.');
-    }
-  };
-
   if (!canAdminManage) {
     return (
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-6 text-center space-y-2">
@@ -797,17 +775,33 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                   )}
                   <TactileButton
                     variant="obsidian"
-                    onClick={() => {
-                      const fallbackSrc =
-                        machineGroups.find((g) => g.totalItems > 0)?.key || activeGroup.key;
-                      setCopySourceGroupKey(fallbackSrc);
-                      setCopySourceFreq(activeFreq);
-                      setCopyModalOpen(true);
-                    }}
+                    onClick={() =>
+                      setCopyModalState({
+                        open: true,
+                        direction: 'pull',
+                        nonce: Date.now(),
+                      })
+                    }
                     icon="copy"
                     className="px-3 py-1.5 text-xs"
                   >
-                    Salin dari Jadwal Lain
+                    Salin dari Mesin Lain
+                  </TactileButton>
+
+                  <TactileButton
+                    variant="secondary"
+                    disabled={activeGroup.totalItems === 0}
+                    onClick={() =>
+                      setCopyModalState({
+                        open: true,
+                        direction: 'push',
+                        nonce: Date.now(),
+                      })
+                    }
+                    icon="share"
+                    className="px-3 py-1.5 text-xs"
+                  >
+                    Salin ke Mesin Lain...
                   </TactileButton>
 
                   <TactileButton
@@ -1315,76 +1309,40 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         </form>
       </DraggableModal>
 
-      {/* Modal Salin Item Checklist dari Mesin / Frekuensi Lain */}
-      <DraggableModal
-        open={copyModalOpen}
-        onClose={() => setCopyModalOpen(false)}
-        title="Salin Item Checklist dari Mesin / Frekuensi Lain"
-        icon="copy"
-        size="md"
-        footer={
-          <>
-            <TactileButton
-              variant="secondary"
-              onClick={() => setCopyModalOpen(false)}
-              className="px-4 py-2 text-xs"
-            >
-              Batal
-            </TactileButton>
-            <TactileButton
-              variant="gold"
-              disabled={copyTpl.isPending || !copySourceGroupKey}
-              onClick={() => void handleExecuteCopy()}
-              icon="copy"
-              className="px-4 py-2 text-xs"
-            >
-              {copyTpl.isPending ? 'Menyalin...' : `Salin ke ${activeFreq}`}
-            </TactileButton>
-          </>
+      {/* Modal Copy Daftar Item PM Antar Mesin (Tarik 1-ke-1 & Batch Multi-Mesin) */}
+      <PmCopyChecklistModal
+        key={`pm-copy-editor-${copyModalState.nonce}`}
+        open={copyModalState.open}
+        onClose={() => setCopyModalState((s) => ({ ...s, open: false }))}
+        direction={copyModalState.direction}
+        initialTarget={
+          copyModalState.direction === 'pull' && activeGroup
+            ? {
+                assetId: activeGroup.assetId,
+                planId: matchingSchedulePlan?.id || null,
+                machineName: activeGroup.machineName,
+                lokasi: activeGroup.lokasi,
+                mesinKunci: activeGroup.mesinKunci,
+                frekuensi: activeFreq,
+              }
+            : null
         }
-      >
-        <div className="space-y-3 text-xs">
-          <p className="text-[#475569] dark:text-slate-400">
-            Menyalin seluruh item aktif dari sumber di bawah ke{' '}
-            <strong className="text-[#0f172a] dark:text-[#f8fafc]">{activeGroup?.machineName}</strong> pada frekuensi{' '}
-            <strong className="text-amber-800 dark:text-amber-300">{activeFreq}</strong>.
-          </p>
-          <div>
-            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-              Sumber Mesin / Aset
-            </label>
-            <SearchableSelect
-              value={copySourceGroupKey}
-              onChange={(val) => setCopySourceGroupKey(val)}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              {machineGroups
-                .filter((g) => g.totalItems > 0)
-                .map((g) => (
-                  <option key={g.key} value={g.key}>
-                    {g.machineName} ({g.lokasi}) — {g.totalItems} item
-                  </option>
-                ))}
-            </SearchableSelect>
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-              Sumber Frekuensi
-            </label>
-            <SearchableSelect
-              value={copySourceFreq}
-              onChange={(val) => setCopySourceFreq(val as PmFrequency)}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              {STANDARD_PM_FREQUENCIES.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </SearchableSelect>
-          </div>
-        </div>
-      </DraggableModal>
+        initialSource={
+          copyModalState.direction === 'push' && activeGroup
+            ? {
+                assetId: activeGroup.assetId,
+                planId: matchingSchedulePlan?.id || null,
+                machineName: activeGroup.machineName,
+                lokasi: activeGroup.lokasi,
+                mesinKunci: activeGroup.mesinKunci,
+                frekuensi: activeFreq,
+              }
+            : null
+        }
+        assetsProp={assets}
+        plansProp={plans}
+        templatesProp={templates}
+      />
     </div>
   );
 };

@@ -24,8 +24,14 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
+import {
+  PmCopyChecklistModal,
+  type PmCopyDirection,
+  type PmCopyMachineRef,
+} from './PmCopyChecklistModal';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+import { doesTemplateMatchMachine } from '../../utils/pmChecklistMatching';
 import {
   applySortDirection,
   getFrequencyRank,
@@ -121,6 +127,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [togglingRows, setTogglingRows] = useState<Record<string, boolean>>({});
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [bulkConfirmAction, setBulkConfirmAction] = useState<'on' | 'off' | null>(null);
+  const [planCopyModal, setPlanCopyModal] = useState<{
+    open: boolean;
+    direction: PmCopyDirection;
+    ref: PmCopyMachineRef | null;
+    nonce: number;
+  }>({ open: false, direction: 'push', ref: null, nonce: 0 });
   const bulkMenuRef = useRef<HTMLDivElement | null>(null);
   const [planSort, setPlanSort] = useState<TableSortState<PlanSortKey>>({
     key: 'kode',
@@ -194,17 +206,28 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         const picInfo = latestPicByKey.get(key);
         const effFreq = resolveEffectiveFrequency(p.frekuensi, p.catatan);
         const pmItemsEnabled = asset ? Boolean(asset.pm_items_enabled) : Boolean(p.pm_items_enabled);
+        const templateCount = templates.filter(
+          (t) =>
+            t.is_active &&
+            doesTemplateMatchMachine(t, {
+              assetId: asset?.id || p.asset_id || null,
+              assetCode: asset?.asset_code || p.plan_code,
+              machineName: asset?.asset_name || p.mesin,
+              lokasi: asset?.lokasi || p.lokasi,
+            })
+        ).length;
         return {
           plan: p,
           asset,
           assetCode: asset?.asset_code || p.plan_code,
           effFreq,
           pmItemsEnabled,
+          templateCount,
           picText: picInfo?.pic || '',
           shiftText: picInfo?.shiftLabel || '',
         };
       });
-  }, [plans, assetMatcher, latestPicByKey]);
+  }, [plans, assetMatcher, latestPicByKey, templates]);
 
   const itemPmCounts = useMemo(() => {
     let on = 0;
@@ -483,6 +506,24 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {isAdminLevel && (
+                  <TactileButton
+                    variant="obsidian"
+                    onClick={() =>
+                      setPlanCopyModal({
+                        open: true,
+                        direction: 'push',
+                        ref: null,
+                        nonce: Date.now(),
+                      })
+                    }
+                    icon="copy"
+                    className="px-3 py-2 text-xs shrink-0"
+                  >
+                    Salin ke Mesin Lain...
+                  </TactileButton>
+                )}
+
+                {isAdminLevel && (
                   <div ref={bulkMenuRef} className="relative">
                     <button
                       type="button"
@@ -741,23 +782,51 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                               </button>
                             )}
                             {isAdminLevel && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setChecklistFocus({
-                                    assetId: asset?.id || plan.asset_id || null,
-                                    machineName: asset?.asset_name || plan.mesin,
-                                    lokasi: asset?.lokasi || plan.lokasi,
-                                    frekuensi: effFreq,
-                                    nonce: Date.now(),
-                                  });
-                                  setSubTab('templates');
-                                }}
-                                title="Atur Master Item Checklist untuk Mesin & Frekuensi ini"
-                                className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
-                              >
-                                Master Item
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setChecklistFocus({
+                                      assetId: asset?.id || plan.asset_id || null,
+                                      machineName: asset?.asset_name || plan.mesin,
+                                      lokasi: asset?.lokasi || plan.lokasi,
+                                      frekuensi: effFreq,
+                                      nonce: Date.now(),
+                                    });
+                                    setSubTab('templates');
+                                  }}
+                                  title="Atur Master Item Checklist untuk Mesin & Frekuensi ini"
+                                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer"
+                                >
+                                  Master Item
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPlanCopyModal({
+                                      open: true,
+                                      direction: item.templateCount > 0 ? 'push' : 'pull',
+                                      ref: {
+                                        assetId: asset?.id || plan.asset_id || null,
+                                        planId: plan.id,
+                                        machineName: asset?.asset_name || plan.mesin,
+                                        lokasi: asset?.lokasi || plan.lokasi,
+                                        frekuensi: effFreq,
+                                      },
+                                      nonce: Date.now(),
+                                    })
+                                  }
+                                  title={
+                                    item.templateCount > 0
+                                      ? `Salin ${item.templateCount} item PM mesin ini ke mesin lain...`
+                                      : 'Salin item PM dari mesin lain ke mesin ini'
+                                  }
+                                  className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-amber-800 dark:hover:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-medium cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <FlaticonIcon name="copy" size="xs" />
+                                  <span>{item.templateCount > 0 ? 'Salin ke...' : 'Tarik Item'}</span>
+                                </button>
+                              </>
                             )}
                             {canManagePlans && (
                               <>
@@ -1202,6 +1271,19 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           </p>
         </div>
       </DraggableModal>
+
+      {/* Modal Copy Daftar Item PM Antar Mesin (Batch / Tarik) */}
+      <PmCopyChecklistModal
+        key={`pm-copy-plan-${planCopyModal.nonce}`}
+        open={planCopyModal.open}
+        onClose={() => setPlanCopyModal((s) => ({ ...s, open: false }))}
+        direction={planCopyModal.direction}
+        initialSource={planCopyModal.direction === 'push' ? planCopyModal.ref : null}
+        initialTarget={planCopyModal.direction === 'pull' ? planCopyModal.ref : null}
+        assetsProp={assets}
+        plansProp={plans}
+        templatesProp={templates}
+      />
 
       {/* Modal Cetak QR A4 */}
       <PmScheduleQrPrintModal

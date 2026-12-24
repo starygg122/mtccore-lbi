@@ -10,6 +10,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+import { PmCopyChecklistModal } from './PmCopyChecklistModal';
 
 interface PmMachineCardModalProps {
   open: boolean;
@@ -62,6 +63,8 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
   const togglePmItems = useTogglePmItemsEnabled();
+  const [copyModalNonce, setCopyModalNonce] = useState<number>(0);
+  const [copyModalOpen, setCopyModalOpen] = useState<boolean>(false);
 
   const [filterState, setFilterState] = useState<{
     assetId: string;
@@ -71,11 +74,11 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !copyModalOpen) onClose();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, onClose, copyModalOpen]);
 
   if (!open || !data) return null;
 
@@ -546,6 +549,19 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                 Edit mesin &amp; plan
               </TactileButton>
             )}
+            {isAdminLevel && (
+              <TactileButton
+                variant="obsidian"
+                onClick={() => {
+                  setCopyModalNonce(Date.now());
+                  setCopyModalOpen(true);
+                }}
+                icon="copy"
+                className="px-3.5 py-2 text-xs"
+              >
+                Salin dari Mesin Lain
+              </TactileButton>
+            )}
             <TactileButton
               variant="secondary"
               onClick={() => onOpenCmmsCard(data.asset.id)}
@@ -568,5 +584,24 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
   );
 
   if (typeof document === 'undefined') return modalContent;
-  return createPortal(modalContent, document.body);
+  return (
+    <>
+      {createPortal(modalContent, document.body)}
+      {isAdminLevel && (
+        <PmCopyChecklistModal
+          key={`pm-copy-card-${copyModalNonce}`}
+          open={copyModalOpen}
+          onClose={() => setCopyModalOpen(false)}
+          direction="pull"
+          initialTarget={{
+            assetId: data.asset.id,
+            planId: data.nextPlan?.planRecordId ?? data.programs[0]?.plan.id ?? null,
+            machineName: data.asset.asset_name,
+            lokasi: data.asset.lokasi,
+            frekuensi: data.nextPlan?.frekuensi ?? data.programs[0]?.effectiveFreq ?? undefined,
+          }}
+        />
+      )}
+    </>
+  );
 };
