@@ -404,6 +404,28 @@ export const QrIssueReportScreen: React.FC<QrIssueReportScreenProps> = ({
   }, [lockedMachineCode, fetchMachineCard]);
 
   const asset = cardData?.asset || null;
+
+  // Realtime auto-sync: jika data induk mesin di Master Mesin berubah (rename/edit),
+  // Kartu Mesin & judul tab browser otomatis sinkron via immutable asset.id tanpa F5.
+  useEffect(() => {
+    const assetId = asset?.id;
+    if (!assetId) return;
+    const channel = supabase
+      .channel(`qr-machine-card-${assetId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'master_assets', filter: `id=eq.${assetId}` },
+        () => {
+          void fetchMachineCard(assetId, true);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [asset?.id, fetchMachineCard]);
+
   const spec = cardData?.spec || {};
   const metrics: PublicMachineMetrics = cardData?.metrics || {
     active_jobs: 0,

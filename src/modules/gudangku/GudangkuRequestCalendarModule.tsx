@@ -387,6 +387,7 @@ export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) =>
             sparepart_id: null,
             nama_barang: item.nama_barang,
             jenis: 'Sparepart',
+            asset_id: req.asset_id || null,
             mesin: req.no_wo_mesin || req.area_departemen,
             qty: Number(item.qty),
             satuan: item.satuan || 'pcs',

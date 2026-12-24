@@ -479,6 +479,12 @@ interface TabStoreState {
     defaultSubTabTitle?: string;
   }) => void;
   openPmChecklistTab: (meta: PmChecklistTabMeta) => void;
+  syncMachineTabsMetadata: (asset: {
+    id: string;
+    asset_name: string;
+    asset_code?: string;
+    lokasi?: string;
+  }) => void;
   setActiveTab: (id: string) => void;
   closeTab: (id: string) => void;
   togglePinTab: (id: string) => void;
@@ -778,6 +784,67 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
         machineName: cleanMachineName,
       },
       defaultSubTabTitle: title,
+    });
+  },
+
+  syncMachineTabsMetadata: (asset) => {
+    const targetId = String(asset.id || '').trim().toLowerCase();
+    const cleanName = String(asset.asset_name || '').trim();
+    if (!targetId || !cleanName) return;
+
+    set((state) => {
+      let changed = false;
+      const updateTab = (t: WorkspaceTab): WorkspaceTab => {
+        if (t.moduleKey !== 'pm_checklist' || !t.pmChecklistMeta) return t;
+        const metaId = String(t.pmChecklistMeta.machineId || '').trim().toLowerCase();
+        if (metaId !== targetId) return t;
+
+        const nextTitle = `PM ${cleanName}`;
+        const nextCode = asset.asset_code?.trim() || t.pmChecklistMeta.assetCode;
+        const nextLokasi = asset.lokasi?.trim() || t.pmChecklistMeta.lokasi;
+        const extraParts = [
+          nextCode && nextCode !== cleanName ? nextCode : '',
+          t.pmChecklistMeta.frekuensi || '',
+          t.pmChecklistMeta.targetDate || '',
+        ].filter(Boolean);
+        const nextTooltip =
+          extraParts.length > 0 ? `${nextTitle} - ${extraParts.join(' · ')}` : nextTitle;
+
+        if (
+          t.title === nextTitle &&
+          t.tooltipTitle === nextTooltip &&
+          t.pmChecklistMeta.machineName === cleanName &&
+          t.pmChecklistMeta.assetCode === nextCode &&
+          t.pmChecklistMeta.lokasi === nextLokasi
+        ) {
+          return t;
+        }
+
+        changed = true;
+        return {
+          ...t,
+          title: nextTitle,
+          tooltipTitle: nextTooltip,
+          pmChecklistMeta: {
+            ...t.pmChecklistMeta,
+            machineName: cleanName,
+            assetCode: nextCode,
+            lokasi: nextLokasi,
+          },
+          subTabs: t.subTabs.map((st, idx) => (idx === 0 ? { ...st, title: nextTitle } : st)),
+        };
+      };
+
+      const nextTabs = state.tabs.map(updateTab);
+      const nextHistory = state.closedTabsHistory.map((entry) => ({
+        ...entry,
+        tab: updateTab(entry.tab),
+      }));
+
+      if (!changed) return state;
+
+      savePersistedWorkspace(state.currentUser?.id, nextTabs, state.activeTabId, state.tabSections);
+      return { tabs: nextTabs, closedTabsHistory: nextHistory };
     });
   },
 

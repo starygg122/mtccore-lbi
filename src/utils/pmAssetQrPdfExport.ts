@@ -56,7 +56,7 @@ export async function downloadAssetQrStickersA4Pdf(
     const slice = assets.slice(i, i + batchSize);
     const entries = await Promise.all(
       slice.map(async (asset) => {
-        const payload = buildMachineIssueQrUrl(asset.asset_code || asset.asset_name);
+        const payload = buildMachineIssueQrUrl(asset.id || asset.asset_code || asset.asset_name);
         const dataUrl = await generateQrDataUrl(payload, 320);
         return [asset.id, dataUrl] as const;
       })

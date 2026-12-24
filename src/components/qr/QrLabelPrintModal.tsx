@@ -58,7 +58,7 @@ export const QrLabelPrintModal: React.FC<QrLabelPrintModalProps> = ({
         const entries = await Promise.all(
           items.map(async (item) => {
             const payload = isMachine
-              ? buildMachineIssueQrUrl(item.code)
+              ? buildMachineIssueQrUrl(item.asset_id || item.id || item.code)
               : buildSparepartQrPayload({ id_item: item.subLabel, part_code: item.code });
             const url = await generateQrDataUrl(payload, isMachine ? 300 : 200);
             return [item.id, url] as const;

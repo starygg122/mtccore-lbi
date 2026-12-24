@@ -725,19 +725,22 @@ export function computePmDataset(params: {
   const refDn = parseIsoToDn(refDateIso) ?? toDn(year, 1, 1);
   const resolveAsset = createAssetMatcher(assets);
 
-  // 1. Group active plans per asset
+  // 1. Group active plans per asset + index planId -> assetId untuk fallback history/revisi
   const plansByAssetId = new Map<string, PmPlanRecord[]>();
+  const assetIdByPlanId = new Map<string, string>();
   for (const plan of plans) {
-    if (!plan.is_active) continue;
-    const asset = resolveAsset({
+    const resolved = resolveAsset({
       asset_id: plan.asset_id,
       lokasi: plan.lokasi,
       mesin: plan.mesin,
     });
-    if (!asset) continue;
-    const list = plansByAssetId.get(asset.id) || [];
+    if (resolved) {
+      assetIdByPlanId.set(plan.id, resolved.id);
+    }
+    if (!plan.is_active || !resolved) continue;
+    const list = plansByAssetId.get(resolved.id) || [];
     list.push(plan);
-    plansByAssetId.set(asset.id, list);
+    plansByAssetId.set(resolved.id, list);
   }
 
   // 2. Group valid non-draft histories per asset & index by (assetId | freq | windowStartDn)
@@ -749,8 +752,10 @@ export function computePmDataset(params: {
     if (h.status === 'DRAFT') continue;
     const hDn = parseIsoToDn(h.tanggal);
     if (hDn === null) continue;
+    const effectiveAssetId =
+      h.asset_id || (h.plan_id ? assetIdByPlanId.get(h.plan_id) || null : null);
     const asset = resolveAsset({
-      asset_id: h.asset_id,
+      asset_id: effectiveAssetId,
       lokasi: h.lokasi,
       mesin: h.mesin,
     });
@@ -793,11 +798,17 @@ export function computePmDataset(params: {
     historiesByAssetId.set(aid, list);
   }
 
-  // 3. Index approved revisions
+  // 3. Index approved revisions (utama via asset_id / plan_id, fallback nama)
   const approvedRevisions = revisions
     .filter((r) => r.status_manual === 'Disetujui')
     .map((r) => {
-      const asset = resolveAsset({ lokasi: r.lokasi, mesin: r.mesin });
+      const effectiveAssetId =
+        r.asset_id || (r.plan_id ? assetIdByPlanId.get(r.plan_id) || null : null);
+      const asset = resolveAsset({
+        asset_id: effectiveAssetId,
+        lokasi: r.lokasi,
+        mesin: r.mesin,
+      });
       return {
         revision: r,
         assetId: asset?.id || null,

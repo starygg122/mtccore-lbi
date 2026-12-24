@@ -56,7 +56,9 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
           const slice = assets.slice(i, i + batchSize);
           const entries = await Promise.all(
             slice.map(async (asset) => {
-              const payload = buildMachineIssueQrUrl(asset.asset_code || asset.asset_name);
+              const payload = buildMachineIssueQrUrl(
+                asset.id || asset.asset_code || asset.asset_name
+              );
               const url = await generateQrDataUrl(payload, 280);
               return [asset.id, url] as const;
             })

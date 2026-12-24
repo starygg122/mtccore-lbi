@@ -370,21 +370,23 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setTabDirty(parentTab.id, formDirty);
   }, [formDirty, parentTab.id, setTabDirty]);
 
+  const effectiveQrIdentifier = (formState.id || effectiveAssetCode).trim();
+
   useEffect(() => {
-    if (!drawerOpen || !effectiveAssetCode.trim()) {
+    if (!drawerOpen || !effectiveQrIdentifier) {
       return;
     }
     let active = true;
-    void generateQrDataUrl(buildMachineIssueQrUrl(effectiveAssetCode), 280).then((url) => {
+    void generateQrDataUrl(buildMachineIssueQrUrl(effectiveQrIdentifier), 280).then((url) => {
       if (active) setDrawerQrPreview(url);
     });
     return () => {
       active = false;
     };
-  }, [drawerOpen, effectiveAssetCode]);
+  }, [drawerOpen, effectiveQrIdentifier]);
 
   const effectiveDrawerQr =
-    drawerOpen && effectiveAssetCode.trim() ? drawerQrPreview : '';
+    drawerOpen && effectiveQrIdentifier ? drawerQrPreview : '';
 
   const countsByLokasi = useMemo(() => {
     const map: Record<string, number> = {
@@ -2516,9 +2518,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </div>
 
                       <div className="space-y-1 max-w-md">
-                        <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">URL Scan QR Lapor Masalah:</p>
+                        <p className="text-xs font-bold text-[#0f172a] dark:text-[#f8fafc]">URL Scan QR Lapor Masalah (Anti-Putus via ID Mesin):</p>
                         <p className="text-[11px] font-mono text-amber-700 dark:text-amber-300 break-all bg-slate-50 dark:bg-[#0b1220] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700/60">
-                          {buildMachineIssueQrUrl(effectiveAssetCode)}
+                          {buildMachineIssueQrUrl(effectiveQrIdentifier)}
                         </p>
                       </div>
 

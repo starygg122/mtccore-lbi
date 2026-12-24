@@ -466,6 +466,7 @@ export function useCreatePR() {
         jenis: GudangJenis;
         tipe_item?: string;
         proyek?: string;
+        asset_id?: string | null;
         mesin?: string;
         qty: number;
         satuan: string;

@@ -404,7 +404,7 @@ export function useLbiItemCardHistory(
         assetId
           ? supabase
               .from('work_orders')
-              .select('id, wo_number, status, priority, issue_description, action_taken, created_at')
+              .select('id, wo_number, status, priority, problem_description, action_taken, created_at')
               .eq('asset_id', assetId)
               .is('deleted_at', null)
               .order('created_at', { ascending: false })
@@ -444,7 +444,23 @@ export function useLbiItemCardHistory(
 
       return {
         replacements: (repRes.data || []) as LbiReplacementHistoryRow[],
-        workOrders: (woRes.data || []) as LinkedAssetWoRow[],
+        workOrders: ((woRes.data || []) as Array<{
+          id: string;
+          wo_number: string;
+          status: string;
+          priority: string;
+          problem_description: string;
+          action_taken: string | null;
+          created_at: string;
+        }>).map((w) => ({
+          id: w.id,
+          wo_number: w.wo_number,
+          status: w.status,
+          priority: w.priority,
+          issue_description: w.problem_description || '',
+          action_taken: w.action_taken,
+          created_at: w.created_at,
+        })),
         pmHistories: (pmRes.data || []) as LinkedAssetPmHistoryRow[],
         activities: (actRes.data || []) as LinkedAssetActivityRow[],
       };

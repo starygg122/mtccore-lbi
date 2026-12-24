@@ -6,6 +6,7 @@ import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard } from '../../lib/dateFormat';
 import {
@@ -119,7 +120,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     nonce: number;
   } | null>(null);
 
-  // Revision Form
+  // Revision Form (SSOT: simpan asset_id + plan_id bersama nama & lokasi)
+  const [revAssetId, setRevAssetId] = useState<string>('');
   const [revMesin, setRevMesin] = useState('');
   const [revLokasi, setRevLokasi] = useState('Mesin LBI 1');
   const [revFreq, setRevFreq] = useState<PmFrequency>('Bulanan');
@@ -129,6 +131,20 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [revModalOpen, setRevModalOpen] = useState(false);
   const [reportModalPayload, setReportModalPayload] =
     useState<PmExecutionReportPayload | null>(null);
+
+  const assetByIdMap = useMemo(() => {
+    const map = new Map<string, (typeof masterAssetsFull)[number]>();
+    for (const a of masterAssetsFull) map.set(a.id, a);
+    return map;
+  }, [masterAssetsFull]);
+
+  const resolveHistoryDisplay = (h: PmHistoryRecord) => {
+    const liveAsset = h.asset_id ? assetByIdMap.get(h.asset_id) : undefined;
+    return {
+      mesin: liveAsset?.asset_name || h.mesin,
+      lokasi: liveAsset?.lokasi || h.lokasi,
+    };
+  };
 
   // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
@@ -213,21 +229,24 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const masterPerm = pmPerm.getSubPerm('master_settings');
 
   const handleExportPmExcel = () => {
-    const rows = histories.map((h) => ({
-      Kode: h.history_code,
-      Tanggal: h.tanggal,
-      Jam: h.jam_pelaksanaan || '-',
-      Periode: h.masuk_periode,
-      Lokasi: h.lokasi,
-      Mesin: h.mesin,
-      Frekuensi: h.frekuensi,
-      Shift: `Shift ${h.shift}`,
-      Teknisi: formatPmHistoryTechnicians(h, '-'),
-      Mode: h.is_quick_mode ? 'Mode Cepat' : 'Checklist Lengkap',
-      Hasil: h.hasil,
-      'No WO': h.no_wo || '-',
-      Catatan: h.catatan,
-    }));
+    const rows = histories.map((h) => {
+      const disp = resolveHistoryDisplay(h);
+      return {
+        Kode: h.history_code,
+        Tanggal: h.tanggal,
+        Jam: h.jam_pelaksanaan || '-',
+        Periode: h.masuk_periode,
+        Lokasi: disp.lokasi,
+        Mesin: disp.mesin,
+        Frekuensi: h.frekuensi,
+        Shift: `Shift ${h.shift}`,
+        Teknisi: formatPmHistoryTechnicians(h, '-'),
+        Mode: h.is_quick_mode ? 'Mode Cepat' : 'Checklist Lengkap',
+        Hasil: h.hasil,
+        'No WO': h.no_wo || '-',
+        Catatan: h.catatan,
+      };
+    });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'PM_History');
@@ -279,23 +298,29 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       key: 'mesin',
       header: 'Mesin / Equipment',
       sortable: true,
-      sortValue: (h) => h.mesin || '',
-      filterValue: (h) => `${h.mesin} ${h.lokasi}`,
-      render: (h) => (
-        <div>
-          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{h.mesin}</p>
-          <p className="text-[11px] text-[#475569] dark:text-slate-400">{h.lokasi}</p>
-        </div>
-      ),
+      sortValue: (h) => resolveHistoryDisplay(h).mesin || '',
+      filterValue: (h) => {
+        const d = resolveHistoryDisplay(h);
+        return `${d.mesin} ${d.lokasi}`;
+      },
+      render: (h) => {
+        const d = resolveHistoryDisplay(h);
+        return (
+          <div>
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{d.mesin}</p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400">{d.lokasi}</p>
+          </div>
+        );
+      },
     },
     {
       key: 'lokasi',
       header: 'Area / Lokasi',
       width: '130px',
       sortable: true,
-      sortValue: (h) => h.lokasi || '',
-      filterValue: (h) => h.lokasi || '',
-      render: (h) => <span className="text-slate-700 dark:text-slate-300">{h.lokasi}</span>,
+      sortValue: (h) => resolveHistoryDisplay(h).lokasi || '',
+      filterValue: (h) => resolveHistoryDisplay(h).lokasi || '',
+      render: (h) => <span className="text-slate-700 dark:text-slate-300">{resolveHistoryDisplay(h).lokasi}</span>,
     },
     {
       key: 'tek',
@@ -567,7 +592,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          {r.revision_code} · {r.mesin}
+                          {r.revision_code} · {(r.asset_id ? assetByIdMap.get(r.asset_id)?.asset_name : null) || r.mesin}
                         </span>
                         <StatusBadge
                           tone={
@@ -640,16 +665,30 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       variant="gold"
                       disabled={saveRevision.isPending}
                       onClick={async () => {
-                        if (!revMesin.trim() || !revAlasan.trim()) return;
+                        const selectedAsset = revAssetId ? assetByIdMap.get(revAssetId) : undefined;
+                        const finalMesin = (selectedAsset?.asset_name || revMesin).trim();
+                        const finalLokasi = selectedAsset?.lokasi || revLokasi;
+                        if (!finalMesin || !revAlasan.trim()) return;
+                        const matchedPlan = selectedAsset
+                          ? plans.find(
+                              (p) =>
+                                p.is_active &&
+                                p.asset_id === selectedAsset.id &&
+                                p.frekuensi === revFreq
+                            ) || plans.find((p) => p.is_active && p.asset_id === selectedAsset.id)
+                          : undefined;
                         await saveRevision.mutateAsync({
-                          lokasi: revLokasi,
-                          mesin: revMesin,
+                          asset_id: selectedAsset?.id || null,
+                          plan_id: matchedPlan?.id || null,
+                          lokasi: finalLokasi,
+                          mesin: finalMesin,
                           frekuensi: revFreq,
                           tgl_dalam_jendela: revTglJendela,
                           tgl_revisi: revTglBaru,
                           alasan: revAlasan,
                           diajukan_oleh: currentUser?.full_name || 'Teknisi',
                         });
+                        setRevAssetId('');
                         setRevMesin('');
                         setRevAlasan('');
                         setRevModalOpen(false);
@@ -665,17 +704,44 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 <div className="space-y-3 text-xs">
                   <div>
                     <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
-                      Kode / Nama Mesin *
+                      Pilih Mesin / Equipment *
                     </label>
-                    <input
-                      required
-                      type="text"
-                      value={revMesin}
-                      onChange={(e) => setRevMesin(e.target.value)}
-                      placeholder="Kode / Nama Mesin"
+                    <SearchableSelect
+                      value={revAssetId}
+                      recentKey="mesin"
+                      placeholder="-- Pilih Mesin dari Master Aset --"
+                      searchPlaceholder="Cari kode, nama mesin, atau area..."
+                      onChange={(val) => {
+                        setRevAssetId(val);
+                        const a = assetByIdMap.get(val);
+                        if (a) {
+                          setRevMesin(a.asset_name);
+                          setRevLokasi(a.lokasi);
+                        }
+                      }}
+                      options={[
+                        { value: '', label: '-- Pilih Mesin dari Master Aset --' },
+                        ...masterAssetsFull
+                          .filter((a) => a.status !== 'Disposed')
+                          .map((a) => buildAssetOption(a)),
+                      ]}
                       className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                     />
                   </div>
+                  {!revAssetId && (
+                    <div>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                        Atau ketik manual (jika belum ada di Master)
+                      </label>
+                      <input
+                        type="text"
+                        value={revMesin}
+                        onChange={(e) => setRevMesin(e.target.value)}
+                        placeholder="Kode / Nama Mesin"
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      />
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>

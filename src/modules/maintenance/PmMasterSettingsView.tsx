@@ -172,7 +172,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [selectedQrPlanIds, setSelectedQrPlanIds] = useState<Record<string, boolean>>({});
   const [qrPrintModalOpen, setQrPrintModalOpen] = useState(false);
 
-  // Index latest PIC / Shift per machine from pm_histories for PIC/Shift search in Daftar Plan
+  // Index latest PIC / Shift per machine from pm_histories (SSOT by asset_id, fallback lokasi|mesin)
+  const latestPicByAssetId = useMemo(() => {
+    const map = new Map<string, { pic: string; shiftLabel: string }>();
+    for (const h of histories) {
+      if (!h.asset_id || map.has(h.asset_id)) continue;
+      const pic = formatPmHistoryTechnicians(h, '');
+      const shiftLabel = h.shift ? `Shift ${h.shift}` : '';
+      if (pic || shiftLabel) {
+        map.set(h.asset_id, { pic, shiftLabel });
+      }
+    }
+    return map;
+  }, [histories]);
+
   const latestPicByKey = useMemo(() => {
     const map = new Map<string, { pic: string; shiftLabel: string }>();
     for (const h of histories) {
@@ -204,21 +217,24 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       .map((p) => {
         const key = `${p.lokasi.trim().toLowerCase()}|${p.mesin.trim().toLowerCase()}`;
         const asset = (p.asset_id ? assetMatcher.byId.get(p.asset_id) : null) || assetMatcher.byKey.get(key) || null;
-        const picInfo = latestPicByKey.get(key);
+        const resolvedAssetId = asset?.id || p.asset_id || null;
+        const picInfo = (resolvedAssetId ? latestPicByAssetId.get(resolvedAssetId) : undefined) || latestPicByKey.get(key);
         const effFreq = resolveEffectiveFrequency(p.frekuensi, p.catatan);
         const pmItemsEnabled = asset ? Boolean(asset.pm_items_enabled) : Boolean(p.pm_items_enabled);
+        const displayName = asset?.asset_name || p.mesin;
+        const displayLokasi = asset?.lokasi || p.lokasi;
         const templateCount = templates.filter(
           (t) =>
             t.is_active &&
             doesTemplateMatchMachine(t, {
-              assetId: asset?.id || p.asset_id || null,
+              assetId: resolvedAssetId,
               assetCode: asset?.asset_code || p.plan_code,
-              machineName: asset?.asset_name || p.mesin,
-              lokasi: asset?.lokasi || p.lokasi,
+              machineName: displayName,
+              lokasi: displayLokasi,
             })
         ).length;
         return {
-          plan: p,
+          plan: { ...p, mesin: displayName, lokasi: displayLokasi },
           asset,
           assetCode: asset?.asset_code || p.plan_code,
           effFreq,
@@ -228,7 +244,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           shiftText: picInfo?.shiftLabel || '',
         };
       });
-  }, [plans, assetMatcher, latestPicByKey, templates]);
+  }, [plans, assetMatcher, latestPicByAssetId, latestPicByKey, templates]);
 
   const itemPmCounts = useMemo(() => {
     let on = 0;

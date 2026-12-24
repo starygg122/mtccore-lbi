@@ -1,11 +1,14 @@
 import QRCode from 'qrcode';
 
 /**
- * Menghasilkan URL scan QR Lapor Masalah untuk Mesin tertentu.
+ * Menghasilkan URL scan QR Kartu Mesin / Lapor Masalah.
+ * Prioritaskan `machineId` (UUID `master_assets.id`) agar stiker QR di pabrik
+ * tetap aktif permanen meskipun nama mesin atau kode aset diubah berkali-kali.
+ * Fallback ke `assetCode` hanya jika mesin belum memiliki UUID (preview form baru).
  */
-export function buildMachineIssueQrUrl(assetCode: string): string {
+export function buildMachineIssueQrUrl(machineIdOrCode: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://mtccore.lbi';
-  return `${origin}/?lapor=${encodeURIComponent(assetCode.trim())}`;
+  return `${origin}/?lapor=${encodeURIComponent(machineIdOrCode.trim())}`;
 }
 
 /**

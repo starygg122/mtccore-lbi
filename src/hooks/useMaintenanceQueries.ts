@@ -399,6 +399,7 @@ export interface PmScheduleRevision {
   id: string;
   revision_code: string;
   plan_id: string | null;
+  asset_id: string | null;
   lokasi: string;
   mesin: string;
   frekuensi: string;
@@ -1556,7 +1557,7 @@ export function usePmScheduleRevisions() {
       const { data, error } = await supabase
         .from('pm_schedule_revisions')
         .select(
-          'id, revision_code, plan_id, lokasi, mesin, frekuensi, tgl_dalam_jendela, tgl_revisi, status_manual, alasan, disetujui_oleh, tgl_persetujuan, diajukan_oleh, diajukan_pada'
+          'id, revision_code, plan_id, asset_id, lokasi, mesin, frekuensi, tgl_dalam_jendela, tgl_revisi, status_manual, alasan, disetujui_oleh, tgl_persetujuan, diajukan_oleh, diajukan_pada'
         )
         .order('diajukan_pada', { ascending: false })
         .limit(200);
@@ -1572,6 +1573,7 @@ export function useSavePmRevision() {
     mutationFn: async (payload: {
       id?: string;
       plan_id?: string | null;
+      asset_id?: string | null;
       lokasi?: string;
       mesin?: string;
       frekuensi?: string;
@@ -1599,6 +1601,7 @@ export function useSavePmRevision() {
           {
             revision_code: code,
             plan_id: payload.plan_id || null,
+            asset_id: payload.asset_id || null,
             lokasi: payload.lokasi || 'Mesin LBI 1',
             mesin: payload.mesin || '',
             frekuensi: payload.frekuensi || 'Bulanan',

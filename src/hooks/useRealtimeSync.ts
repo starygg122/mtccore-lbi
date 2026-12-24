@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { useTabStore } from '../stores/useTabStore';
 import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 
 export function useRealtimeSync() {
@@ -152,9 +153,39 @@ export function useRealtimeSync() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'master_assets' },
-        () => {
+        (payload) => {
           scheduleInvalidate('assets');
           scheduleInvalidate('master_assets_full');
+          scheduleInvalidate('pm_plans');
+          scheduleInvalidate('pm_histories');
+          scheduleInvalidate('pm_checklist_templates');
+          scheduleInvalidate('pm_schedule_revisions');
+          scheduleInvalidate('activity_logs');
+          scheduleInvalidate('activity_outstandings');
+          scheduleInvalidate('work_orders');
+          scheduleInvalidate('machine_issue_reports');
+          scheduleInvalidate('lbi_items');
+          scheduleInvalidate('lbi_item_card_history');
+          scheduleInvalidate('qr_print_logs');
+          scheduleInvalidate('gudang_requests');
+          scheduleInvalidate('gudang_pr');
+          scheduleInvalidate('new_item_purchase_requests');
+          if (payload.eventType === 'UPDATE' && payload.new && typeof payload.new === 'object') {
+            const nextRow = payload.new as {
+              id?: string;
+              asset_name?: string;
+              asset_code?: string;
+              lokasi?: string;
+            };
+            if (nextRow.id && nextRow.asset_name) {
+              useTabStore.getState().syncMachineTabsMetadata({
+                id: nextRow.id,
+                asset_name: nextRow.asset_name,
+                asset_code: nextRow.asset_code,
+                lokasi: nextRow.lokasi,
+              });
+            }
+          }
         }
       )
       .on(

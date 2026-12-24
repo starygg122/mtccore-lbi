@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
+import { useTabStore } from '../stores/useTabStore';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
@@ -324,6 +325,27 @@ export function useMasterAssetsWithSpecs() {
   });
 }
 
+function invalidateAllMachineRelatedQueries(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+  qc.invalidateQueries({ queryKey: ['assets'] });
+  qc.invalidateQueries({ queryKey: ['work_orders'] });
+  qc.invalidateQueries({ queryKey: ['pm_plans'] });
+  qc.invalidateQueries({ queryKey: ['pm_histories'] });
+  qc.invalidateQueries({ queryKey: ['pm_checklist_templates'] });
+  qc.invalidateQueries({ queryKey: ['pm_schedule_revisions'] });
+  qc.invalidateQueries({ queryKey: ['activity_logs'] });
+  qc.invalidateQueries({ queryKey: ['activity_outstandings'] });
+  qc.invalidateQueries({ queryKey: ['machine_issue_reports'] });
+  qc.invalidateQueries({ queryKey: ['gudang_requests'] });
+  qc.invalidateQueries({ queryKey: ['gudang_pr'] });
+  qc.invalidateQueries({ queryKey: ['gudang_tx'] });
+  qc.invalidateQueries({ queryKey: ['new_item_purchase_requests'] });
+  qc.invalidateQueries({ queryKey: ['qr_print_logs'] });
+  qc.invalidateQueries({ queryKey: ['lbi_items'] });
+  qc.invalidateQueries({ queryKey: ['lbi_item_card_history'] });
+  qc.invalidateQueries({ queryKey: ['asset_categories'] });
+}
+
 export function useSaveAssetWithSpec() {
   const qc = useQueryClient();
   return useMutation({
@@ -338,10 +360,17 @@ export function useSaveAssetWithSpec() {
       if (error) throw error;
       return data as string;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['assets'] });
-      qc.invalidateQueries({ queryKey: ['work_orders'] });
+    onSuccess: (savedAssetId, variables) => {
+      invalidateAllMachineRelatedQueries(qc);
+      const targetId = savedAssetId || variables.asset.id;
+      if (targetId && variables.asset.asset_name) {
+        useTabStore.getState().syncMachineTabsMetadata({
+          id: targetId,
+          asset_name: variables.asset.asset_name,
+          asset_code: variables.asset.asset_code,
+          lokasi: variables.asset.lokasi,
+        });
+      }
     },
   });
 }
@@ -360,9 +389,7 @@ export function useDeleteAsset() {
       return { deleted: true, reindexed_count: 0 };
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['assets'] });
-      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      invalidateAllMachineRelatedQueries(qc);
     },
   });
 }
@@ -378,10 +405,16 @@ export function useToggleAssetNumberingMode() {
       if (error) throw error;
       return data as MasterAssetFull;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['assets'] });
-      qc.invalidateQueries({ queryKey: ['work_orders'] });
+    onSuccess: (updated) => {
+      invalidateAllMachineRelatedQueries(qc);
+      if (updated?.id && updated?.asset_name) {
+        useTabStore.getState().syncMachineTabsMetadata({
+          id: updated.id,
+          asset_name: updated.asset_name,
+          asset_code: updated.asset_code,
+          lokasi: updated.lokasi,
+        });
+      }
     },
   });
 }
@@ -397,9 +430,7 @@ export function useMigrateLegacyAssetCodes() {
       return data as { migrated_count: number };
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['assets'] });
-      qc.invalidateQueries({ queryKey: ['work_orders'] });
+      invalidateAllMachineRelatedQueries(qc);
     },
   });
 }
