@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   stripLegacyFrequencyTag,
   useDeletePmPlan,
   useSavePmPlan,
+  useTogglePmItemsEnabled,
   type PmChecklistTemplate,
   type PmFrequency,
   type PmHistoryRecord,
@@ -12,6 +13,7 @@ import {
 import { isAdminOrSuper } from '../../lib/rbac';
 import { resolveEffectiveFrequency } from '../../utils/pmScheduleEngine';
 import { useTabStore } from '../../stores/useTabStore';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
@@ -23,6 +25,7 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { PmScheduleQrPrintModal } from './PmScheduleQrPrintModal';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
 import {
   applySortDirection,
   getFrequencyRank,
@@ -32,7 +35,7 @@ import {
   type TableSortState,
 } from '../../utils/pmNaturalSort';
 
-type PlanSortKey = 'kode' | 'mesin' | 'lokasi' | 'frekuensi' | 'hari' | 'pic';
+type PlanSortKey = 'kode' | 'mesin' | 'lokasi' | 'frekuensi' | 'hari' | 'pic' | 'item_pm';
 
 interface PmMasterSettingsViewProps {
   assets: MasterAssetFull[];
@@ -87,8 +90,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 }) => {
   const savePlan = useSavePmPlan();
   const deletePlan = useDeletePmPlan();
+  const togglePmItems = useTogglePmItemsEnabled();
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const currentUser = useTabStore((s) => s.currentUser);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
   const canManagePlans = isAdminLevel && canOperate;
 
@@ -112,11 +117,27 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [planSearch, setPlanSearch] = useState('');
   const [planFreqFilter, setPlanFreqFilter] = useState<'all' | PmFrequency>('all');
   const [planLokFilter, setPlanLokFilter] = useState('Semua Lokasi');
+  const [planItemsFilter, setPlanItemsFilter] = useState<'all' | 'on' | 'off'>('all');
+  const [togglingRows, setTogglingRows] = useState<Record<string, boolean>>({});
+  const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
+  const [bulkConfirmAction, setBulkConfirmAction] = useState<'on' | 'off' | null>(null);
+  const bulkMenuRef = useRef<HTMLDivElement | null>(null);
   const [planSort, setPlanSort] = useState<TableSortState<PlanSortKey>>({
     key: 'kode',
     dir: 'asc',
   });
   const [planDrawerOpen, setPlanDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!bulkMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (bulkMenuRef.current && !bulkMenuRef.current.contains(e.target as Node)) {
+        setBulkMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [bulkMenuOpen]);
 
   const handlePlanSort = (key: PlanSortKey, explicitDir?: SortDirection) => {
     setPlanSort((prev) => toggleSortState(prev, key, explicitDir));
@@ -172,16 +193,92 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         const asset = (p.asset_id ? assetMatcher.byId.get(p.asset_id) : null) || assetMatcher.byKey.get(key) || null;
         const picInfo = latestPicByKey.get(key);
         const effFreq = resolveEffectiveFrequency(p.frekuensi, p.catatan);
+        const pmItemsEnabled = asset ? Boolean(asset.pm_items_enabled) : Boolean(p.pm_items_enabled);
         return {
           plan: p,
           asset,
           assetCode: asset?.asset_code || p.plan_code,
           effFreq,
+          pmItemsEnabled,
           picText: picInfo?.pic || '',
           shiftText: picInfo?.shiftLabel || '',
         };
       });
   }, [plans, assetMatcher, latestPicByKey]);
+
+  const itemPmCounts = useMemo(() => {
+    let on = 0;
+    let off = 0;
+    for (const item of enrichedPlans) {
+      if (item.pmItemsEnabled) on += 1;
+      else off += 1;
+    }
+    return { all: enrichedPlans.length, on, off };
+  }, [enrichedPlans]);
+
+  const handleToggleRowPmItems = async (
+    item: (typeof enrichedPlans)[number],
+    nextEnabled: boolean
+  ) => {
+    if (!isAdminLevel) return;
+    const rowKey = item.asset?.id || item.plan.id;
+    if (togglingRows[rowKey]) return;
+    setTogglingRows((prev) => ({ ...prev, [rowKey]: true }));
+    try {
+      await togglePmItems.mutateAsync({
+        scope: 'single',
+        enabled: nextEnabled,
+        assetId: item.asset?.id || item.plan.asset_id || null,
+        planId: item.plan.id,
+        lokasi: item.plan.lokasi,
+        mesin: item.plan.mesin,
+      });
+      showRealtimeToast(
+        nextEnabled
+          ? `Item PM ${item.plan.mesin} diaktifkan`
+          : `Item PM ${item.plan.mesin} dinonaktifkan`,
+        nextEnabled ? 'info' : 'warning',
+        3200
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal mengubah status Item PM mesin.',
+        'danger',
+        4500
+      );
+    } finally {
+      setTogglingRows((prev) => {
+        const next = { ...prev };
+        delete next[rowKey];
+        return next;
+      });
+    }
+  };
+
+  const handleConfirmBulkToggle = async () => {
+    if (!isAdminLevel || !bulkConfirmAction) return;
+    const enable = bulkConfirmAction === 'on';
+    try {
+      await togglePmItems.mutateAsync({
+        scope: 'all',
+        enabled: enable,
+      });
+      setBulkConfirmAction(null);
+      showRealtimeToast(
+        enable
+          ? 'Item PM seluruh mesin berhasil diaktifkan.'
+          : 'Item PM seluruh mesin berhasil dinonaktifkan (Mode Cepat).',
+        enable ? 'info' : 'warning',
+        3800
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal memperbarui status Item PM massal.',
+        'danger',
+        4500
+      );
+    }
+  };
 
   // Filtered & Sorted Daftar Plan (Instant Search + Natural Sort Up/Down)
   const filteredPlans = useMemo(() => {
@@ -191,6 +288,8 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       if (planFreqFilter !== 'all' && item.effFreq !== planFreqFilter && item.plan.frekuensi !== planFreqFilter) {
         return false;
       }
+      if (isAdminLevel && planItemsFilter === 'on' && !item.pmItemsEnabled) return false;
+      if (isAdminLevel && planItemsFilter === 'off' && item.pmItemsEnabled) return false;
       if (!q) return true;
       return (
         item.plan.mesin.toLowerCase().includes(q) ||
@@ -237,11 +336,14 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             `${b.picText} ${b.shiftText}`.trim()
           );
           break;
+        case 'item_pm':
+          cmp = Number(b.pmItemsEnabled) - Number(a.pmItemsEnabled);
+          break;
       }
       if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
       return naturalCompare(a.plan.mesin, b.plan.mesin);
     });
-  }, [enrichedPlans, planLokFilter, planFreqFilter, planSearch, planSort]);
+  }, [enrichedPlans, planLokFilter, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
   // Filtered QR A4 candidates (Instant Search: Nama Mesin atau Kode Aset)
   const filteredQrItems = useMemo(() => {
@@ -345,63 +447,157 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       {/* =================================================================== */}
       {subTab === 'plans' && (
         <div className="space-y-3.5">
-          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-              <InstantSearchInput
-                value={planSearch}
-                onChange={setPlanSearch}
-                placeholder="Cari nama mesin, frekuensi, atau PIC / Shift..."
-                className="w-full sm:w-72"
-              />
-              <SearchableSelect
-                value={planFreqFilter}
-                onChange={(val) => setPlanFreqFilter(val as 'all' | PmFrequency)}
-                className="luxury-input px-3 py-1.5 rounded-xl text-xs"
-              >
-                <option value="all">Semua Frekuensi ({enrichedPlans.length})</option>
-                {FULL_FREQUENCIES.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </SearchableSelect>
-              <SearchableSelect
-                value={planLokFilter}
-                onChange={(val) => setPlanLokFilter(val)}
-                className="luxury-input px-3 py-1.5 rounded-xl text-xs"
-              >
-                <option value="Semua Lokasi">Semua Lokasi</option>
-                <option value="Mesin LBI 1">Mesin LBI 1</option>
-                <option value="Mesin LBI 2">Mesin LBI 2</option>
-                <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-              </SearchableSelect>
+          <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                <InstantSearchInput
+                  value={planSearch}
+                  onChange={setPlanSearch}
+                  placeholder="Cari nama mesin, frekuensi, atau PIC / Shift..."
+                  className="w-full sm:w-72"
+                />
+                <SearchableSelect
+                  value={planFreqFilter}
+                  onChange={(val) => setPlanFreqFilter(val as 'all' | PmFrequency)}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+                >
+                  <option value="all">Semua Frekuensi ({enrichedPlans.length})</option>
+                  {FULL_FREQUENCIES.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </SearchableSelect>
+                <SearchableSelect
+                  value={planLokFilter}
+                  onChange={(val) => setPlanLokFilter(val)}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+                >
+                  <option value="Semua Lokasi">Semua Lokasi</option>
+                  <option value="Mesin LBI 1">Mesin LBI 1</option>
+                  <option value="Mesin LBI 2">Mesin LBI 2</option>
+                  <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
+                  <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                </SearchableSelect>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isAdminLevel && (
+                  <div ref={bulkMenuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setBulkMenuOpen((v) => !v)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-300 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600 cursor-pointer transition-colors"
+                    >
+                      <FlaticonIcon name="settings-sliders" size="xs" />
+                      <span>Aksi Massal</span>
+                      <FlaticonIcon name="angle-small-down" size="xs" />
+                    </button>
+
+                    {bulkMenuOpen && (
+                      <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/80 shadow-[var(--shadow-luxury-popover)] py-1.5 z-30">
+                        <p className="px-3 py-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          Utilitas Item PM Semua Mesin
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBulkMenuOpen(false);
+                            setBulkConfirmAction('on');
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 flex items-center gap-2 cursor-pointer font-medium"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+                          <span>Aktifkan Semua</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setBulkMenuOpen(false);
+                            setBulkConfirmAction('off');
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] flex items-center gap-2 cursor-pointer font-medium"
+                        >
+                          <span className="w-2 h-2 rounded-full bg-slate-400 shrink-0" />
+                          <span>Matikan Semua</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {canManagePlans && (
+                  <TactileButton
+                    variant="gold"
+                    onClick={() => {
+                      setPlanForm({
+                        lokasi: 'Mesin LBI 1',
+                        mesin: '',
+                        asset_id: null,
+                        frekuensi: 'Bulanan',
+                        hari_pelaksanaan: 'Bebas',
+                        mulai_plan: null,
+                        akhir_plan: null,
+                        catatan: '',
+                        wajib_foto: true,
+                        is_active: true,
+                      });
+                      setPlanDrawerOpen(true);
+                    }}
+                    icon="plus"
+                    iconVariant="sr"
+                    className="px-3.5 py-2 text-xs shrink-0"
+                  >
+                    Tambah Plan PM
+                  </TactileButton>
+                )}
+              </div>
             </div>
 
-            {canManagePlans && (
-              <TactileButton
-                variant="gold"
-                onClick={() => {
-                  setPlanForm({
-                    lokasi: 'Mesin LBI 1',
-                    mesin: '',
-                    asset_id: null,
-                    frekuensi: 'Bulanan',
-                    hari_pelaksanaan: 'Bebas',
-                    mulai_plan: null,
-                    akhir_plan: null,
-                    catatan: '',
-                    wajib_foto: true,
-                    is_active: true,
-                  });
-                  setPlanDrawerOpen(true);
-                }}
-                icon="plus"
-                iconVariant="sr"
-                className="px-3.5 py-2 text-xs shrink-0"
-              >
-                Tambah Plan PM
-              </TactileButton>
+            {isAdminLevel && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-700/60">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { key: 'all', label: 'Semua', count: itemPmCounts.all },
+                      { key: 'on', label: 'Item PM ON', count: itemPmCounts.on },
+                      { key: 'off', label: 'Item PM OFF', count: itemPmCounts.off },
+                    ] as const
+                  ).map((chip) => {
+                    const active = planItemsFilter === chip.key;
+                    return (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={() => setPlanItemsFilter(chip.key)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                          active
+                            ? chip.key === 'on'
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/50 text-emerald-800 dark:text-emerald-300'
+                              : chip.key === 'off'
+                                ? 'bg-slate-200/80 dark:bg-slate-700/80 border-slate-400/60 dark:border-slate-500 text-slate-800 dark:text-slate-100'
+                                : 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/45 text-amber-800 dark:text-amber-300'
+                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                        }`}
+                      >
+                        {chip.key === 'on' && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                        )}
+                        {chip.key === 'off' && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
+                        )}
+                        <span>{chip.label}</span>
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-white/80 dark:bg-slate-900/70">
+                          {chip.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Switch Item PM bekerja independen per mesin (OFF = Mode Cepat)
+                </span>
+              </div>
             )}
           </div>
 
@@ -466,11 +662,24 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                         onSort={handlePlanSort}
                         className="px-3 py-2"
                       />
+                      {isAdminLevel && (
+                        <PmSortableTh
+                          label="Item PM"
+                          sortKey="item_pm"
+                          activeSort={planSort}
+                          onSort={handlePlanSort}
+                          align="center"
+                          className="px-3 py-2"
+                        />
+                      )}
                       <th className="text-right font-semibold px-3 py-2">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
-                    {filteredPlans.map(({ plan, asset, assetCode, effFreq, picText, shiftText }) => (
+                    {filteredPlans.map((item) => {
+                      const { plan, asset, assetCode, effFreq, pmItemsEnabled, picText, shiftText } = item;
+                      const rowKey = asset?.id || plan.id;
+                      return (
                       <tr key={plan.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.025]">
                         <td className="px-3 py-2 font-mono text-amber-700 dark:text-amber-300 font-semibold whitespace-nowrap">
                           {plan.plan_code}
@@ -500,6 +709,17 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                             <span className="text-slate-400 dark:text-slate-500">—</span>
                           )}
                         </td>
+                        {isAdminLevel && (
+                          <td className="px-3 py-2 text-center whitespace-nowrap">
+                            <PmItemsToggleSwitch
+                              compact
+                              enabled={pmItemsEnabled}
+                              disabled={Boolean(togglingRows[rowKey])}
+                              onToggle={(next) => void handleToggleRowPmItems(item, next)}
+                              ariaLabel={`Item PM ${plan.mesin}`}
+                            />
+                          </td>
+                        )}
                         <td className="px-3 py-2 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             {canOperate && (
@@ -574,7 +794,8 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -925,6 +1146,60 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               className="w-4 h-4 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer shrink-0"
             />
           </label>
+        </div>
+      </DraggableModal>
+
+      {/* Modal Konfirmasi Aksi Massal Item PM */}
+      <DraggableModal
+        open={bulkConfirmAction !== null && isAdminLevel}
+        onClose={() => setBulkConfirmAction(null)}
+        title={
+          bulkConfirmAction === 'on'
+            ? 'Aktifkan Item PM untuk Semua Mesin?'
+            : 'Matikan Item PM untuk Semua Mesin?'
+        }
+        icon="triangle-warning"
+        size="sm"
+        footer={
+          <>
+            <TactileButton
+              variant="secondary"
+              onClick={() => setBulkConfirmAction(null)}
+              className="px-4 py-2 text-xs"
+            >
+              Batal
+            </TactileButton>
+            <TactileButton
+              variant={bulkConfirmAction === 'on' ? 'emerald' : 'gold'}
+              disabled={togglePmItems.isPending}
+              onClick={() => void handleConfirmBulkToggle()}
+              icon="check"
+              iconVariant="sr"
+              className="px-4 py-2 text-xs"
+            >
+              {togglePmItems.isPending
+                ? 'Memproses...'
+                : bulkConfirmAction === 'on'
+                  ? 'Ya, Aktifkan Semua'
+                  : 'Ya, Matikan Semua'}
+            </TactileButton>
+          </>
+        }
+      >
+        <div className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+          {bulkConfirmAction === 'on' ? (
+            <p>
+              Seluruh mesin aktif akan menampilkan form <strong>checklist item PM lengkap</strong> saat teknisi melakukan input PM.
+            </p>
+          ) : (
+            <p>
+              Seluruh mesin aktif akan diset ke <strong>OFF (Mode Cepat: Shift &amp; Pelaksana)</strong>. Daftar item checklist PM yang sudah disusun <strong>tidak akan dihapus</strong> dan tetap aman di database.
+            </p>
+          )}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Status saat ini: <strong className="text-emerald-700 dark:text-emerald-300">{itemPmCounts.on} ON</strong> ·{' '}
+            <strong className="text-slate-700 dark:text-slate-200">{itemPmCounts.off} OFF</strong> dari {itemPmCounts.all} plan aktif.
+          </p>
         </div>
       </DraggableModal>
 

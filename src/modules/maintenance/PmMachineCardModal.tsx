@@ -2,9 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PmMachineCardData, PmPlanRowStatus } from '../../utils/pmScheduleEngine';
 import { formatShortDateId } from '../../utils/pmScheduleEngine';
+import { isAdminOrSuper } from '../../lib/rbac';
+import { useTabStore } from '../../stores/useTabStore';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
+import { useTogglePmItemsEnabled } from '../../hooks/useMaintenanceQueries';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
+import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
 
 interface PmMachineCardModalProps {
   open: boolean;
@@ -53,6 +58,11 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
   onEditMachinePlan,
   onOpenCmmsCard,
 }) => {
+  const currentUser = useTabStore((s) => s.currentUser);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
+  const togglePmItems = useTogglePmItemsEnabled();
+
   const [filterState, setFilterState] = useState<{
     assetId: string;
     status: 'all' | PmPlanRowStatus;
@@ -76,6 +86,32 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
     annualFilter === 'all'
       ? data.annualPlans
       : data.annualPlans.filter((r) => r.status === annualFilter);
+
+  const handleToggleMachinePmItems = async (nextEnabled: boolean) => {
+    if (!isAdminLevel) return;
+    try {
+      await togglePmItems.mutateAsync({
+        scope: 'single',
+        enabled: nextEnabled,
+        assetId: data.asset.id,
+        lokasi: data.asset.lokasi,
+        mesin: data.asset.asset_name,
+      });
+      showRealtimeToast(
+        nextEnabled
+          ? `Item PM ${data.asset.asset_name} diaktifkan`
+          : `Item PM ${data.asset.asset_name} dinonaktifkan`,
+        nextEnabled ? 'info' : 'warning',
+        3200
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal mengubah status Item PM mesin.',
+        'danger',
+        4500
+      );
+    }
+  };
 
   const modalContent = (
     <div
@@ -129,14 +165,25 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
               )}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup Kartu PM"
-            className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-          >
-            <FlaticonIcon name="cross-small" size="sm" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {isAdminLevel && (
+              <PmItemsToggleSwitch
+                prefixLabel="Item PM:"
+                enabled={Boolean(data.asset.pm_items_enabled)}
+                disabled={togglePmItems.isPending}
+                onToggle={(next) => void handleToggleMachinePmItems(next)}
+                ariaLabel={`Toggle Item PM ${data.asset.asset_name}`}
+              />
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup Kartu PM"
+              className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc] hover:border-slate-300 dark:hover:border-slate-600 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            >
+              <FlaticonIcon name="cross-small" size="sm" />
+            </button>
+          </div>
         </div>
 
         {/* Body Scrollable */}
@@ -369,16 +416,21 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                         </td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200">{h.teknisi}</td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
-                              h.hasilBadge === 'OK'
-                                ? 'mieruka-pill-normal'
-                                : 'mieruka-pill-kritis'
-                            }`}
-                            title={h.hasilRaw}
-                          >
-                            {h.hasilBadge}
-                          </span>
+                          <div className="inline-flex flex-wrap items-center justify-center gap-1">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                                h.hasilBadge === 'OK'
+                                  ? 'mieruka-pill-normal'
+                                  : 'mieruka-pill-kritis'
+                              }`}
+                              title={h.hasilRaw}
+                            >
+                              {h.hasilBadge}
+                            </span>
+                            {h.isQuickMode && (
+                              <StatusBadge tone="info" icon={false} label="Mode Cepat" />
+                            )}
+                          </div>
                           {h.noWo && (
                             <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300 mt-0.5">
                               {h.noWo}

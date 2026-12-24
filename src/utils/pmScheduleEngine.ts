@@ -179,6 +179,7 @@ export interface PmMachineCardData {
     hasilRaw: string;
     noWo: string;
     catatan: string;
+    isQuickMode: boolean;
   }>;
   annualPlans: GeneratedPmPlanRow[];
 }
@@ -1299,6 +1300,7 @@ export function buildPmMachineCardData(
       hasilRaw: h.hasil,
       noWo: h.no_wo || '',
       catatan: h.catatan || '',
+      isQuickMode: Boolean(h.is_quick_mode),
     };
   });
 

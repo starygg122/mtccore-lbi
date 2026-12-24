@@ -219,7 +219,9 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
       Lokasi: h.lokasi,
       Mesin: h.mesin,
       Frekuensi: h.frekuensi,
+      Shift: `Shift ${h.shift}`,
       Teknisi: [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean).join(', '),
+      Mode: h.is_quick_mode ? 'Mode Cepat' : 'Checklist Lengkap',
       Hasil: h.hasil,
       'No WO': h.no_wo || '-',
       Catatan: h.catatan,
@@ -305,20 +307,23 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'hasil',
       header: 'Hasil / Status',
-      width: '165px',
+      width: '185px',
       sortable: true,
-      sortValue: (h) => `${h.status || 'SUBMITTED'} ${h.hasil || ''}`,
-      filterValue: (h) => `${h.hasil} ${h.status || ''} ${h.no_wo || ''}`,
+      sortValue: (h) => `${h.status || 'SUBMITTED'} ${h.is_quick_mode ? 'Mode Cepat' : ''} ${h.hasil || ''}`,
+      filterValue: (h) => `${h.hasil} ${h.status || ''} ${h.is_quick_mode ? 'Mode Cepat' : 'Checklist'} ${h.no_wo || ''}`,
       render: (h) => (
         <div className="space-y-1">
           {h.status === 'DRAFT' && (
             <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
           )}
-          <StatusBadge
-            tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
-            dot
-            label={h.hasil}
-          />
+          <div className="flex flex-wrap items-center gap-1">
+            <StatusBadge
+              tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
+              dot
+              label={h.hasil}
+            />
+            {h.is_quick_mode && <StatusBadge tone="info" icon={false} label="Mode Cepat" />}
+          </div>
           {h.no_wo && (
             <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300">WO: {h.no_wo}</span>
           )}
@@ -483,7 +488,11 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               <PrintHeader
                 title="History Preventive Maintenance (PM)"
                 formNo="FR.PMT.PM-HIST"
-                filterInfo={`Periode: ${currentPeriod} · Total ${histories.length} Riwayat`}
+                filterInfo={`Periode: ${currentPeriod} · Total ${histories.length} Riwayat${
+                  histories.some((h) => h.is_quick_mode)
+                    ? ` (${histories.filter((h) => h.is_quick_mode).length} Mode Cepat)`
+                    : ''
+                }`}
               />
               <div className="print:hidden flex justify-end gap-2">
                 <TactileButton

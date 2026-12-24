@@ -22,6 +22,7 @@ export interface PmExecutionReportPayload {
   technicians: string[];
   catatanUmum?: string;
   noWo?: string;
+  isQuickMode?: boolean;
   items: PmChecklistAnswer[];
 }
 
@@ -178,6 +179,7 @@ export function buildPmReportPayloadFromHistory(
     technicians: [h.teknisi_1, h.teknisi_2, h.teknisi_3].filter(Boolean),
     catatanUmum: h.catatan || '',
     noWo: h.no_wo || '',
+    isQuickMode: Boolean(h.is_quick_mode),
     items: Array.isArray(h.detail_cek) ? h.detail_cek : [],
   };
 }
@@ -217,11 +219,18 @@ export function buildPmWhatsAppSummaryText(payload: PmExecutionReportPayload): s
     `Frekuensi : ${payload.frekuensi}`,
     `Tanggal & Jam : ${ddmmyyyy} • ${wibTime}`,
     `Teknisi & Shift : ${techStr} (Shift ${payload.shift})`,
-    `Jumlah Temuan : ${
-      temuanCount === 0
-        ? `0 Temuan (Semua ${payload.items.length} Item Normal)`
-        : `${temuanCount} Temuan dari ${payload.items.length} Item`
-    }`,
+    ...(payload.isQuickMode
+      ? [
+          'Mode Input : Mode Cepat (Item Checklist PM Nonaktif)',
+          'Status Hasil : Selesai (Normal)',
+        ]
+      : [
+          `Jumlah Temuan : ${
+            temuanCount === 0
+              ? `0 Temuan (Semua ${payload.items.length} Item Normal)`
+              : `${temuanCount} Temuan dari ${payload.items.length} Item`
+          }`,
+        ]),
   ];
 
   if (payload.noWo) {
@@ -494,18 +503,87 @@ export async function generatePmExecutionPdf(
     row1Y
   );
 
-  const summaryLabel =
-    temuanCount > 0
+  const summaryLabel = payload.isQuickMode
+    ? 'Selesai (Mode Cepat)'
+    : temuanCount > 0
       ? `${temuanCount} Temuan${payload.noWo ? ` (WO: ${payload.noWo})` : ''}`
       : `0 Temuan (Semua Normal)`;
 
   doc.setFont('helvetica', 'bold');
-  if (temuanCount > 0) {
+  if (payload.isQuickMode) {
+    doc.setTextColor(3, 105, 161);
+  } else if (temuanCount > 0) {
     doc.setTextColor(185, 28, 28);
   } else {
     doc.setTextColor(21, 128, 61);
   }
   doc.text(summaryLabel, col3X + 24, row2Y);
+
+  // Susun Baris Tabel (khusus Mode Cepat tanpa item checklist, tampilkan ringkasan pelaksanaan rapi)
+  if (payload.isQuickMode && payload.items.length === 0) {
+    autoTable(doc, {
+      startY: 36,
+      margin: { top: margin, right: margin, bottom: margin, left: margin },
+      tableWidth: usableWidth,
+      theme: 'grid',
+      head: [['Mode Pelaksanaan', 'Shift & Pelaksana', 'Status Hasil', 'Catatan Singkat']],
+      body: [
+        [
+          'Mode Cepat\n(Item checklist PM mesin ini sedang nonaktif)',
+          `Shift ${payload.shift} • ${techStr}`,
+          'Selesai (Normal)',
+          payload.catatanUmum?.trim() || '-',
+        ],
+      ],
+      styles: {
+        font: 'helvetica',
+        fontSize: 9,
+        cellPadding: 3.5,
+        valign: 'middle',
+        textColor: [15, 23, 42],
+        lineColor: [148, 163, 184],
+        lineWidth: 0.25,
+      },
+      headStyles: {
+        fillColor: [15, 23, 42],
+        textColor: [248, 250, 252],
+        fontStyle: 'bold',
+        halign: 'center',
+      },
+      columnStyles: {
+        0: { cellWidth: 74, fontStyle: 'bold', textColor: [3, 105, 161] },
+        1: { cellWidth: 68 },
+        2: { cellWidth: 42, halign: 'center', fontStyle: 'bold', textColor: [21, 128, 61] },
+        3: { cellWidth: 93 },
+      },
+      didDrawPage: (pageData) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text(
+          `MTCCore LBI • ${payload.historyCode || 'PM'} • ${payload.machineName} (${payload.frekuensi}) • Mode Cepat`,
+          margin,
+          pageHeight - 4.5
+        );
+        doc.text(`Hal. ${pageData.pageNumber}`, pageWidth - margin, pageHeight - 4.5, {
+          align: 'right',
+        });
+      },
+    });
+
+    const blob = doc.output('blob');
+    const fileName = buildPmPdfFileName(payload, 'without_photo');
+    const waText = buildPmWhatsAppSummaryText(payload);
+
+    return {
+      option: 'without_photo',
+      blob,
+      fileName,
+      temuanCount: 0,
+      totalItems: 0,
+      waText,
+    };
+  }
 
   // Susun Baris Tabel
   const tableHead = withPhoto

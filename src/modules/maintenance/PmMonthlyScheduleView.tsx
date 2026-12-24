@@ -1505,10 +1505,15 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                           <span className="font-mono text-amber-700 dark:text-amber-300 font-semibold">
                             {h.history_code} · {resolveEffectiveFrequency(h.frekuensi, h.catatan)}
                           </span>
-                          <StatusBadge
-                            tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
-                            label={h.hasil === 'Normal' ? 'OK' : 'NG'}
-                          />
+                          <div className="inline-flex items-center gap-1">
+                            {h.is_quick_mode && (
+                              <StatusBadge tone="info" icon={false} label="Mode Cepat" />
+                            )}
+                            <StatusBadge
+                              tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
+                              label={h.hasil === 'Normal' ? 'OK' : 'NG'}
+                            />
+                          </div>
                         </div>
                         <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           Shift {h.shift} ·{' '}

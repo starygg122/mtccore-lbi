@@ -4,11 +4,14 @@ import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import { useServerShiftClock } from '../../hooks/useServerShiftClock';
 import { useServerTime } from '../../hooks/useServerTime';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
-import { usePmPlans } from '../../hooks/useMaintenanceQueries';
+import { usePmPlans, useTogglePmItemsEnabled } from '../../hooks/useMaintenanceQueries';
+import { isAdminOrSuper } from '../../lib/rbac';
+import { useTabStore } from '../../stores/useTabStore';
 import type { ParsedPmChecklistRoute } from '../../utils/pmChecklistLauncher';
 import { ShiftGateModal } from '../../components/shift/ShiftGateModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
+import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
 import { PmExecutionChecklistForm } from './PmExecutionChecklistForm';
 
 interface PmStandaloneChecklistPageProps {
@@ -27,10 +30,14 @@ export const PmStandaloneChecklistPage: React.FC<PmStandaloneChecklistPageProps>
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
   const openTeamModal = useShiftSessionStore((s) => s.openTeamModal);
   const openShiftSwitchModal = useShiftSessionStore((s) => s.openShiftSwitchModal);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
+  const currentUser = useTabStore((s) => s.currentUser);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
 
   const { wibDate } = useServerTime(60_000);
   const { data: assets = [] } = useMasterAssetsWithSpecs();
   const { data: plans = [] } = usePmPlans();
+  const togglePmItems = useTogglePmItemsEnabled();
 
   const [isDirty, setIsDirty] = useState(false);
 
@@ -120,6 +127,42 @@ export const PmStandaloneChecklistPage: React.FC<PmStandaloneChecklistPageProps>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {isAdminLevel && (resolvedAsset || resolvedPlan) && (
+            <PmItemsToggleSwitch
+              compact
+              prefixLabel="Item PM:"
+              enabled={
+                resolvedAsset
+                  ? Boolean(resolvedAsset.pm_items_enabled)
+                  : Boolean(resolvedPlan?.pm_items_enabled)
+              }
+              disabled={togglePmItems.isPending}
+              onToggle={async (next) => {
+                const name = resolvedAsset?.asset_name || resolvedPlan?.mesin || route.machineId;
+                try {
+                  await togglePmItems.mutateAsync({
+                    scope: 'single',
+                    enabled: next,
+                    assetId: resolvedAsset?.id || resolvedPlan?.asset_id || null,
+                    planId: resolvedPlan?.id || route.planId || null,
+                    lokasi: resolvedAsset?.lokasi || resolvedPlan?.lokasi || null,
+                    mesin: name,
+                  });
+                  showRealtimeToast(
+                    next ? `Item PM ${name} diaktifkan` : `Item PM ${name} dinonaktifkan`,
+                    next ? 'info' : 'warning',
+                    3200
+                  );
+                } catch (err: unknown) {
+                  showRealtimeToast(
+                    err instanceof Error ? err.message : 'Gagal mengubah status Item PM mesin.',
+                    'danger',
+                    4500
+                  );
+                }
+              }}
+            />
+          )}
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
             <span className="text-sky-700 dark:text-[#38bdf8] font-bold">
               {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}

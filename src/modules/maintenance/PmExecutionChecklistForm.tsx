@@ -26,6 +26,7 @@ import {
   usePmPlans,
   useSetPmPhotoPolicy,
   useSubmitPmExecution,
+  useTogglePmItemsEnabled,
   type PmChecklistAnswer,
   type PmFrequency,
 } from '../../hooks/useMaintenanceQueries';
@@ -59,6 +60,9 @@ import { MonoCode } from '../../components/ui/MonoCode';
 import { FormSkeleton } from '../../components/ui/Skeleton';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmExecutionReportPanel } from './PmExecutionReportModal';
+import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface PmExecutionChecklistFormProps {
   draftScopeKey: string;
@@ -155,7 +159,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const operationalDate = useShiftSessionStore((s) => s.operationalDate);
+  const activePic = useShiftSessionStore((s) => s.activePic);
+  const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
+  const serverWibTimeFull = useShiftSessionStore((s) => s.serverWibTimeFull);
   const registerDraftSaver = useShiftSessionStore((s) => s.registerDraftSaver);
   const unregisterDraftSaver = useShiftSessionStore((s) => s.unregisterDraftSaver);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
@@ -166,6 +173,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const { data: templates = [], isLoading: loadingTemplates } = usePmChecklistTemplates();
   const submitPm = useSubmitPmExecution();
   const setPhotoPolicy = useSetPmPhotoPolicy();
+  const togglePmItems = useTogglePmItemsEnabled();
 
   const machineIdKey = String(machineId || '').trim().toLowerCase();
 
@@ -245,6 +253,48 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const execLokasi = lokasiOverride ?? defaultLokasi;
   const execFreq = freqOverride ?? defaultFreq;
   const execDate = dateOverride ?? defaultDate;
+
+  // Status Toggle Item Checklist PM khusus untuk mesin yang sedang dibuka (default OFF = Mode Cepat)
+  const isPmItemsEnabled = useMemo(() => {
+    if (resolvedAsset) return Boolean(resolvedAsset.pm_items_enabled);
+    if (resolvedPlan) return Boolean(resolvedPlan.pm_items_enabled);
+    return false;
+  }, [resolvedAsset, resolvedPlan]);
+
+  const isQuickMode = !isPmItemsEnabled;
+
+  // Daftar opsi pelaksana untuk Mode Cepat (prioritaskan Tim Shift Aktif, lalu seluruh Master Teknisi + activePic)
+  const quickTechnicianOptions = useMemo(() => {
+    const out: Array<{ value: string; id: string; nama: string; label: string; sublabel?: string }> =
+      [];
+    const seen = new Set<string>();
+
+    const pushTech = (id: string, nama: string, meta?: string, isShiftTeam?: boolean) => {
+      const cleanName = nama.trim();
+      if (!cleanName) return;
+      const nameKey = cleanName.toLowerCase();
+      if (seen.has(nameKey)) return;
+      seen.add(nameKey);
+      out.push({
+        value: cleanName,
+        id,
+        nama: cleanName,
+        label: isShiftTeam ? `${cleanName} · Shift Aktif` : cleanName,
+        sublabel: meta || undefined,
+      });
+    };
+
+    for (const t of activeTechnicians) {
+      pushTech(t.id, t.nama, [t.jabatan, t.divisi].filter(Boolean).join(' · '), true);
+    }
+    for (const t of allMasterTechnicians) {
+      pushTech(t.id, t.nama, [t.jabatan, t.divisi].filter(Boolean).join(' · '), false);
+    }
+    if (activePic?.nama?.trim()) {
+      pushTech(activePic.id || '', activePic.nama, 'PIC Aktif Perangkat', false);
+    }
+    return out;
+  }, [activeTechnicians, allMasterTechnicians, activePic]);
 
   const photoPolicy = useMemo(
     () =>
@@ -332,12 +382,48 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   );
 
   const [execShift, setExecShift] = useState<number>(1);
+  const [shiftUserSelected, setShiftUserSelected] = useState(false);
+  const [quickPelaksanaOverride, setQuickPelaksanaOverride] = useState<{
+    id: string;
+    nama: string;
+  } | null>(null);
   const [execPicTechIds, setExecPicTechIds] = useState<string[]>([]);
   const [execTek1, setExecTek1] = useState('');
   const [execTek2, setExecTek2] = useState('');
   const [execTek3, setExecTek3] = useState('');
   const [execCatatan, setExecCatatan] = useState('');
   const [autoWoOnNg, setAutoWoOnNg] = useState(true);
+
+  const effectiveQuickShift = shiftUserSelected
+    ? execShift
+    : activeShiftCode
+      ? shiftCodeToNumber(activeShiftCode)
+      : execShift;
+
+  const resolvedQuickPelaksana = useMemo(() => {
+    if (quickPelaksanaOverride) {
+      return { ...quickPelaksanaOverride, isPrefilled: false };
+    }
+    if (execTek1.trim()) {
+      const matched = quickTechnicianOptions.find(
+        (t) => t.nama.toLowerCase() === execTek1.trim().toLowerCase()
+      );
+      return { id: matched?.id || execPicTechIds[0] || '', nama: execTek1.trim(), isPrefilled: false };
+    }
+    if (activePic?.nama?.trim()) {
+      const matched = quickTechnicianOptions.find(
+        (t) =>
+          (activePic.id && t.id === activePic.id) ||
+          t.nama.toLowerCase() === activePic.nama.trim().toLowerCase()
+      );
+      return {
+        id: matched?.id || activePic.id || '',
+        nama: matched?.nama || activePic.nama.trim(),
+        isPrefilled: true,
+      };
+    }
+    return { id: '', nama: '', isPrefilled: false };
+  }, [quickPelaksanaOverride, execTek1, execPicTechIds, activePic, quickTechnicianOptions]);
 
   const [formDirty, setFormDirty] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
@@ -409,7 +495,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
         if (parsed.execCatatan) setExecCatatan(parsed.execCatatan);
         if (typeof parsed.autoWoOnNg === 'boolean') setAutoWoOnNg(parsed.autoWoOnNg);
-        if (typeof parsed.execShift === 'number') setExecShift(parsed.execShift);
+        if (typeof parsed.execShift === 'number') {
+          setExecShift(parsed.execShift);
+          setShiftUserSelected(true);
+        }
         if (Array.isArray(parsed.execPicTechIds) && parsed.execPicTechIds.length > 0) {
           setExecPicTechIds(parsed.execPicTechIds);
           setExecTek1(parsed.execTek1 || '');
@@ -829,6 +918,44 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     }
   };
 
+  const handleToggleMachinePmItemsAdmin = async (nextEnabled: boolean) => {
+    if (!isAdminLevel) return;
+    if (!resolvedAsset && !resolvedPlan) {
+      showRealtimeToast(
+        'Mesin ini belum terdaftar pada Master Aset atau Plan PM sehingga status Item PM tidak dapat diubah.',
+        'warning',
+        3800
+      );
+      return;
+    }
+    try {
+      await togglePmItems.mutateAsync({
+        scope: 'single',
+        enabled: nextEnabled,
+        assetId: resolvedAsset?.id || resolvedPlan?.asset_id || null,
+        planId: resolvedPlan?.id || planId || null,
+        lokasi: execLokasi,
+        mesin: execMesin,
+      });
+      setSubmittedAttempted(false);
+      setValidationAlert(null);
+      setTechSelectorError(null);
+      showRealtimeToast(
+        nextEnabled
+          ? `Item PM ${execMesin} diaktifkan`
+          : `Item PM ${execMesin} dinonaktifkan`,
+        nextEnabled ? 'info' : 'warning',
+        3200
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal mengubah status Item PM mesin.',
+        'danger',
+        4500
+      );
+    }
+  };
+
   const handleQuickToggleSchedulePhotoAdmin = async () => {
     if (!isAdminLevel) return;
     const nextVal = !photoPolicy.globalWajibFoto;
@@ -876,28 +1003,45 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       return;
     }
 
-    if (execPicTechIds.length === 0) {
-      const msg = 'Pilih minimal 1 Teknisi Pelaksana PM pada daftar Tim Shift Aktif.';
-      setTechSelectorError(msg);
-      setValidationAlert(msg);
-      showRealtimeToast(msg, 'warning', 4000);
-      smoothScrollToElement(techSectionRef.current);
-      return;
-    }
+    if (isQuickMode) {
+      if (![1, 2, 3].includes(effectiveQuickShift)) {
+        const msg = 'Pilih Shift pelaksanaan PM (Shift 1 / 2 / 3).';
+        setValidationAlert(msg);
+        showRealtimeToast(msg, 'warning', 3500);
+        return;
+      }
+      if (!resolvedQuickPelaksana.nama.trim()) {
+        const msg = 'Nama Pelaksana PM wajib dipilih sebelum menyimpan.';
+        setTechSelectorError(msg);
+        setValidationAlert(msg);
+        showRealtimeToast(msg, 'warning', 3800);
+        smoothScrollToElement(techSectionRef.current);
+        return;
+      }
+    } else {
+      if (execPicTechIds.length === 0) {
+        const msg = 'Pilih minimal 1 Teknisi Pelaksana PM pada daftar Tim Shift Aktif.';
+        setTechSelectorError(msg);
+        setValidationAlert(msg);
+        showRealtimeToast(msg, 'warning', 4000);
+        smoothScrollToElement(techSectionRef.current);
+        return;
+      }
 
-    const errorIndices = Object.keys(perItemErrors)
-      .map((k) => Number(k))
-      .sort((a, b) => a - b);
+      const errorIndices = Object.keys(perItemErrors)
+        .map((k) => Number(k))
+        .sort((a, b) => a - b);
 
-    if (errorIndices.length > 0) {
-      const firstIdx = errorIndices[0];
-      const firstItem = answers[firstIdx];
-      const firstReasons = perItemErrors[firstIdx].join(' & ');
-      const msg = `Terdapat ${errorIndices.length} item belum lengkap. Item #${firstIdx + 1} (${firstItem?.pertanyaan || '-'}): ${firstReasons}.`;
-      setValidationAlert(msg);
-      showRealtimeToast(msg, 'danger', 5000);
-      smoothScrollToElement(itemCardRefs.current[firstIdx] || null);
-      return;
+      if (errorIndices.length > 0) {
+        const firstIdx = errorIndices[0];
+        const firstItem = answers[firstIdx];
+        const firstReasons = perItemErrors[firstIdx].join(' & ');
+        const msg = `Terdapat ${errorIndices.length} item belum lengkap. Item #${firstIdx + 1} (${firstItem?.pertanyaan || '-'}): ${firstReasons}.`;
+        setValidationAlert(msg);
+        showRealtimeToast(msg, 'danger', 5000);
+        smoothScrollToElement(itemCardRefs.current[firstIdx] || null);
+        return;
+      }
     }
 
     submittingLockRef.current = true;
@@ -910,20 +1054,31 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         return;
       }
 
-      const effShift = activeShiftCode ? shiftCodeToNumber(activeShiftCode) : execShift;
+      const effShift = isQuickMode
+        ? effectiveQuickShift
+        : activeShiftCode
+          ? shiftCodeToNumber(activeShiftCode)
+          : execShift;
       const effOpDate = operationalDate || wibDate;
-      const effShiftCode = activeShiftCode || shiftNumberToCode(effShift);
+      const effShiftCode = shiftNumberToCode(effShift);
       const submitDate = execDate || effOpDate;
       const masukPeriode = targetDate || submitDate;
 
-      const normalizedDetailCek: PmChecklistAnswer[] = answers.map((ans, idx) => ({
-        ...ans,
-        urutan: idx + 1,
-        ada_temuan: Boolean(ans.ada_temuan),
-        catatan: ans.ada_temuan ? String(ans.catatan || '').trim() : '-',
-      }));
+      const normalizedDetailCek: PmChecklistAnswer[] = isQuickMode
+        ? []
+        : answers.map((ans, idx) => ({
+            ...ans,
+            urutan: idx + 1,
+            ada_temuan: Boolean(ans.ada_temuan),
+            catatan: ans.ada_temuan ? String(ans.catatan || '').trim() : '-',
+          }));
 
       const firstPhoto = normalizedDetailCek.find((a) => Boolean(a.foto_url));
+      const submitTek1 = isQuickMode
+        ? resolvedQuickPelaksana.nama.trim()
+        : execTek1 || currentUser?.full_name || 'Teknisi';
+      const submitTek2 = isQuickMode ? '' : execTek2;
+      const submitTek3 = isQuickMode ? '' : execTek3;
 
       const res = await submitPm.mutateAsync({
         plan_id: resolvedPlan?.id || planId || null,
@@ -932,31 +1087,36 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         mesin: execMesin.trim(),
         tanggal: submitDate,
         shift: effShift,
-        teknisi_1: execTek1 || currentUser?.full_name || 'Teknisi',
-        teknisi_2: execTek2,
-        teknisi_3: execTek3,
+        teknisi_1: submitTek1,
+        teknisi_2: submitTek2,
+        teknisi_3: submitTek3,
         frekuensi: execFreq,
         masuk_periode: masukPeriode,
         catatan: execCatatan.trim(),
         detail_cek: normalizedDetailCek,
         foto_path: firstPhoto?.foto_path || '',
         foto_url: firstPhoto?.foto_url || '',
-        auto_create_wo_on_ng: autoWoOnNg,
+        auto_create_wo_on_ng: isQuickMode ? false : autoWoOnNg,
+        is_quick_mode: isQuickMode,
       });
 
       if (res?.id) {
+        const rawPicIds = isQuickMode
+          ? resolvedQuickPelaksana.id
+            ? [resolvedQuickPelaksana.id]
+            : []
+          : execPicTechIds;
+        const validPicUuids = rawPicIds.filter((id) => UUID_REGEX.test(id));
+
         await supabase.rpc('rpc_attach_shift_pic_metadata', {
           p_table_name: 'pm_histories',
           p_record_id: res.id,
           p_operational_date: effOpDate,
           p_shift_code: effShiftCode,
-          p_pic_technician_ids: execPicTechIds,
+          p_pic_technician_ids: validPicUuids,
         });
 
-        if (
-          serverDraftId &&
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(serverDraftId)
-        ) {
+        if (serverDraftId && UUID_REGEX.test(serverDraftId)) {
           await supabase
             .from('pm_histories')
             .delete()
@@ -999,9 +1159,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         tanggalIso: submitDate,
         submittedAtIso: res.created_at || new Date().toISOString(),
         shift: effShift,
-        technicians: [execTek1, execTek2, execTek3].filter(Boolean),
+        technicians: [submitTek1, submitTek2, submitTek3].filter(Boolean),
         catatanUmum: execCatatan.trim(),
         noWo: res.no_wo || '',
+        isQuickMode: Boolean(res.is_quick_mode ?? isQuickMode),
         items: normalizedDetailCek,
       });
     } catch (err: unknown) {
@@ -1079,6 +1240,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   </MonoCode>
                 )}
                 <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
+                {isQuickMode && (
+                  <StatusBadge tone="info" dot label="Mode Cepat" />
+                )}
               </div>
 
               <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] break-words">
@@ -1107,24 +1271,36 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               </p>
             </div>
 
-            {/* Kontrol Cepat Admin & Auto-WO */}
+            {/* Kontrol Cepat Admin (Toggle Item PM Per-Mesin + Wajib Foto + Master Item) & Auto-WO */}
             <div className="flex flex-wrap items-center gap-2">
+              {isAdminLevel && (resolvedAsset || resolvedPlan) && (
+                <PmItemsToggleSwitch
+                  prefixLabel="Item PM:"
+                  enabled={isPmItemsEnabled}
+                  disabled={togglePmItems.isPending}
+                  onToggle={(next) => void handleToggleMachinePmItemsAdmin(next)}
+                  ariaLabel={`Toggle Item PM ${execMesin}`}
+                />
+              )}
+
               {isAdminLevel && (
                 <>
-                  <button
-                    type="button"
-                    disabled={setPhotoPolicy.isPending}
-                    onClick={() => void handleQuickToggleSchedulePhotoAdmin()}
-                    title="Toggle aturan wajib foto Teknisi untuk jadwal ini"
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
-                      photoPolicy.globalWajibFoto
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
-                    }`}
-                  >
-                    <FlaticonIcon name="camera" size="xs" />
-                    <span>Wajib Foto Teknisi: {photoPolicy.globalWajibFoto ? 'ON' : 'OFF'}</span>
-                  </button>
+                  {!isQuickMode && (
+                    <button
+                      type="button"
+                      disabled={setPhotoPolicy.isPending}
+                      onClick={() => void handleQuickToggleSchedulePhotoAdmin()}
+                      title="Toggle aturan wajib foto Teknisi untuk jadwal ini"
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                        photoPolicy.globalWajibFoto
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-amber-50 dark:bg-amber-500/15 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                      }`}
+                    >
+                      <FlaticonIcon name="camera" size="xs" />
+                      <span>Wajib Foto Teknisi: {photoPolicy.globalWajibFoto ? 'ON' : 'OFF'}</span>
+                    </button>
+                  )}
 
                   <TactileButton
                     variant="obsidian"
@@ -1137,20 +1313,37 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 </>
               )}
 
-              <label className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-300 bg-slate-100 dark:bg-[#1e293b] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoWoOnNg}
-                  onChange={(e) => {
-                    setAutoWoOnNg(e.target.checked);
-                    setFormDirty(true);
-                  }}
-                  className="accent-amber-600 dark:accent-[#f59e0b]"
-                />
-                <span>Auto-WO jika ada Temuan</span>
-              </label>
+              {!isQuickMode && (
+                <label className="flex items-center gap-2 text-xs font-medium text-amber-800 dark:text-amber-300 bg-slate-100 dark:bg-[#1e293b] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoWoOnNg}
+                    onChange={(e) => {
+                      setAutoWoOnNg(e.target.checked);
+                      setFormDirty(true);
+                    }}
+                    className="accent-amber-600 dark:accent-[#f59e0b]"
+                  />
+                  <span>Auto-WO jika ada Temuan</span>
+                </label>
+              )}
             </div>
           </div>
+
+          {/* Info Banner Tipis saat Item Checklist PM Mesin Nonaktif (Mode Cepat) */}
+          {isQuickMode && (
+            <div className="rounded-xl border border-sky-300/70 dark:border-sky-500/35 bg-sky-50/90 dark:bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2">
+              <FlaticonIcon
+                name="info"
+                variant="sr"
+                size="sm"
+                className="text-sky-700 dark:text-sky-400 mt-0.5 shrink-0"
+              />
+              <span>
+                Item checklist PM mesin ini sedang nonaktif. Cukup isi Shift dan Pelaksana untuk menyelesaikan PM.
+              </span>
+            </div>
+          )}
 
           {draftNotice && (
             <div className="bg-amber-50 dark:bg-amber-500/15 border border-amber-500/35 rounded-xl px-3.5 py-2 text-xs text-amber-800 dark:text-amber-300 flex flex-wrap items-center justify-between gap-2">
@@ -1219,73 +1412,188 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
             <div>
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-                Tanggal Pelaksanaan
+                Tanggal / Waktu Pelaksanaan
               </label>
-              <input
-                type="date"
-                required
-                readOnly={!isAdminLevel}
-                value={execDate || operationalDate || wibDate}
-                onChange={(e) => {
-                  setDateOverride(e.target.value);
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
-              />
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  required
+                  readOnly={!isAdminLevel && !isQuickMode}
+                  value={execDate || operationalDate || wibDate}
+                  onChange={(e) => {
+                    setDateOverride(e.target.value);
+                    setFormDirty(true);
+                  }}
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs tabular-nums"
+                />
+                {isQuickMode && serverWibTimeFull && (
+                  <span
+                    title="Jam Server WIB saat ini"
+                    className="px-2 py-2 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-[11px] font-mono text-amber-700 dark:text-amber-300 tabular-nums shrink-0"
+                  >
+                    {serverWibTimeFull.slice(0, 5)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          {!activeShiftCode && (
-            <div className="max-w-xs">
-              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-                Shift Pelaksanaan
-              </label>
-              <SearchableSelect
-                value={execShift}
-                onChange={(val) => setExecShift(Number(val))}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+          {isQuickMode ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2.5 border-t border-slate-200 dark:border-slate-700/60">
+              {/* Field Wajib 1: Shift (1/2/3) */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+                  Shift Pelaksanaan <span className="text-red-600 dark:text-red-400">*</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {[1, 2, 3].map((sNum) => {
+                    const selected = effectiveQuickShift === sNum;
+                    return (
+                      <button
+                        key={sNum}
+                        type="button"
+                        onClick={() => {
+                          setExecShift(sNum);
+                          setShiftUserSelected(true);
+                          setFormDirty(true);
+                        }}
+                        className={`luxury-tactile py-2 px-3 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                          selected
+                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-500/70 dark:border-[#f59e0b]/55 text-amber-900 dark:text-amber-300'
+                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                        }`}
+                      >
+                        Shift {sNum}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Field Wajib 2: Nama Pelaksana (Prefill activePic + SearchableSelect) */}
+              <div
+                ref={techSectionRef}
+                className={`space-y-1.5 rounded-xl transition-colors ${
+                  techSelectorError
+                    ? 'p-2.5 bg-red-500/[0.08] border border-red-500/60 ring-2 ring-red-500/20'
+                    : ''
+                }`}
               >
-                <option value={1}>Shift 1</option>
-                <option value={2}>Shift 2</option>
-                <option value={3}>Shift 3</option>
-              </SearchableSelect>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+                    Nama Pelaksana <span className="text-red-600 dark:text-red-400">*</span>
+                  </label>
+                  {resolvedQuickPelaksana.isPrefilled && resolvedQuickPelaksana.nama && (
+                    <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                      Prefill PIC perangkat
+                    </span>
+                  )}
+                </div>
+                <SearchableSelect
+                  value={resolvedQuickPelaksana.nama}
+                  placeholder="-- Pilih Nama Pelaksana --"
+                  searchPlaceholder="Cari nama teknisi..."
+                  onChange={(val) => {
+                    const matched = quickTechnicianOptions.find((t) => t.value === val);
+                    setQuickPelaksanaOverride({
+                      id: matched?.id || '',
+                      nama: val,
+                    });
+                    setExecTek1(val);
+                    setExecPicTechIds(matched?.id && UUID_REGEX.test(matched.id) ? [matched.id] : []);
+                    if (val.trim()) setTechSelectorError(null);
+                    setFormDirty(true);
+                  }}
+                  options={[
+                    { value: '', label: '-- Pilih Nama Pelaksana --' },
+                    ...quickTechnicianOptions.map((t) => ({
+                      value: t.value,
+                      label: t.label,
+                      sublabel: t.sublabel,
+                    })),
+                  ]}
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                />
+                {techSelectorError && (
+                  <p className="text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
+                    <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
+                    <span>{techSelectorError}</span>
+                  </p>
+                )}
+              </div>
             </div>
+          ) : (
+            <>
+              {!activeShiftCode && (
+                <div className="max-w-xs">
+                  <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
+                    Shift Pelaksanaan
+                  </label>
+                  <SearchableSelect
+                    value={execShift}
+                    onChange={(val) => {
+                      setExecShift(Number(val));
+                      setShiftUserSelected(true);
+                    }}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                  >
+                    <option value={1}>Shift 1</option>
+                    <option value={2}>Shift 2</option>
+                    <option value={3}>Shift 3</option>
+                  </SearchableSelect>
+                </div>
+              )}
+
+              <div
+                ref={techSectionRef}
+                className={`rounded-xl transition-colors ${
+                  techSelectorError
+                    ? 'p-3 bg-red-500/[0.08] border border-red-500/60 ring-2 ring-red-500/20'
+                    : ''
+                }`}
+              >
+                <ShiftTechnicianSelector
+                  mode="multi"
+                  required
+                  label="Teknisi Pelaksana PM (Tim Shift Aktif)"
+                  value={execPicTechIds}
+                  onChange={(ids, techs) => {
+                    setExecPicTechIds(ids);
+                    setExecTek1(techs[0]?.nama || '');
+                    setExecTek2(techs[1]?.nama || '');
+                    setExecTek3(techs[2]?.nama || '');
+                    if (ids.length > 0) setTechSelectorError(null);
+                    setFormDirty(true);
+                  }}
+                />
+                {techSelectorError && (
+                  <p className="mt-2 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
+                    <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
+                    <span>{techSelectorError}</span>
+                  </p>
+                )}
+              </div>
+            </>
           )}
 
-          <div
-            ref={techSectionRef}
-            className={`rounded-xl transition-colors ${
-              techSelectorError
-                ? 'p-3 bg-red-500/[0.08] border border-red-500/60 ring-2 ring-red-500/20'
-                : ''
-            }`}
-          >
-            <ShiftTechnicianSelector
-              mode="multi"
-              required
-              label="Teknisi Pelaksana PM (Tim Shift Aktif)"
-              value={execPicTechIds}
-              onChange={(ids, techs) => {
-                setExecPicTechIds(ids);
-                setExecTek1(techs[0]?.nama || '');
-                setExecTek2(techs[1]?.nama || '');
-                setExecTek3(techs[2]?.nama || '');
-                if (ids.length > 0) setTechSelectorError(null);
-                setFormDirty(true);
-              }}
-            />
-            {techSelectorError && (
-              <p className="mt-2 text-[11px] font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5">
-                <FlaticonIcon name="triangle-warning" variant="sr" size="xs" />
-                <span>{techSelectorError}</span>
-              </p>
-            )}
-          </div>
+          {isQuickMode && validationAlert && (
+            <div className="rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/40 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 flex items-start gap-2">
+              <FlaticonIcon
+                name="triangle-warning"
+                variant="sr"
+                size="sm"
+                className="text-red-600 dark:text-red-400 mt-0.5 shrink-0"
+              />
+              <span>{validationAlert}</span>
+            </div>
+          )}
         </div>
 
         {/* =================================================================== */}
-        {/* 2. STICKY PROGRESS INDICATOR BAR & ALERT VALIDASI                   */}
+        {/* 2. STICKY PROGRESS INDICATOR BAR & ALERT VALIDASI (HANYA MODE ON)   */}
         {/* =================================================================== */}
+        {!isQuickMode && (
+          <>
         <div className="sticky top-0 z-20 bg-white/95 dark:bg-[#152033]/95 backdrop-blur-md rounded-2xl border border-slate-200 dark:border-slate-700/60 px-4 py-3 space-y-2 shadow-[var(--shadow-luxury-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0f172a] dark:text-[#f8fafc] tabular-nums">
@@ -1755,6 +2063,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             );
           })}
         </div>
+          </>
+        )}
 
         {/* =================================================================== */}
         {/* 4. CATATAN UMUM & STICKY BOTTOM ACTION BAR                          */}
@@ -1762,7 +2072,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-4 sm:p-5 space-y-3 shadow-[var(--shadow-luxury-card)] mb-2">
           <div>
             <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-              Catatan Umum PM (Opsional)
+              {isQuickMode ? 'Catatan Singkat (Opsional)' : 'Catatan Umum PM (Opsional)'}
             </label>
             <textarea
               rows={2}
@@ -1771,13 +2081,53 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                 setExecCatatan(e.target.value);
                 setFormDirty(true);
               }}
-              placeholder="Catatan tambahan kondisi mesin secara keseluruhan..."
+              placeholder={
+                isQuickMode
+                  ? 'Catatan singkat pelaksanaan PM (opsional)...'
+                  : 'Catatan tambahan kondisi mesin secara keseluruhan...'
+              }
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             />
           </div>
         </div>
 
         {(() => {
+          if (isQuickMode) {
+            const hasShift = [1, 2, 3].includes(effectiveQuickShift);
+            const hasPelaksana = Boolean(resolvedQuickPelaksana.nama.trim());
+            const quickChecks: ReadinessCheckItem[] = [
+              {
+                id: 'shift',
+                label: hasShift ? `Shift ${effectiveQuickShift} ✓` : 'Shift belum dipilih',
+                tone: hasShift ? 'done' : 'warning',
+              },
+              {
+                id: 'pelaksana',
+                label: hasPelaksana ? 'Pelaksana ✓' : 'Pelaksana belum dipilih',
+                tone: hasPelaksana ? 'done' : 'warning',
+              },
+            ];
+
+            return (
+              <StickyFormFooter
+                checks={quickChecks}
+                statusNote="Mode Cepat"
+                actions={
+                  <TactileButton
+                    type="submit"
+                    variant="gold"
+                    disabled={submitPm.isPending}
+                    icon="check"
+                    iconVariant="sr"
+                    className="px-5 py-2 text-xs font-semibold"
+                  >
+                    {submitPm.isPending ? 'Menyimpan PM...' : 'Simpan & Selesaikan PM'}
+                  </TactileButton>
+                }
+              />
+            );
+          }
+
           const totalItemsCount = answers.length;
           const filledItemsCount = answers.filter((a) => isAnswerActualFilled(a)).length;
           const reqPhotoItems = answers.filter(

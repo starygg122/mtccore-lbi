@@ -277,6 +277,7 @@ export interface PmPlanRecord {
   akhir_plan: string | null;
   catatan: string;
   wajib_foto?: boolean;
+  pm_items_enabled?: boolean;
   is_active: boolean;
   updated_at: string;
 }
@@ -323,6 +324,7 @@ export interface PmHistoryRecord {
   operational_date?: string | null;
   shift_code?: string | null;
   pic_technician_ids?: string[];
+  is_quick_mode?: boolean;
   created_by_name: string;
   created_at: string;
 }
@@ -906,12 +908,15 @@ export function usePmPlans() {
       const { data, error } = await supabase
         .from('pm_plans')
         .select(
-          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, is_active, updated_at'
+          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, pm_items_enabled, is_active, updated_at'
         )
         .order('lokasi', { ascending: true })
         .order('mesin', { ascending: true });
       if (error) throw error;
-      return (data || []) as PmPlanRecord[];
+      return (data || []).map((row) => ({
+        ...row,
+        pm_items_enabled: Boolean((row as { pm_items_enabled?: boolean | null }).pm_items_enabled),
+      })) as PmPlanRecord[];
     },
   });
 }
@@ -1050,7 +1055,7 @@ export function usePmHistoriesByYear(year: number) {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
         )
         .gte('tanggal', startIso)
         .lte('tanggal', endIso)
@@ -1060,6 +1065,7 @@ export function usePmHistoriesByYear(year: number) {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
       })) as PmHistoryRecord[];
     },
@@ -1074,7 +1080,7 @@ export function usePmHistories() {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, shift, teknisi_1, teknisi_2, teknisi_3, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
         )
         .order('tanggal', { ascending: false })
         .order('created_at', { ascending: false })
@@ -1082,6 +1088,7 @@ export function usePmHistories() {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
       })) as PmHistoryRecord[];
     },
@@ -1194,6 +1201,126 @@ export function useSetPmPhotoPolicy() {
   });
 }
 
+export function useTogglePmItemsEnabled() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: {
+      enabled: boolean;
+      assetId?: string | null;
+      planId?: string | null;
+      lokasi?: string | null;
+      mesin?: string | null;
+      scope?: 'single' | 'all';
+    }) => {
+      const { data, error } = await supabase.rpc('rpc_set_pm_items_enabled', {
+        p_enabled: params.enabled,
+        p_asset_id: params.assetId || null,
+        p_plan_id: params.planId || null,
+        p_scope: params.scope || 'single',
+      });
+      if (error) throw error;
+      return data as {
+        scope: 'single' | 'all';
+        asset_id?: string | null;
+        plan_id?: string | null;
+        pm_items_enabled: boolean;
+        updated_assets: number;
+        updated_plans: number;
+      };
+    },
+    onMutate: async (vars) => {
+      await Promise.all([
+        qc.cancelQueries({ queryKey: ['master_assets_full'] }),
+        qc.cancelQueries({ queryKey: ['pm_plans'] }),
+      ]);
+
+      const prevAssets = qc.getQueryData<Array<Record<string, unknown>>>(['master_assets_full']);
+      const prevPlans = qc.getQueryData<PmPlanRecord[]>(['pm_plans']);
+      const scope = vars.scope || 'single';
+      const normLok = String(vars.lokasi || '').trim().toLowerCase();
+      const normMesin = String(vars.mesin || '').trim().toLowerCase();
+
+      if (scope === 'all') {
+        if (prevAssets) {
+          qc.setQueryData(
+            ['master_assets_full'],
+            prevAssets.map((a) =>
+              a.status === 'Disposed' ? a : { ...a, pm_items_enabled: vars.enabled }
+            )
+          );
+        }
+        if (prevPlans) {
+          qc.setQueryData(
+            ['pm_plans'],
+            prevPlans.map((p) => (p.is_active ? { ...p, pm_items_enabled: vars.enabled } : p))
+          );
+        }
+      } else {
+        let matchedAssetId = vars.assetId || null;
+        if (!matchedAssetId && vars.planId && prevPlans) {
+          const foundPlan = prevPlans.find((p) => p.id === vars.planId);
+          if (foundPlan?.asset_id) matchedAssetId = foundPlan.asset_id;
+        }
+        if (!matchedAssetId && prevAssets && normLok && normMesin) {
+          const foundAsset = prevAssets.find(
+            (a) =>
+              String(a.lokasi || '').trim().toLowerCase() === normLok &&
+              String(a.asset_name || '').trim().toLowerCase() === normMesin
+          );
+          if (foundAsset && typeof foundAsset.id === 'string') {
+            matchedAssetId = foundAsset.id;
+          }
+        }
+
+        let targetLok = normLok;
+        let targetMesin = normMesin;
+        if (matchedAssetId && prevAssets) {
+          const matched = prevAssets.find((a) => a.id === matchedAssetId);
+          if (matched) {
+            targetLok = String(matched.lokasi || '').trim().toLowerCase();
+            targetMesin = String(matched.asset_name || '').trim().toLowerCase();
+          }
+        }
+
+        if (prevAssets && matchedAssetId) {
+          qc.setQueryData(
+            ['master_assets_full'],
+            prevAssets.map((a) =>
+              a.id === matchedAssetId ? { ...a, pm_items_enabled: vars.enabled } : a
+            )
+          );
+        }
+        if (prevPlans) {
+          qc.setQueryData(
+            ['pm_plans'],
+            prevPlans.map((p) => {
+              const matchesPlan =
+                (vars.planId && p.id === vars.planId) ||
+                (matchedAssetId && p.asset_id === matchedAssetId) ||
+                (targetLok &&
+                  targetMesin &&
+                  p.lokasi.trim().toLowerCase() === targetLok &&
+                  p.mesin.trim().toLowerCase() === targetMesin);
+              return matchesPlan ? { ...p, pm_items_enabled: vars.enabled } : p;
+            })
+          );
+        }
+      }
+
+      return { prevAssets, prevPlans };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prevAssets) qc.setQueryData(['master_assets_full'], ctx.prevAssets);
+      if (ctx?.prevPlans) qc.setQueryData(['pm_plans'], ctx.prevPlans);
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
 export function useCopyPmChecklistTemplates() {
   const qc = useQueryClient();
   return useMutation({
@@ -1243,6 +1370,7 @@ export function useSubmitPmExecution() {
       foto_path?: string;
       foto_url?: string;
       auto_create_wo_on_ng: boolean;
+      is_quick_mode?: boolean;
     }) => {
       return withUploadGuard(async () => {
         const { data, error } = await supabase.rpc('rpc_submit_pm_execution', {
@@ -1262,6 +1390,7 @@ export function useSubmitPmExecution() {
           p_foto_path: params.foto_path || '',
           p_foto_url: params.foto_url || '',
           p_auto_create_wo_on_ng: params.auto_create_wo_on_ng,
+          p_is_quick_mode: params.is_quick_mode ?? null,
         });
         if (error) throw error;
         return data as {
@@ -1269,6 +1398,7 @@ export function useSubmitPmExecution() {
           history_code: string;
           hasil: string;
           temuan_count?: number;
+          is_quick_mode?: boolean;
           work_order_id: string | null;
           no_wo: string;
           created_at?: string;

@@ -7,6 +7,7 @@ import {
   useReorderPmChecklistTemplates,
   useSavePmChecklistTemplate,
   useSetPmPhotoPolicy,
+  useTogglePmItemsEnabled,
   type PmChecklistInputType,
   type PmChecklistTemplate,
   type PmFrequency,
@@ -28,6 +29,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
 
 export interface PmMasterChecklistManagerProps {
   assets: MasterAssetFull[];
@@ -50,6 +52,7 @@ interface MachineGroupOption {
   lokasi: string;
   mesinKunci: string;
   totalItems: number;
+  pmItemsEnabled: boolean;
   activePlanFreqs: Set<PmFrequency>;
 }
 
@@ -83,6 +86,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   const deleteTpl = useDeletePmChecklistTemplate();
   const reorderTpl = useReorderPmChecklistTemplates();
   const setPhotoPolicy = useSetPmPhotoPolicy();
+  const togglePmItems = useTogglePmItemsEnabled();
   const copyTpl = useCopyPmChecklistTemplates();
 
   // Build unified machine catalogue (Master Assets + any unlinked legacy mesin_kunci groups)
@@ -126,6 +130,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         lokasi: a.lokasi,
         mesinKunci: canonicalKey,
         totalItems: matchingTpls.length,
+        pmItemsEnabled: Boolean(a.pm_items_enabled),
         activePlanFreqs: freqSet,
       });
     }
@@ -154,6 +159,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         lokasi: lokasiLabel,
         mesinKunci: k,
         totalItems: list.length,
+        pmItemsEnabled: plans.some(
+          (p) =>
+            p.is_active &&
+            `${p.lokasi.trim().toLowerCase()}|${p.mesin.trim().toLowerCase()}` === k &&
+            Boolean(p.pm_items_enabled)
+        ),
         activePlanFreqs: new Set<PmFrequency>(),
       });
     }
@@ -178,6 +189,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         lokasi: initialLokasi || 'Mesin LBI 1',
         mesinKunci: adhocKunci,
         totalItems: 0,
+        pmItemsEnabled: false,
         activePlanFreqs: new Set<PmFrequency>(),
       });
     }
@@ -487,6 +499,41 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
     await applyNewOrder(copy);
   };
 
+  const handleToggleActiveMachineItems = async (nextEnabled: boolean) => {
+    if (!canAdminManage || !activeGroup) return;
+    if (!activeGroup.assetId && !matchingSchedulePlan) {
+      showRealtimeToast(
+        'Mesin ini belum terdaftar di Master Aset atau Plan PM sehingga status Item PM tidak dapat disimpan.',
+        'warning',
+        4000
+      );
+      return;
+    }
+    try {
+      await togglePmItems.mutateAsync({
+        scope: 'single',
+        enabled: nextEnabled,
+        assetId: activeGroup.assetId,
+        planId: matchingSchedulePlan?.id || null,
+        lokasi: activeGroup.lokasi,
+        mesin: activeGroup.machineName,
+      });
+      showRealtimeToast(
+        nextEnabled
+          ? `Item PM ${activeGroup.machineName} diaktifkan`
+          : `Item PM ${activeGroup.machineName} dinonaktifkan`,
+        nextEnabled ? 'info' : 'warning',
+        3200
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal mengubah status Item PM mesin.',
+        'danger',
+        4500
+      );
+    }
+  };
+
   const handleToggleGlobalAssetPhoto = async () => {
     if (!canAdminManage || !activeGroup?.assetId) return;
     const nextVal = !photoPolicy.assetWajibFoto;
@@ -680,15 +727,26 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                           {g.lokasi} · {g.assetCode}
                         </p>
                       </div>
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tabular-nums shrink-0 ${
-                          g.totalItems > 0
-                            ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
-                            : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60'
-                        }`}
-                      >
-                        {g.totalItems} item
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold tabular-nums ${
+                            g.totalItems > 0
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
+                              : 'bg-slate-50 dark:bg-[#0b1220] text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60'
+                          }`}
+                        >
+                          {g.totalItems} item
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.2 rounded text-[9.5px] font-mono font-bold ${
+                            g.pmItemsEnabled
+                              ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                              : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300/70 dark:border-slate-700'
+                          }`}
+                        >
+                          {g.pmItemsEnabled ? 'ON' : 'OFF'}
+                        </span>
+                      </div>
                     </button>
                   );
                 })
@@ -728,6 +786,15 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {(activeGroup.assetId || matchingSchedulePlan) && (
+                    <PmItemsToggleSwitch
+                      prefixLabel="Item PM:"
+                      enabled={activeGroup.pmItemsEnabled}
+                      disabled={togglePmItems.isPending}
+                      onToggle={(next) => void handleToggleActiveMachineItems(next)}
+                      ariaLabel={`Toggle Item PM ${activeGroup.machineName}`}
+                    />
+                  )}
                   <TactileButton
                     variant="obsidian"
                     onClick={() => {
@@ -754,6 +821,33 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                   </TactileButton>
                 </div>
               </div>
+
+              {/* Banner Status OFF di Editor Item (Hide, bukan hapus + tombol cepat Aktifkan Sekarang) */}
+              {!activeGroup.pmItemsEnabled && (
+                <div className="rounded-xl border border-slate-300/80 dark:border-slate-600/70 bg-slate-100/90 dark:bg-slate-800/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11px]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-slate-500 dark:bg-slate-400" />
+                      Status: OFF (Disembunyikan dari form input)
+                    </span>
+                    <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                      Anda tetap bebas menyusun atau mengedit daftar item PM di sini. Nyalakan toggle jika sudah siap digunakan teknisi.
+                    </span>
+                  </div>
+                  {(activeGroup.assetId || matchingSchedulePlan) && (
+                    <TactileButton
+                      variant="emerald"
+                      disabled={togglePmItems.isPending}
+                      onClick={() => void handleToggleActiveMachineItems(true)}
+                      icon="check"
+                      iconVariant="sr"
+                      className="px-3 py-1.5 text-[11px] shrink-0"
+                    >
+                      Aktifkan Sekarang
+                    </TactileButton>
+                  )}
+                </div>
+              )}
 
               {/* Filter Tab Frekuensi Jadwal */}
               <div className="space-y-1.5">

@@ -143,7 +143,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
             showInPreview
             title="LAPORAN PREVENTIVE MAINTENANCE"
             formNo={payload.historyCode || 'FR.PMT.PM'}
-            filterInfo={`${payload.machineName} · ${payload.frekuensi} · Shift ${payload.shift}`}
+            filterInfo={`${payload.machineName} · ${payload.frekuensi} · Shift ${payload.shift}${payload.isQuickMode ? ' · Mode Cepat' : ''}`}
           />
 
           <div className="grid grid-cols-3 gap-3 border border-slate-300 bg-slate-50 rounded-md px-3 py-2 mb-3 text-[11px] text-slate-800">
@@ -182,21 +182,51 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
                 </span>
               </div>
               <div>
-                <strong className="text-slate-600">Ringkasan Temuan:</strong>{' '}
-                <span
-                  className={
-                    temuanCount > 0 ? 'font-bold text-red-700' : 'font-bold text-emerald-700'
-                  }
-                >
-                  {temuanCount > 0
-                    ? `${temuanCount} Temuan${payload.noWo ? ` (WO: ${payload.noWo})` : ''}`
-                    : '0 Temuan (Semua Normal)'}
-                </span>
+                <strong className="text-slate-600">Ringkasan:</strong>{' '}
+                {payload.isQuickMode ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="font-bold text-emerald-700">Selesai (Normal)</span>
+                    <span className="px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-800 font-bold text-[10px]">
+                      Mode Cepat
+                    </span>
+                  </span>
+                ) : (
+                  <span
+                    className={
+                      temuanCount > 0 ? 'font-bold text-red-700' : 'font-bold text-emerald-700'
+                    }
+                  >
+                    {temuanCount > 0
+                      ? `${temuanCount} Temuan${payload.noWo ? ` (WO: ${payload.noWo})` : ''}`
+                      : '0 Temuan (Semua Normal)'}
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Tabel Laporan Landscape Fit-to-Width */}
+          {payload.isQuickMode && payload.items.length === 0 ? (
+            <div className="border border-slate-300 rounded-md p-4 bg-white space-y-2 text-[11px] text-slate-800">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 font-bold">
+                  Mode Cepat
+                </span>
+                <span className="font-semibold text-slate-900">
+                  Item checklist PM mesin ini sedang nonaktif.
+                </span>
+              </div>
+              <p className="text-slate-700">
+                Pelaksanaan PM diselesaikan melalui konfirmasi Shift ({payload.shift}) dan Pelaksana ({techStr}).
+              </p>
+              {payload.catatanUmum?.trim() && (
+                <div className="pt-2 border-t border-slate-200">
+                  <strong className="text-slate-600">Catatan Singkat:</strong>{' '}
+                  <span className="text-slate-900">{payload.catatanUmum.trim()}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+          /* Tabel Laporan Landscape Fit-to-Width */
           <table className="pm-print-table w-full table-fixed border-collapse text-[11px] text-slate-900">
             <thead>
               <tr className="bg-slate-900 text-white">
@@ -307,6 +337,7 @@ const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> 
               })}
             </tbody>
           </table>
+          )}
         </div>
       </div>
     </div>,
@@ -540,13 +571,16 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {payload.isQuickMode && <StatusBadge tone="info" dot label="Mode Cepat" />}
           <StatusBadge
             tone={temuanCount > 0 ? 'kritis' : 'normal'}
             dot
             label={
-              temuanCount > 0
-                ? `${temuanCount} Temuan`
-                : `0 Temuan (${payload.items.length} Normal)`
+              payload.isQuickMode
+                ? 'Selesai (Normal)'
+                : temuanCount > 0
+                  ? `${temuanCount} Temuan`
+                  : `0 Temuan (${payload.items.length} Normal)`
             }
           />
           {payload.noWo && <StatusBadge tone="waspada" dot label={`Auto-WO: ${payload.noWo}`} />}
