@@ -260,6 +260,9 @@ export interface PmPlanRecord {
   is_active: boolean;
   is_deleted?: boolean;
   deleted_at?: string | null;
+  last_rescheduled_by_name?: string;
+  last_rescheduled_at?: string | null;
+  last_rescheduled_note?: string;
   updated_at: string;
 }
 
@@ -946,7 +949,7 @@ export function usePmPlans() {
       const { data, error } = await supabase
         .from('pm_plans')
         .select(
-          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, pm_items_enabled, is_active, is_deleted, deleted_at, updated_at'
+          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, pm_items_enabled, is_active, is_deleted, deleted_at, last_rescheduled_by_name, last_rescheduled_at, last_rescheduled_note, updated_at'
         )
         .eq('is_deleted', false)
         .order('lokasi', { ascending: true })
@@ -958,6 +961,14 @@ export function usePmPlans() {
         pm_items_enabled: Boolean((row as { pm_items_enabled?: boolean | null }).pm_items_enabled),
         is_deleted: Boolean((row as { is_deleted?: boolean | null }).is_deleted),
         deleted_at: (row as { deleted_at?: string | null }).deleted_at ?? null,
+        last_rescheduled_by_name: String(
+          (row as { last_rescheduled_by_name?: string | null }).last_rescheduled_by_name || ''
+        ),
+        last_rescheduled_at:
+          (row as { last_rescheduled_at?: string | null }).last_rescheduled_at ?? null,
+        last_rescheduled_note: String(
+          (row as { last_rescheduled_note?: string | null }).last_rescheduled_note || ''
+        ),
       })) as PmPlanRecord[];
     },
   });
@@ -1159,39 +1170,42 @@ export function useReorderPmAssets() {
   });
 }
 
+export async function fetchPmHistoriesByYear(year: number): Promise<PmHistoryRecord[]> {
+  const startIso = `${year - 1}-12-01`;
+  const endIso = `${year + 1}-01-31`;
+  const { data, error } = await supabase
+    .from('pm_histories')
+    .select(
+      'id, history_code, plan_id, plan_code, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
+    )
+    .gte('tanggal', startIso)
+    .lte('tanggal', endIso)
+    .order('tanggal', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(2500);
+  if (error) throw error;
+  return (data || []).map((r) => ({
+    ...r,
+    plan_code: String((r as { plan_code?: string | null }).plan_code || ''),
+    jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
+    pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
+      ? (r as { pelaksana_names: string[] }).pelaksana_names
+      : [],
+    is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
+    detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+    edited_by: (r as { edited_by?: string | null }).edited_by ?? null,
+    edited_by_name: String((r as { edited_by_name?: string | null }).edited_by_name || ''),
+    edited_at: (r as { edited_at?: string | null }).edited_at ?? null,
+    edit_reason: String((r as { edit_reason?: string | null }).edit_reason || ''),
+  })) as PmHistoryRecord[];
+}
+
 export function usePmHistoriesByYear(year: number) {
   return useQuery({
     queryKey: ['pm_histories', 'year', year],
     staleTime: DEFAULT_STALE_TIME,
-    queryFn: async () => {
-      const startIso = `${year - 1}-12-01`;
-      const endIso = `${year + 1}-01-31`;
-      const { data, error } = await supabase
-        .from('pm_histories')
-        .select(
-          'id, history_code, plan_id, plan_code, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
-        )
-        .gte('tanggal', startIso)
-        .lte('tanggal', endIso)
-        .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(2500);
-      if (error) throw error;
-      return (data || []).map((r) => ({
-        ...r,
-        plan_code: String((r as { plan_code?: string | null }).plan_code || ''),
-        jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
-        pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
-          ? ((r as { pelaksana_names: string[] }).pelaksana_names)
-          : [],
-        is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
-        detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
-        edited_by: (r as { edited_by?: string | null }).edited_by ?? null,
-        edited_by_name: String((r as { edited_by_name?: string | null }).edited_by_name || ''),
-        edited_at: (r as { edited_at?: string | null }).edited_at ?? null,
-        edit_reason: String((r as { edit_reason?: string | null }).edit_reason || ''),
-      })) as PmHistoryRecord[];
-    },
+    placeholderData: (prev) => prev,
+    queryFn: () => fetchPmHistoriesByYear(year),
   });
 }
 
@@ -1758,10 +1772,288 @@ export function usePmScheduleRevisions() {
         .select(
           'id, revision_code, plan_id, asset_id, lokasi, mesin, frekuensi, tgl_dalam_jendela, tgl_revisi, status_manual, alasan, disetujui_oleh, tgl_persetujuan, diajukan_oleh, diajukan_pada'
         )
+        .order('tgl_persetujuan', { ascending: false, nullsFirst: false })
         .order('diajukan_pada', { ascending: false })
-        .limit(200);
+        .limit(1000);
       if (error) throw error;
       return (data || []) as PmScheduleRevision[];
+    },
+  });
+}
+
+export type PmCellDragAction = 'plan_single' | 'plan_series' | 'done_only' | 'both_pd';
+
+export interface SuperAdminReschedulePmCellPayload {
+  action: PmCellDragAction;
+  plan_scope?: 'single' | 'series';
+  asset_id: string;
+  asset_name?: string;
+  lokasi?: string;
+  source_date: string;
+  target_date: string;
+  plan_id?: string | null;
+  frekuensi?: string;
+  window_start?: string;
+  window_end?: string;
+  auto_date?: string;
+  new_hari_pelaksanaan?: string;
+  new_mulai_plan?: string | null;
+  has_new_mulai_plan?: boolean;
+  history_ids?: string[];
+  actor_name_preview?: string;
+  active_year?: number;
+}
+
+export interface SuperAdminRescheduleUndoSnapshot {
+  plan: Record<string, unknown> | null;
+  revisions: Array<Record<string, unknown>>;
+  histories: Array<Record<string, unknown>>;
+}
+
+export interface SuperAdminReschedulePmCellResult {
+  ok: boolean;
+  action: PmCellDragAction;
+  plan_scope: 'single' | 'series';
+  actor_name: string;
+  audit_note: string;
+  updated_plan: PmPlanRecord | null;
+  updated_revision: PmScheduleRevision | null;
+  updated_histories: PmHistoryRecord[];
+  undo_snapshot: SuperAdminRescheduleUndoSnapshot;
+}
+
+/**
+ * Geser tanggal P / D / PD / ! pada Jadwal Bulanan PM (KHUSUS SUPER ADMIN)
+ * dengan Optimistic UI Update instan (0ms), rollback otomatis jika gagal,
+ * dan snapshot Undo atomik.
+ */
+export function useSuperAdminReschedulePmCell() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      payload: SuperAdminReschedulePmCellPayload
+    ): Promise<SuperAdminReschedulePmCellResult> => {
+      const rpcBody: Record<string, unknown> = {
+        action: payload.action,
+        plan_scope: payload.plan_scope || 'single',
+        asset_id: payload.asset_id,
+        source_date: payload.source_date,
+        target_date: payload.target_date,
+        plan_id: payload.plan_id || null,
+        frekuensi: payload.frekuensi || 'Bulanan',
+        window_start: payload.window_start || payload.source_date,
+        window_end: payload.window_end || payload.source_date,
+        auto_date: payload.auto_date || payload.source_date,
+        new_hari_pelaksanaan: payload.new_hari_pelaksanaan || '',
+        history_ids: payload.history_ids || [],
+      };
+      if (payload.has_new_mulai_plan) {
+        rpcBody.new_mulai_plan = payload.new_mulai_plan ?? null;
+      }
+
+      const { data, error } = await supabase.rpc('rpc_super_admin_reschedule_pm_cell', {
+        p_payload: rpcBody,
+      });
+      if (error) throw error;
+      return data as SuperAdminReschedulePmCellResult;
+    },
+    onMutate: async (payload) => {
+      await Promise.all([
+        qc.cancelQueries({ queryKey: ['pm_plans'] }),
+        qc.cancelQueries({ queryKey: ['pm_schedule_revisions'] }),
+        qc.cancelQueries({ queryKey: ['pm_histories'] }),
+      ]);
+
+      const prevPlans = qc.getQueryData<PmPlanRecord[]>(['pm_plans']);
+      const prevRevs = qc.getQueryData<PmScheduleRevision[]>(['pm_schedule_revisions']);
+      const prevHistEntries = qc.getQueriesData<PmHistoryRecord[]>({
+        queryKey: ['pm_histories'],
+      });
+
+      const nowIso = new Date().toISOString();
+      const actor = payload.actor_name_preview || 'Super Admin';
+      const auditPreview = `Digeser oleh ${actor}: ${payload.source_date} -> ${payload.target_date}`;
+      const planScope = payload.plan_scope || 'single';
+      const movePlanSingle =
+        payload.action === 'plan_single' ||
+        (payload.action === 'both_pd' && planScope === 'single');
+      const movePlanSeries =
+        payload.action === 'plan_series' ||
+        (payload.action === 'both_pd' && planScope === 'series');
+      const moveHistory = payload.action === 'done_only' || payload.action === 'both_pd';
+
+      // Optimistic 1: Single-date revision
+      if (movePlanSingle && payload.plan_id) {
+        const winStart = payload.window_start || payload.source_date;
+        const winEnd = payload.window_end || payload.source_date;
+        const anchorDate =
+          payload.auto_date &&
+          payload.auto_date >= winStart &&
+          payload.auto_date <= winEnd
+            ? payload.auto_date
+            : winStart;
+        const normFreq = normalizePmFrequency(payload.frekuensi);
+
+        qc.setQueryData<PmScheduleRevision[]>(['pm_schedule_revisions'], (curr) => {
+          const list = Array.isArray(curr) ? [...curr] : [];
+          const idx = list.findIndex(
+            (r) =>
+              r.status_manual === 'Disetujui' &&
+              (r.plan_id === payload.plan_id || r.asset_id === payload.asset_id) &&
+              normalizePmFrequency(r.frekuensi) === normFreq &&
+              r.tgl_dalam_jendela >= winStart &&
+              r.tgl_dalam_jendela <= winEnd
+          );
+          if (idx >= 0) {
+            list[idx] = {
+              ...list[idx],
+              tgl_revisi: payload.target_date,
+              alasan: auditPreview,
+              disetujui_oleh: actor,
+              tgl_persetujuan: nowIso,
+            };
+            return list;
+          }
+          const optimisticRev: PmScheduleRevision = {
+            id: `opt-rev-${Date.now()}`,
+            revision_code: 'REV-TMP',
+            plan_id: payload.plan_id ?? null,
+            asset_id: payload.asset_id,
+            lokasi: payload.lokasi || '',
+            mesin: payload.asset_name || '',
+            frekuensi: normFreq,
+            tgl_dalam_jendela: anchorDate,
+            tgl_revisi: payload.target_date,
+            status_manual: 'Disetujui',
+            alasan: auditPreview,
+            disetujui_oleh: actor,
+            tgl_persetujuan: nowIso,
+            diajukan_oleh: actor,
+            diajukan_pada: nowIso,
+          };
+          return [optimisticRev, ...list];
+        });
+      }
+
+      // Optimistic 2: Series rule update on pm_plans (+ supersede active window revision)
+      if (movePlanSeries && payload.plan_id && payload.new_hari_pelaksanaan) {
+        qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (curr) => {
+          if (!Array.isArray(curr)) return curr;
+          return curr.map((p) =>
+            p.id === payload.plan_id
+              ? {
+                  ...p,
+                  hari_pelaksanaan: payload.new_hari_pelaksanaan!,
+                  ...(payload.has_new_mulai_plan
+                    ? { mulai_plan: payload.new_mulai_plan ?? null }
+                    : {}),
+                  last_rescheduled_by_name: actor,
+                  last_rescheduled_at: nowIso,
+                  last_rescheduled_note: `${auditPreview} (Seri: ${payload.new_hari_pelaksanaan})`,
+                  updated_at: nowIso,
+                }
+              : p
+          );
+        });
+
+        if (payload.window_start && payload.window_end) {
+          const normFreq = normalizePmFrequency(payload.frekuensi);
+          qc.setQueryData<PmScheduleRevision[]>(['pm_schedule_revisions'], (curr) => {
+            if (!Array.isArray(curr)) return curr;
+            return curr.map((r) =>
+              r.status_manual === 'Disetujui' &&
+              (r.plan_id === payload.plan_id || r.asset_id === payload.asset_id) &&
+              normalizePmFrequency(r.frekuensi) === normFreq &&
+              r.tgl_dalam_jendela >= payload.window_start! &&
+              r.tgl_dalam_jendela <= payload.window_end!
+                ? { ...r, status_manual: 'Ditolak' as const }
+                : r
+            );
+          });
+        }
+      }
+
+      // Optimistic 3: History PM date update
+      if (moveHistory && payload.history_ids && payload.history_ids.length > 0) {
+        const idSet = new Set(payload.history_ids);
+        for (const [qKey] of prevHistEntries) {
+          qc.setQueryData<PmHistoryRecord[]>(qKey, (curr) => {
+            if (!Array.isArray(curr)) return curr;
+            return curr.map((h) =>
+              idSet.has(h.id)
+                ? {
+                    ...h,
+                    tanggal: payload.target_date,
+                    masuk_periode: payload.target_date,
+                    edited_by_name: actor,
+                    edited_at: nowIso,
+                    edit_reason: auditPreview,
+                  }
+                : h
+            );
+          });
+        }
+      }
+
+      return { prevPlans, prevRevs, prevHistEntries };
+    },
+    onError: (_err, _payload, ctx) => {
+      if (!ctx) return;
+      if (ctx.prevPlans) qc.setQueryData(['pm_plans'], ctx.prevPlans);
+      if (ctx.prevRevs) qc.setQueryData(['pm_schedule_revisions'], ctx.prevRevs);
+      for (const [qKey, qData] of ctx.prevHistEntries) {
+        qc.setQueryData(qKey, qData);
+      }
+    },
+    onSuccess: (res) => {
+      if (res?.updated_plan?.id) {
+        const up = res.updated_plan;
+        qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (curr) =>
+          Array.isArray(curr)
+            ? curr.map((p) =>
+                p.id === up.id
+                  ? { ...up, frekuensi: normalizePmFrequency(up.frekuensi, up.catatan) }
+                  : p
+              )
+            : curr
+        );
+      }
+      if (res?.updated_revision?.id) {
+        const ur = res.updated_revision;
+        qc.setQueryData<PmScheduleRevision[]>(['pm_schedule_revisions'], (curr) => {
+          const list = (Array.isArray(curr) ? curr : []).filter(
+            (r) => !r.id.startsWith('opt-rev-') && r.id !== ur.id
+          );
+          return [ur, ...list];
+        });
+      }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['pm_schedule_revisions'] });
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['lbi_item_card_history'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useSuperAdminUndoPmReschedule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (snapshot: SuperAdminRescheduleUndoSnapshot) => {
+      const { data, error } = await supabase.rpc('rpc_super_admin_undo_pm_reschedule', {
+        p_snapshot: snapshot,
+      });
+      if (error) throw error;
+      return data as { ok: boolean; restored: boolean };
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['pm_plans'] });
+      qc.invalidateQueries({ queryKey: ['pm_schedule_revisions'] });
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['lbi_item_card_history'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

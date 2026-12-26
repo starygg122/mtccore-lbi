@@ -72,8 +72,12 @@ export interface GeneratedPmPlanRow {
   isMonitored: boolean;
   actualDateIso: string | null;
   matchedHistoryId: string | null;
+  revisionId?: string | null;
   revisionReason: string | null;
   revisedFromIso: string | null;
+  revisionUpdatedBy?: string | null;
+  revisionUpdatedAt?: string | null;
+  planRescheduleNote?: string | null;
 }
 
 export interface PmGridCell {
@@ -224,7 +228,7 @@ export const MONTH_INITIALS_ID = [
 
 /** Index 0 = Senin ('S'), ..., 6 = Minggu ('M') */
 const WEEKDAY_INITIALS_ID = ['S', 'S', 'R', 'K', 'J', 'S', 'M'] as const;
-const WEEKDAY_NAMES_ID = [
+export const WEEKDAY_NAMES_ID = [
   'Senin',
   'Selasa',
   'Rabu',
@@ -736,9 +740,14 @@ export function computePmDataset(params: {
     historiesByAssetId.set(aid, list);
   }
 
-  // 3. Index approved revisions (utama via asset_id / plan_id, fallback nama)
+  // 3. Index approved revisions (terbaru di atas agar hasil geser terbaru selalu menang)
   const approvedRevisions = revisions
     .filter((r) => r.status_manual === 'Disetujui')
+    .sort((a, b) =>
+      String(b.tgl_persetujuan || b.diajukan_pada || '').localeCompare(
+        String(a.tgl_persetujuan || a.diajukan_pada || '')
+      )
+    )
     .map((r) => {
       const effectiveAssetId =
         r.asset_id || (r.plan_id ? assetIdByPlanId.get(r.plan_id) || null : null);
@@ -883,8 +892,14 @@ export function computePmDataset(params: {
           isMonitored,
           actualDateIso: matchedHist?.iso ?? null,
           matchedHistoryId: matchedHist?.record.id ?? null,
+          revisionId: revMatch?.revision.id ?? null,
           revisionReason: revMatch?.revision.alasan ?? null,
           revisedFromIso: revMatch ? dnToIso(autoDn) : null,
+          revisionUpdatedBy:
+            revMatch?.revision.disetujui_oleh || revMatch?.revision.diajukan_oleh || null,
+          revisionUpdatedAt:
+            revMatch?.revision.tgl_persetujuan || revMatch?.revision.diajukan_pada || null,
+          planRescheduleNote: plan.last_rescheduled_note || null,
         });
       }
     }
@@ -901,6 +916,117 @@ export function computePmDataset(params: {
     generatedRowsByAssetId,
     historiesByAssetId,
     lastPmDnByAssetId,
+  };
+}
+
+/**
+ * Menghitung aturan hari baru (`hari_pelaksanaan`) — dan opsional `mulai_plan` untuk
+ * paritas pekan `2 Mingguan` — saat Super Admin menggeser jadwal seri ke `targetIso`.
+ */
+export function computeSeriesRuleForTargetDate(params: {
+  frekuensi: CanonicalPmFrequency;
+  plan?: PmPlanRecord | null;
+  targetIso: string;
+  sortOrder?: number;
+  machinesPerDay?: number;
+}): {
+  supportsSeries: boolean;
+  newHariPelaksanaan: string;
+  newMulaiPlan?: string | null;
+  hasMulaiPlanChange: boolean;
+  summaryLabel: string;
+} {
+  const { frekuensi, plan, targetIso, sortOrder = 1, machinesPerDay = 3 } = params;
+  const targetDn = parseIsoToDn(targetIso);
+  if (targetDn === null || frekuensi === 'Harian') {
+    return {
+      supportsSeries: false,
+      newHariPelaksanaan: plan?.hari_pelaksanaan || 'Bebas',
+      hasMulaiPlanChange: false,
+      summaryLabel: 'Tidak berlaku untuk jadwal Harian',
+    };
+  }
+
+  const targetYmd = fromDn(targetDn);
+  const targetWd = weekdayOfDn(targetDn);
+  const targetDayName = WEEKDAY_NAMES_ID[targetWd - 1];
+
+  if (frekuensi === 'Mingguan') {
+    return {
+      supportsSeries: true,
+      newHariPelaksanaan: targetDayName,
+      hasMulaiPlanChange: false,
+      summaryLabel: `Ubah seluruh jadwal Mingguan ke hari ${targetDayName}`,
+    };
+  }
+
+  if (frekuensi === '2 Mingguan') {
+    const rule: DayRule = { kind: 'weekday', targetWd };
+    const testHitsTarget = (mulaiEff: number): boolean => {
+      const wins = generateWindowsForYear('2 Mingguan', targetYmd.y, mulaiEff, INF_DN);
+      for (const w of wins) {
+        if (targetDn < w.awal || targetDn > w.akhir) continue;
+        const lb = Math.max(w.awal, mulaiEff);
+        const ub = Math.max(lb, w.scheduleEnd);
+        const computed = computePlanDateInWindow(
+          '2 Mingguan',
+          rule,
+          w.awal,
+          w.scheduleEnd,
+          lb,
+          ub,
+          sortOrder,
+          machinesPerDay
+        );
+        if (computed === targetDn) return true;
+      }
+      return false;
+    };
+
+    const currentMulaiDn = parseIsoToDn(plan?.mulai_plan) ?? -INF_DN;
+    if (testHitsTarget(currentMulaiDn)) {
+      return {
+        supportsSeries: true,
+        newHariPelaksanaan: targetDayName,
+        hasMulaiPlanChange: false,
+        summaryLabel: `Ubah seluruh jadwal 2 Mingguan ke hari ${targetDayName}`,
+      };
+    }
+
+    // Geser paritas pekan 2 Mingguan (±7 hari dari anchor awal, tetap mempertahankan histori tahun berjalan)
+    const baseAnchor =
+      currentMulaiDn > -INF_DN
+        ? currentMulaiDn
+        : toDn(targetYmd.y, 1, 1);
+    const shiftedPlus = baseAnchor + 7;
+    const shiftedMinus = baseAnchor - 7;
+    let nextMulaiDn = shiftedPlus;
+    if (testHitsTarget(shiftedMinus) && shiftedMinus <= targetDn) {
+      nextMulaiDn = shiftedMinus;
+    } else if (testHitsTarget(shiftedPlus) && shiftedPlus <= targetDn) {
+      nextMulaiDn = shiftedPlus;
+    } else {
+      const targetMon = mondayOfDn(targetDn);
+      const back52 = targetMon - 14 * 26;
+      nextMulaiDn = testHitsTarget(back52) ? back52 : targetMon - 7 - 14 * 26;
+    }
+
+    return {
+      supportsSeries: true,
+      newHariPelaksanaan: targetDayName,
+      newMulaiPlan: dnToIso(nextMulaiDn),
+      hasMulaiPlanChange: true,
+      summaryLabel: `Ubah seluruh jadwal 2 Mingguan ke hari ${targetDayName} (paritas pekan disesuaikan)`,
+    };
+  }
+
+  // Bulanan, 2 Bulanan, 3 Bulanan, 4 Bulanan, 6 Bulanan, Tahunan
+  const dayRuleLabel = `Tanggal ${targetYmd.d}`;
+  return {
+    supportsSeries: true,
+    newHariPelaksanaan: dayRuleLabel,
+    hasMulaiPlanChange: false,
+    summaryLabel: `Ubah seluruh jadwal ${frekuensi} ke ${dayRuleLabel}`,
   };
 }
 

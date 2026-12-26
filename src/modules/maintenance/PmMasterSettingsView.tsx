@@ -1363,6 +1363,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 onChange={(val) => setPlanForm((s) => ({ ...s, hari_pelaksanaan: val }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
+                {planForm.hari_pelaksanaan &&
+                  !HARI_OPTIONS.includes(planForm.hari_pelaksanaan) && (
+                    <option value={planForm.hari_pelaksanaan}>
+                      {planForm.hari_pelaksanaan}
+                    </option>
+                  )}
                 {HARI_OPTIONS.map((h) => (
                   <option key={h} value={h}>
                     {h}
