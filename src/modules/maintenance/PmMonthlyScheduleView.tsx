@@ -16,6 +16,7 @@ import {
   useReorderPmAssets,
   useSuperAdminReschedulePmCell,
   useSuperAdminUndoPmReschedule,
+  type SuperAdminRescheduleUndoSnapshot,
 } from '../../hooks/useMaintenanceQueries';
 import {
   MONTH_NAMES_ID,
@@ -84,16 +85,25 @@ interface CellHoverTooltipState {
   centerX: number;
   topY: number;
   bottomY: number;
+  machineName: string;
+  dateLabel: string;
+  code: Exclude<PmCellCode, ''>;
+  planItems: Array<{
+    frekuensi: string;
+    status: string;
+    isManualMoved: boolean;
+    auditNote?: string;
+  }>;
   entries: Array<{
     shiftLabel: string;
     technicians: string;
+    isManualMoved: boolean;
     auditNote?: string;
   }>;
-  planAuditNotes?: string[];
   canDragHint?: boolean;
 }
 
-interface ActiveBadgeDragState {
+interface ActiveBadgeDragMeta {
   assetId: string;
   assetName: string;
   lokasi: string;
@@ -103,12 +113,21 @@ interface ActiveBadgeDragState {
   sourceDay: number;
   planRows: GeneratedPmPlanRow[];
   histories: PmHistoryRecord[];
-  pointerX: number;
-  pointerY: number;
   hoverTargetIso: string | null;
   hoverTargetDay: number | null;
   isOutsideRow: boolean;
 }
+
+interface LastDragUndoEntry {
+  label: string;
+  undoSnapshot: SuperAdminRescheduleUndoSnapshot;
+  prePlans: PmPlanRecord[] | undefined;
+  preRevs: PmScheduleRevision[] | undefined;
+  preHistEntries: Array<[readonly unknown[], PmHistoryRecord[] | undefined]>;
+  consumed: boolean;
+}
+
+type WorkloadLevel = 'empty' | 'normal' | 'dense' | 'overload';
 
 const DRAG_THRESHOLD_PX = 5;
 
@@ -150,7 +169,7 @@ interface PmMonthlyScheduleViewProps {
 }
 
 type PageSizeOption = '15' | '25' | '50' | 'all';
-type QuickFilterMode = 'all' | 'overdue' | 'today' | 'this_week';
+type QuickFilterMode = 'all' | 'pending' | 'overdue' | 'today' | 'this_week';
 type ScheduleScaleValue = 'fit' | 85 | 100 | 115 | 130 | 140 | 155;
 
 const SCALE_STEPS: readonly ScheduleScaleValue[] = ['fit', 85, 100, 115, 130, 140, 155];
@@ -330,8 +349,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
 
-  // Super Admin Drag & Drop Badge State (P / D / PD / !)
-  const [activeBadgeDrag, setActiveBadgeDrag] = useState<ActiveBadgeDragState | null>(null);
+  // Super Admin Mode Geser (Toggle OFF default untuk anti-misdrag) & Zero-Re-Render Drag Refs
+  const [dragModeEnabled, setDragModeEnabled] = useState<boolean>(false);
   const [pendingDropRequest, setPendingDropRequest] = useState<PmCellDropRequest | null>(null);
   const dragCandidateRef = useRef<{
     startX: number;
@@ -339,12 +358,26 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     row: PmMatrixMachineRow;
     cell: PmGridCell;
     badgeCode: Exclude<PmCellCode, ''>;
+    sourceTr: HTMLElement | null;
+    sourceTd: HTMLElement | null;
     active: boolean;
   } | null>(null);
-  const activeBadgeDragRef = useRef<ActiveBadgeDragState | null>(null);
+  const activeBadgeDragRef = useRef<ActiveBadgeDragMeta | null>(null);
+  const dragDomRefs = useRef<{
+    activeRow: HTMLElement | null;
+    sourceTd: HTMLElement | null;
+    targetTd: HTMLElement | null;
+    targetWorkloadTd: HTMLElement | null;
+  }>({ activeRow: null, sourceTd: null, targetTd: null, targetWorkloadTd: null });
+  const dragGhostRootRef = useRef<HTMLDivElement | null>(null);
+  const dragGhostCardRef = useRef<HTMLDivElement | null>(null);
+  const dragGhostBadgeRef = useRef<HTMLSpanElement | null>(null);
+  const dragGhostTextRef = useRef<HTMLSpanElement | null>(null);
   const suppressNextCellClickRef = useRef<boolean>(false);
+  const lastUndoEntryRef = useRef<LastDragUndoEntry | null>(null);
 
   // Scroll container & ResizeObserver measurement for Fit 1 Bulan + Sticky Scroll Shadows + Scroll Preservation
+  const scheduleRootRef = useRef<HTMLDivElement | null>(null);
   const [tableScrollEl, setTableScrollEl] = useState<HTMLDivElement | null>(null);
   const tableRef = useRef<HTMLTableElement | null>(null);
   const pendingScrollToTodayRef = useRef<boolean>(false);
@@ -723,6 +756,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   // Quick Filter counters on active category tab (before search/quickFilter so badges remain informative)
   const quickFilterCounts = useMemo(() => {
+    let pendingRows = 0;
     let overdueRows = 0;
     let todayRows = 0;
     let weekRows = 0;
@@ -731,6 +765,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     for (const r of fullMatrix.rows) {
       if (r.monthPlanCount === 0 && r.monthDoneCount === 0) {
         unscheduledRows += 1;
+      }
+      if (
+        r.monthPlanTargetsCount > 0 &&
+        (r.monthPlannedCompletedCount < r.monthPlanTargetsCount || r.monthOverdueCount > 0)
+      ) {
+        pendingRows += 1;
       }
       if (r.monthOverdueCount > 0) {
         overdueRows += 1;
@@ -752,6 +792,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
     return {
       all: fullMatrix.rows.length,
+      pending: pendingRows,
       overdue: overdueRows,
       today: todayRows,
       thisWeek: weekRows,
@@ -803,6 +844,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         return false;
       }
 
+      if (quickFilter === 'pending') {
+        const hasPendingOrOverdue =
+          r.monthPlanTargetsCount > 0 &&
+          (r.monthPlannedCompletedCount < r.monthPlanTargetsCount || r.monthOverdueCount > 0);
+        if (!hasPendingOrOverdue) return false;
+      }
       if (quickFilter === 'overdue' && r.monthOverdueCount <= 0) {
         return false;
       }
@@ -892,6 +939,36 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     }
     return { dailyPlan, dailyDone, grandPlan, grandDone };
   }, [fullMatrix, filteredRows, isRowFiltered]);
+
+  // Indikator Beban Harian (Workload Leveling) dinamis berbasis rata-rata harian bulan aktif
+  const workloadStats = useMemo(() => {
+    const activeDays = footerTotals.dailyPlan.filter((v) => v > 0);
+    const avgDaily = activeDays.length > 0 ? footerTotals.grandPlan / activeDays.length : 0;
+    const denseThreshold = Math.max(4, Math.ceil(avgDaily * 1.25));
+    const overloadThreshold = Math.max(denseThreshold + 2, Math.ceil(avgDaily * 1.75));
+    return {
+      avgDaily,
+      denseThreshold,
+      overloadThreshold,
+    };
+  }, [footerTotals]);
+
+  const getWorkloadLevel = useCallback(
+    (count: number): WorkloadLevel => {
+      if (count <= 0) return 'empty';
+      if (count >= workloadStats.overloadThreshold) return 'overload';
+      if (count >= workloadStats.denseThreshold) return 'dense';
+      return 'normal';
+    },
+    [workloadStats.denseThreshold, workloadStats.overloadThreshold]
+  );
+
+  const footerTotalsRef = useRef(footerTotals);
+  const workloadStatsRef = useRef(workloadStats);
+  useEffect(() => {
+    footerTotalsRef.current = footerTotals;
+    workloadStatsRef.current = workloadStats;
+  }, [footerTotals, workloadStats]);
 
   const isPlanOnly = displayMode === 'rencana';
   const summaryColCount = showSummaryCols ? (isPlanOnly ? 1 : 2) : 0;
@@ -1174,7 +1251,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     return mphMap;
   }, [assets]);
 
-  // Kunci Drag & Drop: HANYA Super Admin + terkunci otomatis saat Mode Cetak / Fokus / Atur Urutan / Modal terbuka
+  // Kunci Drag & Drop: HANYA Super Admin + Toggle Mode Geser ON + terkunci saat Mode Cetak / Fokus / Atur Urutan / Modal
   const isDragLocked = Boolean(
     reorderMode ||
       isSidebarFocusHidden ||
@@ -1189,7 +1266,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       reportHistory ||
       pendingDropRequest
   );
-  const canDragBadges = isSuperAdmin && !isDragLocked;
+  const canDragBadges = isSuperAdmin && dragModeEnabled && !isDragLocked;
 
   const handleBadgePointerDown = useCallback(
     (
@@ -1200,26 +1277,54 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     ) => {
       if (!canDragBadges || e.button !== 0) return;
       e.stopPropagation();
+      const sourceTd = (e.currentTarget as HTMLElement).closest('td') as HTMLElement | null;
+      const sourceTr = sourceTd?.closest('tr') as HTMLElement | null;
       dragCandidateRef.current = {
         startX: e.clientX,
         startY: e.clientY,
         row,
         cell,
         badgeCode,
+        sourceTr,
+        sourceTd,
         active: false,
       };
     },
     [canDragBadges]
   );
 
-  // Global pointer tracking dengan threshold 5px agar klik singkat tetap berfungsi normal
+  // Global 60fps Zero-React-Re-render pointer tracking (threshold 5px, DOM-level highlights + live workload ghost)
   useEffect(() => {
     if (!isSuperAdmin) return;
+
+    const clearDomHighlights = () => {
+      const refs = dragDomRefs.current;
+      if (refs.activeRow) {
+        refs.activeRow.removeAttribute('data-drag-active-row');
+        refs.activeRow = null;
+      }
+      if (refs.sourceTd) {
+        refs.sourceTd.removeAttribute('data-drag-src');
+        refs.sourceTd = null;
+      }
+      if (refs.targetTd) {
+        refs.targetTd.removeAttribute('data-drag-drop-target');
+        refs.targetTd = null;
+      }
+      if (refs.targetWorkloadTd) {
+        refs.targetWorkloadTd.removeAttribute('data-drag-target-col');
+        refs.targetWorkloadTd = null;
+      }
+      tableRef.current?.classList.remove('pm-is-dragging');
+      if (dragGhostRootRef.current) {
+        dragGhostRootRef.current.style.display = 'none';
+      }
+    };
 
     const cleanupDrag = () => {
       dragCandidateRef.current = null;
       activeBadgeDragRef.current = null;
-      setActiveBadgeDrag(null);
+      clearDomHighlights();
       if (typeof document !== 'undefined') {
         document.body.style.userSelect = '';
       }
@@ -1237,6 +1342,26 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         suppressNextCellClickRef.current = true;
         setCellTooltip(null);
         document.body.style.userSelect = 'none';
+        tableRef.current?.classList.add('pm-is-dragging');
+        if (cand.sourceTr) {
+          cand.sourceTr.setAttribute('data-drag-active-row', '1');
+          dragDomRefs.current.activeRow = cand.sourceTr;
+        }
+        if (cand.sourceTd) {
+          cand.sourceTd.setAttribute('data-drag-src', '1');
+          dragDomRefs.current.sourceTd = cand.sourceTd;
+        }
+        if (dragGhostRootRef.current) {
+          dragGhostRootRef.current.style.display = 'block';
+        }
+        if (dragGhostBadgeRef.current) {
+          dragGhostBadgeRef.current.textContent = cand.badgeCode;
+        }
+      }
+
+      // Update posisi floating ghost via GPU transform tanpa React re-render
+      if (dragGhostRootRef.current) {
+        dragGhostRootRef.current.style.transform = `translate3d(${e.clientX + 12}px, ${e.clientY - 14}px, 0)`;
       }
 
       // Edge auto-scroll horizontal saat menyeret dekat tepi kiri/kanan tabel
@@ -1265,17 +1390,73 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       let hoverTargetIso: string | null = null;
       let hoverTargetDay: number | null = null;
       let isOutsideRow = false;
+      let nextTargetTd: HTMLElement | null = null;
 
       if (td && tdAssetId === cand.row.asset.id) {
         if (tdIso && tdIso !== cand.cell.iso) {
           hoverTargetIso = tdIso;
           hoverTargetDay = tdDay;
+          nextTargetTd = td;
         }
       } else if (td) {
         isOutsideRow = true;
       }
 
-      const nextState: ActiveBadgeDragState = {
+      // Update DOM target highlight hanya jika sel tujuan berubah
+      if (dragDomRefs.current.targetTd !== nextTargetTd) {
+        if (dragDomRefs.current.targetTd) {
+          dragDomRefs.current.targetTd.removeAttribute('data-drag-drop-target');
+        }
+        if (nextTargetTd) {
+          nextTargetTd.setAttribute('data-drag-drop-target', '1');
+        }
+        dragDomRefs.current.targetTd = nextTargetTd;
+
+        // Sorot kolom Total Rencana (Workload Leveling) di tfoot
+        const nextWorkloadTd =
+          hoverTargetDay && tableRef.current
+            ? (tableRef.current.querySelector(
+                `tfoot td[data-workload-day="${hoverTargetDay}"]`
+              ) as HTMLElement | null)
+            : null;
+        if (dragDomRefs.current.targetWorkloadTd !== nextWorkloadTd) {
+          if (dragDomRefs.current.targetWorkloadTd) {
+            dragDomRefs.current.targetWorkloadTd.removeAttribute('data-drag-target-col');
+          }
+          if (nextWorkloadTd) {
+            nextWorkloadTd.setAttribute('data-drag-target-col', '1');
+          }
+          dragDomRefs.current.targetWorkloadTd = nextWorkloadTd;
+        }
+      }
+
+      // Update teks & warna kartu ghost (termasuk preview beban harian real-time!)
+      if (dragGhostCardRef.current && dragGhostTextRef.current) {
+        if (isOutsideRow) {
+          dragGhostCardRef.current.dataset.tone = 'blocked';
+          dragGhostTextRef.current.textContent = 'Hanya baris mesin yang sama';
+        } else if (hoverTargetIso && hoverTargetDay) {
+          const isPlanMove = cand.badgeCode !== 'D';
+          const currLoad = footerTotalsRef.current.dailyPlan[hoverTargetDay - 1] ?? 0;
+          const nextLoad = isPlanMove ? currLoad + 1 : currLoad;
+          const ws = workloadStatsRef.current;
+          const loadTag = !isPlanMove
+            ? ''
+            : nextLoad >= ws.overloadThreshold
+              ? ` · Beban ${currLoad}→${nextLoad} (Overload)`
+              : nextLoad >= ws.denseThreshold
+                ? ` · Beban ${currLoad}→${nextLoad} (Padat)`
+                : ` · Beban ${currLoad}→${nextLoad} (Normal)`;
+          dragGhostCardRef.current.dataset.tone =
+            isPlanMove && nextLoad >= ws.overloadThreshold ? 'overload' : 'valid';
+          dragGhostTextRef.current.textContent = `→ ${formatShortDateId(hoverTargetIso)}${loadTag}`;
+        } else {
+          dragGhostCardRef.current.dataset.tone = 'idle';
+          dragGhostTextRef.current.textContent = 'Pilih tanggal tujuan...';
+        }
+      }
+
+      activeBadgeDragRef.current = {
         assetId: cand.row.asset.id,
         assetName: cand.row.asset.asset_name,
         lokasi: cand.row.asset.lokasi,
@@ -1285,14 +1466,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         sourceDay: cand.cell.day,
         planRows: cand.cell.planRows,
         histories: cand.cell.histories,
-        pointerX: e.clientX,
-        pointerY: e.clientY,
         hoverTargetIso,
         hoverTargetDay,
         isOutsideRow,
       };
-      activeBadgeDragRef.current = nextState;
-      setActiveBadgeDrag(nextState);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -1305,7 +1482,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
       if (!wasActive || !dragState) return;
 
-      // Reset flag klik setelah siklus mouseup -> click selesai
       window.setTimeout(() => {
         suppressNextCellClickRef.current = false;
       }, 60);
@@ -1359,13 +1535,142 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
       window.removeEventListener('keydown', handleKeyCancel);
+      clearDomHighlights();
       if (typeof document !== 'undefined') {
         document.body.style.userSelect = '';
       }
     };
   }, [isSuperAdmin, tableScrollEl, machinesPerDayByLokasi]);
 
-  // Eksekusi geser jadwal + Optimistic UI + Toast Undo 5 detik
+  // Helper Undo bersama untuk tombol Toast (5 detik) maupun shortcut Ctrl+Z
+  const executeUndoEntry = useCallback(
+    async (entry: LastDragUndoEntry) => {
+      if (entry.consumed) return;
+      entry.consumed = true;
+      if (lastUndoEntryRef.current === entry) {
+        lastUndoEntryRef.current = null;
+      }
+
+      if (entry.prePlans) queryClient.setQueryData(['pm_plans'], entry.prePlans);
+      if (entry.preRevs) queryClient.setQueryData(['pm_schedule_revisions'], entry.preRevs);
+      for (const [qKey, qData] of entry.preHistEntries) {
+        queryClient.setQueryData(qKey, qData);
+      }
+
+      try {
+        await undoRescheduleMutation.mutateAsync(entry.undoSnapshot);
+        useShiftSessionStore
+          .getState()
+          .showRealtimeToast(
+            `Perubahan jadwal ${entry.label} berhasil diurungkan.`,
+            'info',
+            3000
+          );
+      } catch (undoErr: unknown) {
+        useShiftSessionStore
+          .getState()
+          .showRealtimeToast(
+            undoErr instanceof Error
+              ? undoErr.message
+              : 'Gagal mengurungkan pergeseran jadwal PM.',
+            'danger',
+            4500
+          );
+      }
+    },
+    [queryClient, undoRescheduleMutation]
+  );
+
+  // Shortcut Keyboard Ringan: Alt + Panah Kiri/Kanan (Ganti Bulan) & Ctrl + Z (Undo Drag Terakhir)
+  useEffect(() => {
+    const hasBlockingModal = Boolean(
+      pendingDropRequest ||
+        cellDetail ||
+        pendingCellPrompt ||
+        checklistDrawerTarget ||
+        cardAssetId ||
+        editPlanAsset ||
+        exportModalOpen ||
+        printRequest ||
+        qrA4Request ||
+        qrMonitorModalOpen ||
+        reportHistory ||
+        editTargetHistory ||
+        deleteTargetHistory
+    );
+    if (hasBlockingModal) return;
+
+    const handleGlobalShortcut = (e: KeyboardEvent) => {
+      // Hanya aktif saat halaman Jadwal Bulanan PM benar-benar terlihat (aman untuk Keep-Alive tab & sub-menu lain)
+      const rootEl = scheduleRootRef.current;
+      if (!rootEl) return;
+      const rootRect = rootEl.getBoundingClientRect();
+      if (rootRect.width === 0 || rootRect.height === 0) return;
+      if (window.getComputedStyle(rootEl).visibility === 'hidden') return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toUpperCase() || '';
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      // Alt + Panah Kiri / Kanan -> Mundur / Maju Bulan
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          handleStepMonth(-1);
+          return;
+        }
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleStepMonth(1);
+          return;
+        }
+      }
+
+      // Ctrl + Z / Cmd + Z -> Undo aksi drag & drop terakhir (Khusus Super Admin)
+      if (
+        isSuperAdmin &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'z'
+      ) {
+        const entry = lastUndoEntryRef.current;
+        if (entry && !entry.consumed) {
+          e.preventDefault();
+          void executeUndoEntry(entry);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, [
+    isSuperAdmin,
+    handleStepMonth,
+    executeUndoEntry,
+    pendingDropRequest,
+    cellDetail,
+    pendingCellPrompt,
+    checklistDrawerTarget,
+    cardAssetId,
+    editPlanAsset,
+    exportModalOpen,
+    printRequest,
+    qrA4Request,
+    qrMonitorModalOpen,
+    reportHistory,
+    editTargetHistory,
+    deleteTargetHistory,
+  ]);
+
+  // Eksekusi geser jadwal + Optimistic UI + Toast Undo 5 detik + Simpan untuk Ctrl+Z
   const handleConfirmDropChoice = useCallback(
     async (choice: PmCellDropChoice) => {
       if (!pendingDropRequest || !isSuperAdmin) return;
@@ -1413,7 +1718,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 ? `Plan & Done (PD) → ${formatShortDateId(req.targetIso)}`
                 : `Plan (P) → ${formatShortDateId(req.targetIso)}`;
 
-        const undoSnapshot = res.undo_snapshot;
+        const undoEntry: LastDragUndoEntry = {
+          label: req.assetName,
+          undoSnapshot: res.undo_snapshot,
+          prePlans,
+          preRevs,
+          preHistEntries,
+          consumed: false,
+        };
+        lastUndoEntryRef.current = undoEntry;
+
         useShiftSessionStore.getState().showRealtimeToast(
           `${req.assetName}: ${scopeDesc} (${formatShortDateId(req.sourceIso)} → ${formatShortDateId(req.targetIso)})`,
           'success',
@@ -1422,33 +1736,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             showProgress: true,
             action: {
               label: 'Urungkan / Undo',
-              onClick: async () => {
-                if (prePlans) queryClient.setQueryData(['pm_plans'], prePlans);
-                if (preRevs) queryClient.setQueryData(['pm_schedule_revisions'], preRevs);
-                for (const [qKey, qData] of preHistEntries) {
-                  queryClient.setQueryData(qKey, qData);
-                }
-                try {
-                  await undoRescheduleMutation.mutateAsync(undoSnapshot);
-                  useShiftSessionStore
-                    .getState()
-                    .showRealtimeToast(
-                      `Perubahan jadwal ${req.assetName} berhasil diurungkan.`,
-                      'info',
-                      3000
-                    );
-                } catch (undoErr: unknown) {
-                  useShiftSessionStore
-                    .getState()
-                    .showRealtimeToast(
-                      undoErr instanceof Error
-                        ? undoErr.message
-                        : 'Gagal mengurungkan pergeseran jadwal PM.',
-                      'danger',
-                      4500
-                    );
-                }
-              },
+              onClick: () => void executeUndoEntry(undoEntry),
             },
           }
         );
@@ -1468,7 +1756,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       queryClient,
       currentUser,
       rescheduleCellMutation,
-      undoRescheduleMutation,
+      executeUndoEntry,
       selectedYear,
     ]
   );
@@ -1527,6 +1815,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   const handleEnterReorderMode = useCallback(() => {
     if (!canManage) return;
+    setDragModeEnabled(false);
     const sortedIds = sortAssetsForPm(categoryAssets).map((a) => a.id);
     setDraftOrderIds(sortedIds);
     setSelectedRowIds({});
@@ -1797,7 +2086,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           };
 
   return (
-    <div className="space-y-2">
+    <div ref={scheduleRootRef} className="space-y-2">
       {/* 1. Compact Unified Header: Kategori (Mesin / Fac & Util) + Filter Periode + Aksi */}
       <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3 py-2 space-y-2 shadow-[var(--shadow-luxury-card)]">
         {/* Baris 1: Tab Pemisah Kategori & Gedung */}
@@ -2028,8 +2317,44 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
             )}
           </div>
 
-          {/* Tombol Aksi Kanan (Atur Urutan + Unduh / Cetak) */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Tombol Aksi Kanan (Mode Geser Super Admin + Atur Urutan + Unduh / Cetak) */}
+          <div className="print:hidden no-print flex flex-wrap items-center gap-1.5">
+            {isSuperAdmin && !reorderMode && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={dragModeEnabled}
+                disabled={isSidebarFocusHidden}
+                onClick={() => setDragModeEnabled((v) => !v)}
+                title={
+                  isSidebarFocusHidden
+                    ? 'Mode Geser terkunci saat Mode Fokus aktif — klik "Menu PM" untuk membuka'
+                    : dragModeEnabled
+                      ? 'Mode Geser AKTIF: seret ikon P/D/PD pada baris mesin yang sama untuk memindahkan tanggal. Klik lagi untuk menonaktifkan.'
+                      : 'Aktifkan Mode Geser (Khusus Super Admin) agar ikon P/D/PD dapat digeser tanpa risiko salah geser saat klik normal'
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-semibold border transition-colors shrink-0 ${
+                  isSidebarFocusHidden
+                    ? 'bg-slate-100 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                    : dragModeEnabled
+                      ? 'bg-amber-500/20 dark:bg-amber-500/25 border-amber-500 text-amber-900 dark:text-amber-200 shadow-2xs cursor-pointer'
+                      : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-300 hover:border-amber-400/70 hover:text-[#0f172a] dark:hover:text-white cursor-pointer'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    dragModeEnabled && !isSidebarFocusHidden
+                      ? 'bg-amber-500'
+                      : 'bg-slate-400 dark:bg-slate-500'
+                  }`}
+                />
+                <span>
+                  Mode Geser:{' '}
+                  <strong>{dragModeEnabled && !isSidebarFocusHidden ? 'ON' : 'OFF'}</strong>
+                </span>
+              </button>
+            )}
             {canManage && !reorderMode && fullMatrix.rows.length > 1 && (
               <TactileButton
                 variant="obsidian"
@@ -2397,7 +2722,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
         {/* Header Baris 2: Quick Filter Pills & Toggle "Sembunyikan Tanpa Jadwal" */}
         {!reorderMode && (
-          <div className="px-3 py-1.5 border-b border-slate-200 dark:border-slate-700/60 bg-slate-50/75 dark:bg-[#0f172a]/55 flex flex-wrap items-center justify-between gap-2">
+          <div className="print:hidden no-print px-3 py-1.5 border-b border-slate-200 dark:border-slate-700/60 bg-slate-50/75 dark:bg-[#0f172a]/55 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {/* Pill: Semua */}
               <button
@@ -2412,6 +2737,33 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 <span>Semua</span>
                 <span className="text-[10px] opacity-80 tabular-nums">
                   {quickFilterCounts.all}
+                </span>
+              </button>
+
+              {/* Pill: Hanya Pending / Belum Done */}
+              <button
+                type="button"
+                onClick={() => handleSelectQuickFilter('pending')}
+                title="Hanya tampilkan mesin yang masih memiliki jadwal P menggantung atau lewat tanggal (sembunyikan sementara mesin yang sudah PD semua)"
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                  quickFilter === 'pending'
+                    ? 'bg-sky-700 dark:bg-sky-500 text-white dark:text-[#0B0D12] border-sky-700 dark:border-sky-400 font-semibold'
+                    : quickFilterCounts.pending > 0
+                      ? 'bg-sky-50 dark:bg-sky-500/12 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-500/35 hover:border-sky-400'
+                      : 'bg-white dark:bg-[#152033] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/70 hover:border-slate-300'
+                }`}
+              >
+                <span>Hanya Pending / Belum Done</span>
+                <span
+                  className={`px-1 rounded-full text-[10px] font-semibold tabular-nums ${
+                    quickFilter === 'pending'
+                      ? 'bg-white/20 text-white dark:bg-black/15 dark:text-[#0B0D12]'
+                      : quickFilterCounts.pending > 0
+                        ? 'bg-sky-500/20 text-sky-900 dark:text-sky-200'
+                        : 'opacity-70'
+                  }`}
+                >
+                  {quickFilterCounts.pending}
                 </span>
               </button>
 
@@ -2670,8 +3022,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     const isChecked = reorderMode && Boolean(selectedRowIds[row.asset.id]);
                     const isDraggingThis = reorderMode && draggedIds.includes(row.asset.id);
                     const isDropTarget = reorderMode && dropTargetId === row.asset.id;
-                    const isBadgeDragRow = activeBadgeDrag?.assetId === row.asset.id;
-                    const isDimmedByBadgeDrag = Boolean(activeBadgeDrag && !isBadgeDragRow);
 
                     const showFullDoneHighlight = !isPlanOnly && row.allTargetsDone;
                     const machineDrafts = draftsByMachineId.get(row.asset.id);
@@ -2712,6 +3062,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     return (
                       <tr
                         key={row.asset.id}
+                        data-row-asset-id={row.asset.id}
                         style={{ height: 'var(--row-h)' }}
                         draggable={reorderMode}
                         onDragStart={(e) => handleDragStartRow(e, row.asset.id)}
@@ -2720,8 +3071,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         onDragEnd={handleDragEndRow}
                         className={`group transition-colors hover:bg-amber-50/55 dark:hover:bg-amber-500/[0.07] ${
                           isDraggingThis ? 'opacity-40' : ''
-                        } ${isBadgeDragRow ? 'bg-amber-50/40 dark:bg-amber-500/[0.06]' : ''} ${
-                          isDimmedByBadgeDrag ? 'opacity-55' : ''
                         } ${
                           isDropTarget && dropPosition === 'before'
                             ? 'shadow-[inset_0_3px_0_#D4AF37]'
@@ -2829,55 +3178,20 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                           const isCustomRef = d.isRefDate && !isTodayWib;
                           const hasCellDraft = draftCellKeySet.has(`${row.asset.id}|${d.iso}`);
 
-                          const planAuditNotes = (cell?.planRows || [])
-                            .map((pr) => {
-                              if (pr.revisedFromIso && pr.revisionReason) {
-                                return `${pr.frekuensi}: ${pr.revisionReason} (asal ${formatShortDateId(pr.revisedFromIso)})`;
-                              }
-                              if (pr.revisedFromIso) {
-                                return `${pr.frekuensi}: Digeser dari ${formatShortDateId(pr.revisedFromIso)}`;
-                              }
-                              if (pr.planRescheduleNote) {
-                                return `${pr.frekuensi}: ${pr.planRescheduleNote}`;
-                              }
-                              return '';
-                            })
-                            .filter(Boolean);
-
                           const hasRevisedPlan = Boolean(
                             cell?.planRows.some((pr) => Boolean(pr.revisedFromIso))
                           );
 
-                          const hasRichTooltip = Boolean(
-                            !activeBadgeDrag &&
-                              cell &&
-                              ((!isPlanOnly &&
-                                (code === 'D' || code === 'PD') &&
-                                cell.histories.length > 0) ||
-                                planAuditNotes.length > 0)
+                          const hasSmartTooltip = Boolean(
+                            cell &&
+                              (code === 'P' || code === 'D' || code === 'PD' || code === '!')
                           );
 
-                          const isDragSourceCell = Boolean(
-                            isBadgeDragRow && activeBadgeDrag?.sourceIso === d.iso
-                          );
-                          const isDragHoverTarget = Boolean(
-                            isBadgeDragRow && activeBadgeDrag?.hoverTargetIso === d.iso
-                          );
                           const badgeDraggable = Boolean(
                             canDragBadges &&
                               cell &&
                               (code === 'P' || code === 'D' || code === 'PD' || code === '!')
                           );
-
-                          const actionHint =
-                            canOperate && (code === 'P' || code === '!')
-                              ? hasCellDraft || hasMachineDraft
-                                ? ' · Klik untuk lanjutkan Draft PM'
-                                : ' · Klik untuk langsung eksekusi Checklist PM'
-                              : '';
-                          const dragHint = badgeDraggable
-                            ? ' · Seret untuk geser tanggal (Super Admin)'
-                            : '';
 
                           return (
                             <td
@@ -2891,14 +3205,29 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                 }
                               }}
                               onMouseEnter={
-                                hasRichTooltip && cell
+                                hasSmartTooltip && cell && code
                                   ? (e) => {
+                                      if (dragCandidateRef.current?.active) return;
                                       const rect = e.currentTarget.getBoundingClientRect();
+                                      const planItems = cell.planRows.map((pr) => ({
+                                        frekuensi: pr.frekuensi,
+                                        status: pr.status,
+                                        isManualMoved: Boolean(pr.revisedFromIso),
+                                        auditNote: pr.revisedFromIso
+                                          ? pr.revisionReason
+                                            ? `${pr.revisionReason} (asal ${formatShortDateId(pr.revisedFromIso)})`
+                                            : `Digeser dari ${formatShortDateId(pr.revisedFromIso)}`
+                                          : pr.planRescheduleNote || undefined,
+                                      }));
                                       const entries =
                                         !isPlanOnly && (code === 'D' || code === 'PD')
                                           ? cell.histories.map((h) => ({
                                               shiftLabel: formatHistoryShiftLabel(h),
                                               technicians: formatHistoryTechnicians(h),
+                                              isManualMoved: Boolean(
+                                                h.edit_reason &&
+                                                  /digeser|drag/i.test(h.edit_reason)
+                                              ),
                                               auditNote: h.edit_reason || undefined,
                                             }))
                                           : [];
@@ -2906,40 +3235,29 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                         centerX: rect.left + rect.width / 2,
                                         topY: rect.top,
                                         bottomY: rect.bottom,
+                                        machineName: row.asset.asset_name,
+                                        dateLabel: `${d.dayName}, ${formatShortDateId(d.iso)}`,
+                                        code: code as Exclude<PmCellCode, ''>,
+                                        planItems,
                                         entries,
-                                        planAuditNotes:
-                                          planAuditNotes.length > 0 ? planAuditNotes : undefined,
                                         canDragHint: badgeDraggable,
                                       });
                                     }
                                   : undefined
                               }
                               onMouseLeave={
-                                hasRichTooltip ? () => setCellTooltip(null) : undefined
-                              }
-                              title={
-                                hasRichTooltip
-                                  ? undefined
-                                  : clickable && cell
-                                    ? `${row.asset.asset_name} (${formatShortDateId(d.iso)}): ${
-                                        cell.planRows
-                                          .map((p) => `${p.frekuensi} [${p.status}]`)
-                                          .join(', ') || 'Jadwal PM'
-                                      }${actionHint}${dragHint}`
-                                    : undefined
+                                hasSmartTooltip ? () => setCellTooltip(null) : undefined
                               }
                               className={`border-r p-0 text-center align-middle relative ${
-                                isDragHoverTarget
-                                  ? 'outline-2 -outline-offset-2 outline-dashed outline-amber-500 dark:outline-amber-400 bg-amber-100/85 dark:bg-amber-500/25 z-10'
-                                  : isTodayWib
-                                    ? 'border-x border-x-amber-500/65 bg-amber-50/55 dark:bg-amber-500/[0.08]'
-                                    : isCustomRef
-                                      ? 'border-x border-x-sky-500/65 bg-sky-50/50 dark:bg-sky-500/[0.06]'
-                                      : d.isWeekend
-                                        ? 'border-slate-200/85 dark:border-slate-700/55 bg-slate-100/70 dark:bg-slate-800/35'
-                                        : 'border-slate-200/85 dark:border-slate-700/55'
+                                isTodayWib
+                                  ? 'border-x border-x-amber-500/70 dark:border-x-amber-400/55 bg-amber-50/60 dark:bg-amber-500/[0.09]'
+                                  : isCustomRef
+                                    ? 'border-x border-x-sky-500/65 bg-sky-50/50 dark:bg-sky-500/[0.06]'
+                                    : d.isWeekend
+                                      ? 'border-slate-200/85 dark:border-slate-700/55 bg-slate-100/80 dark:bg-slate-800/40'
+                                      : 'border-slate-200/85 dark:border-slate-700/55'
                               } ${
-                                clickable && !activeBadgeDrag
+                                clickable
                                   ? 'cursor-pointer hover:bg-amber-100/70 dark:hover:bg-amber-400/15'
                                   : ''
                               }`}
@@ -2966,11 +3284,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                                     code
                                   )} ${
                                     badgeDraggable
-                                      ? 'cursor-grab active:cursor-grabbing touch-none'
-                                      : ''
-                                  } ${
-                                    isDragSourceCell
-                                      ? 'opacity-35 ring-1 ring-dashed ring-amber-500'
+                                      ? 'cursor-grab active:cursor-grabbing touch-none ring-1 ring-amber-400/75 dark:ring-amber-400/55 hover:ring-2 hover:ring-amber-500'
                                       : ''
                                   }`}
                                 >
@@ -3034,18 +3348,55 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                   {footerTotals.dailyPlan.map((val, i) => {
                     const dayObj = fullMatrix.days[i];
                     const isTodayWib = dayObj?.iso === todayWibIso;
+                    const wl = getWorkloadLevel(val);
+                    const wlLabel =
+                      wl === 'overload'
+                        ? 'Overload (menumpuk)'
+                        : wl === 'dense'
+                          ? 'Mulai Padat'
+                          : wl === 'normal'
+                            ? 'Beban Normal'
+                            : 'Kosong (longgar)';
+                    const wlCellClass =
+                      wl === 'overload'
+                        ? 'bg-rose-100/95 dark:bg-rose-500/25 text-rose-800 dark:text-rose-200 font-bold'
+                        : wl === 'dense'
+                          ? 'bg-amber-100/95 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 font-semibold'
+                          : wl === 'normal'
+                            ? 'bg-emerald-50/85 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 font-semibold'
+                            : dayObj?.isWeekend
+                              ? 'bg-slate-200/60 dark:bg-slate-800/45 text-slate-400 dark:text-slate-500'
+                              : 'text-slate-400 dark:text-slate-500';
+                    const wlBarClass =
+                      wl === 'overload'
+                        ? 'bg-rose-500'
+                        : wl === 'dense'
+                          ? 'bg-amber-500'
+                          : wl === 'normal'
+                            ? 'bg-emerald-500/75'
+                            : '';
                     return (
                       <td
                         key={i}
-                        className={`border-r border-slate-200 dark:border-slate-700/60 px-0 py-1 text-center text-[10px] tabular-nums ${
+                        data-workload-day={dayObj?.day}
+                        title={
+                          dayObj
+                            ? `${dayObj.dayName}, ${formatShortDateId(dayObj.iso)}: ${val} rencana PM · ${wlLabel} (Rata-rata: ${workloadStats.avgDaily.toFixed(1)}/hari · Padat ≥${workloadStats.denseThreshold}, Overload ≥${workloadStats.overloadThreshold})`
+                            : undefined
+                        }
+                        className={`relative border-r border-slate-200 dark:border-slate-700/60 px-0 py-1 text-center text-[10px] tabular-nums transition-colors ${wlCellClass} ${
                           isTodayWib
-                            ? 'border-x border-x-amber-500/80 bg-amber-100/80 dark:bg-[#312615] text-amber-900 dark:text-amber-200 font-bold'
-                            : val > 0
-                              ? 'text-amber-700 dark:text-amber-300'
-                              : 'text-slate-400 dark:text-slate-500'
+                            ? 'border-x border-x-amber-500/80'
+                            : ''
                         }`}
                       >
                         {val > 0 ? val : ''}
+                        {wlBarClass && (
+                          <span
+                            aria-hidden="true"
+                            className={`print:hidden absolute bottom-0 inset-x-0.5 h-[2.5px] rounded-full ${wlBarClass}`}
+                          />
+                        )}
                       </td>
                     );
                   })}
@@ -3180,20 +3531,43 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                 <span className="w-3 h-3 rounded-xs border-x border-amber-500 bg-amber-100 dark:bg-amber-500/25 inline-block" />
                 Hari Ini (WIB)
               </span>
+              <span className="print:hidden no-print inline-flex items-center gap-1.5 pl-1 border-l border-slate-200 dark:border-slate-700/70">
+                <span className="text-slate-500 dark:text-slate-400">Beban:</span>
+                <span
+                  title={`Normal: < ${workloadStats.denseThreshold} rencana/hari`}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 text-[10px] font-medium"
+                >
+                  Normal
+                </span>
+                <span
+                  title={`Mulai Padat: ${workloadStats.denseThreshold}–${workloadStats.overloadThreshold - 1} rencana/hari`}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 text-[10px] font-medium"
+                >
+                  Padat (≥{workloadStats.denseThreshold})
+                </span>
+                <span
+                  title={`Overload: ≥ ${workloadStats.overloadThreshold} rencana/hari`}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-500/25 text-rose-800 dark:text-rose-200 text-[10px] font-semibold"
+                >
+                  Overload (≥{workloadStats.overloadThreshold})
+                </span>
+              </span>
             </div>
 
-            <span className="text-slate-500 dark:text-slate-400">
-              Klik <strong className="text-[#0f172a] dark:text-slate-200">P / !</strong> langsung eksekusi PM · Klik <strong className="text-[#0f172a] dark:text-slate-200">D / PD</strong> rincian · Klik nama mesin untuk Kartu PM
+            <span className="print:hidden no-print text-slate-500 dark:text-slate-400">
+              Alt+◀/▶ ganti bulan
               {isSuperAdmin && (
                 <>
                   {' · '}
+                  Ctrl+Z Undo
+                  {' · '}
                   {canDragBadges ? (
                     <strong className="text-amber-700 dark:text-amber-300">
-                      Seret P/D/PD untuk geser tanggal (Super Admin)
+                      Mode Geser ON (seret P/D/PD)
                     </strong>
                   ) : (
                     <span className="text-slate-500 dark:text-slate-400">
-                      Drag terkunci saat Mode Fokus/Cetak/Urut
+                      Mode Geser OFF (klik aman)
                     </span>
                   )}
                 </>
@@ -3763,16 +4137,19 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         areaSummaryLabel={qrA4Request?.areaSummaryLabel || activeCategoryTab?.label || activeTabId}
       />
 
-      {/* Custom Floating Hover Tooltip untuk Sel D / PD & Jejak Audit Geser Jadwal */}
+      {/* Smart Floating Hover Tooltip Instan untuk seluruh ikon P / D / PD / ! */}
       {cellTooltip &&
-        !activeBadgeDrag &&
         typeof document !== 'undefined' &&
         createPortal(
           (() => {
             const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-            const clampedX = Math.max(110, Math.min(cellTooltip.centerX, vw - 110));
-            const placeBelow = cellTooltip.topY < 88;
+            const clampedX = Math.max(130, Math.min(cellTooltip.centerX, vw - 130));
+            const placeBelow = cellTooltip.topY < 110;
             const yPos = placeBelow ? cellTooltip.bottomY + 8 : cellTooltip.topY - 8;
+            const hasManualMove =
+              cellTooltip.planItems.some((p) => p.isManualMoved) ||
+              cellTooltip.entries.some((e) => e.isManualMoved);
+
             return (
               <div
                 role="tooltip"
@@ -3783,18 +4160,71 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     ? 'translate(-50%, 0)'
                     : 'translate(-50%, -100%)',
                 }}
-                className="fixed z-[125] pointer-events-none select-none"
+                className="print:hidden no-print fixed z-[125] pointer-events-none select-none"
               >
-                <div className="relative bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-lg px-2.5 py-1.5 shadow-[var(--shadow-luxury-popover)] text-[11px] leading-snug min-w-[130px] max-w-[280px] space-y-1">
+                <div className="relative bg-white dark:bg-[#182234] text-[#0f172a] dark:text-[#f8fafc] border border-amber-400/60 dark:border-[#f59e0b]/40 rounded-xl px-3 py-2 shadow-[var(--shadow-luxury-popover)] text-[11px] leading-snug min-w-[180px] max-w-[295px] space-y-1.5">
+                  {/* Header: Nama Mesin + Tanggal + Penanda (Digeser manual) */}
+                  <div className="space-y-0.5">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
+                        {cellTooltip.machineName}
+                      </span>
+                      <span
+                        className={`shrink-0 inline-flex items-center justify-center px-1.5 h-4 rounded text-[9.5px] font-bold ${getCellBadgeClass(
+                          cellTooltip.code
+                        )}`}
+                      >
+                        {cellTooltip.code}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-[#475569] dark:text-slate-400">
+                      <span>{cellTooltip.dateLabel}</span>
+                      {hasManualMove && (
+                        <span className="px-1.5 py-0.2 rounded bg-sky-100 dark:bg-sky-500/20 text-sky-800 dark:text-sky-300 font-semibold">
+                          (Digeser manual)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Info Plan: Frekuensi & Status */}
+                  {cellTooltip.planItems.length > 0 && (
+                    <div className="pt-1 border-t border-slate-200 dark:border-slate-700/70 space-y-1">
+                      {cellTooltip.planItems.map((pi, idx) => (
+                        <div key={idx} className="space-y-0.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-amber-800 dark:text-amber-300">
+                              {pi.frekuensi}
+                            </span>
+                            <span
+                              className={`text-[10px] font-semibold ${
+                                pi.status === 'Selesai'
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : pi.status === 'Overdue'
+                                    ? 'text-rose-700 dark:text-rose-300'
+                                    : 'text-sky-700 dark:text-sky-300'
+                              }`}
+                            >
+                              {pi.status}
+                            </span>
+                          </div>
+                          {pi.auditNote && (
+                            <div className="text-[10px] text-sky-700 dark:text-sky-300 break-words">
+                              {pi.auditNote}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Info Realisasi: Shift & Nama Teknisi (jika D / PD) */}
                   {cellTooltip.entries.length > 0 && (
-                    <div className="divide-y divide-slate-200 dark:divide-slate-700/70 space-y-1">
+                    <div className="pt-1 border-t border-slate-200 dark:border-slate-700/70 divide-y divide-slate-200/80 dark:divide-slate-700/60 space-y-1">
                       {cellTooltip.entries.map((entry, idx) => (
                         <div key={idx} className={idx > 0 ? 'pt-1' : ''}>
-                          <div className="font-semibold text-amber-800 dark:text-amber-300 whitespace-nowrap">
-                            {entry.shiftLabel}
-                          </div>
-                          <div className="text-[#0f172a] dark:text-[#f8fafc] break-words">
-                            {entry.technicians}
+                          <div className="font-semibold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">
+                            {entry.shiftLabel} · {entry.technicians}
                           </div>
                           {entry.auditNote && (
                             <div className="text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 break-words">
@@ -3805,29 +4235,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                       ))}
                     </div>
                   )}
-                  {cellTooltip.planAuditNotes && cellTooltip.planAuditNotes.length > 0 && (
-                    <div
-                      className={
-                        cellTooltip.entries.length > 0
-                          ? 'pt-1 border-t border-slate-200 dark:border-slate-700/70 space-y-0.5'
-                          : 'space-y-0.5'
-                      }
-                    >
-                      {cellTooltip.planAuditNotes.map((note, idx) => (
-                        <div
-                          key={idx}
-                          className="text-[10px] text-sky-700 dark:text-sky-300 break-words"
-                        >
-                          {note}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+
                   {cellTooltip.canDragHint && (
-                    <div className="pt-0.5 border-t border-slate-200/80 dark:border-slate-700/60 text-[9.5px] text-slate-500 dark:text-slate-400">
-                      Seret ikon untuk geser tanggal (Super Admin)
+                    <div className="pt-1 border-t border-slate-200/80 dark:border-slate-700/60 text-[9.5px] text-amber-700 dark:text-amber-300 font-medium">
+                      Mode Geser ON · Seret ikon untuk pindah tanggal
                     </div>
                   )}
+
                   <span
                     className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rotate-45 bg-white dark:bg-[#182234] border-amber-400/60 dark:border-[#f59e0b]/40 ${
                       placeBelow
@@ -3842,41 +4256,29 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           document.body
         )}
 
-      {/* Floating GPU Drag Ghost saat Super Admin menyeret badge P / D / PD / ! */}
-      {activeBadgeDrag &&
+      {/* Floating GPU Drag Ghost (Zero React Re-render via DOM Ref, Khusus Super Admin) */}
+      {isSuperAdmin &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            style={{
-              transform: `translate3d(${activeBadgeDrag.pointerX + 12}px, ${activeBadgeDrag.pointerY - 14}px, 0)`,
-            }}
+            ref={dragGhostRootRef}
+            style={{ display: 'none' }}
             className="print:hidden no-print fixed top-0 left-0 z-[132] pointer-events-none select-none will-change-transform"
           >
             <div
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border shadow-[var(--shadow-luxury-popover)] text-[11px] font-semibold ${
-                activeBadgeDrag.isOutsideRow
-                  ? 'bg-rose-50 dark:bg-[#2a1419] border-rose-400/80 text-rose-700 dark:text-rose-300'
-                  : 'bg-white dark:bg-[#152033] border-amber-500 text-[#0f172a] dark:text-[#f8fafc]'
-              }`}
+              ref={dragGhostCardRef}
+              data-tone="idle"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border shadow-[var(--shadow-luxury-popover)] text-[11px] font-semibold bg-white dark:bg-[#152033] border-amber-500 text-[#0f172a] dark:text-[#f8fafc] data-[tone=blocked]:bg-rose-50 dark:data-[tone=blocked]:bg-[#2a1419] data-[tone=blocked]:border-rose-400 data-[tone=blocked]:text-rose-700 dark:data-[tone=blocked]:text-rose-300 data-[tone=overload]:border-rose-500 data-[tone=overload]:text-rose-700 dark:data-[tone=overload]:text-rose-300"
             >
               <span
-                className={`inline-flex items-center justify-center px-1.5 h-4 rounded text-[9.5px] font-bold ${getCellBadgeClass(
-                  activeBadgeDrag.badgeCode
-                )}`}
+                ref={dragGhostBadgeRef}
+                className="inline-flex items-center justify-center px-1.5 h-4 rounded text-[9.5px] font-bold bg-amber-500 text-[#0B0D12]"
               >
-                {activeBadgeDrag.badgeCode}
+                P
               </span>
-              {activeBadgeDrag.isOutsideRow ? (
-                <span>Hanya baris mesin yang sama</span>
-              ) : activeBadgeDrag.hoverTargetIso ? (
-                <span className="tabular-nums text-amber-800 dark:text-amber-300">
-                  → {formatShortDateId(activeBadgeDrag.hoverTargetIso)}
-                </span>
-              ) : (
-                <span className="text-slate-500 dark:text-slate-400">
-                  Pilih tanggal tujuan...
-                </span>
-              )}
+              <span ref={dragGhostTextRef} className="tabular-nums whitespace-nowrap">
+                Pilih tanggal tujuan...
+              </span>
             </div>
           </div>,
           document.body

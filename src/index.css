@@ -650,6 +650,38 @@ table.pm-schedule-matrix[data-hover-day="31"] tbody td[data-day="31"] {
   background-image: linear-gradient(rgba(245, 158, 11, 0.075), rgba(245, 158, 11, 0.075));
 }
 
+/* 60fps Zero-React-Re-render Drag & Drop Highlights (Super Admin Mode Geser) */
+table.pm-schedule-matrix.pm-is-dragging tbody tr[data-row-asset-id]:not([data-drag-active-row="1"]) {
+  opacity: 0.52;
+}
+table.pm-schedule-matrix.pm-is-dragging tbody tr[data-drag-active-row="1"] {
+  background-color: rgba(245, 158, 11, 0.08);
+}
+.dark table.pm-schedule-matrix.pm-is-dragging tbody tr[data-drag-active-row="1"] {
+  background-color: rgba(245, 158, 11, 0.1);
+}
+table.pm-schedule-matrix.pm-is-dragging tbody td[data-drag-src="1"] > span {
+  opacity: 0.35;
+  outline: 1px dashed #f59e0b;
+  outline-offset: 1px;
+}
+table.pm-schedule-matrix.pm-is-dragging tbody td[data-drag-drop-target="1"] {
+  outline: 2px dashed #f59e0b;
+  outline-offset: -2px;
+  background-color: rgba(254, 243, 199, 0.9) !important;
+  z-index: 10;
+}
+.dark table.pm-schedule-matrix.pm-is-dragging tbody td[data-drag-drop-target="1"] {
+  outline: 2px dashed #fbbf24;
+  outline-offset: -2px;
+  background-color: rgba(245, 158, 11, 0.25) !important;
+  z-index: 10;
+}
+table.pm-schedule-matrix.pm-is-dragging tfoot td[data-workload-day][data-drag-target-col="1"] {
+  outline: 2px solid #f59e0b;
+  outline-offset: -2px;
+}
+
 /* ==========================================================================
    @media print White-Paper Override (Wajib untuk Layout LBI, QR, FR.PMT.13 & FR.PMT.43-00)
    ========================================================================== */
