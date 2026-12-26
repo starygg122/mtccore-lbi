@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { getSyncedServerNowMs } from '../../hooks/useServerTime';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { useTabStore } from '../../stores/useTabStore';
@@ -30,73 +30,21 @@ function formatPrintTimestampWib(utcMs: number): string {
 }
 
 /**
- * Memicu `window.print()` dengan paksaan sementara Light Mode pada `<html>`
- * dan memulihkan tema asli (Light / Dark) secara presisi setelah dialog print ditutup.
+ * Memicu `window.print()` secara langsung tanpa memanipulasi class `.dark` pada `<html>`.
+ * Tampilan kertas putih saat cetak ditangani murni oleh aturan `@media print`,
+ * sehingga tema UI aplikasi (Dark / Light) di layar user tidak pernah berkedip atau dipaksa putih.
  */
 export function triggerAutoLightPrint(): void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const root = document.documentElement;
-  const wasDark = root.classList.contains('dark');
-  const prevColorScheme = root.style.colorScheme;
-
-  if (wasDark) {
-    root.classList.remove('dark');
-  }
-  root.style.colorScheme = 'light';
-
-  const restore = () => {
-    if (wasDark) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.style.colorScheme = prevColorScheme || (wasDark ? 'dark' : 'light');
-    window.removeEventListener('afterprint', restore);
-  };
-
-  window.addEventListener('afterprint', restore);
+  if (typeof window === 'undefined') return;
   window.print();
 }
 
 /**
- * Hook global di root aplikasi agar bahkan ketika user menekan `Ctrl + P` langsung dari browser,
- * dokumen otomatis masuk ke Light Mode sebelum render print dan kembali ke tema semula sesudahnya.
+ * Deprecated no-op: dipertahankan sementara untuk kompatibilitas impor lama.
+ * Tema dokumen cetak ditangani sepenuhnya oleh CSS `@media print` tanpa memodifikasi DOM `<html>`.
  */
 export function useGlobalPrintLightModeGuard(): void {
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-    let wasDarkBeforePrint: boolean | null = null;
-    let prevScheme = '';
-
-    const handleBeforePrint = () => {
-      const root = document.documentElement;
-      if (wasDarkBeforePrint === null) {
-        wasDarkBeforePrint = root.classList.contains('dark');
-        prevScheme = root.style.colorScheme;
-      }
-      root.classList.remove('dark');
-      root.style.colorScheme = 'light';
-    };
-
-    const handleAfterPrint = () => {
-      if (wasDarkBeforePrint === null) return;
-      const root = document.documentElement;
-      if (wasDarkBeforePrint) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-      root.style.colorScheme = prevScheme || (wasDarkBeforePrint ? 'dark' : 'light');
-      wasDarkBeforePrint = null;
-    };
-
-    window.addEventListener('beforeprint', handleBeforePrint);
-    window.addEventListener('afterprint', handleAfterPrint);
-    return () => {
-      window.removeEventListener('beforeprint', handleBeforePrint);
-      window.removeEventListener('afterprint', handleAfterPrint);
-    };
-  }, []);
+  // Intentionally empty — never mutate documentElement.classList('.dark') on screen.
 }
 
 export const PrintHeader: React.FC<PrintHeaderProps> = ({

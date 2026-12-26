@@ -695,7 +695,13 @@ table.pm-schedule-matrix[data-hover-day="31"] tbody td[data-day="31"] {
     margin: 0 !important;
   }
 
-  body.printing-qr-sheet #root {
+  body.printing-qr-sheet #root,
+  body.printing-qr-sheet > *:not(.qr-print-portal-root) {
+    display: none !important;
+  }
+
+  .no-print,
+  [role="dialog"]:not(.qr-print-portal-root) {
     display: none !important;
   }
 

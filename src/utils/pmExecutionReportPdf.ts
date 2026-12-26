@@ -1,6 +1,10 @@
 import type { Styles } from 'jspdf-autotable';
 import { supabase } from '../lib/supabase';
-import { formatWibTime } from '../hooks/useServerTime';
+import { formatWibTime, getSyncedServerNowMs } from '../hooks/useServerTime';
+import {
+  applyGlobalJsPdfPageFooter,
+  loadLbiLogoPngDataUrl,
+} from '../lib/globalPrintExport';
 import {
   getPmHistoryTechnicians,
   normalizePmFrequencyLabel,
@@ -12,6 +16,7 @@ import type { MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
 export type PmPdfExportOption = 'with_photo' | 'without_photo';
 
 export interface PmExecutionReportPayload {
+  historyId?: string;
   historyCode: string;
   machineName: string;
   assetCode?: string;
@@ -26,6 +31,32 @@ export interface PmExecutionReportPayload {
   noWo?: string;
   isQuickMode?: boolean;
   items: PmChecklistAnswer[];
+  editedByName?: string | null;
+  editedAtIso?: string | null;
+  editReason?: string | null;
+}
+
+export function formatPmEditedTimestampWib(isoTimestamp?: string | null): string {
+  if (!isoTimestamp) return '';
+  const ms = Date.parse(isoTimestamp);
+  if (!Number.isFinite(ms)) return '';
+  const wib = new Date(ms + 7 * 60 * 60 * 1000);
+  const dd = String(wib.getUTCDate()).padStart(2, '0');
+  const mm = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = wib.getUTCFullYear();
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const min = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min} WIB`;
+}
+
+export function formatPmEditedAuditLine(
+  editedByName?: string | null,
+  editedAtIso?: string | null
+): string | null {
+  const who = String(editedByName || '').trim();
+  const when = formatPmEditedTimestampWib(editedAtIso);
+  if (!who || !when) return null;
+  return `Terakhir diedit oleh ${who} pada ${when}`;
 }
 
 export interface GeneratedPmPdfResult {
@@ -177,6 +208,7 @@ export function buildPmReportPayloadFromHistory(
     .join(' / ');
 
   return {
+    historyId: h.id,
     historyCode: h.history_code || 'PM',
     machineName: h.mesin || matchedAsset?.asset_name || 'Mesin',
     assetCode: matchedAsset?.asset_code || undefined,
@@ -191,6 +223,9 @@ export function buildPmReportPayloadFromHistory(
     noWo: h.no_wo || '',
     isQuickMode: Boolean(h.is_quick_mode),
     items: Array.isArray(h.detail_cek) ? h.detail_cek : [],
+    editedByName: h.edited_by_name || null,
+    editedAtIso: h.edited_at || null,
+    editReason: h.edit_reason || null,
   };
 }
 
@@ -422,10 +457,11 @@ export async function generatePmExecutionPdf(
   options?: {
     preloadedPhotoMap?: Map<number, string>;
     onPhotoProgress?: (done: number, total: number) => void;
+    printedBy?: string;
   }
 ): Promise<GeneratedPmPdfResult> {
   const withPhoto = option === 'with_photo';
-  const [jsPdfMod, autoTableMod, photoMap] = await Promise.all([
+  const [jsPdfMod, autoTableMod, photoMap, logoDataUrl] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
     withPhoto
@@ -433,6 +469,7 @@ export async function generatePmExecutionPdf(
         ? Promise.resolve(options.preloadedPhotoMap)
         : preloadPmSquarePhotosBase64(payload.items, options?.onPhotoProgress)
       : Promise.resolve(new Map<number, string>()),
+    loadLbiLogoPngDataUrl(),
   ]);
 
   const { jsPDF } = jsPdfMod;
@@ -446,7 +483,6 @@ export async function generatePmExecutionPdf(
   });
 
   const pageWidth = doc.internal.pageSize.getWidth(); // 297 mm
-  const pageHeight = doc.internal.pageSize.getHeight(); // 210 mm
   const margin = 10; // 1 cm di semua sisi
   const usableWidth = pageWidth - margin * 2; // 277 mm
 
@@ -454,38 +490,70 @@ export async function generatePmExecutionPdf(
   const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
   const techStr = formatPmTechniciansList(payload.technicians);
   const temuanCount = countPmTemuan(payload.items);
+  const printTimestamp = formatPmEditedTimestampWib(new Date(getSyncedServerNowMs()).toISOString());
+  const auditLine = formatPmEditedAuditLine(payload.editedByName, payload.editedAtIso);
 
-  // Header Dokumen (x: 10..287 mm, y: 10..33 mm)
+  // Header Dokumen dengan Logo LBI Resmi (x: 10..287 mm, y: 9..22 mm)
+  let titleStartX = margin;
+  if (logoDataUrl) {
+    try {
+      doc.addImage(logoDataUrl, 'PNG', margin, 8.8, 17.5, 10, undefined, 'FAST');
+      titleStartX = margin + 20;
+    } catch {
+      titleStartX = margin;
+    }
+  }
+
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
+  doc.setFontSize(12.5);
   doc.setTextColor(15, 23, 42);
-  doc.text('LAPORAN PREVENTIVE MAINTENANCE', margin, 14.5);
+  doc.text('LAPORAN PREVENTIVE MAINTENANCE', titleStartX, 13.4);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    'PT Laukita Bersama Indonesia  •  Departemen Maintenance & Engineering',
+    titleStartX,
+    17.6
+  );
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    `PT Laukita Bersama Indonesia  •  ${payload.historyCode || 'PM'}`,
-    pageWidth - margin,
-    14.5,
-    { align: 'right' }
-  );
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Kode: ${payload.historyCode || 'PM'}`, pageWidth - margin, 12.6, {
+    align: 'right',
+  });
 
-  doc.setDrawColor(180, 142, 46);
-  doc.setLineWidth(0.45);
-  doc.line(margin, 16.8, pageWidth - margin, 16.8);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.3);
+  doc.setTextColor(71, 85, 105);
+  const printedMeta = [
+    printTimestamp ? `Cetak: ${printTimestamp}` : '',
+    options?.printedBy ? `Oleh: ${options.printedBy}` : '',
+  ]
+    .filter(Boolean)
+    .join('  •  ');
+  if (printedMeta) {
+    doc.text(printedMeta, pageWidth - margin, 17.4, { align: 'right' });
+  }
+
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.5);
+  doc.line(margin, 20.2, pageWidth - margin, 20.2);
 
   // Kotak Metadata 3 Kolom Rapi
+  const metaBoxHeight = auditLine ? 17.2 : 13.5;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.2);
-  doc.roundedRect(margin, 18.5, usableWidth, 13.5, 1.5, 1.5, 'FD');
+  doc.roundedRect(margin, 21.8, usableWidth, metaBoxHeight, 1.5, 1.5, 'FD');
 
   const col1X = margin + 3;
   const col2X = margin + 106;
   const col3X = margin + 190;
-  const row1Y = 23.3;
-  const row2Y = 28.8;
+  const row1Y = 26.5;
+  const row2Y = 31.8;
 
   const machineLabel = payload.assetCode
     ? `${payload.machineName} (${payload.assetCode})`
@@ -529,10 +597,19 @@ export async function generatePmExecutionPdf(
   }
   doc.text(summaryLabel, col3X + 24, row2Y);
 
+  if (auditLine) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7.2);
+    doc.setTextColor(100, 116, 139);
+    doc.text(auditLine, col1X, 36.8);
+  }
+
+  const tableStartY = 21.8 + metaBoxHeight + 2.8;
+
   // Susun Baris Tabel (khusus Mode Cepat tanpa item checklist, tampilkan ringkasan pelaksanaan rapi)
   if (payload.isQuickMode && payload.items.length === 0) {
     autoTable(doc, {
-      startY: 36,
+      startY: tableStartY,
       margin: { top: margin, right: margin, bottom: margin, left: margin },
       tableWidth: usableWidth,
       theme: 'grid',
@@ -566,19 +643,11 @@ export async function generatePmExecutionPdf(
         2: { cellWidth: 42, halign: 'center', fontStyle: 'bold', textColor: [21, 128, 61] },
         3: { cellWidth: 93 },
       },
-      didDrawPage: (pageData) => {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7);
-        doc.setTextColor(100, 116, 139);
-        doc.text(
-          `MTCCore LBI • ${payload.historyCode || 'PM'} • ${payload.machineName} (${payload.frekuensi}) • Mode Cepat`,
-          margin,
-          pageHeight - 4.5
-        );
-        doc.text(`Hal. ${pageData.pageNumber}`, pageWidth - margin, pageHeight - 4.5, {
-          align: 'right',
-        });
-      },
+    });
+
+    applyGlobalJsPdfPageFooter(doc, {
+      leftText: `MTCCore LBI • ${payload.historyCode || 'PM'} • ${payload.machineName} (${payload.frekuensi}) • Mode Cepat`,
+      marginMm: margin,
     });
 
     const blob = doc.output('blob');
@@ -647,7 +716,7 @@ export async function generatePmExecutionPdf(
       };
 
   autoTable(doc, {
-    startY: 34.5,
+    startY: tableStartY,
     margin: { top: margin, right: margin, bottom: margin, left: margin },
     tableWidth: usableWidth,
     showHead: 'everyPage',
@@ -734,19 +803,11 @@ export async function generatePmExecutionPdf(
         });
       }
     },
-    didDrawPage: (pageData) => {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.setTextColor(100, 116, 139);
-      doc.text(
-        `MTCCore LBI • ${payload.historyCode || 'PM'} • ${payload.machineName} (${payload.frekuensi})`,
-        margin,
-        pageHeight - 4.5
-      );
-      doc.text(`Hal. ${pageData.pageNumber}`, pageWidth - margin, pageHeight - 4.5, {
-        align: 'right',
-      });
-    },
+  });
+
+  applyGlobalJsPdfPageFooter(doc, {
+    leftText: `MTCCore LBI • ${payload.historyCode || 'PM'} • ${payload.machineName} (${payload.frekuensi})`,
+    marginMm: margin,
   });
 
   const blob = doc.output('blob');
@@ -849,4 +910,517 @@ export async function sharePmPdfToWhatsApp(params: {
   const waUrl = `https://wa.me/?text=${encodeURIComponent(params.waText)}`;
   window.open(waUrl, '_blank', 'noopener,noreferrer');
   return { method: 'desktop', copied, aborted: false };
+}
+
+function escapeHtml(raw: string | null | undefined): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeImageSrc(raw: string | null | undefined): string {
+  const clean = String(raw ?? '').trim();
+  if (!clean) return '';
+  if (
+    /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(clean) ||
+    clean.startsWith('https://') ||
+    clean.startsWith('http://') ||
+    clean === '/images/logo-lbi.svg'
+  ) {
+    return clean;
+  }
+  return '';
+}
+
+const PM_CLEAN_PRINT_IFRAME_ID = 'mtccore-pm-clean-print-iframe';
+
+/**
+ * Mencetak Laporan Preventive Maintenance dalam format bersih A4 Landscape
+ * (Margin 1 cm, Fit to Width, Header Logo LBI, kertas putih murni) melalui hidden iframe terisolasi.
+ * - Tidak pernah memodifikasi tema (Dark/Light) pada UI aplikasi utama.
+ * - Tidak pernah mencetak modal popup, backdrop gelap, sidebar, maupun navbar.
+ */
+export async function printPmExecutionReportClean(params: {
+  payload: PmExecutionReportPayload;
+  option: PmPdfExportOption;
+  photoMap?: Map<number, string>;
+  printedBy?: string;
+}): Promise<void> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+  const { payload, option, photoMap = new Map<number, string>(), printedBy = '-' } = params;
+  const withPhoto = option === 'with_photo';
+  const logoSrc = sanitizeImageSrc((await loadLbiLogoPngDataUrl()) || '/images/logo-lbi.svg');
+
+  const ddmmyyyy = formatPmDateDDMMYYYY(payload.tanggalIso);
+  const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
+  const techStr = formatPmTechniciansList(payload.technicians);
+  const temuanCount = countPmTemuan(payload.items);
+  const printTimestamp = formatPmEditedTimestampWib(new Date(getSyncedServerNowMs()).toISOString());
+  const auditLine = formatPmEditedAuditLine(payload.editedByName, payload.editedAtIso);
+  const filterInfo = `${payload.machineName} · ${payload.frekuensi} · Shift ${payload.shift}${
+    payload.isQuickMode ? ' · Mode Cepat' : ''
+  }`;
+
+  const summaryHtml = payload.isQuickMode
+    ? `<span class="badge-ok">Selesai (Normal)</span> <span class="badge-quick">Mode Cepat</span>`
+    : temuanCount > 0
+      ? `<span class="badge-ng">${escapeHtml(
+          `${temuanCount} Temuan${payload.noWo ? ` (WO: ${payload.noWo})` : ''}`
+        )}</span>`
+      : `<span class="badge-ok">0 Temuan (Semua Normal)</span>`;
+
+  const bodySectionHtml =
+    payload.isQuickMode && payload.items.length === 0
+      ? `
+        <div class="quick-box">
+          <div class="quick-head">
+            <span class="badge-quick">Mode Cepat</span>
+            <strong>Item checklist PM mesin ini sedang nonaktif.</strong>
+          </div>
+          <p class="quick-desc">
+            Pelaksanaan PM diselesaikan melalui konfirmasi Shift (${escapeHtml(
+              String(payload.shift)
+            )}) dan Pelaksana (${escapeHtml(techStr)}).
+          </p>
+          ${
+            payload.catatanUmum?.trim()
+              ? `<div class="quick-note"><strong>Catatan Singkat:</strong> ${escapeHtml(
+                  payload.catatanUmum.trim()
+                )}</div>`
+              : ''
+          }
+        </div>
+      `
+      : `
+        <table class="pm-table">
+          <thead>
+            <tr>
+              <th style="width:${withPhoto ? '4%' : '4.5%'};text-align:center;">No</th>
+              <th style="width:${withPhoto ? '22.4%' : '28.2%'};text-align:left;">Item Cek</th>
+              <th style="width:${withPhoto ? '22.4%' : '28.2%'};text-align:left;">Parameter Standar / Kriteria OK</th>
+              <th style="width:${withPhoto ? '11.6%' : '13.4%'};text-align:center;">Aktual</th>
+              <th style="width:${withPhoto ? '21.6%' : '25.7%'};text-align:left;">Temuan &amp; Keterangan</th>
+              ${withPhoto ? '<th style="width:18%;text-align:center;">Foto</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${payload.items
+              .map((item, idx) => {
+                const hasTemuan = isPmItemHasTemuan(item);
+                const isNg = String(item.status || '').trim().toUpperCase() === 'NG';
+                const temuanStr = formatPmChecklistTemuanText(item);
+                const aktualStr = formatPmChecklistActualText(item);
+                const standarStr = formatPmChecklistStandarText(item);
+                const safePhoto = sanitizeImageSrc(photoMap.get(idx) || item.foto_url || '');
+                const photoCell = withPhoto
+                  ? `<td class="cell-photo">${
+                      safePhoto
+                        ? `<img src="${escapeHtml(safePhoto)}" alt="Foto item ${idx + 1}" class="photo-1x1" />`
+                        : '<span class="muted">-</span>'
+                    }</td>`
+                  : '';
+                return `
+                  <tr class="${withPhoto ? 'row-photo' : 'row-auto'}">
+                    <td class="cell-no">${idx + 1}</td>
+                    <td class="cell-item">${escapeHtml(item.pertanyaan)}</td>
+                    <td class="cell-std">${escapeHtml(standarStr)}</td>
+                    <td class="cell-aktual ${isNg ? 'is-ng' : 'is-ok'}">${escapeHtml(aktualStr)}</td>
+                    <td class="cell-temuan ${
+                      temuanStr === '-' ? 'is-dash' : hasTemuan ? 'is-ng' : ''
+                    }">${escapeHtml(temuanStr)}</td>
+                    ${photoCell}
+                  </tr>
+                `;
+              })
+              .join('')}
+          </tbody>
+        </table>
+      `;
+
+  const htmlDoc = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Laporan PM - ${escapeHtml(payload.historyCode)} - ${escapeHtml(payload.machineName)}</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+      background: #ffffff;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Inter', 'Segoe UI', Arial, Helvetica, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .sheet {
+      width: 100%;
+      background: #ffffff;
+    }
+    .doc-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .header-logo {
+      height: 40px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+    .logo-fallback {
+      padding: 4px 8px;
+      border: 1.5px solid #0f172a;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .doc-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .doc-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #000000;
+      letter-spacing: -0.01em;
+    }
+    .form-code {
+      padding: 2px 6px;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      background: #f1f5f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #000000;
+    }
+    .doc-subtitle {
+      margin: 2px 0 0;
+      font-size: 9.5px;
+      color: #334155;
+    }
+    .header-right {
+      text-align: right;
+      font-size: 9.5px;
+      line-height: 1.4;
+      color: #0f172a;
+      flex-shrink: 0;
+    }
+    .header-right .lbl {
+      color: #475569;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 10.5px;
+    }
+    .meta-col > div {
+      margin-bottom: 3px;
+    }
+    .meta-col > div:last-child {
+      margin-bottom: 0;
+    }
+    .meta-lbl {
+      font-weight: 700;
+      color: #475569;
+    }
+    .audit-bar {
+      margin: -4px 0 10px;
+      padding: 4px 8px;
+      border-left: 3px solid #64748b;
+      background: #f8fafc;
+      font-size: 9.5px;
+      font-style: italic;
+      color: #475569;
+    }
+    .badge-ok {
+      font-weight: 700;
+      color: #047857;
+    }
+    .badge-ng {
+      font-weight: 700;
+      color: #b91c1c;
+    }
+    .badge-quick {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      border: 1px solid #7dd3fc;
+      color: #075985;
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+    .quick-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 12px;
+      background: #ffffff;
+    }
+    .quick-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .quick-desc {
+      margin: 0;
+      color: #334155;
+    }
+    .quick-note {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .pm-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 10.5px;
+      color: #0f172a;
+    }
+    .pm-table thead {
+      display: table-header-group;
+    }
+    .pm-table th {
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #64748b;
+      padding: 6px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .pm-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .pm-table td {
+      border: 1px solid #94a3b8;
+      padding: 5px 6px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .row-photo {
+      height: 50mm;
+      min-height: 50mm;
+    }
+    .row-auto {
+      height: auto;
+    }
+    .cell-no {
+      text-align: center;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .cell-item {
+      font-weight: 600;
+    }
+    .cell-std {
+      color: #334155;
+    }
+    .cell-aktual {
+      text-align: center;
+      font-weight: 700;
+    }
+    .cell-aktual.is-ok {
+      color: #065f46;
+    }
+    .cell-aktual.is-ng {
+      color: #b91c1c;
+      background: #fef2f2;
+    }
+    .cell-temuan.is-dash {
+      text-align: center;
+      color: #64748b;
+    }
+    .cell-temuan.is-ng {
+      color: #b91c1c;
+      background: #fef2f2;
+      font-weight: 600;
+    }
+    .cell-photo {
+      padding: 3px !important;
+      text-align: center;
+    }
+    .photo-1x1 {
+      width: 44mm;
+      height: 44mm;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto;
+      border: 1px solid #cbd5e1;
+    }
+    .muted {
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .general-note {
+      margin-top: 10px;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 10px;
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="doc-header">
+      <div class="header-left">
+        ${
+          logoSrc
+            ? `<img src="${escapeHtml(logoSrc)}" alt="Logo PT LBI" class="header-logo" />`
+            : '<div class="logo-fallback">PT LBI</div>'
+        }
+        <div>
+          <div class="doc-title-row">
+            <h1 class="doc-title">LAPORAN PREVENTIVE MAINTENANCE</h1>
+            <span class="form-code">${escapeHtml(payload.historyCode || 'FR.PMT.PM')}</span>
+          </div>
+          <p class="doc-subtitle">PT Laukita Bersama Indonesia · Departemen Maintenance &amp; Engineering</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div><span class="lbl">Tgl &amp; Jam Cetak:</span> <strong>${escapeHtml(printTimestamp || '-')}</strong></div>
+        <div><span class="lbl">Dicetak Oleh:</span> <strong>${escapeHtml(printedBy)}</strong></div>
+        <div><span class="lbl">Filter / Periode:</span> <strong>${escapeHtml(filterInfo)}</strong></div>
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-col">
+        <div><span class="meta-lbl">Mesin / Aset:</span> <strong>${escapeHtml(
+          payload.machineName
+        )}${payload.assetCode ? ` (${escapeHtml(payload.assetCode)})` : ''}</strong></div>
+        <div><span class="meta-lbl">Area / Lokasi:</span> ${escapeHtml(payload.areaLabel || '-')}</div>
+      </div>
+      <div class="meta-col">
+        <div><span class="meta-lbl">Frekuensi PM:</span> <strong>${escapeHtml(payload.frekuensi)}</strong></div>
+        <div><span class="meta-lbl">Tanggal &amp; Jam:</span> ${escapeHtml(ddmmyyyy)} • ${escapeHtml(wibTime)}</div>
+      </div>
+      <div class="meta-col">
+        <div><span class="meta-lbl">Teknisi &amp; Shift:</span> ${escapeHtml(techStr)} (Shift ${escapeHtml(
+          String(payload.shift)
+        )})</div>
+        <div><span class="meta-lbl">Ringkasan:</span> ${summaryHtml}</div>
+      </div>
+    </div>
+
+    ${auditLine ? `<div class="audit-bar">${escapeHtml(auditLine)}</div>` : ''}
+
+    ${bodySectionHtml}
+
+    ${
+      !payload.isQuickMode && payload.catatanUmum?.trim()
+        ? `<div class="general-note"><strong>Catatan Umum:</strong> ${escapeHtml(payload.catatanUmum.trim())}</div>`
+        : ''
+    }
+  </div>
+</body>
+</html>`;
+
+  // Bersihkan iframe cetak lama jika masih ada
+  const prevIframe = document.getElementById(PM_CLEAN_PRINT_IFRAME_ID);
+  if (prevIframe) {
+    prevIframe.remove();
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.id = PM_CLEAN_PRINT_IFRAME_ID;
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.tabIndex = -1;
+  iframe.style.position = 'fixed';
+  iframe.style.left = '-10000px';
+  iframe.style.top = '0';
+  iframe.style.width = '297mm';
+  iframe.style.height = '210mm';
+  iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
+  iframe.style.pointerEvents = 'none';
+  document.body.appendChild(iframe);
+
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  const iframeWin = iframe.contentWindow;
+  if (!iframeDoc || !iframeWin) {
+    iframe.remove();
+    throw new Error('Browser tidak mengizinkan iframe cetak.');
+  }
+
+  iframeDoc.open();
+  iframeDoc.write(htmlDoc);
+  iframeDoc.close();
+
+  // Tunggu semua gambar (Logo LBI + foto 1:1) selesai didekode agar tidak blank saat print
+  const imgs = Array.from(iframeDoc.images);
+  if (imgs.length > 0) {
+    await Promise.all(
+      imgs.map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) {
+              resolve();
+              return;
+            }
+            const done = () => resolve();
+            img.addEventListener('load', done, { once: true });
+            img.addEventListener('error', done, { once: true });
+            window.setTimeout(done, 4000);
+          })
+      )
+    );
+  }
+
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    window.setTimeout(() => {
+      if (iframe.parentNode) {
+        iframe.remove();
+      }
+    }, 500);
+  };
+
+  iframeWin.addEventListener('afterprint', cleanup, { once: true });
+  window.setTimeout(cleanup, 120_000);
+
+  iframeWin.focus();
+  iframeWin.print();
 }

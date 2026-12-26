@@ -200,14 +200,14 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
     };
   }, [open, onClose]);
 
-  // Auto-trigger dialog cetak browser 1 kali jika diminta oleh tombol "Cetak Sekarang"
+  // Auto-trigger dialog cetak browser 1 kali secara instan saat diminta oleh tombol "Cetak Sekarang"
   useEffect(() => {
     if (!open || !autoPrint || autoPrintedRef.current || sections.length === 0) return;
     autoPrintedRef.current = true;
-    const timer = window.setTimeout(() => {
+    const rafId = window.requestAnimationFrame(() => {
       window.print();
-    }, 180);
-    return () => window.clearTimeout(timer);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [open, autoPrint, sections.length]);
 
   const preparedSections = useMemo(
@@ -248,7 +248,7 @@ export const PmMonthlyPrintModal: React.FC<PmMonthlyPrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/50 dark:bg-black/75 flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={printTitle}

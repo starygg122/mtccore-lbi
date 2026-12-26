@@ -54,8 +54,12 @@ import { PmAssetQrA4PrintModal } from './PmAssetQrA4PrintModal';
 import { PmExecutionChecklistForm } from './PmExecutionChecklistForm';
 import { PmExecutionReportModal } from './PmExecutionReportModal';
 import {
+  PmHistoryDeleteConfirmModal,
+  PmHistoryEditModal,
+} from './PmHistoryAdminModals';
+import {
   buildPmReportPayloadFromHistory,
-  type PmExecutionReportPayload,
+  formatPmEditedAuditLine,
 } from '../../utils/pmExecutionReportPdf';
 import {
   ScheduleExportModal,
@@ -282,8 +286,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
   const [qrA4Request, setQrA4Request] = useState<ScheduleQrPreviewRequestPayload | null>(null);
   const [qrMonitorModalOpen, setQrMonitorModalOpen] = useState<boolean>(false);
   const [cellTooltip, setCellTooltip] = useState<CellHoverTooltipState | null>(null);
-  const [reportModalPayload, setReportModalPayload] =
-    useState<PmExecutionReportPayload | null>(null);
+  const [reportHistory, setReportHistory] = useState<PmHistoryRecord | null>(null);
+  const [editTargetHistory, setEditTargetHistory] = useState<PmHistoryRecord | null>(null);
+  const [deleteTargetHistory, setDeleteTargetHistory] = useState<PmHistoryRecord | null>(null);
 
   // Inline Edit Mesin & Plan Drawer (from Kartu PM)
   const [editPlanAsset, setEditPlanAsset] = useState<MasterAssetFull | null>(null);
@@ -430,6 +435,27 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     for (const h of yearHistories) map.set(h.id, h);
     return Array.from(map.values());
   }, [fallbackHistories, yearHistories]);
+
+  const activeReportHistory = useMemo(() => {
+    if (!reportHistory) return null;
+    return mergedHistories.find((h) => h.id === reportHistory.id) || reportHistory;
+  }, [reportHistory, mergedHistories]);
+
+  const reportModalPayload = useMemo(
+    () =>
+      activeReportHistory
+        ? buildPmReportPayloadFromHistory(activeReportHistory, assets)
+        : null,
+    [activeReportHistory, assets]
+  );
+
+  const deleteTargetAsset = useMemo(
+    () =>
+      deleteTargetHistory?.asset_id
+        ? assets.find((a) => a.id === deleteTargetHistory.asset_id) || null
+        : null,
+    [deleteTargetHistory, assets]
+  );
 
   // Index local drafts & server shift drafts by machineId and by (machineId|dateIso)
   const draftsByMachineId = useMemo(() => {
@@ -2537,7 +2563,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[106] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+            className="print:hidden no-print fixed inset-0 z-[106] bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Eksekusi Checklist PM"
@@ -2790,7 +2816,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[104] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+            className="print:hidden no-print fixed inset-0 z-[104] bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             onClick={(e) => {
@@ -2862,10 +2888,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     <p className="text-[11px] font-semibold text-[#475569] dark:text-slate-400">
                       Realisasi PM tercatat ({cellDetail.cell.histories.length})
                     </p>
-                    {cellDetail.cell.histories.map((h) => (
+                    {cellDetail.cell.histories.map((h) => {
+                      const auditLine = formatPmEditedAuditLine(h.edited_by_name, h.edited_at);
+                      return (
                       <div
                         key={h.id}
-                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-emerald-500/25 p-3 space-y-1"
+                        className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-emerald-500/25 p-3 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-mono text-amber-700 dark:text-amber-300 font-semibold">
@@ -2891,25 +2919,55 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             {h.catatan}
                           </p>
                         )}
-                        {h.status !== 'DRAFT' && (
-                          <div className="pt-1 flex justify-end">
+                        {auditLine && (
+                          <p className="text-[10.5px] text-sky-700 dark:text-sky-300">
+                            {auditLine}
+                          </p>
+                        )}
+                        <div className="pt-1 flex flex-wrap items-center justify-end gap-1.5">
+                          {h.status !== 'DRAFT' && (
                             <button
                               type="button"
                               onClick={() => {
                                 setCellDetail(null);
-                                setReportModalPayload(
-                                  buildPmReportPayloadFromHistory(h, assets)
-                                );
+                                setReportHistory(h);
                               }}
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-[11px] font-semibold text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 cursor-pointer"
                             >
                               <FlaticonIcon name="print" variant="sr" size="xs" />
-                              <span>Print / PDF / Share WA</span>
+                              <span>Print / PDF / WA</span>
                             </button>
-                          </div>
-                        )}
+                          )}
+                          {canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCellDetail(null);
+                                  setEditTargetHistory(h);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 text-[11px] font-semibold text-sky-700 dark:text-sky-300 cursor-pointer"
+                              >
+                                <FlaticonIcon name="edit" size="xs" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCellDetail(null);
+                                  setDeleteTargetHistory(h);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-[11px] font-semibold text-rose-700 dark:text-rose-300 cursor-pointer"
+                              >
+                                <FlaticonIcon name="trash" size="xs" />
+                                <span>Hapus</span>
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -2995,6 +3053,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
           setCardAssetId(null);
           onOpenCmmsCard(assetId);
         }}
+        onOpenHistoryReport={(rec) => setReportHistory(rec)}
+        onEditHistory={canManage ? (rec) => setEditTargetHistory(rec) : undefined}
+        onDeleteHistory={canManage ? (rec) => setDeleteTargetHistory(rec) : undefined}
       />
 
       {/* Modal Edit Mesin & Plan PM (Admin / Super Admin) */}
@@ -3114,9 +3175,49 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       {/* Modal Cetak / Export PDF Landscape & Share WhatsApp Laporan PM */}
       <PmExecutionReportModal
         open={Boolean(reportModalPayload)}
-        onClose={() => setReportModalPayload(null)}
+        onClose={() => setReportHistory(null)}
         payload={reportModalPayload}
+        onEditHistory={
+          canManage && activeReportHistory
+            ? () => setEditTargetHistory(activeReportHistory)
+            : undefined
+        }
+        onDeleteHistory={
+          canManage && activeReportHistory
+            ? () => setDeleteTargetHistory(activeReportHistory)
+            : undefined
+        }
       />
+
+      {canManage && (
+        <>
+          <PmHistoryEditModal
+            open={Boolean(editTargetHistory)}
+            history={editTargetHistory}
+            assets={assets}
+            plans={plans}
+            templates={templates}
+            onClose={() => setEditTargetHistory(null)}
+            onSaved={(updated) => {
+              if (reportHistory && reportHistory.id === updated.id) {
+                setReportHistory(updated);
+              }
+            }}
+          />
+          <PmHistoryDeleteConfirmModal
+            open={Boolean(deleteTargetHistory)}
+            history={deleteTargetHistory}
+            machineDisplayName={deleteTargetAsset?.asset_name || deleteTargetHistory?.mesin}
+            lokasiDisplayName={deleteTargetAsset?.lokasi || deleteTargetHistory?.lokasi}
+            onClose={() => setDeleteTargetHistory(null)}
+            onDeleted={(deletedId) => {
+              if (reportHistory && reportHistory.id === deletedId) {
+                setReportHistory(null);
+              }
+            }}
+          />
+        </>
+      )}
     </div>
   );
 };

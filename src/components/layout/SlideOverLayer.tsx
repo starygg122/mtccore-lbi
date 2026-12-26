@@ -72,14 +72,14 @@ export const SlideOverLayer: React.FC<SlideOverLayerProps> = ({
   const content = (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-[100] flex justify-end overflow-hidden"
+      className="print:hidden no-print fixed inset-0 z-[100] flex justify-end overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
         onClick={attemptClose}
-        className="fixed inset-0 bg-slate-900/40 dark:bg-black/70 backdrop-blur-[2px]"
+        className="print:hidden no-print fixed inset-0 bg-slate-900/50 dark:bg-black/75"
       />
 
       <section

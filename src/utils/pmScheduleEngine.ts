@@ -181,6 +181,9 @@ export interface PmMachineCardData {
     noWo: string;
     catatan: string;
     isQuickMode: boolean;
+    editedByName?: string;
+    editedAt?: string | null;
+    record: PmHistoryRecord;
   }>;
   annualPlans: GeneratedPmPlanRow[];
 }
@@ -1313,6 +1316,9 @@ export function buildPmMachineCardData(
       noWo: h.no_wo || '',
       catatan: h.catatan || '',
       isQuickMode: Boolean(h.is_quick_mode),
+      editedByName: h.edited_by_name || '',
+      editedAt: h.edited_at || null,
+      record: h,
     };
   });
 

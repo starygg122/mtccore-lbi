@@ -58,7 +58,7 @@ export const PmQrCardPrintModal: React.FC<PmQrCardPrintModalProps> = ({ record, 
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/50 dark:bg-black/75 flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`Cetak QR ${record.nama}`}

@@ -184,7 +184,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="print:hidden no-print fixed inset-0 z-[105] bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isEditing ? 'Ubah QR Monitoring' : 'Buat QR Monitoring'}

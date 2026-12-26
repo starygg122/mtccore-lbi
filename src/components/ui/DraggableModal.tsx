@@ -185,7 +185,7 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[999] flex items-center justify-center p-2 sm:p-4 overflow-hidden"
+      className="print:hidden no-print fixed inset-0 z-[999] flex items-center justify-center p-2 sm:p-4 overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -201,7 +201,7 @@ const DraggableModalPanel: React.FC<Omit<DraggableModalProps, 'open'>> = ({
           }
           backdropDownRef.current = false;
         }}
-        className="fixed inset-0 bg-slate-900/45 dark:bg-black/70 backdrop-blur-[2px]"
+        className="print:hidden no-print fixed inset-0 bg-slate-900/50 dark:bg-black/75"
       />
 
       {/* Draggable Floating Modal Box */}

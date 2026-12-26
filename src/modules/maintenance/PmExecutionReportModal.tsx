@@ -1,5 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
@@ -8,14 +7,15 @@ import {
   copyPmTextToClipboard,
   countPmTemuan,
   formatPmChecklistActualText,
-  formatPmChecklistStandarText,
   formatPmChecklistTemuanText,
   formatPmDateDDMMYYYY,
+  formatPmEditedAuditLine,
   formatPmTechniciansList,
   formatPmTimeWib,
   generatePmExecutionPdf,
   isPmItemHasTemuan,
   preloadPmSquarePhotosBase64,
+  printPmExecutionReportClean,
   sharePmPdfToWhatsApp,
   triggerPmPdfDownload,
   type GeneratedPmPdfResult,
@@ -26,324 +26,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
-
-interface PmLandscapeBrowserPrintSheetProps {
-  open: boolean;
-  option: PmPdfExportOption;
-  payload: PmExecutionReportPayload;
-  photoMap: Map<number, string>;
-  onClose: () => void;
-}
-
-const PmLandscapeBrowserPrintSheet: React.FC<PmLandscapeBrowserPrintSheetProps> = ({
-  open,
-  option,
-  payload,
-  photoMap,
-  onClose,
-}) => {
-  useEffect(() => {
-    if (!open) return;
-    document.body.classList.add('printing-qr-sheet');
-    const timer = window.setTimeout(() => {
-      triggerAutoLightPrint();
-    }, 220);
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      window.clearTimeout(timer);
-      document.body.classList.remove('printing-qr-sheet');
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [open, onClose]);
-
-  if (!open || typeof document === 'undefined') return null;
-
-  const withPhoto = option === 'with_photo';
-  const ddmmyyyy = formatPmDateDDMMYYYY(payload.tanggalIso);
-  const wibTime = formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan);
-  const techStr = formatPmTechniciansList(payload.technicians);
-  const temuanCount = countPmTemuan(payload.items);
-
-  return createPortal(
-    <div className="qr-print-portal-root fixed inset-0 z-[130] bg-slate-900/45 dark:bg-black/75 overflow-y-auto p-3 sm:p-6">
-      <style>{`
-        @media print {
-          @page {
-            size: A4 landscape;
-            margin: 10mm;
-          }
-          .pm-print-table {
-            width: 100% !important;
-            table-layout: fixed !important;
-            border-collapse: collapse !important;
-          }
-          .pm-print-table thead {
-            display: table-header-group !important;
-          }
-          .pm-print-table tr {
-            break-inside: avoid !important;
-            page-break-inside: avoid !important;
-          }
-          .pm-print-row-photo {
-            height: 50mm !important;
-            min-height: 50mm !important;
-          }
-          .pm-print-row-nophoto {
-            height: auto !important;
-          }
-          .pm-print-photo-img {
-            width: 44mm !important;
-            height: 44mm !important;
-            aspect-ratio: 1 / 1 !important;
-            object-fit: cover !important;
-            display: block !important;
-            margin: 0 auto !important;
-          }
-        }
-      `}</style>
-
-      {/* Toolbar Preview (tidak ikut tercetak) */}
-      <div className="no-print max-w-[285mm] mx-auto mb-3 bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0f172a] dark:text-[#f8fafc]">
-        <div className="flex items-center gap-2">
-          <FlaticonIcon name="print" variant="sr" size="sm" className="text-amber-700 dark:text-amber-300" />
-          <span className="font-semibold">
-            Preview Cetak A4 Landscape ({withPhoto ? 'Dengan Foto • Tinggi Baris 5 cm' : 'Tanpa Foto • Tinggi Otomatis'})
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <TactileButton
-            variant="gold"
-            onClick={() => triggerAutoLightPrint()}
-            icon="print"
-            iconVariant="sr"
-            className="px-3.5 py-1.5 text-xs"
-          >
-            Cetak Sekarang
-          </TactileButton>
-          <TactileButton
-            variant="secondary"
-            onClick={onClose}
-            icon="cross-small"
-            className="px-3 py-1.5 text-xs"
-          >
-            Tutup Preview
-          </TactileButton>
-        </div>
-      </div>
-
-      {/* Lembar Kertas Putih A4 Landscape (Lebar bersih 277mm di atas A4 297mm margin 10mm) */}
-      <div className="qr-print-scroll-body">
-        <div className="print-sheet-white print-sheet-fluid bg-white text-slate-900 max-w-[277mm] mx-auto p-4 sm:p-5 rounded-lg shadow-xl">
-          {/* Header Dokumen Standar */}
-          <PrintHeader
-            showInPreview
-            title="LAPORAN PREVENTIVE MAINTENANCE"
-            formNo={payload.historyCode || 'FR.PMT.PM'}
-            filterInfo={`${payload.machineName} · ${payload.frekuensi} · Shift ${payload.shift}${payload.isQuickMode ? ' · Mode Cepat' : ''}`}
-          />
-
-          <div className="grid grid-cols-3 gap-3 border border-slate-300 bg-slate-50 rounded-md px-3 py-2 mb-3 text-[11px] text-slate-800">
-            <div className="space-y-0.5">
-              <div>
-                <strong className="text-slate-600">Mesin / Aset:</strong>{' '}
-                <span className="font-semibold text-slate-950">
-                  {payload.machineName}
-                  {payload.assetCode ? ` (${payload.assetCode})` : ''}
-                </span>
-              </div>
-              <div>
-                <strong className="text-slate-600">Area / Lokasi:</strong>{' '}
-                <span>{payload.areaLabel || '-'}</span>
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <div>
-                <strong className="text-slate-600">Frekuensi PM:</strong>{' '}
-                <span className="font-semibold">{payload.frekuensi}</span>
-              </div>
-              <div>
-                <strong className="text-slate-600">Tanggal &amp; Jam:</strong>{' '}
-                <span className="tabular-nums">
-                  {ddmmyyyy} • {wibTime}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <div>
-                <strong className="text-slate-600">Teknisi &amp; Shift:</strong>{' '}
-                <span>
-                  {techStr} (Shift {payload.shift})
-                </span>
-              </div>
-              <div>
-                <strong className="text-slate-600">Ringkasan:</strong>{' '}
-                {payload.isQuickMode ? (
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="font-bold text-emerald-700">Selesai (Normal)</span>
-                    <span className="px-1.5 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-800 font-bold text-[10px]">
-                      Mode Cepat
-                    </span>
-                  </span>
-                ) : (
-                  <span
-                    className={
-                      temuanCount > 0 ? 'font-bold text-red-700' : 'font-bold text-emerald-700'
-                    }
-                  >
-                    {temuanCount > 0
-                      ? `${temuanCount} Temuan${payload.noWo ? ` (WO: ${payload.noWo})` : ''}`
-                      : '0 Temuan (Semua Normal)'}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {payload.isQuickMode && payload.items.length === 0 ? (
-            <div className="border border-slate-300 rounded-md p-4 bg-white space-y-2 text-[11px] text-slate-800">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-sky-100 border border-sky-300 text-sky-900 font-bold">
-                  Mode Cepat
-                </span>
-                <span className="font-semibold text-slate-900">
-                  Item checklist PM mesin ini sedang nonaktif.
-                </span>
-              </div>
-              <p className="text-slate-700">
-                Pelaksanaan PM diselesaikan melalui konfirmasi Shift ({payload.shift}) dan Pelaksana ({techStr}).
-              </p>
-              {payload.catatanUmum?.trim() && (
-                <div className="pt-2 border-t border-slate-200">
-                  <strong className="text-slate-600">Catatan Singkat:</strong>{' '}
-                  <span className="text-slate-900">{payload.catatanUmum.trim()}</span>
-                </div>
-              )}
-            </div>
-          ) : (
-          /* Tabel Laporan Landscape Fit-to-Width */
-          <table className="pm-print-table w-full table-fixed border-collapse text-[11px] text-slate-900">
-            <thead>
-              <tr className="bg-slate-900 text-white">
-                <th
-                  style={{ width: withPhoto ? '4%' : '4.5%' }}
-                  className="border border-slate-400 px-1.5 py-2 text-center font-bold"
-                >
-                  No
-                </th>
-                <th
-                  style={{ width: withPhoto ? '22.4%' : '28.2%' }}
-                  className="border border-slate-400 px-2 py-2 text-left font-bold"
-                >
-                  Item Cek
-                </th>
-                <th
-                  style={{ width: withPhoto ? '22.4%' : '28.2%' }}
-                  className="border border-slate-400 px-2 py-2 text-left font-bold"
-                >
-                  Parameter Standar / Kriteria OK
-                </th>
-                <th
-                  style={{ width: withPhoto ? '11.6%' : '13.4%' }}
-                  className="border border-slate-400 px-2 py-2 text-center font-bold"
-                >
-                  Aktual
-                </th>
-                <th
-                  style={{ width: withPhoto ? '21.6%' : '25.7%' }}
-                  className="border border-slate-400 px-2 py-2 text-left font-bold"
-                >
-                  Temuan &amp; Keterangan
-                </th>
-                {withPhoto && (
-                  <th
-                    style={{ width: '18%' }}
-                    className="border border-slate-400 px-1.5 py-2 text-center font-bold"
-                  >
-                    Foto
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {payload.items.map((item, idx) => {
-                const hasTemuan = isPmItemHasTemuan(item);
-                const temuanStr = formatPmChecklistTemuanText(item);
-                const aktualStr = formatPmChecklistActualText(item);
-                const standarStr = formatPmChecklistStandarText(item);
-                const photoSrc = photoMap.get(idx) || item.foto_url || '';
-
-                return (
-                  <tr
-                    key={`${item.kode}-${idx}`}
-                    className={withPhoto ? 'pm-print-row-photo' : 'pm-print-row-nophoto'}
-                    style={withPhoto ? { height: '50mm', minHeight: '50mm' } : undefined}
-                  >
-                    <td className="border border-slate-300 px-1.5 py-1.5 text-center align-middle tabular-nums font-medium">
-                      {idx + 1}
-                    </td>
-                    <td className="border border-slate-300 px-2 py-1.5 align-middle break-words font-medium">
-                      {item.pertanyaan}
-                    </td>
-                    <td className="border border-slate-300 px-2 py-1.5 align-middle break-words text-slate-700">
-                      {standarStr}
-                    </td>
-                    <td
-                      className={`border border-slate-300 px-2 py-1.5 text-center align-middle font-bold break-words ${
-                        String(item.status || '').toUpperCase() === 'NG'
-                          ? 'text-red-700 bg-red-50'
-                          : 'text-emerald-800'
-                      }`}
-                    >
-                      {aktualStr}
-                    </td>
-                    <td
-                      className={`border border-slate-300 px-2 py-1.5 align-middle break-words ${
-                        temuanStr === '-'
-                          ? 'text-center text-slate-500'
-                          : hasTemuan
-                            ? 'text-red-700 bg-red-50 font-semibold'
-                            : 'text-slate-800'
-                      }`}
-                    >
-                      {temuanStr}
-                    </td>
-                    {withPhoto && (
-                      <td className="border border-slate-300 p-1 text-center align-middle">
-                        {photoSrc ? (
-                          <img
-                            src={photoSrc}
-                            alt={`Foto item ${idx + 1}`}
-                            className="pm-print-photo-img mx-auto border border-slate-300"
-                            style={{
-                              width: '44mm',
-                              height: '44mm',
-                              objectFit: 'cover',
-                              aspectRatio: '1 / 1',
-                            }}
-                          />
-                        ) : (
-                          <span className="text-slate-400 italic text-[10px]">-</span>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          )}
-        </div>
-      </div>
-    </div>,
-    document.body
-  );
-};
+import { openImageLightbox } from '../../components/ui/ImageLightbox';
 
 export interface PmExecutionReportPanelProps {
   payload: PmExecutionReportPayload;
@@ -351,6 +34,10 @@ export interface PmExecutionReportPanelProps {
   onCloseOrBack?: () => void;
   closeLabel?: string;
   secondaryAction?: React.ReactNode;
+  /** Aksi Admin/Super Admin untuk mengedit riwayat PM ini langsung dari Detail Laporan PM */
+  onEditHistory?: () => void;
+  /** Aksi Admin/Super Admin untuk menghapus riwayat PM ini langsung dari Detail Laporan PM */
+  onDeleteHistory?: () => void;
 }
 
 export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
@@ -359,10 +46,19 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
   onCloseOrBack,
   closeLabel = 'Selesai & Tutup',
   secondaryAction,
+  onEditHistory,
+  onDeleteHistory,
 }) => {
   const currentUser = useTabStore((s) => s.currentUser);
+  const activePic = useShiftSessionStore((s) => s.activePic);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
+
+  const resolvedPrinterName =
+    (activePic?.nama && activePic.nama.trim()) ||
+    (currentUser?.full_name && currentUser.full_name.trim()) ||
+    currentUser?.username ||
+    '-';
 
   // Teknisi wajib hanya share PDF Dengan Foto ke WhatsApp; Admin & Super Admin bebas memilih.
   const [adminWaOption, setAdminWaOption] = useState<PmPdfExportOption>('with_photo');
@@ -381,7 +77,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showWaPreview, setShowWaPreview] = useState(false);
-  const [browserPrintOption, setBrowserPrintOption] = useState<PmPdfExportOption | null>(null);
+  const [showItemsPreview, setShowItemsPreview] = useState(false);
 
   const waText = useMemo(() => buildPmWhatsAppSummaryText(payload), [payload]);
   const temuanCount = useMemo(() => countPmTemuan(payload.items), [payload.items]);
@@ -389,10 +85,47 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
     () => formatPmTechniciansList(payload.technicians),
     [payload.technicians]
   );
+  const auditLine = useMemo(
+    () => formatPmEditedAuditLine(payload.editedByName, payload.editedAtIso),
+    [payload.editedByName, payload.editedAtIso]
+  );
 
-  // Preload foto 1:1 Base64 & pre-generate PDF Dengan Foto saat panel tampil agar klik Share WA di HP langsung tereksekusi dalam user gesture aktif
+  const payloadRef = useRef(payload);
+  useEffect(() => {
+    payloadRef.current = payload;
+  }, [payload]);
+
+  const payloadSignature = useMemo(
+    () =>
+      JSON.stringify({
+        id: payload.historyId || '',
+        code: payload.historyCode,
+        machine: payload.machineName,
+        freq: payload.frekuensi,
+        tgl: payload.tanggalIso,
+        jam: payload.jamPelaksanaan || '',
+        shift: payload.shift,
+        techs: payload.technicians,
+        note: payload.catatanUmum || '',
+        quick: Boolean(payload.isQuickMode),
+        editedAt: payload.editedAtIso || '',
+        items: payload.items.map((it) => [
+          it.kode,
+          it.pertanyaan,
+          it.status,
+          it.nilai,
+          it.ada_temuan,
+          it.catatan,
+          it.foto_url,
+        ]),
+      }),
+    [payload]
+  );
+
+  // Preload foto 1:1 Base64 & pre-generate PDF di latar belakang (non-blocking agar modal terbuka 0ms)
   useEffect(() => {
     let cancelled = false;
+    const snapshot = payloadRef.current;
 
     const prepare = async () => {
       await Promise.resolve();
@@ -402,21 +135,24 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       setFeedbackMsg(null);
       setPdfCache({});
       try {
-        const loadedMap = await preloadPmSquarePhotosBase64(payload.items, (done, total) => {
+        const loadedMap = await preloadPmSquarePhotosBase64(snapshot.items, (done, total) => {
           if (!cancelled) setPhotoProgress({ done, total });
         });
         if (cancelled) return;
         setPhotoMap(loadedMap);
 
-        const withPhotoPdf = await generatePmExecutionPdf(payload, 'with_photo', {
+        const withPhotoPdf = await generatePmExecutionPdf(snapshot, 'with_photo', {
           preloadedPhotoMap: loadedMap,
+          printedBy: resolvedPrinterName,
         });
         if (cancelled) return;
         setPdfCache({ with_photo: withPhotoPdf });
       } catch (err: unknown) {
         if (!cancelled) {
           setErrorMsg(
-            err instanceof Error ? err.message : 'Gagal menyiapkan dokumen PDF Preventive Maintenance.'
+            err instanceof Error
+              ? err.message
+              : 'Gagal menyiapkan dokumen PDF Preventive Maintenance.'
           );
         }
       } finally {
@@ -428,7 +164,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [payload]);
+  }, [payloadSignature, resolvedPrinterName]);
 
   const ensurePdf = async (option: PmPdfExportOption): Promise<GeneratedPmPdfResult | null> => {
     if (pdfCache[option]) return pdfCache[option]!;
@@ -444,6 +180,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       }
       const res = await generatePmExecutionPdf(payload, option, {
         preloadedPhotoMap: activePhotoMap,
+        printedBy: resolvedPrinterName,
       });
       setPdfCache((prev) => ({ ...prev, [option]: res }));
       return res;
@@ -514,20 +251,29 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
     }
   };
 
-  const handleOpenBrowserPrint = async (option: PmPdfExportOption) => {
+  const handleCleanPrint = async (option: PmPdfExportOption) => {
     if (busyAction) return;
-    if (option === 'with_photo' && photoMap.size === 0) {
-      setBusyAction('print_prep');
-      try {
-        const loaded = await preloadPmSquarePhotosBase64(payload.items, (done, total) => {
+    setBusyAction(`print_${option}`);
+    setErrorMsg(null);
+    try {
+      let activePhotoMap = photoMap;
+      if (option === 'with_photo' && activePhotoMap.size === 0 && payload.items.length > 0) {
+        activePhotoMap = await preloadPmSquarePhotosBase64(payload.items, (done, total) => {
           setPhotoProgress({ done, total });
         });
-        setPhotoMap(loaded);
-      } finally {
-        setBusyAction(null);
+        setPhotoMap(activePhotoMap);
       }
+      await printPmExecutionReportClean({
+        payload,
+        option,
+        photoMap: activePhotoMap,
+        printedBy: resolvedPrinterName,
+      });
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal membuka dialog cetak laporan PM.');
+    } finally {
+      setBusyAction(null);
     }
-    setBrowserPrintOption(option);
   };
 
   const handleCopySummary = async () => {
@@ -542,16 +288,16 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
   const readyWithPhoto = pdfCache.with_photo;
 
   return (
-    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-emerald-500/35 p-4 sm:p-6 space-y-5 shadow-[var(--shadow-luxury-card)]">
+    <div className="bg-white dark:bg-[#152033] rounded-2xl border border-emerald-500/35 p-4 sm:p-5 space-y-4 shadow-[var(--shadow-luxury-card)]">
       {/* Banner Header Sukses & Ringkasan */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-700/60">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b border-slate-200 dark:border-slate-700/60">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <FlaticonIcon name="check-circle" variant="sr" size="xl" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <FlaticonIcon name="check-circle" variant="sr" size="lg" />
           </div>
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              <h2 className="text-sm sm:text-base font-semibold text-[#0f172a] dark:text-[#f8fafc]">
                 {headingTitle}
               </h2>
               <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-700 dark:text-amber-300">
@@ -561,17 +307,25 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
             <p className="text-xs text-[#475569] dark:text-slate-400">
               <strong className="text-[#0f172a] dark:text-[#f8fafc]">{payload.machineName}</strong>
               {payload.assetCode ? ` (${payload.assetCode})` : ''} · {payload.areaLabel} ·{' '}
-              <span className="text-amber-800 dark:text-amber-300 font-medium">{payload.frekuensi}</span>
+              <span className="text-amber-800 dark:text-amber-300 font-medium">
+                {payload.frekuensi}
+              </span>
             </p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
               {formatPmDateDDMMYYYY(payload.tanggalIso)} •{' '}
               {formatPmTimeWib(payload.submittedAtIso, payload.jamPelaksanaan)} · {techStr} (Shift{' '}
               {payload.shift})
             </p>
+            {auditLine && (
+              <p className="inline-flex items-center gap-1.5 text-[11px] text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-500/10 border border-sky-300/60 dark:border-sky-500/30 rounded-lg px-2 py-0.5 mt-1">
+                <FlaticonIcon name="edit" size="xs" className="shrink-0" />
+                <span>{auditLine}</span>
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           {payload.isQuickMode && <StatusBadge tone="info" dot label="Mode Cepat" />}
           <StatusBadge
             tone={temuanCount > 0 ? 'kritis' : 'normal'}
@@ -587,6 +341,38 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           {payload.noWo && <StatusBadge tone="waspada" dot label={`Auto-WO: ${payload.noWo}`} />}
         </div>
       </div>
+
+      {/* Tombol Aksi Khusus Super Admin & Admin pada Detail Laporan PM */}
+      {isAdminLevel && (onEditHistory || onDeleteHistory) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100/90 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 px-3 py-2">
+          <span className="text-[11px] font-medium text-[#475569] dark:text-slate-400 flex items-center gap-1.5">
+            <FlaticonIcon name="shield-check" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
+            <span>Aksi Admin / Super Admin untuk History PM ini</span>
+          </span>
+          <div className="flex items-center gap-2">
+            {onEditHistory && (
+              <TactileButton
+                variant="secondary"
+                onClick={onEditHistory}
+                icon="edit"
+                className="px-3 py-1.5 text-xs"
+              >
+                Edit History PM
+              </TactileButton>
+            )}
+            {onDeleteHistory && (
+              <TactileButton
+                variant="danger"
+                onClick={onDeleteHistory}
+                icon="trash"
+                className="px-3 py-1.5 text-xs"
+              >
+                Hapus
+              </TactileButton>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* BAGIAN UTAMA: SHARE KE WHATSAPP (ATURAN ROLE TEKNISI VS ADMIN)      */}
@@ -607,13 +393,12 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
             </p>
           </div>
 
-          {/* Pilihan Versi Share WA Khusus Admin & Super Admin */}
           {isAdminLevel && (
             <div className="inline-flex items-center rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-0.5 text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setAdminWaOption('with_photo')}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
                   adminWaOption === 'with_photo'
                     ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/45'
                     : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
@@ -624,7 +409,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setAdminWaOption('without_photo')}
-                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${
                   adminWaOption === 'without_photo'
                     ? 'bg-amber-50 dark:bg-[#f59e0b]/15 text-amber-800 dark:text-amber-300 border border-amber-400/60 dark:border-[#f59e0b]/40'
                     : 'text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
@@ -644,7 +429,11 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
               variant="sr"
               size="xs"
               spin={isPreparing}
-              className={isPreparing ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}
+              className={
+                isPreparing
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-emerald-700 dark:text-emerald-400'
+              }
             />
             {isPreparing
               ? `Menyiapkan PDF Landscape & foto 1:1 (${photoProgress.done}/${photoProgress.total})...`
@@ -665,7 +454,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           onClick={() => void handleShareWhatsApp()}
           icon="share"
           iconVariant="sr"
-          className="w-full py-3 px-4 text-xs sm:text-sm font-semibold justify-center"
+          className="w-full py-2.5 px-4 text-xs sm:text-sm font-semibold justify-center"
         >
           {busyAction === 'wa'
             ? 'Membuka WhatsApp Share...'
@@ -680,14 +469,24 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       {/* Feedback / Error Banner */}
       {feedbackMsg && (
         <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-500/15 border border-sky-400/35 text-xs text-sky-700 dark:text-sky-300 flex items-start gap-2">
-          <FlaticonIcon name="check-circle" variant="sr" size="sm" className="text-sky-700 dark:text-sky-400 mt-0.5 shrink-0" />
+          <FlaticonIcon
+            name="check-circle"
+            variant="sr"
+            size="sm"
+            className="text-sky-700 dark:text-sky-400 mt-0.5 shrink-0"
+          />
           <span>{feedbackMsg}</span>
         </div>
       )}
 
       {errorMsg && (
         <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/15 border border-red-500/40 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-          <FlaticonIcon name="triangle-warning" variant="sr" size="sm" className="text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+          <FlaticonIcon
+            name="triangle-warning"
+            variant="sr"
+            size="sm"
+            className="text-red-600 dark:text-red-400 mt-0.5 shrink-0"
+          />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -696,12 +495,10 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
       {/* MENU PRINT & EXPORT PDF — FORMAT TABEL LANDSCAPE (2 OPSI)           */}
       {/* =================================================================== */}
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5">
-            <FlaticonIcon name="print" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
-            Print &amp; Export PDF — Format Tabel A4 Landscape (Margin 1 cm • Fit to Width)
-          </h3>
-        </div>
+        <h3 className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] flex items-center gap-1.5">
+          <FlaticonIcon name="print" variant="sr" size="xs" className="text-amber-700 dark:text-amber-300" />
+          Print &amp; Export PDF — Format Tabel A4 Landscape (Margin 1 cm • Fit to Width)
+        </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* Opsi 1: PDF Dengan Foto */}
@@ -714,7 +511,11 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
                 <StatusBadge tone="gold" icon={false} label="Tinggi Baris 5 cm" />
               </div>
               <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
-                Kolom: <span className="font-mono text-slate-700 dark:text-slate-200">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket | Foto</span> (Foto 1:1 4.4×4.4 cm rata tengah di kolom paling kanan).
+                Kolom:{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-200">
+                  No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket | Foto
+                </span>{' '}
+                (Foto 1:1 4.4×4.4 cm rata tengah di kolom paling kanan).
               </p>
             </div>
 
@@ -732,11 +533,11 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
               <TactileButton
                 variant="obsidian"
                 disabled={isPreparing || busyAction !== null}
-                onClick={() => void handleOpenBrowserPrint('with_photo')}
+                onClick={() => void handleCleanPrint('with_photo')}
                 icon="print"
                 className="py-2 px-3 text-xs"
               >
-                Print
+                {busyAction === 'print_with_photo' ? 'Mencetak...' : 'Print'}
               </TactileButton>
             </div>
           </div>
@@ -751,7 +552,11 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
                 <StatusBadge tone="neutral" icon={false} label="Hemat Kertas" />
               </div>
               <p className="text-[11px] text-[#475569] dark:text-slate-400 leading-relaxed">
-                Kolom: <span className="font-mono text-slate-700 dark:text-slate-200">No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket</span> (tanpa kolom Foto, tinggi baris otomatis menyesuaikan teks).
+                Kolom:{' '}
+                <span className="font-mono text-slate-700 dark:text-slate-200">
+                  No | Item Cek | Parameter Standar | Aktual | Temuan &amp; Ket
+                </span>{' '}
+                (tanpa kolom Foto, tinggi baris otomatis menyesuaikan teks).
               </p>
             </div>
 
@@ -768,15 +573,116 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
               <TactileButton
                 variant="obsidian"
                 disabled={isPreparing || busyAction !== null}
-                onClick={() => void handleOpenBrowserPrint('without_photo')}
+                onClick={() => void handleCleanPrint('without_photo')}
                 icon="print"
                 className="py-2 px-3 text-xs"
               >
-                Print
+                {busyAction === 'print_without_photo' ? 'Mencetak...' : 'Print'}
               </TactileButton>
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Ringkasan Detail Checklist / Catatan Umum (Collapse-able, 100% Ikuti Tema) */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-[#0b1220] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowItemsPreview((v) => !v)}
+          className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-amber-800 dark:hover:text-amber-300 cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5">
+            <FlaticonIcon
+              name={showItemsPreview ? 'angle-small-down' : 'angle-small-right'}
+              size="sm"
+            />
+            <span>
+              Rincian Pemeriksaan (
+              {payload.isQuickMode ? 'Mode Cepat' : `${payload.items.length} Item Checklist`})
+            </span>
+          </span>
+          <span className="text-[11px] font-normal text-[#475569] dark:text-slate-400">
+            {showItemsPreview ? 'Sembunyikan' : 'Lihat Detail'}
+          </span>
+        </button>
+
+        {showItemsPreview && (
+          <div className="border-t border-slate-200 dark:border-slate-700/60 p-3 space-y-2 max-h-64 overflow-y-auto lenis-scroller">
+            {payload.isQuickMode && payload.items.length === 0 ? (
+              <p className="text-xs text-[#475569] dark:text-slate-300">
+                Diselesaikan melalui Mode Cepat (tanpa rincian item checklist).
+                {payload.catatanUmum?.trim() ? ` Catatan: ${payload.catatanUmum.trim()}` : ''}
+              </p>
+            ) : (
+              payload.items.map((item, idx) => {
+                const hasTemuan = isPmItemHasTemuan(item);
+                const temuanStr = formatPmChecklistTemuanText(item);
+                return (
+                  <div
+                    key={`${item.kode}-${idx}`}
+                    className="rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 px-3 py-2 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                        {idx + 1}. {item.pertanyaan}
+                      </p>
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                        Aktual:{' '}
+                        <strong
+                          className={
+                            String(item.status || '').toUpperCase() === 'NG'
+                              ? 'text-red-700 dark:text-red-300'
+                              : 'text-emerald-700 dark:text-emerald-300'
+                          }
+                        >
+                          {formatPmChecklistActualText(item)}
+                        </strong>
+                        {temuanStr !== '-' && (
+                          <>
+                            {' · '}
+                            <span
+                              className={
+                                hasTemuan
+                                  ? 'text-red-700 dark:text-red-300 font-medium'
+                                  : 'text-slate-700 dark:text-slate-300'
+                              }
+                            >
+                              {temuanStr}
+                            </span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    {item.foto_url && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openImageLightbox({
+                            url: item.foto_url || '',
+                            alt: item.pertanyaan,
+                            caption: `Item #${idx + 1} · ${item.pertanyaan}`,
+                          })
+                        }
+                        className="w-11 h-11 rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 cursor-zoom-in"
+                      >
+                        <img
+                          src={item.foto_url}
+                          alt={`Foto item ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
+            {!payload.isQuickMode && payload.catatanUmum?.trim() && (
+              <div className="text-[11px] text-[#475569] dark:text-slate-300 pt-1 border-t border-slate-200 dark:border-slate-700/60">
+                <strong>Catatan Umum:</strong> {payload.catatanUmum.trim()}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Preview Teks Ringkasan WhatsApp */}
@@ -788,7 +694,7 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
             className="text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-200 flex items-center gap-1.5 cursor-pointer"
           >
             <FlaticonIcon
-              name={showWaPreview ? 'angle-small-down' : 'angle-small-up'}
+              name={showWaPreview ? 'angle-small-down' : 'angle-small-right'}
               size="sm"
             />
             <span>Preview Teks Ringkasan WhatsApp</span>
@@ -824,15 +730,6 @@ export const PmExecutionReportPanel: React.FC<PmExecutionReportPanelProps> = ({
           )}
         </div>
       )}
-
-      {/* Portal Print Sheet A4 Landscape */}
-      <PmLandscapeBrowserPrintSheet
-        open={browserPrintOption !== null}
-        option={browserPrintOption || 'with_photo'}
-        payload={payload}
-        photoMap={photoMap}
-        onClose={() => setBrowserPrintOption(null)}
-      />
     </div>
   );
 };
@@ -842,6 +739,8 @@ export interface PmExecutionReportModalProps {
   onClose: () => void;
   payload: PmExecutionReportPayload | null;
   title?: string;
+  onEditHistory?: () => void;
+  onDeleteHistory?: () => void;
 }
 
 export const PmExecutionReportModal: React.FC<PmExecutionReportModalProps> = ({
@@ -849,6 +748,8 @@ export const PmExecutionReportModal: React.FC<PmExecutionReportModalProps> = ({
   onClose,
   payload,
   title = 'Cetak, Export PDF & Share Laporan PM',
+  onEditHistory,
+  onDeleteHistory,
 }) => {
   if (!open || !payload) return null;
 
@@ -865,6 +766,8 @@ export const PmExecutionReportModal: React.FC<PmExecutionReportModalProps> = ({
         headingTitle={`Laporan PM · ${payload.machineName}`}
         onCloseOrBack={onClose}
         closeLabel="Tutup"
+        onEditHistory={onEditHistory}
+        onDeleteHistory={onDeleteHistory}
       />
     </DraggableModal>
   );

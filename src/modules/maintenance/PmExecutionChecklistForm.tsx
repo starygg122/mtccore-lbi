@@ -1423,6 +1423,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
       setFormDirty(false);
       setSubmittedPayload({
+        historyId: res.id,
         historyCode: res.history_code,
         machineName: execMesin.trim(),
         assetCode: resolvedAsset?.asset_code || assetCode || undefined,
@@ -2493,7 +2494,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[125] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+            className="print:hidden no-print fixed inset-0 z-[125] bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             onClick={(e) => {

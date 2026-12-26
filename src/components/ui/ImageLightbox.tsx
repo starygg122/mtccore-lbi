@@ -133,7 +133,7 @@ export const ImageLightbox: React.FC = () => {
       aria-modal="true"
       aria-label={current.caption || current.alt || 'Pratinjau Foto'}
       onClick={close}
-      className="print:hidden no-print fixed inset-0 z-[130] bg-slate-950/88 backdrop-blur-sm flex flex-col p-3 sm:p-5 select-none"
+      className="print:hidden no-print fixed inset-0 z-[1200] bg-slate-950/90 flex flex-col p-3 sm:p-5 select-none"
     >
       {/* Top Toolbar */}
       <div

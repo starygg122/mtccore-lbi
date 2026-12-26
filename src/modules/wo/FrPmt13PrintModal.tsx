@@ -39,35 +39,15 @@ export const FrPmt13PrintModal: React.FC<FrPmt13PrintModalProps> = ({
   useEffect(() => {
     if (!open) return;
     document.body.classList.add('printing-qr-sheet');
-    const wasDarkInitially = document.documentElement.classList.contains('dark');
-
-    const applyLightPrintRoot = () => {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.style.colorScheme = 'light';
-      document.documentElement.style.backgroundColor = '#ffffff';
-      document.body.style.backgroundColor = '#ffffff';
-    };
-
-    const restoreThemeRoot = () => {
-      document.documentElement.classList.toggle('dark', wasDarkInitially);
-      document.documentElement.style.colorScheme = wasDarkInitially ? 'dark' : 'light';
-      document.documentElement.style.backgroundColor = '';
-      document.body.style.backgroundColor = '';
-    };
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
 
-    window.addEventListener('beforeprint', applyLightPrintRoot);
-    window.addEventListener('afterprint', restoreThemeRoot);
     window.addEventListener('keydown', handleKey);
 
     return () => {
       document.body.classList.remove('printing-qr-sheet');
-      restoreThemeRoot();
-      window.removeEventListener('beforeprint', applyLightPrintRoot);
-      window.removeEventListener('afterprint', restoreThemeRoot);
       window.removeEventListener('keydown', handleKey);
     };
   }, [open, onClose]);

@@ -100,7 +100,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
       console.warn('[PM QR A4 Print] Gagal mencatat log cetak:', err);
     } finally {
       setPrinting(false);
-      window.setTimeout(() => window.print(), 60);
+      window.requestAnimationFrame(() => window.print());
     }
   };
 
@@ -118,7 +118,7 @@ export const PmAssetQrA4PrintModal: React.FC<PmAssetQrA4PrintModalProps> = ({
 
   const content = (
     <div
-      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex flex-col overflow-hidden"
+      className="qr-print-portal-root fixed inset-0 z-[1050] bg-slate-900/50 dark:bg-black/75 flex flex-col overflow-hidden"
       role="dialog"
       aria-modal="true"
       aria-label={`Stiker QR A4 — ${areaSummaryLabel}`}

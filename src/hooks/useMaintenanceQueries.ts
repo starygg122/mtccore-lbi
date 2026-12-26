@@ -329,6 +329,10 @@ export interface PmHistoryRecord {
   is_quick_mode?: boolean;
   created_by_name: string;
   created_at: string;
+  edited_by?: string | null;
+  edited_by_name?: string;
+  edited_at?: string | null;
+  edit_reason?: string;
 }
 
 /**
@@ -1107,7 +1111,7 @@ export function usePmHistoriesByYear(year: number) {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
         )
         .gte('tanggal', startIso)
         .lte('tanggal', endIso)
@@ -1123,6 +1127,10 @@ export function usePmHistoriesByYear(year: number) {
           : [],
         is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+        edited_by: (r as { edited_by?: string | null }).edited_by ?? null,
+        edited_by_name: String((r as { edited_by_name?: string | null }).edited_by_name || ''),
+        edited_at: (r as { edited_at?: string | null }).edited_at ?? null,
+        edit_reason: String((r as { edit_reason?: string | null }).edit_reason || ''),
       })) as PmHistoryRecord[];
     },
   });
@@ -1136,7 +1144,7 @@ export function usePmHistories() {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at'
+          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
         )
         .order('tanggal', { ascending: false })
         .order('created_at', { ascending: false })
@@ -1150,6 +1158,10 @@ export function usePmHistories() {
           : [],
         is_quick_mode: Boolean((r as { is_quick_mode?: boolean | null }).is_quick_mode),
         detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+        edited_by: (r as { edited_by?: string | null }).edited_by ?? null,
+        edited_by_name: String((r as { edited_by_name?: string | null }).edited_by_name || ''),
+        edited_at: (r as { edited_at?: string | null }).edited_at ?? null,
+        edit_reason: String((r as { edit_reason?: string | null }).edit_reason || ''),
       })) as PmHistoryRecord[];
     },
   });
@@ -1521,6 +1533,133 @@ export function useSubmitPmExecution() {
       qc.invalidateQueries({ queryKey: ['pm_histories'] });
       qc.invalidateQueries({ queryKey: ['work_orders'] });
       qc.invalidateQueries({ queryKey: ['notifications'] });
+    },
+  });
+}
+
+async function cleanupPmStoragePhotos(rawPaths: readonly string[]): Promise<void> {
+  const safePaths = Array.from(
+    new Set(
+      rawPaths
+        .map((p) => String(p || '').trim())
+        .filter(
+          (p) =>
+            p.length > 0 &&
+            !p.includes('..') &&
+            (p.startsWith('pm-checklist/') || p.startsWith('pm/'))
+        )
+    )
+  );
+  if (safePaths.length === 0) return;
+  try {
+    const { error } = await supabase.storage.from('cmms-attachments').remove(safePaths);
+    if (error) {
+      console.warn('[PM Storage Cleanup] Sebagian foto gagal dihapus dari storage:', error.message);
+    }
+  } catch (err) {
+    console.warn('[PM Storage Cleanup] Exception saat membersihkan foto storage:', err);
+  }
+}
+
+export interface AdminUpdatePmHistoryParams {
+  history_id: string;
+  tanggal: string;
+  jam_pelaksanaan?: string;
+  shift: number;
+  pelaksana_names: string[];
+  frekuensi?: string;
+  is_quick_mode: boolean;
+  detail_cek: PmChecklistAnswer[];
+  catatan?: string;
+  edit_reason?: string;
+}
+
+export function useAdminUpdatePmHistory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: AdminUpdatePmHistoryParams) => {
+      return withUploadGuard(async () => {
+        const { data, error } = await supabase.rpc('rpc_admin_update_pm_history', {
+          p_history_id: params.history_id,
+          p_tanggal: params.tanggal,
+          p_jam_pelaksanaan: params.jam_pelaksanaan || '',
+          p_shift: params.shift,
+          p_pelaksana_names: params.pelaksana_names,
+          p_frekuensi: params.frekuensi || null,
+          p_is_quick_mode: params.is_quick_mode,
+          p_detail_cek: params.is_quick_mode ? [] : params.detail_cek,
+          p_catatan: params.catatan || '',
+          p_edit_reason: params.edit_reason || '',
+        });
+        if (error) throw error;
+
+        const res = data as {
+          record: Record<string, unknown>;
+          removed_photo_paths?: string[];
+        };
+
+        if (Array.isArray(res?.removed_photo_paths) && res.removed_photo_paths.length > 0) {
+          void cleanupPmStoragePhotos(res.removed_photo_paths);
+        }
+
+        const r = res.record;
+        const normalized: PmHistoryRecord = {
+          ...(r as unknown as PmHistoryRecord),
+          jam_pelaksanaan: String(r.jam_pelaksanaan || ''),
+          pelaksana_names: Array.isArray(r.pelaksana_names) ? (r.pelaksana_names as string[]) : [],
+          is_quick_mode: Boolean(r.is_quick_mode),
+          detail_cek: Array.isArray(r.detail_cek) ? (r.detail_cek as PmChecklistAnswer[]) : [],
+          edited_by: (r.edited_by as string | null) ?? null,
+          edited_by_name: String(r.edited_by_name || ''),
+          edited_at: (r.edited_at as string | null) ?? null,
+          edit_reason: String(r.edit_reason || ''),
+        };
+
+        return {
+          record: normalized,
+          removedPhotoPaths: Array.isArray(res?.removed_photo_paths)
+            ? res.removed_photo_paths
+            : [],
+        };
+      });
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['lbi_item_card_history'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
+    },
+  });
+}
+
+export function useAdminDeletePmHistory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (params: { history_id: string; reason?: string }) => {
+      const { data, error } = await supabase.rpc('rpc_admin_delete_pm_history', {
+        p_history_id: params.history_id,
+        p_reason: params.reason || '',
+      });
+      if (error) throw error;
+
+      const res = data as {
+        deleted_id: string;
+        history_code: string;
+        mesin: string;
+        lokasi: string;
+        tanggal: string;
+        photo_paths?: string[];
+      };
+
+      if (Array.isArray(res?.photo_paths) && res.photo_paths.length > 0) {
+        await cleanupPmStoragePhotos(res.photo_paths);
+      }
+
+      return res;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['pm_histories'] });
+      qc.invalidateQueries({ queryKey: ['lbi_item_card_history'] });
+      qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
   });
 }

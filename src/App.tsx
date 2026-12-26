@@ -24,7 +24,6 @@ import { attachZustandQueryCacheBridge, useQueryCacheStore } from './stores/useQ
 import { preloadCoreModulesOnIdle } from './lib/modulePreloader';
 import { ThemeSwitcher } from './components/ui/ThemeSwitcher';
 import { ImageLightbox } from './components/ui/ImageLightbox';
-import { useGlobalPrintLightModeGuard } from './components/ui/PrintHeader';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { AccountMenu } from './components/auth/AccountMenu';
 import { NotificationBell } from './components/notifications/NotificationBell';
@@ -378,7 +377,6 @@ function readInitialQrRoute(): { active: boolean; machineCode: string } {
 
 const WorkspaceShell: React.FC = () => {
   useThemeSystemListener();
-  useGlobalPrintLightModeGuard();
   useUploadBeforeUnloadGuard();
   const qc = useQueryClient();
 

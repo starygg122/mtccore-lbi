@@ -5,7 +5,8 @@ import { formatShortDateId } from '../../utils/pmScheduleEngine';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
-import { useTogglePmItemsEnabled } from '../../hooks/useMaintenanceQueries';
+import { useTogglePmItemsEnabled, type PmHistoryRecord } from '../../hooks/useMaintenanceQueries';
+import { formatPmEditedAuditLine } from '../../utils/pmExecutionReportPdf';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -21,6 +22,9 @@ interface PmMachineCardModalProps {
   onInputPm: (data: PmMachineCardData) => void;
   onEditMachinePlan: (data: PmMachineCardData) => void;
   onOpenCmmsCard: (assetId: string) => void;
+  onOpenHistoryReport?: (record: PmHistoryRecord) => void;
+  onEditHistory?: (record: PmHistoryRecord) => void;
+  onDeleteHistory?: (record: PmHistoryRecord) => void;
 }
 
 function getPlanStatusTone(status: PmPlanRowStatus): 'normal' | 'kritis' | 'info' | 'neutral' {
@@ -58,6 +62,9 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
   onInputPm,
   onEditMachinePlan,
   onOpenCmmsCard,
+  onOpenHistoryReport,
+  onEditHistory,
+  onDeleteHistory,
 }) => {
   const currentUser = useTabStore((s) => s.currentUser);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
@@ -118,7 +125,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[105] bg-slate-900/45 dark:bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+      className="print:hidden no-print fixed inset-0 z-[105] bg-slate-900/50 dark:bg-black/75 flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Kartu PM ${data.asset.asset_name}`}
@@ -405,13 +412,26 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                       <th className="text-center font-medium px-3 py-2">Shift</th>
                       <th className="text-left font-medium px-3 py-2">Teknisi</th>
                       <th className="text-center font-medium px-3 py-2">Hasil</th>
+                      {(onOpenHistoryReport || (isAdminLevel && (onEditHistory || onDeleteHistory))) && (
+                        <th className="text-center font-medium px-3 py-2">Aksi</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
-                    {data.recentHistories.map((h) => (
+                    {data.recentHistories.map((h) => {
+                      const auditLine = formatPmEditedAuditLine(h.editedByName, h.editedAt);
+                      return (
                       <tr key={h.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
                         <td className="px-3 py-2 font-mono text-[#0f172a] dark:text-[#f8fafc] tabular-nums whitespace-nowrap">
                           {formatShortDateId(h.tanggal)}
+                          {auditLine && (
+                            <span
+                              title={auditLine}
+                              className="block font-sans text-[10px] text-sky-700 dark:text-sky-300 mt-0.5 truncate max-w-[140px]"
+                            >
+                              Diedit: {h.editedByName}
+                            </span>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{h.frekuensi}</td>
                         <td className="px-3 py-2 text-center text-[#475569] dark:text-slate-400 tabular-nums">
@@ -440,8 +460,46 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                             </span>
                           )}
                         </td>
+                        {(onOpenHistoryReport || (isAdminLevel && (onEditHistory || onDeleteHistory))) && (
+                          <td className="px-2.5 py-2 text-center whitespace-nowrap">
+                            <div className="inline-flex items-center justify-center gap-1">
+                              {onOpenHistoryReport && h.record.status !== 'DRAFT' && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenHistoryReport(h.record)}
+                                  title="Cetak / Export PDF / Share WA"
+                                  className="px-2 py-1 rounded-md bg-white dark:bg-[#0b1220] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <FlaticonIcon name="print" variant="sr" size="xs" />
+                                  <span>PDF</span>
+                                </button>
+                              )}
+                              {isAdminLevel && onEditHistory && (
+                                <button
+                                  type="button"
+                                  onClick={() => onEditHistory(h.record)}
+                                  title={`Edit ${h.historyCode}`}
+                                  className="p-1.5 rounded-md bg-white dark:bg-[#0b1220] border border-slate-300 dark:border-slate-700 text-sky-700 dark:text-sky-300 hover:border-sky-400 cursor-pointer"
+                                >
+                                  <FlaticonIcon name="edit" size="xs" />
+                                </button>
+                              )}
+                              {isAdminLevel && onDeleteHistory && (
+                                <button
+                                  type="button"
+                                  onClick={() => onDeleteHistory(h.record)}
+                                  title={`Hapus ${h.historyCode}`}
+                                  className="p-1.5 rounded-md bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 cursor-pointer"
+                                >
+                                  <FlaticonIcon name="trash" size="xs" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -114,6 +114,10 @@
     background-image: none !important;
   }
 
+  body:not(.printing-qr-sheet) section[data-tab-active="true"] [class*="dark:border-"] {
+    border-color: #cbd5e1 !important;
+  }
+
   body:not(.printing-qr-sheet) section[data-tab-active="true"] {
     color: #000000 !important;
   }

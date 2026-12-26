@@ -41,8 +41,12 @@ import { PmMasterSettingsView } from './PmMasterSettingsView';
 import { PmQrMonitoringView } from './PmQrMonitoringView';
 import { PmExecutionReportModal } from './PmExecutionReportModal';
 import {
+  PmHistoryDeleteConfirmModal,
+  PmHistoryEditModal,
+} from './PmHistoryAdminModals';
+import {
   buildPmReportPayloadFromHistory,
-  type PmExecutionReportPayload,
+  formatPmEditedAuditLine,
 } from '../../utils/pmExecutionReportPdf';
 
 interface Props {
@@ -130,8 +134,9 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [revTglBaru, setRevTglBaru] = useState(() => todayIso);
   const [revAlasan, setRevAlasan] = useState('');
   const [revModalOpen, setRevModalOpen] = useState(false);
-  const [reportModalPayload, setReportModalPayload] =
-    useState<PmExecutionReportPayload | null>(null);
+  const [reportHistory, setReportHistory] = useState<PmHistoryRecord | null>(null);
+  const [editTargetHistory, setEditTargetHistory] = useState<PmHistoryRecord | null>(null);
+  const [deleteTargetHistory, setDeleteTargetHistory] = useState<PmHistoryRecord | null>(null);
 
   const assetByIdMap = useMemo(() => {
     const map = new Map<string, (typeof masterAssetsFull)[number]>();
@@ -228,10 +233,27 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const qrPerm = pmPerm.getSubPerm('qr_monitoring');
   const revisionPerm = pmPerm.getSubPerm('revision');
   const masterPerm = pmPerm.getSubPerm('master_settings');
+  const historyPerm = pmPerm.getSubPerm('history');
+  const canEditHistory = canManage && historyPerm.edit;
+  const canDeleteHistory = canManage && historyPerm.delete;
+
+  const activeReportHistory = useMemo(() => {
+    if (!reportHistory) return null;
+    return histories.find((h) => h.id === reportHistory.id) || reportHistory;
+  }, [reportHistory, histories]);
+
+  const reportModalPayload = useMemo(
+    () =>
+      activeReportHistory
+        ? buildPmReportPayloadFromHistory(activeReportHistory, masterAssetsFull)
+        : null,
+    [activeReportHistory, masterAssetsFull]
+  );
 
   const handleExportPmExcel = () => {
     const rows = histories.map((h) => {
       const disp = resolveHistoryDisplay(h);
+      const auditText = formatPmEditedAuditLine(h.edited_by_name, h.edited_at) || '-';
       return {
         Kode: h.history_code,
         Tanggal: h.tanggal,
@@ -246,6 +268,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         Hasil: h.hasil,
         'No WO': h.no_wo || '-',
         Catatan: h.catatan,
+        'Audit Edit': auditText,
       };
     });
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -339,54 +362,88 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'hasil',
       header: 'Hasil / Status',
-      width: '185px',
+      width: '215px',
       sortable: true,
       sortValue: (h) => `${h.status || 'SUBMITTED'} ${h.is_quick_mode ? 'Mode Cepat' : ''} ${h.hasil || ''}`,
-      filterValue: (h) => `${h.hasil} ${h.status || ''} ${h.is_quick_mode ? 'Mode Cepat' : 'Checklist'} ${h.no_wo || ''}`,
-      render: (h) => (
-        <div className="space-y-1">
-          {h.status === 'DRAFT' && (
-            <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
-          )}
-          <div className="flex flex-wrap items-center gap-1">
-            <StatusBadge
-              tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
-              dot
-              label={h.hasil}
-            />
-            {h.is_quick_mode && <StatusBadge tone="info" icon={false} label="Mode Cepat" />}
-          </div>
-          {h.no_wo && (
-            <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300">WO: {h.no_wo}</span>
-          )}
-          {!canManage &&
-            h.status === 'DRAFT' &&
-            (h.shift_code || shiftNumberToCode(h.shift)) !== sessionShiftCode && (
-              <span className="block text-[10px] text-[#475569] dark:text-slate-400">Read-Only (Shift Lain)</span>
+      filterValue: (h) => `${h.hasil} ${h.status || ''} ${h.is_quick_mode ? 'Mode Cepat' : 'Checklist'} ${h.no_wo || ''} ${h.edited_by_name || ''}`,
+      render: (h) => {
+        const auditLine = formatPmEditedAuditLine(h.edited_by_name, h.edited_at);
+        return (
+          <div className="space-y-1">
+            {h.status === 'DRAFT' && (
+              <StatusBadge tone="waspada" dot label="DRAFT (Belum Lengkap)" />
             )}
-        </div>
-      ),
+            <div className="flex flex-wrap items-center gap-1">
+              <StatusBadge
+                tone={h.hasil === 'Normal' ? 'normal' : 'kritis'}
+                dot
+                label={h.hasil}
+              />
+              {h.is_quick_mode && <StatusBadge tone="info" icon={false} label="Mode Cepat" />}
+            </div>
+            {h.no_wo && (
+              <span className="block font-mono text-[10px] text-amber-800 dark:text-amber-300">WO: {h.no_wo}</span>
+            )}
+            {auditLine && (
+              <span
+                title={auditLine}
+                className="block text-[10px] text-sky-700 dark:text-sky-300 leading-tight truncate max-w-[195px]"
+              >
+                {auditLine}
+              </span>
+            )}
+            {!canManage &&
+              h.status === 'DRAFT' &&
+              (h.shift_code || shiftNumberToCode(h.shift)) !== sessionShiftCode && (
+                <span className="block text-[10px] text-[#475569] dark:text-slate-400">Read-Only (Shift Lain)</span>
+              )}
+          </div>
+        );
+      },
     },
     {
       key: 'aksi_pdf',
-      header: 'Laporan / WA',
-      width: '135px',
+      header: canEditHistory || canDeleteHistory ? 'Aksi & Laporan' : 'Laporan / WA',
+      width: canEditHistory || canDeleteHistory ? '215px' : '135px',
       align: 'center',
-      render: (h) =>
-        h.status === 'DRAFT' ? (
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">Draft</span>
-        ) : (
-          <button
-            type="button"
-            onClick={() =>
-              setReportModalPayload(buildPmReportPayloadFromHistory(h, masterAssetsFull))
-            }
-            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-semibold cursor-pointer"
-          >
-            <FlaticonIcon name="print" variant="sr" size="xs" />
-            <span>PDF / WA</span>
-          </button>
-        ),
+      render: (h) => (
+        <div className="inline-flex items-center justify-center gap-1.5">
+          {h.status === 'DRAFT' ? (
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Draft</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setReportHistory(h)}
+              className="luxury-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-[11px] font-semibold cursor-pointer"
+            >
+              <FlaticonIcon name="print" variant="sr" size="xs" />
+              <span>PDF / WA</span>
+            </button>
+          )}
+          {canEditHistory && (
+            <button
+              type="button"
+              onClick={() => setEditTargetHistory(h)}
+              title={`Edit History PM ${h.history_code}`}
+              className="luxury-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 border border-sky-300 dark:border-sky-500/40 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-500/25 text-[11px] font-semibold cursor-pointer"
+            >
+              <FlaticonIcon name="edit" size="xs" />
+              <span>Edit</span>
+            </button>
+          )}
+          {canDeleteHistory && (
+            <button
+              type="button"
+              onClick={() => setDeleteTargetHistory(h)}
+              title={`Hapus History PM ${h.history_code}`}
+              className="luxury-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer"
+            >
+              <FlaticonIcon name="trash" size="xs" />
+              <span>Hapus</span>
+            </button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -836,9 +893,54 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
 
       <PmExecutionReportModal
         open={Boolean(reportModalPayload)}
-        onClose={() => setReportModalPayload(null)}
+        onClose={() => setReportHistory(null)}
         payload={reportModalPayload}
+        onEditHistory={
+          canEditHistory && activeReportHistory
+            ? () => setEditTargetHistory(activeReportHistory)
+            : undefined
+        }
+        onDeleteHistory={
+          canDeleteHistory && activeReportHistory
+            ? () => setDeleteTargetHistory(activeReportHistory)
+            : undefined
+        }
       />
+
+      {canEditHistory && (
+        <PmHistoryEditModal
+          open={Boolean(editTargetHistory)}
+          history={editTargetHistory}
+          assets={masterAssetsFull}
+          plans={plans}
+          templates={templates}
+          onClose={() => setEditTargetHistory(null)}
+          onSaved={(updated) => {
+            if (reportHistory && reportHistory.id === updated.id) {
+              setReportHistory(updated);
+            }
+          }}
+        />
+      )}
+
+      {canDeleteHistory && (
+        <PmHistoryDeleteConfirmModal
+          open={Boolean(deleteTargetHistory)}
+          history={deleteTargetHistory}
+          machineDisplayName={
+            deleteTargetHistory ? resolveHistoryDisplay(deleteTargetHistory).mesin : undefined
+          }
+          lokasiDisplayName={
+            deleteTargetHistory ? resolveHistoryDisplay(deleteTargetHistory).lokasi : undefined
+          }
+          onClose={() => setDeleteTargetHistory(null)}
+          onDeleted={(deletedId) => {
+            if (reportHistory && reportHistory.id === deletedId) {
+              setReportHistory(null);
+            }
+          }}
+        />
+      )}
     </div>
   );
 };
