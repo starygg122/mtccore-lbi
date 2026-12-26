@@ -47,6 +47,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
 import { useTabStore } from '../../stores/useTabStore';
 import { PmAssetPlanEditorModal } from './PmAssetPlanEditorModal';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import { PmMachineCardModal } from './PmMachineCardModal';
 import { PmMonthlyPrintModal } from './PmMonthlyPrintModal';
 import { PmQrMonitorFormModal } from './PmQrMonitorFormModal';
@@ -2140,7 +2141,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                             .map((fp) => `${fp.frekuensi}: ${fp.done}/${fp.planned}`)
                             .join(' | ')
                         : row.hasActivePlan
-                          ? 'Tidak ada jadwal jatuh pada bulan ini'
+                          ? `Plan aktif (${row.activeFrequencies.join(', ')}) — tidak jatuh pada bulan ini`
                           : 'Belum ada plan PM';
 
                     const fullNameTooltip = [
@@ -2658,10 +2659,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 flex items-center justify-between gap-2"
                       >
                         <div>
-                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                            {pr.frekuensi}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <PmFrequencyBadge frekuensi={pr.frekuensi} showShortCode />
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                             Jendela {formatShortDateId(pr.windowStartIso)} –{' '}
                             {formatShortDateId(pr.windowEndIso)}
                           </p>
@@ -2854,10 +2853,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         className="bg-slate-100 dark:bg-[#1e293b] rounded-xl border border-slate-200 dark:border-slate-700/60 p-3 flex items-center justify-between gap-2"
                       >
                         <div>
-                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                            {pr.frekuensi}
-                          </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <PmFrequencyBadge frekuensi={pr.frekuensi} showShortCode />
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                             Jendela: {formatShortDateId(pr.windowStartIso)} –{' '}
                             {formatShortDateId(pr.windowEndIso)}
                           </p>
@@ -3065,6 +3062,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         allPlans={plans}
         templates={templates}
         canManage={canManage}
+        activeYear={selectedYear}
+        activeMonth={selectedMonth}
+        refDateIso={refDateIso}
         onClose={() => setEditPlanAsset(null)}
         onOpenCmmsCard={onOpenCmmsCard}
         onOpenMasterChecklist={onOpenMasterChecklist}

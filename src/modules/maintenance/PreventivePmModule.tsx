@@ -23,6 +23,11 @@ import {
 import { useActiveShiftPmAlerts } from '../../hooks/useActiveShiftPmAlerts';
 import { usePmQrMonitors } from '../../hooks/usePmQrQueries';
 import { getFrequencyRank } from '../../utils/pmNaturalSort';
+import {
+  PM_FREQUENCY_LIST,
+  normalizePmFrequency,
+} from '../../constants/pmFrequencies';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondarySidebar';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -61,16 +66,7 @@ type PmSecView =
   | 'revision'
   | 'master_settings';
 
-const FREQUENCIES: PmFrequency[] = [
-  'Harian',
-  'Mingguan',
-  '2 Mingguan',
-  'Bulanan',
-  '2 Bulanan',
-  '3 Bulanan',
-  '6 Bulanan',
-  'Tahunan',
-];
+const FREQUENCIES: readonly PmFrequency[] = PM_FREQUENCY_LIST;
 
 export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const {
@@ -261,7 +257,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         Periode: h.masuk_periode,
         Lokasi: disp.lokasi,
         Mesin: disp.mesin,
-        Frekuensi: h.frekuensi,
+        Frekuensi: normalizePmFrequency(h.frekuensi, h.catatan),
         Shift: `Shift ${h.shift}`,
         Teknisi: formatPmHistoryTechnicians(h, '-'),
         Mode: h.is_quick_mode ? 'Mode Cepat' : 'Checklist Lengkap',
@@ -311,12 +307,12 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     {
       key: 'frekuensi',
       header: 'Frekuensi',
-      width: '110px',
+      width: '125px',
       align: 'center',
       sortable: true,
-      sortValue: (h) => getFrequencyRank(h.frekuensi),
-      filterValue: (h) => h.frekuensi || '',
-      render: (h) => <StatusBadge tone="gold" icon={false} label={h.frekuensi || '—'} />,
+      sortValue: (h) => getFrequencyRank(normalizePmFrequency(h.frekuensi, h.catatan)),
+      filterValue: (h) => normalizePmFrequency(h.frekuensi, h.catatan),
+      render: (h) => <PmFrequencyBadge frekuensi={h.frekuensi} catatan={h.catatan} showShortCode />,
     },
     {
       key: 'mesin',

@@ -4,6 +4,7 @@ import type {
   PmMonthlyMatrixResult,
 } from './pmScheduleEngine';
 import { MONTH_NAMES_ID } from './pmScheduleEngine';
+import { getPmFrequencyMeta } from '../constants/pmFrequencies';
 
 // ============================================================================
 // Official Master Preventive Schedule Export Helper
@@ -306,20 +307,25 @@ export function exportPmScheduleCsv(params: PmCsvExportParams): void {
   );
 
   const headers = includeCategoryColumn
-    ? ['Kategori', 'Area', 'No', 'Nama Mesin', ...dayHeaders]
-    : ['Area', 'No', 'Nama Mesin', ...dayHeaders];
+    ? ['Kategori', 'Area', 'No', 'Nama Mesin', 'Frekuensi', ...dayHeaders]
+    : ['Area', 'No', 'Nama Mesin', 'Frekuensi', ...dayHeaders];
 
   const bodyRows: Array<Array<string | number>> = matrix.rows.map((row, idx) => {
+    const freqLabel =
+      row.activeFrequencies.length > 0
+        ? row.activeFrequencies.map((f) => getPmFrequencyMeta(f).label).join(' / ')
+        : '-';
     const base = [
       resolveRowAreaLabel(row),
       idx + 1,
       row.asset.asset_name,
+      freqLabel,
       ...matrix.days.map((d) => row.cells[d.day]?.code || ''),
     ];
     return includeCategoryColumn ? [row.asset.lokasi || 'Umum', ...base] : base;
   });
 
-  const leadBlank = includeCategoryColumn ? ['', '', ''] : ['', ''];
+  const leadBlank = includeCategoryColumn ? ['', '', '', ''] : ['', '', ''];
   const footerPlanRow: Array<string | number> = [
     ...leadBlank,
     isPlanOnly ? 'Total Rencana (P)' : 'Total Rencana (P + PD + !)',

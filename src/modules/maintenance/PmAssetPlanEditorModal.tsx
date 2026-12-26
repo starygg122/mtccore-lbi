@@ -13,34 +13,28 @@ import {
   resolveEffectiveFrequency,
   type CanonicalPmFrequency,
 } from '../../utils/pmScheduleEngine';
+import {
+  PM_FREQUENCY_LIST,
+  PM_FREQUENCY_SORT_ORDER,
+  getActiveCycleMonthsPreview,
+  getNearestScheduleSummary,
+  isMultiMonthFrequency,
+  parseAnchorYearMonth,
+  resolveSmartMulaiPlanOnFreqChange,
+} from '../../constants/pmFrequencies';
+import { useServerTime } from '../../hooks/useServerTime';
+import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { filterChecklistTemplatesForSchedule } from '../../utils/pmChecklistMatching';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
+import { PmMultiMonthCyclePreview } from '../../components/maintenance/PmMultiMonthCyclePreview';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
-const FULL_FREQUENCIES: CanonicalPmFrequency[] = [
-  'Harian',
-  'Mingguan',
-  '2 Mingguan',
-  'Bulanan',
-  '2 Bulanan',
-  '3 Bulanan',
-  '6 Bulanan',
-  'Tahunan',
-];
-
-const FREQ_ORDER: Record<CanonicalPmFrequency, number> = {
-  Harian: 1,
-  Mingguan: 2,
-  '2 Mingguan': 3,
-  Bulanan: 4,
-  '2 Bulanan': 5,
-  '3 Bulanan': 6,
-  '6 Bulanan': 7,
-  Tahunan: 8,
-};
+const FULL_FREQUENCIES: readonly CanonicalPmFrequency[] = PM_FREQUENCY_LIST;
+const FREQ_ORDER: Record<CanonicalPmFrequency, number> = PM_FREQUENCY_SORT_ORDER;
 
 const HARI_OPTIONS = [
   'Bebas',
@@ -61,6 +55,10 @@ interface PmAssetPlanEditorModalProps {
   allPlans: PmPlanRecord[];
   templates?: PmChecklistTemplate[];
   canManage: boolean;
+  /** Tahun & bulan yang sedang aktif di layar Jadwal Bulanan (default bulan WIB berjalan) */
+  activeYear?: number;
+  activeMonth?: number;
+  refDateIso?: string;
   onClose: () => void;
   onOpenCmmsCard: (assetId: string) => void;
   onOpenMasterChecklist?: (target: {
@@ -108,6 +106,9 @@ export const PmAssetPlanEditorModal: React.FC<PmAssetPlanEditorModalProps> = ({
   allPlans,
   templates = [],
   canManage,
+  activeYear,
+  activeMonth,
+  refDateIso,
   onClose,
   onOpenCmmsCard,
   onOpenMasterChecklist,
@@ -120,6 +121,9 @@ export const PmAssetPlanEditorModal: React.FC<PmAssetPlanEditorModalProps> = ({
       asset={asset}
       allPlans={allPlans}
       templates={templates}
+      activeYear={activeYear}
+      activeMonth={activeMonth}
+      refDateIso={refDateIso}
       onClose={onClose}
       onOpenCmmsCard={onOpenCmmsCard}
       onOpenMasterChecklist={onOpenMasterChecklist}
@@ -131,6 +135,9 @@ interface PmAssetPlanEditorModalInnerProps {
   asset: MasterAssetFull;
   allPlans: PmPlanRecord[];
   templates: PmChecklistTemplate[];
+  activeYear?: number;
+  activeMonth?: number;
+  refDateIso?: string;
   onClose: () => void;
   onOpenCmmsCard: (assetId: string) => void;
   onOpenMasterChecklist?: (target: {
@@ -145,12 +152,23 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   asset,
   allPlans,
   templates,
+  activeYear,
+  activeMonth,
+  refDateIso,
   onClose,
   onOpenCmmsCard,
   onOpenMasterChecklist,
 }) => {
+  const { wibDate } = useServerTime(60_000);
+  const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const savePlanMutation = useSavePmPlan();
   const deletePlanMutation = useDeletePmPlan();
+
+  const resolvedRefIso = refDateIso || wibDate || '2026-12-01';
+  const parsedRef = parseAnchorYearMonth(resolvedRefIso) || { year: 2026, month: 12, day: 1 };
+  const resolvedActiveYear = activeYear ?? parsedRef.year;
+  const resolvedActiveMonth = activeMonth ?? parsedRef.month;
+  const activeMonthFirstIso = `${resolvedActiveYear}-${String(resolvedActiveMonth).padStart(2, '0')}-01`;
 
   // State inline edit untuk plan aktif / nonaktif yang dipilih
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
@@ -158,6 +176,8 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   const [showInactive, setShowInactive] = useState(false);
 
   // State form tambah frekuensi baru
+  const [editMulaiTouched, setEditMulaiTouched] = useState(false);
+  const [newMulaiTouched, setNewMulaiTouched] = useState(false);
   const [newPlanFreq, setNewPlanFreq] = useState<CanonicalPmFrequency>('Bulanan');
   const [newPlanHari, setNewPlanHari] = useState<string>('Bebas');
   const [newPlanMulai, setNewPlanMulai] = useState<string>('');
@@ -206,6 +226,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   const startEditingPlan = (p: PmPlanRecord) => {
     const effFreq = resolveEffectiveFrequency(p.frekuensi, p.catatan);
     setEditingPlanId(p.id);
+    setEditMulaiTouched(false);
     setEditDraft({
       frekuensi: effFreq,
       hariPelaksanaan: p.hari_pelaksanaan?.trim() || 'Bebas',
@@ -221,6 +242,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   const cancelEditing = () => {
     setEditingPlanId(null);
     setEditDraft(null);
+    setEditMulaiTouched(false);
   };
 
   // Cek konflik duplikasi frekuensi aktif pada jendela tanggal bertumpuk
@@ -265,6 +287,11 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
     }
 
     const oldFreq = resolveEffectiveFrequency(plan.frekuensi, plan.catatan);
+    // Pastikan plan frekuensi >= 2 Bulanan yang belum punya tanggal mulai otomatis memakai bulan aktif saat ini
+    const finalMulaiPlan =
+      editDraft.mulaiPlan ||
+      (isMultiMonthFrequency(editDraft.frekuensi) ? activeMonthFirstIso : null);
+
     try {
       await savePlanMutation.mutateAsync({
         id: plan.id,
@@ -273,7 +300,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
         mesin: asset.asset_name,
         frekuensi: editDraft.frekuensi as PmFrequency,
         hari_pelaksanaan: editDraft.hariPelaksanaan || 'Bebas',
-        mulai_plan: editDraft.mulaiPlan || null,
+        mulai_plan: finalMulaiPlan,
         akhir_plan: editDraft.akhirPlan || null,
         catatan: stripLegacyFrequencyTag(editDraft.catatan),
         wajib_foto: editDraft.wajibFoto,
@@ -281,13 +308,26 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
       });
       setEditingPlanId(null);
       setEditDraft(null);
+      setEditMulaiTouched(false);
+      const nearestLabel = getNearestScheduleSummary({
+        frekuensi: editDraft.frekuensi,
+        mulaiPlanIso: finalMulaiPlan,
+        refDateIso: activeMonthFirstIso,
+      });
+      const anchorMonthNum =
+        parseAnchorYearMonth(finalMulaiPlan)?.month ?? resolvedActiveMonth;
+      const cycleText = isMultiMonthFrequency(editDraft.frekuensi)
+        ? ` · Aktif: ${getActiveCycleMonthsPreview(editDraft.frekuensi, anchorMonthNum).formatted}`
+        : '';
+      const successMsg =
+        oldFreq !== editDraft.frekuensi
+          ? `Plan ${plan.plan_code} diubah (${oldFreq} → ${editDraft.frekuensi}) · Jadwal terdekat: ${nearestLabel}${cycleText}`
+          : `Plan ${plan.plan_code} (${editDraft.frekuensi}) diperbarui · Jadwal terdekat: ${nearestLabel}`;
       setFeedback({
         tone: 'success',
-        message:
-          oldFreq !== editDraft.frekuensi
-            ? `Plan ${plan.plan_code} diperbarui (${oldFreq} → ${editDraft.frekuensi}). Jadwal matriks diperbarui otomatis.`
-            : `Plan ${plan.plan_code} (${editDraft.frekuensi}) berhasil diperbarui.`,
+        message: successMsg,
       });
+      showRealtimeToast(successMsg, 'success', 4200);
     } catch (err: unknown) {
       setFeedback({
         tone: 'error',
@@ -368,6 +408,8 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   const handleAddPlanForAsset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (addDateInvalid || addConflict) return;
+    const finalMulaiPlan =
+      newPlanMulai || (isMultiMonthFrequency(newPlanFreq) ? activeMonthFirstIso : null);
     try {
       const created = await savePlanMutation.mutateAsync({
         asset_id: asset.id,
@@ -375,19 +417,27 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
         mesin: asset.asset_name,
         frekuensi: newPlanFreq as PmFrequency,
         hari_pelaksanaan: newPlanHari || 'Bebas',
-        mulai_plan: newPlanMulai || null,
+        mulai_plan: finalMulaiPlan,
         akhir_plan: newPlanAkhir || null,
         catatan: stripLegacyFrequencyTag(newPlanCatatan),
         wajib_foto: newPlanWajibFoto,
         is_active: true,
       });
+      const nearestLabel = getNearestScheduleSummary({
+        frekuensi: newPlanFreq,
+        mulaiPlanIso: finalMulaiPlan,
+        refDateIso: activeMonthFirstIso,
+      });
       setNewPlanCatatan('');
       setNewPlanMulai('');
       setNewPlanAkhir('');
+      setNewMulaiTouched(false);
+      const msg = `Plan baru ${created?.plan_code || ''} (${newPlanFreq}) ditambahkan · Jadwal terdekat: ${nearestLabel}`;
       setFeedback({
         tone: 'success',
-        message: `Plan baru ${created?.plan_code || ''} (${newPlanFreq}) berhasil ditambahkan.`,
+        message: msg,
       });
+      showRealtimeToast(msg, 'success', 4000);
     } catch (err: unknown) {
       setFeedback({
         tone: 'error',
@@ -456,11 +506,20 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               </label>
               <SearchableSelect
                 value={editDraft.frekuensi}
-                onChange={(val) =>
-                  setEditDraft((prev) =>
-                    prev ? { ...prev, frekuensi: val as CanonicalPmFrequency } : prev
-                  )
-                }
+                onChange={(val) => {
+                  const nextFreq = val as CanonicalPmFrequency;
+                  setEditDraft((prev) => {
+                    if (!prev) return prev;
+                    const smartAnchor = resolveSmartMulaiPlanOnFreqChange({
+                      nextFreq,
+                      currentMulaiPlan: prev.mulaiPlan,
+                      activeYear: resolvedActiveYear,
+                      activeMonth: resolvedActiveMonth,
+                      isUserCustomAnchor: editMulaiTouched,
+                    });
+                    return { ...prev, frekuensi: nextFreq, mulaiPlan: smartAnchor };
+                  });
+                }}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               >
                 {FULL_FREQUENCIES.map((f) => (
@@ -499,14 +558,17 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
-                  Mulai Plan (Opsional)
+                  {isMultiMonthFrequency(editDraft.frekuensi)
+                    ? 'Bulan Mulai / Tanggal Acuan'
+                    : 'Mulai Plan (Opsional)'}
                 </label>
                 {editDraft.mulaiPlan && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setEditDraft((prev) => (prev ? { ...prev, mulaiPlan: '' } : prev))
-                    }
+                    onClick={() => {
+                      setEditMulaiTouched(false);
+                      setEditDraft((prev) => (prev ? { ...prev, mulaiPlan: '' } : prev));
+                    }}
                     className="text-[10px] text-slate-500 hover:text-rose-600 dark:hover:text-rose-300 cursor-pointer"
                   >
                     Kosongkan
@@ -516,9 +578,10 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               <input
                 type="date"
                 value={editDraft.mulaiPlan}
-                onChange={(e) =>
-                  setEditDraft((prev) => (prev ? { ...prev, mulaiPlan: e.target.value } : prev))
-                }
+                onChange={(e) => {
+                  setEditMulaiTouched(Boolean(e.target.value));
+                  setEditDraft((prev) => (prev ? { ...prev, mulaiPlan: e.target.value } : prev));
+                }}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               />
             </div>
@@ -549,6 +612,17 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               />
             </div>
           </div>
+
+          <PmMultiMonthCyclePreview
+            frekuensi={editDraft.frekuensi}
+            mulaiPlanIso={editDraft.mulaiPlan || null}
+            activeYear={resolvedActiveYear}
+            activeMonth={resolvedActiveMonth}
+            onChangeMulaiPlan={(nextIso) => {
+              setEditMulaiTouched(true);
+              setEditDraft((prev) => (prev ? { ...prev, mulaiPlan: nextIso } : prev));
+            }}
+          />
 
           <div>
             <label className="block text-[11px] font-medium text-[#475569] dark:text-slate-400 mb-1">
@@ -685,9 +759,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
       >
         <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-semibold text-amber-700 dark:text-amber-300">
-              {effFreq}
-            </span>
+            <PmFrequencyBadge frekuensi={effFreq} showShortCode />
             <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
               {p.plan_code}
             </span>
@@ -925,7 +997,19 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               </label>
               <SearchableSelect
                 value={newPlanFreq}
-                onChange={(val) => setNewPlanFreq(val as CanonicalPmFrequency)}
+                onChange={(val) => {
+                  const nextFreq = val as CanonicalPmFrequency;
+                  setNewPlanFreq(nextFreq);
+                  setNewPlanMulai((prev) =>
+                    resolveSmartMulaiPlanOnFreqChange({
+                      nextFreq,
+                      currentMulaiPlan: prev,
+                      activeYear: resolvedActiveYear,
+                      activeMonth: resolvedActiveMonth,
+                      isUserCustomAnchor: newMulaiTouched,
+                    })
+                  );
+                }}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               >
                 {FULL_FREQUENCIES.map((f) => (
@@ -956,12 +1040,17 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">
-                Mulai Plan (Opsional)
+                {isMultiMonthFrequency(newPlanFreq)
+                  ? 'Bulan Mulai / Tanggal Acuan'
+                  : 'Mulai Plan (Opsional)'}
               </label>
               <input
                 type="date"
                 value={newPlanMulai}
-                onChange={(e) => setNewPlanMulai(e.target.value)}
+                onChange={(e) => {
+                  setNewMulaiTouched(Boolean(e.target.value));
+                  setNewPlanMulai(e.target.value);
+                }}
                 className="luxury-input w-full px-2.5 py-2 rounded-xl text-xs"
               />
             </div>
@@ -977,6 +1066,17 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               />
             </div>
           </div>
+
+          <PmMultiMonthCyclePreview
+            frekuensi={newPlanFreq}
+            mulaiPlanIso={newPlanMulai || null}
+            activeYear={resolvedActiveYear}
+            activeMonth={resolvedActiveMonth}
+            onChangeMulaiPlan={(nextIso) => {
+              setNewMulaiTouched(true);
+              setNewPlanMulai(nextIso);
+            }}
+          />
 
           <div>
             <label className="block text-[11px] text-[#475569] dark:text-slate-400 mb-1">

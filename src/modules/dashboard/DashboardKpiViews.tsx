@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { PmHistoryRecord, PmPlanRecord, WorkOrderV4 } from '../../hooks/useMaintenanceQueries';
+import { PM_FREQUENCIES, normalizePmFrequency } from '../../constants/pmFrequencies';
 import {
   useSyncMissedOutstandings,
   useTechnicianKpiEvents,
@@ -355,12 +356,14 @@ export const DashboardPmView: React.FC<{
   }, [activePlans, executedPlanIds]);
 
   const byFreq = useMemo(() => {
-    const freqs = ['Harian', 'Mingguan', 'Bulanan', 'Triwulan', 'Tahunan'] as const;
-    return freqs.map((f) => {
-      const list = activePlans.filter((p) => p.frekuensi === f);
+    return PM_FREQUENCIES.map((meta) => {
+      const list = activePlans.filter(
+        (p) => normalizePmFrequency(p.frekuensi, p.catatan) === meta.value
+      );
       const done = list.filter((p) => executedPlanIds.has(p.id)).length;
       return {
-        frekuensi: f,
+        frekuensi: meta.label,
+        shortCode: meta.shortCode,
         total: list.length,
         done,
         pending: list.length - done,
@@ -386,7 +389,9 @@ export const DashboardPmView: React.FC<{
   const activeArea =
     selectedAreaIdx !== null ? byArea[selectedAreaIdx] ?? null : byArea[0] ?? null;
   const activeFreq =
-    selectedFreqIdx !== null ? byFreq[selectedFreqIdx] ?? null : byFreq[2] ?? null;
+    selectedFreqIdx !== null
+      ? byFreq[selectedFreqIdx] ?? null
+      : byFreq.find((f) => f.total > 0) ?? byFreq[3] ?? byFreq[0] ?? null;
   const activeTrend =
     monthlyTrend[selectedTrendIdx ?? Math.max(0, monthlyTrend.length - 1)] ?? null;
 
@@ -497,7 +502,7 @@ export const DashboardPmView: React.FC<{
             )}
           </div>
           <InteractiveBarChart
-            categories={byFreq.map((f) => f.frekuensi)}
+            categories={byFreq.map((f) => f.shortCode)}
             series={[
               { key: 'total', label: 'Target', color: '#D4AF37', values: byFreq.map((f) => f.total) },
               { key: 'done', label: 'Terealisasi', color: '#10B981', values: byFreq.map((f) => f.done) },

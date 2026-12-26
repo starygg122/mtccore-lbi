@@ -13,6 +13,18 @@ import {
 } from '../../hooks/useMaintenanceQueries';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { resolveEffectiveFrequency } from '../../utils/pmScheduleEngine';
+import {
+  PM_FREQUENCY_LIST,
+  getActiveCycleMonthsPreview,
+  getNearestScheduleSummary,
+  isMultiMonthFrequency,
+  normalizePmFrequency,
+  parseAnchorYearMonth,
+  resolveSmartMulaiPlanOnFreqChange,
+  type PmCanonicalFrequency,
+} from '../../constants/pmFrequencies';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
+import { PmMultiMonthCyclePreview } from '../../components/maintenance/PmMultiMonthCyclePreview';
 import { useTabStore } from '../../stores/useTabStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
@@ -62,16 +74,7 @@ interface PmMasterSettingsViewProps {
 
 type MasterSubTab = 'plans' | 'qr_a4' | 'templates';
 
-const FULL_FREQUENCIES: PmFrequency[] = [
-  'Harian',
-  'Mingguan',
-  '2 Mingguan',
-  'Bulanan',
-  '2 Bulanan',
-  '3 Bulanan',
-  '6 Bulanan',
-  'Tahunan',
-];
+const FULL_FREQUENCIES: readonly PmCanonicalFrequency[] = PM_FREQUENCY_LIST;
 
 const HARI_OPTIONS = [
   'Bebas',
@@ -103,6 +106,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
   const canManagePlans = isAdminLevel && canOperate;
+  const parsedPeriod = parseAnchorYearMonth(`${currentPeriod}-01`) || {
+    year: 2026,
+    month: 12,
+    day: 1,
+  };
+  const activePeriodFirstIso = `${parsedPeriod.year}-${String(parsedPeriod.month).padStart(2, '0')}-01`;
 
   const [subTab, setSubTab] = useState<MasterSubTab>('plans');
   const [handledFocusNonce, setHandledFocusNonce] = useState(0);
@@ -155,6 +164,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const handlePlanSort = (key: PlanSortKey, explicitDir?: SortDirection) => {
     setPlanSort((prev) => toggleSortState(prev, key, explicitDir));
   };
+  const [planMulaiTouched, setPlanMulaiTouched] = useState(false);
   const [planForm, setPlanForm] = useState<Partial<PmPlanRecord>>({
     lokasi: 'Mesin LBI 1',
     mesin: '',
@@ -588,6 +598,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   <TactileButton
                     variant="gold"
                     onClick={() => {
+                      setPlanMulaiTouched(false);
                       setPlanForm({
                         lokasi: 'Mesin LBI 1',
                         mesin: '',
@@ -748,7 +759,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                         </td>
                         <td className="px-3 py-2 text-[#475569] dark:text-slate-400 whitespace-nowrap">{plan.lokasi}</td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
-                          <StatusBadge tone="gold" icon={false} label={effFreq} />
+                          <PmFrequencyBadge frekuensi={effFreq} showShortCode />
                         </td>
                         <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">
                           {plan.hari_pelaksanaan || 'Bebas'}
@@ -850,6 +861,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => {
+                                    setPlanMulaiTouched(false);
                                     setPlanForm({
                                       ...plan,
                                       frekuensi: effFreq as PmFrequency,
@@ -1066,11 +1078,38 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               }
               onClick={async () => {
                 if (!planForm.mesin?.trim() || !canManagePlans) return;
+                const canonicalFreq = normalizePmFrequency(planForm.frekuensi, planForm.catatan);
+                const finalMulaiPlan =
+                  planForm.mulai_plan ||
+                  (isMultiMonthFrequency(canonicalFreq) ? activePeriodFirstIso : null);
                 try {
-                  await savePlan.mutateAsync(planForm);
+                  const saved = await savePlan.mutateAsync({
+                    ...planForm,
+                    frekuensi: canonicalFreq as PmFrequency,
+                    mulai_plan: finalMulaiPlan,
+                  });
                   setPlanDrawerOpen(false);
+                  const nearestLabel = getNearestScheduleSummary({
+                    frekuensi: canonicalFreq,
+                    mulaiPlanIso: finalMulaiPlan,
+                    refDateIso: activePeriodFirstIso,
+                  });
+                  const anchorMonthNum =
+                    parseAnchorYearMonth(finalMulaiPlan)?.month ?? parsedPeriod.month;
+                  const cycleText = isMultiMonthFrequency(canonicalFreq)
+                    ? ` · Aktif: ${getActiveCycleMonthsPreview(canonicalFreq, anchorMonthNum).formatted}`
+                    : '';
+                  showRealtimeToast(
+                    `Plan ${saved?.plan_code || planForm.plan_code || ''} (${canonicalFreq}) tersimpan · Jadwal terdekat: ${nearestLabel}${cycleText}`,
+                    'success',
+                    4200
+                  );
                 } catch (err: unknown) {
-                  alert(err instanceof Error ? err.message : 'Gagal menyimpan plan PM.');
+                  showRealtimeToast(
+                    err instanceof Error ? err.message : 'Gagal menyimpan plan PM.',
+                    'danger',
+                    4500
+                  );
                 }
               }}
               icon="disk"
@@ -1141,10 +1180,22 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Frekuensi</label>
               <SearchableSelect
-                value={planForm.frekuensi}
-                onChange={(val) =>
-                  setPlanForm((s) => ({ ...s, frekuensi: val as PmFrequency }))
-                }
+                value={normalizePmFrequency(planForm.frekuensi, planForm.catatan)}
+                onChange={(val) => {
+                  const nextFreq = val as PmCanonicalFrequency;
+                  setPlanForm((s) => ({
+                    ...s,
+                    frekuensi: nextFreq as PmFrequency,
+                    mulai_plan:
+                      resolveSmartMulaiPlanOnFreqChange({
+                        nextFreq,
+                        currentMulaiPlan: s.mulai_plan,
+                        activeYear: parsedPeriod.year,
+                        activeMonth: parsedPeriod.month,
+                        isUserCustomAnchor: planMulaiTouched,
+                      }) || null,
+                  }));
+                }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
                 {FULL_FREQUENCIES.map((f) => (
@@ -1174,14 +1225,17 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
-                Mulai Plan (Opsional)
+                {isMultiMonthFrequency(planForm.frekuensi)
+                  ? 'Bulan Mulai / Tanggal Acuan'
+                  : 'Mulai Plan (Opsional)'}
               </label>
               <input
                 type="date"
                 value={planForm.mulai_plan || ''}
-                onChange={(e) =>
-                  setPlanForm((s) => ({ ...s, mulai_plan: e.target.value || null }))
-                }
+                onChange={(e) => {
+                  setPlanMulaiTouched(Boolean(e.target.value));
+                  setPlanForm((s) => ({ ...s, mulai_plan: e.target.value || null }));
+                }}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               />
             </div>
@@ -1199,6 +1253,17 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               />
             </div>
           </div>
+
+          <PmMultiMonthCyclePreview
+            frekuensi={normalizePmFrequency(planForm.frekuensi, planForm.catatan)}
+            mulaiPlanIso={planForm.mulai_plan || null}
+            activeYear={parsedPeriod.year}
+            activeMonth={parsedPeriod.month}
+            onChangeMulaiPlan={(nextIso) => {
+              setPlanMulaiTouched(true);
+              setPlanForm((s) => ({ ...s, mulai_plan: nextIso }));
+            }}
+          />
           {planForm.mulai_plan &&
             planForm.akhir_plan &&
             planForm.mulai_plan > planForm.akhir_plan && (

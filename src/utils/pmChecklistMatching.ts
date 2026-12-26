@@ -1,4 +1,5 @@
 import type { MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
+import { PM_FREQUENCY_LIST } from '../constants/pmFrequencies';
 import {
   normalizePmFrequencyLabel,
   type PmChecklistAnswer,
@@ -8,16 +9,7 @@ import {
   type PmPlanRecord,
 } from '../hooks/useMaintenanceQueries';
 
-export const STANDARD_PM_FREQUENCIES: readonly PmFrequency[] = [
-  'Harian',
-  'Mingguan',
-  '2 Mingguan',
-  'Bulanan',
-  '2 Bulanan',
-  '3 Bulanan',
-  '6 Bulanan',
-  'Tahunan',
-];
+export const STANDARD_PM_FREQUENCIES: readonly PmFrequency[] = PM_FREQUENCY_LIST;
 
 export const PM_INPUT_TYPE_LABELS: Record<PmChecklistInputType, string> = {
   ok_ng: 'Pilihan OK / NG',

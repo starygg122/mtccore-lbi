@@ -5,21 +5,21 @@ import {
   type PmPlanRecord,
   type PmScheduleRevision,
 } from '../hooks/useMaintenanceQueries';
+import {
+  PM_FREQUENCY_INTERVAL_DAYS,
+  PM_FREQUENCY_MAP,
+  PM_FREQUENCY_SORT_ORDER,
+  isTargetMonthActiveForPlan,
+  normalizePmFrequency,
+  type PmCanonicalFrequency,
+} from '../constants/pmFrequencies';
 
 // ============================================================================
 // PM Monthly Schedule Engine — Adapted from CMMS MTC (`PMD_Engine.gs` & `pmd_core`)
 // Pure, timezone-safe integer day-number math (UTC days since 1970-01-01).
 // ============================================================================
 
-export type CanonicalPmFrequency =
-  | 'Harian'
-  | 'Mingguan'
-  | '2 Mingguan'
-  | 'Bulanan'
-  | '2 Bulanan'
-  | '3 Bulanan'
-  | '6 Bulanan'
-  | 'Tahunan';
+export type CanonicalPmFrequency = PmCanonicalFrequency;
 
 export type PmDisplayMode = 'lengkap' | 'rencana';
 
@@ -234,27 +234,9 @@ const WEEKDAY_NAMES_ID = [
   'Minggu',
 ] as const;
 
-const FREQ_INTERVAL_DAYS: Record<CanonicalPmFrequency, number> = {
-  Harian: 1,
-  Mingguan: 7,
-  '2 Mingguan': 14,
-  Bulanan: 30,
-  '2 Bulanan': 61,
-  '3 Bulanan': 91,
-  '6 Bulanan': 182,
-  Tahunan: 365,
-};
+const FREQ_INTERVAL_DAYS: Record<CanonicalPmFrequency, number> = PM_FREQUENCY_INTERVAL_DAYS;
 
-const FREQ_SORT_RANK: Record<CanonicalPmFrequency, number> = {
-  Harian: 0,
-  Mingguan: 1,
-  '2 Mingguan': 2,
-  Bulanan: 3,
-  '2 Bulanan': 4,
-  '3 Bulanan': 5,
-  '6 Bulanan': 6,
-  Tahunan: 7,
-};
+const FREQ_SORT_RANK: Record<CanonicalPmFrequency, number> = PM_FREQUENCY_SORT_ORDER;
 
 const DEFAULT_BIWEEKLY_ANCHOR_DN = toDn(2026, 1, 5); // Senin minggu pertama 2026
 const INF_DN = 100_000_000;
@@ -330,22 +312,7 @@ export function resolveEffectiveFrequency(
   frekuensi: string,
   catatan?: string | null
 ): CanonicalPmFrequency {
-  const rawNotes = String(catatan || '');
-  const tagMatch = /\[Frek asli:\s*([^\]]+)\]/i.exec(rawNotes);
-  const candidate = (tagMatch ? tagMatch[1] : frekuensi || '').trim().toLowerCase();
-
-  if (candidate.includes('harian') || candidate === 'daily') return 'Harian';
-  if (candidate.includes('2 minggu') || candidate.includes('biweekly')) return '2 Mingguan';
-  if (candidate.includes('minggu') || candidate === 'weekly') return 'Mingguan';
-  if (candidate.includes('2 bulan')) return '2 Bulanan';
-  if (candidate.includes('3 bulan') || candidate.includes('triwulan') || candidate.includes('quarter')) {
-    return '3 Bulanan';
-  }
-  if (candidate.includes('6 bulan') || candidate.includes('semester')) return '6 Bulanan';
-  if (candidate.includes('tahun') || candidate === 'yearly' || candidate === 'annual') {
-    return 'Tahunan';
-  }
-  return 'Bulanan';
+  return normalizePmFrequency(frekuensi, catatan);
 }
 
 type DayRule =
@@ -396,7 +363,7 @@ function computePlanDateInWindow(
   freq: CanonicalPmFrequency,
   rule: DayRule,
   winStart: number,
-  winEnd: number,
+  scheduleEnd: number,
   lowerBound: number,
   upperBound: number,
   sortOrder: number,
@@ -413,12 +380,13 @@ function computePlanDateInWindow(
 
   const per = machinesPerDay > 0 ? machinesPerDay : 3;
   const base = Math.floor(Math.max(0, sortOrder - 1) / per);
+  const targetSpanDays = Math.max(1, scheduleEnd - winStart + 1);
   const offset =
     freq === 'Mingguan'
       ? mod(base, 7)
       : freq === '2 Mingguan'
         ? mod(base, 14)
-        : base;
+        : mod(base, targetSpanDays);
 
   const baseDn = Math.min(upperBound, Math.max(lowerBound, winStart + offset));
   const fwd = shiftForward(rule, baseDn);
@@ -428,43 +396,13 @@ function computePlanDateInWindow(
   return baseDn;
 }
 
-function windowContainingDn(
-  freq: CanonicalPmFrequency,
-  dn: number,
-  biweeklyAnchorDn = DEFAULT_BIWEEKLY_ANCHOR_DN
-): { awal: number; akhir: number } {
-  const { y, m } = fromDn(dn);
-  switch (freq) {
-    case 'Harian':
-      return { awal: dn, akhir: dn };
-    case 'Mingguan': {
-      const a = mondayOfDn(dn);
-      return { awal: a, akhir: a + 6 };
-    }
-    case '2 Mingguan': {
-      const a = biweeklyAnchorDn + 14 * Math.floor((dn - biweeklyAnchorDn) / 14);
-      return { awal: a, akhir: a + 13 };
-    }
-    case 'Bulanan': {
-      const a = toDn(y, m, 1);
-      return { awal: a, akhir: endOfMonthDn(a, 0) };
-    }
-    case '2 Bulanan': {
-      const a = toDn(y, 2 * Math.floor((m - 1) / 2) + 1, 1);
-      return { awal: a, akhir: endOfMonthDn(a, 1) };
-    }
-    case '3 Bulanan': {
-      const a = toDn(y, 3 * Math.floor((m - 1) / 3) + 1, 1);
-      return { awal: a, akhir: endOfMonthDn(a, 2) };
-    }
-    case '6 Bulanan': {
-      const a = toDn(y, m <= 6 ? 1 : 7, 1);
-      return { awal: a, akhir: endOfMonthDn(a, 5) };
-    }
-    case 'Tahunan': {
-      return { awal: toDn(y, 1, 1), akhir: toDn(y, 12, 31) };
-    }
-  }
+interface GeneratedPlanWindow {
+  /** Hari pertama jendela jadwal & pencocokan history */
+  awal: number;
+  /** Hari terakhir bulan aktif (batas agar tanggal rencana jatuh DI bulan aktif) */
+  scheduleEnd: number;
+  /** Hari terakhir siklus penuh (batas pencocokan history realisasi) */
+  akhir: number;
 }
 
 function generateWindowsForYear(
@@ -473,16 +411,16 @@ function generateWindowsForYear(
   mulaiEff: number,
   akhirEff: number,
   biweeklyAnchorDn = DEFAULT_BIWEEKLY_ANCHOR_DN
-): Array<{ awal: number; akhir: number }> {
+): GeneratedPlanWindow[] {
   const jan1 = toDn(year, 1, 1);
   const dec31 = toDn(year, 12, 31);
-  const windows: Array<{ awal: number; akhir: number }> = [];
+  const windows: GeneratedPlanWindow[] = [];
 
   if (freq === 'Harian') {
     const start = Math.max(jan1, mulaiEff);
     const end = Math.min(dec31, akhirEff);
     for (let d = start; d <= end; d++) {
-      windows.push({ awal: d, akhir: d });
+      windows.push({ awal: d, scheduleEnd: d, akhir: d });
     }
     return windows;
   }
@@ -494,73 +432,59 @@ function generateWindowsForYear(
       const awal = w1 + idx * 7;
       const akhir = awal + 6;
       if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
+        windows.push({ awal, scheduleEnd: akhir, akhir });
       }
     }
     return windows;
   }
 
   if (freq === '2 Mingguan') {
-    const bw1 = biweeklyAnchorDn + 14 * Math.floor((jan1 - biweeklyAnchorDn) / 14);
+    const effectiveAnchor = mulaiEff > -INF_DN ? mondayOfDn(mulaiEff) : biweeklyAnchorDn;
+    const bw1 = effectiveAnchor + 14 * Math.floor((jan1 - effectiveAnchor) / 14);
     const nb = Math.floor((dec31 - bw1) / 14) + 1;
     for (let idx = 0; idx < nb; idx++) {
       const awal = bw1 + idx * 14;
       const akhir = awal + 13;
       if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
+        windows.push({ awal, scheduleEnd: akhir, akhir });
       }
     }
     return windows;
   }
 
-  if (freq === 'Bulanan') {
-    for (let m = 1; m <= 12; m++) {
-      const awal = toDn(year, m, 1);
-      const akhir = endOfMonthDn(awal, 0);
-      if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
-      }
+  // Frekuensi Bulanan & Kelipatan Bulan (Bulanan, 2 Bulanan, 3 Bulanan, 4 Bulanan, 6 Bulanan, Tahunan)
+  // Rumus recurrence akurat berbasis tanggal/bulan mulai (anchor):
+  // ((tahunTarget - tahunMulai) * 12 + (bulanTarget - bulanMulai)) % intervalBulan === 0
+  const meta = PM_FREQUENCY_MAP[freq];
+  const intervalMonths = meta.intervalMonths ?? 1;
+  const hasExplicitStart = mulaiEff > -INF_DN;
+  const startYmd = hasExplicitStart ? fromDn(mulaiEff) : null;
+  const anchorYear = startYmd ? startYmd.y : year;
+  const anchorMonth = startYmd ? startYmd.m : 1;
+
+  for (let m = 1; m <= 12; m++) {
+    if (
+      !isTargetMonthActiveForPlan({
+        frekuensi: freq,
+        targetYear: year,
+        targetMonth: m,
+        anchorYear,
+        anchorMonth,
+        respectBeforeAnchor: hasExplicitStart,
+      })
+    ) {
+      continue;
     }
-    return windows;
+
+    const awal = toDn(year, m, 1);
+    const scheduleEnd = endOfMonthDn(awal, 0);
+    const akhir = endOfMonthDn(awal, intervalMonths - 1);
+
+    if (scheduleEnd >= mulaiEff && awal <= akhirEff) {
+      windows.push({ awal, scheduleEnd, akhir });
+    }
   }
 
-  if (freq === '2 Bulanan') {
-    for (let idx = 0; idx < 6; idx++) {
-      const awal = toDn(year, idx * 2 + 1, 1);
-      const akhir = endOfMonthDn(awal, 1);
-      if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
-      }
-    }
-    return windows;
-  }
-
-  if (freq === '3 Bulanan') {
-    for (let idx = 0; idx < 4; idx++) {
-      const awal = toDn(year, idx * 3 + 1, 1);
-      const akhir = endOfMonthDn(awal, 2);
-      if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
-      }
-    }
-    return windows;
-  }
-
-  if (freq === '6 Bulanan') {
-    for (let idx = 0; idx < 2; idx++) {
-      const awal = toDn(year, idx * 6 + 1, 1);
-      const akhir = endOfMonthDn(awal, 5);
-      if (akhir >= mulaiEff && awal <= akhirEff) {
-        windows.push({ awal, akhir });
-      }
-    }
-    return windows;
-  }
-
-  // Tahunan
-  if (dec31 >= mulaiEff && jan1 <= akhirEff) {
-    windows.push({ awal: jan1, akhir: dec31 });
-  }
   return windows;
 }
 
@@ -746,10 +670,19 @@ export function computePmDataset(params: {
     plansByAssetId.set(resolved.id, list);
   }
 
-  // 2. Group valid non-draft histories per asset & index by (assetId | freq | windowStartDn)
+  // 2. Group valid non-draft histories per asset untuk pencocokan berbasis jendela anchor dinamis
   const historiesByAssetId = new Map<string, PmHistoryRecord[]>();
   const lastPmDnByAssetId = new Map<string, number>();
-  const historyWindowIndex = new Map<string, { dn: number; iso: string; record: PmHistoryRecord }>();
+  const indexedHistoriesByAssetId = new Map<
+    string,
+    Array<{
+      dn: number;
+      masukDn: number;
+      iso: string;
+      effFreq: CanonicalPmFrequency;
+      record: PmHistoryRecord;
+    }>
+  >();
 
   for (const h of histories) {
     if (h.status === 'DRAFT') continue;
@@ -773,26 +706,28 @@ export function computePmDataset(params: {
       if (hDn > prev) lastPmDnByAssetId.set(asset.id, hDn);
     }
 
-    // Tentukan frekuensi efektif history (pakai frekuensi tunggal plan bila cocok)
     const assetPlans = plansByAssetId.get(asset.id) || [];
     const distinctPlanFreqs = Array.from(
       new Set(assetPlans.map((p) => resolveEffectiveFrequency(p.frekuensi, p.catatan)))
     );
     const inputFreq = resolveEffectiveFrequency(h.frekuensi, h.catatan);
     const effFreq =
-      distinctPlanFreqs.length === 1
-        ? distinctPlanFreqs[0]
-        : distinctPlanFreqs.includes(inputFreq)
-          ? inputFreq
-          : inputFreq;
+      distinctPlanFreqs.length === 1 ? distinctPlanFreqs[0] : inputFreq;
 
     const masukDn = parseIsoToDn(h.masuk_periode) ?? hDn;
-    const win = windowContainingDn(effFreq, masukDn);
-    const winKey = `${asset.id}|${effFreq}|${win.awal}`;
-    const existing = historyWindowIndex.get(winKey);
-    if (!existing || hDn < existing.dn) {
-      historyWindowIndex.set(winKey, { dn: hDn, iso: dnToIso(hDn), record: h });
-    }
+    const indexedList = indexedHistoriesByAssetId.get(asset.id) || [];
+    indexedList.push({
+      dn: hDn,
+      masukDn,
+      iso: dnToIso(hDn),
+      effFreq,
+      record: h,
+    });
+    indexedHistoriesByAssetId.set(asset.id, indexedList);
+  }
+
+  for (const [, list] of indexedHistoriesByAssetId.entries()) {
+    list.sort((a, b) => a.dn - b.dn);
   }
 
   // Urutkan riwayat terbaru di atas
@@ -850,6 +785,8 @@ export function computePmDataset(params: {
     const nonaktifDn = parseIsoToDn(asset.tgl_nonaktif_pm);
     const rows: GeneratedPmPlanRow[] = [];
     const seenPlanKeys = new Set<string>();
+    const assetHistPool = indexedHistoriesByAssetId.get(asset.id) || [];
+    const usedHistByFreq = new Set<string>();
 
     for (const plan of assetPlans) {
       const freq = resolveEffectiveFrequency(plan.frekuensi, plan.catatan);
@@ -867,12 +804,13 @@ export function computePmDataset(params: {
         seenPlanKeys.add(planKey);
 
         const lowerBound = Math.max(w.awal, mulaiEff);
-        const upperBound = Math.min(w.akhir, akhirEff);
+        const scheduleUpperBound = Math.min(w.scheduleEnd, akhirEff);
+        const upperBound = Math.max(lowerBound, scheduleUpperBound);
         const autoDn = computePlanDateInWindow(
           freq,
           rule,
           w.awal,
-          w.akhir,
+          w.scheduleEnd,
           lowerBound,
           upperBound,
           sortOrd,
@@ -894,7 +832,16 @@ export function computePmDataset(params: {
         // Hanya masukkan rencana yang jatuh di tahun terpilih
         if (finalYmd.y !== year) continue;
 
-        const matchedHist = historyWindowIndex.get(planKey) || null;
+        const matchedHist =
+          assetHistPool.find((h) => {
+            if (h.effFreq !== freq) return false;
+            const useKey = `${freq}|${h.record.id}`;
+            if (usedHistByFreq.has(useKey)) return false;
+            return h.masukDn >= w.awal && h.masukDn <= w.akhir;
+          }) || null;
+        if (matchedHist) {
+          usedHistByFreq.add(`${freq}|${matchedHist.record.id}`);
+        }
         const isMonitored = asset.ikut_pm !== false && (nonaktifDn === null || finalDn < nonaktifDn);
 
         let status: PmPlanRowStatus;

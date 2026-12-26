@@ -1,3 +1,8 @@
+import {
+  PM_FREQUENCY_SORT_ORDER,
+  getPmFrequencySortOrder,
+} from '../constants/pmFrequencies';
+
 // ============================================================================
 // Natural Alphanumeric Sorting Helper untuk Tabel PM (A–Z / Z–A & 0–xxx / xxx–0)
 // ============================================================================
@@ -85,18 +90,8 @@ export function toggleSortState<K extends string>(
   return { key, dir: 'asc' };
 }
 
-export const PM_FREQUENCY_SORT_RANK: Record<string, number> = {
-  Harian: 1,
-  Mingguan: 2,
-  '2 Mingguan': 3,
-  Bulanan: 4,
-  '2 Bulanan': 5,
-  '3 Bulanan': 6,
-  '6 Bulanan': 7,
-  Tahunan: 8,
-};
+export const PM_FREQUENCY_SORT_RANK: Record<string, number> = PM_FREQUENCY_SORT_ORDER;
 
 export function getFrequencyRank(freq: string | null | undefined): number {
-  if (!freq) return 99;
-  return PM_FREQUENCY_SORT_RANK[freq] ?? 50;
+  return getPmFrequencySortOrder(freq);
 }

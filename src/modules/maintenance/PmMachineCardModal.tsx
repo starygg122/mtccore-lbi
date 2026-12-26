@@ -11,6 +11,7 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import { PmCopyChecklistModal } from './PmCopyChecklistModal';
 
 interface PmMachineCardModalProps {
@@ -372,9 +373,7 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                   >
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          {prog.effectiveFreq}
-                        </span>
+                        <PmFrequencyBadge frekuensi={prog.effectiveFreq} showShortCode />
                         <span className="text-[11px] text-[#475569] dark:text-slate-400">
                           · Jadwal: <strong className="text-[#0f172a] dark:text-[#f8fafc] font-medium">{prog.scheduleRule}</strong>
                         </span>
@@ -560,7 +559,9 @@ export const PmMachineCardModal: React.FC<PmMachineCardModalProps> = ({
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{r.frekuensi}</td>
+                        <td className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                          <PmFrequencyBadge frekuensi={r.frekuensi} showShortCode />
+                        </td>
                         <td className="px-3 py-2 text-[#475569] dark:text-slate-400 tabular-nums whitespace-nowrap">
                           {formatShortDateId(r.windowStartIso)} – {formatShortDateId(r.windowEndIso)}
                         </td>

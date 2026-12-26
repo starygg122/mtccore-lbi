@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import { supabase } from '../lib/supabase';
+import { normalizePmFrequency, type PmCanonicalFrequency } from '../constants/pmFrequencies';
 
 export type LegacyFileKind = 'cmms_xlsx' | 'gudangku_xlsx' | 'lbi_json';
 
@@ -241,13 +242,8 @@ function normalizeSparepartJenis(raw: unknown): 'Sparepart' | 'Consumable' | 'To
   return 'Sparepart';
 }
 
-function normalizePmFrekuensi(raw: unknown): 'Harian' | 'Mingguan' | 'Bulanan' | 'Triwulan' | 'Tahunan' {
-  const s = cleanStr(raw).toLowerCase();
-  if (s.includes('hari')) return 'Harian';
-  if (s.includes('minggu')) return 'Mingguan';
-  if (s.includes('triwulan') || s.includes('3 bulan') || s.includes('kuartal')) return 'Triwulan';
-  if (s.includes('tahun')) return 'Tahunan';
-  return 'Bulanan';
+function normalizePmFrekuensi(raw: unknown): PmCanonicalFrequency {
+  return normalizePmFrequency(cleanStr(raw));
 }
 
 function normalizePmHasil(raw: unknown): 'Normal' | 'Ada Temuan NG' | 'Perlu Tindak Lanjut' {

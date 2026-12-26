@@ -30,6 +30,7 @@ import {
 } from '../../stores/useTableDensityStore';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
 import { PmSortableTh } from '../../components/maintenance/PmSortableHeader';
+import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import {
   applySortDirection,
   getFrequencyRank,
@@ -557,7 +558,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
                         </p>
                       </td>
                       <td className={`${cellPad} text-center whitespace-nowrap`}>
-                        <StatusBadge tone="gold" icon={false} label={item.planRow.frekuensi} />
+                        <PmFrequencyBadge frekuensi={item.planRow.frekuensi} showShortCode />
                       </td>
                       <td className={`${cellPad} text-center whitespace-nowrap`}>
                         {item.isToday ? (

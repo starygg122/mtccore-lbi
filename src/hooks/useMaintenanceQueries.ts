@@ -2,6 +2,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
 import { withUploadGuard } from '../stores/useUploadGuardStore';
+import {
+  normalizePmFrequency,
+  stripLegacyPmFrequencyTag,
+  type PmCanonicalFrequency,
+  type PmFrequencyValue,
+} from '../constants/pmFrequencies';
 import type {
   WoFormTemplateSnapshot,
   WoHandoverSignaturesMap,
@@ -223,46 +229,19 @@ export interface ShiftHandoverRecord {
   created_at: string;
 }
 
-export type PmFrequency =
-  | 'Harian'
-  | 'Mingguan'
-  | '2 Mingguan'
-  | 'Bulanan'
-  | '2 Bulanan'
-  | 'Triwulan'
-  | '3 Bulanan'
-  | '6 Bulanan'
-  | 'Tahunan';
+export type PmFrequency = PmFrequencyValue;
 
 export type PmChecklistInputType = 'ok_ng' | 'ok_ng_nilai' | 'angka' | 'teks';
 
 export function stripLegacyFrequencyTag(catatan?: string | null): string {
-  return String(catatan || '')
-    .replace(/\[Frek asli:\s*[^\]]+\]\s*/gi, '')
-    .trim();
+  return stripLegacyPmFrequencyTag(catatan);
 }
 
 export function normalizePmFrequencyLabel(
   rawFreq?: string | null,
   catatan?: string | null
-): PmFrequency {
-  let candidate = String(rawFreq || '').trim();
-  if (catatan) {
-    const m = /\[Frek asli:\s*([^\]]+)\]/i.exec(catatan);
-    if (m?.[1]?.trim()) {
-      candidate = m[1].trim();
-    }
-  }
-  const low = candidate.toLowerCase();
-  if (low === 'harian' || low === 'daily') return 'Harian';
-  if (low === 'mingguan' || low === 'weekly') return 'Mingguan';
-  if (low === '2 mingguan' || low === '2 minggu' || low === 'dua mingguan') return '2 Mingguan';
-  if (low === 'bulanan' || low === 'monthly') return 'Bulanan';
-  if (low === '2 bulanan' || low === '2 bulan' || low === 'dua bulanan') return '2 Bulanan';
-  if (low === '3 bulanan' || low === '3 bulan' || low === 'triwulan') return '3 Bulanan';
-  if (low === '6 bulanan' || low === '6 bulan' || low === 'semester') return '6 Bulanan';
-  if (low === 'tahunan' || low === 'yearly' || low === 'annual') return 'Tahunan';
-  return 'Bulanan';
+): PmCanonicalFrequency {
+  return normalizePmFrequency(rawFreq, catatan);
 }
 
 export interface PmPlanRecord {
@@ -971,6 +950,7 @@ export function usePmPlans() {
       if (error) throw error;
       return (data || []).map((row) => ({
         ...row,
+        frekuensi: normalizePmFrequency(row.frekuensi, row.catatan),
         pm_items_enabled: Boolean((row as { pm_items_enabled?: boolean | null }).pm_items_enabled),
       })) as PmPlanRecord[];
     },
@@ -1032,7 +1012,16 @@ export function useSavePmPlan() {
           .select()
           .single();
         if (error) throw error;
-        return updated as PmPlanRecord;
+        return {
+          ...(updated as PmPlanRecord),
+          frekuensi: normalizePmFrequency(
+            (updated as PmPlanRecord).frekuensi,
+            (updated as PmPlanRecord).catatan
+          ),
+          pm_items_enabled: Boolean(
+            (updated as { pm_items_enabled?: boolean | null }).pm_items_enabled
+          ),
+        } as PmPlanRecord;
       }
 
       const payload: Partial<PmPlanRecord> = {
@@ -1060,9 +1049,33 @@ export function useSavePmPlan() {
         return retried as PmPlanRecord;
       }
       if (error) throw error;
-      return inserted as PmPlanRecord;
+      return {
+        ...(inserted as PmPlanRecord),
+        frekuensi: normalizePmFrequency(
+          (inserted as PmPlanRecord).frekuensi,
+          (inserted as PmPlanRecord).catatan
+        ),
+        pm_items_enabled: Boolean(
+          (inserted as { pm_items_enabled?: boolean | null }).pm_items_enabled
+        ),
+      } as PmPlanRecord;
     },
-    onSuccess: () => {
+    onSuccess: (savedRecord) => {
+      if (savedRecord?.id) {
+        const normalizedSaved: PmPlanRecord = {
+          ...savedRecord,
+          frekuensi: normalizePmFrequency(savedRecord.frekuensi, savedRecord.catatan),
+          pm_items_enabled: Boolean(savedRecord.pm_items_enabled),
+        };
+        qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (prev) => {
+          if (!Array.isArray(prev)) return [normalizedSaved];
+          const exists = prev.some((p) => p.id === normalizedSaved.id);
+          if (exists) {
+            return prev.map((p) => (p.id === normalizedSaved.id ? normalizedSaved : p));
+          }
+          return [...prev, normalizedSaved];
+        });
+      }
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
       qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
@@ -1075,8 +1088,12 @@ export function useDeletePmPlan() {
     mutationFn: async (planId: string) => {
       const { error } = await supabase.from('pm_plans').delete().eq('id', planId);
       if (error) throw error;
+      return planId;
     },
-    onSuccess: () => {
+    onSuccess: (deletedId) => {
+      qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (prev) =>
+        Array.isArray(prev) ? prev.filter((p) => p.id !== deletedId) : prev
+      );
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
       qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
