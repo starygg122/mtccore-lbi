@@ -728,7 +728,10 @@ async function importCmmsWorkbook(
       });
     cnt += await upsertChunks('pm_plans', planRows, 'plan_code');
 
-    const { data: plansDb } = await supabase.from('pm_plans').select('id, mesin, lokasi');
+    const { data: plansDb } = await supabase
+      .from('pm_plans')
+      .select('id, mesin, lokasi')
+      .eq('is_deleted', false);
     const planMap = new Map((plansDb || []).map((p) => [`${String(p.mesin).toLowerCase()}|${p.lokasi}`, String(p.id)]));
     const planByMesin = new Map((plansDb || []).map((p) => [String(p.mesin).toLowerCase(), String(p.id)]));
 

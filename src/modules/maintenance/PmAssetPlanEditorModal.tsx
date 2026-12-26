@@ -27,6 +27,7 @@ import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { filterChecklistTemplatesForSchedule } from '../../utils/pmChecklistMatching';
 import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import { PmMultiMonthCyclePreview } from '../../components/maintenance/PmMultiMonthCyclePreview';
+import { PmPlanDeleteConfirmModal } from '../../components/maintenance/PmPlanDeleteConfirmModal';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -174,6 +175,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<PlanDraftState | null>(null);
   const [showInactive, setShowInactive] = useState(false);
+  const [deleteTargetPlan, setDeleteTargetPlan] = useState<PmPlanRecord | null>(null);
 
   // State form tambah frekuensi baru
   const [editMulaiTouched, setEditMulaiTouched] = useState(false);
@@ -375,24 +377,30 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
     }
   };
 
-  const handleDeletePlan = async (plan: PmPlanRecord) => {
+  const handleDeletePlan = (plan: PmPlanRecord) => {
+    setDeleteTargetPlan(plan);
+  };
+
+  const handleConfirmDeletePlan = async () => {
+    if (!deleteTargetPlan) return;
+    const plan = deleteTargetPlan;
     const effFreq = resolveEffectiveFrequency(plan.frekuensi, plan.catatan);
-    if (
-      !window.confirm(
-        `Hapus permanen program PM ${plan.plan_code} (${effFreq}) pada ${asset.asset_name}?\n\nTip: Gunakan tombol Jeda jika ingin menonaktifkan tanpa menghapus histori.`
-      )
-    ) {
-      return;
-    }
     try {
-      await deletePlanMutation.mutateAsync(plan.id);
+      const res = await deletePlanMutation.mutateAsync(plan.id);
       if (editingPlanId === plan.id) {
         cancelEditing();
       }
+      setDeleteTargetPlan(null);
+      const preservedInfo =
+        res.preserved_history_count > 0
+          ? ` Data History PM (${res.preserved_history_count} riwayat) tetap aman.`
+          : ' Data History PM yang sudah ada tetap aman.';
+      const msg = `Plan ${plan.plan_code} (${effFreq}) dihapus dari jadwal aktif.${preservedInfo}`;
       setFeedback({
         tone: 'success',
-        message: `Plan ${plan.plan_code} (${effFreq}) telah dihapus.`,
+        message: msg,
       });
+      showRealtimeToast(msg, 'success', 4200);
     } catch (err: unknown) {
       setFeedback({
         tone: 'error',
@@ -822,7 +830,16 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
             type="button"
             onClick={() => handleTogglePlanActive(p, !p.is_active)}
             disabled={isBusy}
-            title={p.is_active ? 'Jeda / nonaktifkan sementara' : 'Aktifkan kembali plan ini'}
+            aria-label={
+              p.is_active
+                ? `Nonaktifkan / jeda sementara plan ${p.plan_code}`
+                : `Aktifkan kembali plan ${p.plan_code}`
+            }
+            title={
+              p.is_active
+                ? 'Nonaktifkan / Jeda sementara — sembunyikan dari jadwal bulanan, bisa diaktifkan kembali kapan saja'
+                : 'Aktifkan kembali program plan PM ini ke jadwal aktif'
+            }
             className={`p-1.5 rounded-lg border cursor-pointer ${
               p.is_active
                 ? 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:border-amber-500/60'
@@ -836,7 +853,8 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
             type="button"
             onClick={() => handleDeletePlan(p)}
             disabled={isBusy}
-            title="Hapus permanen plan ini"
+            aria-label={`Hapus program plan ${p.plan_code} dari jadwal aktif`}
+            title="Hapus dari daftar plan aktif (permanen — data History PM yang sudah pernah dikerjakan tetap aman)"
             className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
           >
             <FlaticonIcon name="trash" size="xs" />
@@ -847,7 +865,8 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
   };
 
   return (
-    <DraggableModal
+    <>
+      <DraggableModal
       open={true}
       onClose={onClose}
       title={`Edit Plan PM · ${asset.asset_name}`}
@@ -935,7 +954,7 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
               Program Plan PM Aktif ({activePlans.length})
             </h4>
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Klik ikon pensil untuk ubah frekuensi atau aturan jadwal
+              Mata = Jeda sementara · Sampah = Hapus dari jadwal aktif (History PM tetap aman)
             </span>
           </div>
 
@@ -1137,5 +1156,36 @@ const PmAssetPlanEditorModalInner: React.FC<PmAssetPlanEditorModalInnerProps> = 
         </form>
       </div>
     </DraggableModal>
+
+      <PmPlanDeleteConfirmModal
+        open={Boolean(deleteTargetPlan)}
+        plan={
+          deleteTargetPlan
+            ? {
+                id: deleteTargetPlan.id,
+                plan_code: deleteTargetPlan.plan_code,
+                mesin: asset.asset_name,
+                lokasi: asset.lokasi,
+                frekuensi: deleteTargetPlan.frekuensi,
+                catatan: deleteTargetPlan.catatan,
+                is_active: deleteTargetPlan.is_active,
+              }
+            : null
+        }
+        isDeleting={deletePlanMutation.isPending}
+        isPausing={savePlanMutation.isPending}
+        onClose={() => setDeleteTargetPlan(null)}
+        onConfirmDelete={handleConfirmDeletePlan}
+        onPauseInstead={
+          deleteTargetPlan?.is_active
+            ? async () => {
+                const target = deleteTargetPlan;
+                await handleTogglePlanActive(target, false);
+                setDeleteTargetPlan(null);
+              }
+            : null
+        }
+      />
+    </>
   );
 };

@@ -258,6 +258,8 @@ export interface PmPlanRecord {
   wajib_foto?: boolean;
   pm_items_enabled?: boolean;
   is_active: boolean;
+  is_deleted?: boolean;
+  deleted_at?: string | null;
   updated_at: string;
 }
 
@@ -282,6 +284,7 @@ export interface PmHistoryRecord {
   id: string;
   history_code: string;
   plan_id: string | null;
+  plan_code?: string;
   asset_id: string | null;
   lokasi: string;
   mesin: string;
@@ -943,8 +946,9 @@ export function usePmPlans() {
       const { data, error } = await supabase
         .from('pm_plans')
         .select(
-          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, pm_items_enabled, is_active, updated_at'
+          'id, plan_code, asset_id, lokasi, mesin, frekuensi, hari_pelaksanaan, mulai_plan, akhir_plan, catatan, wajib_foto, pm_items_enabled, is_active, is_deleted, deleted_at, updated_at'
         )
+        .eq('is_deleted', false)
         .order('lokasi', { ascending: true })
         .order('mesin', { ascending: true });
       if (error) throw error;
@@ -952,6 +956,8 @@ export function usePmPlans() {
         ...row,
         frekuensi: normalizePmFrequency(row.frekuensi, row.catatan),
         pm_items_enabled: Boolean((row as { pm_items_enabled?: boolean | null }).pm_items_enabled),
+        is_deleted: Boolean((row as { is_deleted?: boolean | null }).is_deleted),
+        deleted_at: (row as { deleted_at?: string | null }).deleted_at ?? null,
       })) as PmPlanRecord[];
     },
   });
@@ -988,7 +994,14 @@ export function useSavePmPlan() {
         : undefined;
 
       if (plan.id) {
-        const { id, ...rawRest } = plan;
+        const {
+          id,
+          is_deleted: _ignoreDeleted,
+          deleted_at: _ignoreDeletedAt,
+          ...rawRest
+        } = plan;
+        void _ignoreDeleted;
+        void _ignoreDeletedAt;
         const rest: Partial<PmPlanRecord> = { ...rawRest };
         if (normalizedFreq) {
           rest.frekuensi = normalizedFreq;
@@ -1009,6 +1022,7 @@ export function useSavePmPlan() {
           .from('pm_plans')
           .update({ ...rest, updated_at: new Date().toISOString() })
           .eq('id', id)
+          .eq('is_deleted', false)
           .select()
           .single();
         if (error) throw error;
@@ -1082,18 +1096,45 @@ export function useSavePmPlan() {
   });
 }
 
+export interface SoftDeletePmPlanResult {
+  deleted: boolean;
+  already_deleted?: boolean;
+  plan_id: string;
+  plan_code: string;
+  mesin: string;
+  frekuensi: string;
+  preserved_history_count: number;
+}
+
+/**
+ * Menghapus Program Plan PM secara aman via Soft Delete (`rpc_soft_delete_pm_plan`):
+ * - Menandai `is_deleted = true, is_active = false, deleted_at = now()` pada `pm_plans`.
+ * - TIDAK PERNAH menghapus atau merusak referensi `plan_id` di `pm_histories`.
+ */
 export function useDeletePmPlan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (planId: string) => {
-      const { error } = await supabase.from('pm_plans').delete().eq('id', planId);
+    mutationFn: async (planId: string): Promise<SoftDeletePmPlanResult> => {
+      const { data, error } = await supabase.rpc('rpc_soft_delete_pm_plan', {
+        p_plan_id: planId,
+      });
       if (error) throw error;
-      return planId;
+      return (data as SoftDeletePmPlanResult) || {
+        deleted: true,
+        plan_id: planId,
+        plan_code: '',
+        mesin: '',
+        frekuensi: '',
+        preserved_history_count: 0,
+      };
     },
-    onSuccess: (deletedId) => {
-      qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (prev) =>
-        Array.isArray(prev) ? prev.filter((p) => p.id !== deletedId) : prev
-      );
+    onSuccess: (result) => {
+      const deletedId = result?.plan_id;
+      if (deletedId) {
+        qc.setQueryData<PmPlanRecord[]>(['pm_plans'], (prev) =>
+          Array.isArray(prev) ? prev.filter((p) => p.id !== deletedId) : prev
+        );
+      }
       qc.invalidateQueries({ queryKey: ['pm_plans'] });
       qc.invalidateQueries({ queryKey: ['audit_logs'] });
     },
@@ -1128,7 +1169,7 @@ export function usePmHistoriesByYear(year: number) {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
+          'id, history_code, plan_id, plan_code, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
         )
         .gte('tanggal', startIso)
         .lte('tanggal', endIso)
@@ -1138,6 +1179,7 @@ export function usePmHistoriesByYear(year: number) {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        plan_code: String((r as { plan_code?: string | null }).plan_code || ''),
         jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
         pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
           ? ((r as { pelaksana_names: string[] }).pelaksana_names)
@@ -1161,7 +1203,7 @@ export function usePmHistories() {
       const { data, error } = await supabase
         .from('pm_histories')
         .select(
-          'id, history_code, plan_id, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
+          'id, history_code, plan_id, plan_code, asset_id, lokasi, mesin, tanggal, jam_pelaksanaan, shift, teknisi_1, teknisi_2, teknisi_3, pelaksana_names, frekuensi, masuk_periode, catatan, hasil, detail_cek, foto_path, foto_url, work_order_id, no_wo, status, operational_date, shift_code, pic_technician_ids, is_quick_mode, created_by_name, created_at, edited_by, edited_by_name, edited_at, edit_reason'
         )
         .order('tanggal', { ascending: false })
         .order('created_at', { ascending: false })
@@ -1169,6 +1211,7 @@ export function usePmHistories() {
       if (error) throw error;
       return (data || []).map((r) => ({
         ...r,
+        plan_code: String((r as { plan_code?: string | null }).plan_code || ''),
         jam_pelaksanaan: String((r as { jam_pelaksanaan?: string | null }).jam_pelaksanaan || ''),
         pelaksana_names: Array.isArray((r as { pelaksana_names?: unknown }).pelaksana_names)
           ? ((r as { pelaksana_names: string[] }).pelaksana_names)

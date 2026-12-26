@@ -25,6 +25,10 @@ import {
 } from '../../constants/pmFrequencies';
 import { PmFrequencyBadge } from '../../components/maintenance/PmFrequencyBadge';
 import { PmMultiMonthCyclePreview } from '../../components/maintenance/PmMultiMonthCyclePreview';
+import {
+  PmPlanDeleteConfirmModal,
+  type PmPlanDeleteTarget,
+} from '../../components/maintenance/PmPlanDeleteConfirmModal';
 import { useTabStore } from '../../stores/useTabStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
@@ -133,7 +137,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [planSearch, setPlanSearch] = useState('');
   const [planFreqFilter, setPlanFreqFilter] = useState<'all' | PmFrequency>('all');
   const [planLokFilter, setPlanLokFilter] = useState('Semua Lokasi');
+  const [planStatusFilter, setPlanStatusFilter] = useState<'active' | 'paused' | 'all'>('active');
   const [planItemsFilter, setPlanItemsFilter] = useState<'all' | 'on' | 'off'>('all');
+  const [deleteConfirmState, setDeleteConfirmState] = useState<{
+    target: PmPlanDeleteTarget;
+    closeEditModal: boolean;
+  } | null>(null);
   const [togglingRows, setTogglingRows] = useState<Record<string, boolean>>({});
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [bulkConfirmAction, setBulkConfirmAction] = useState<'on' | 'off' | null>(null);
@@ -221,9 +230,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     return { byId, byKey };
   }, [assets]);
 
-  const enrichedPlans = useMemo(() => {
+  const allEnrichedPlans = useMemo(() => {
     return plans
-      .filter((p) => p.is_active)
+      .filter((p) => !p.is_deleted)
       .map((p) => {
         const key = `${p.lokasi.trim().toLowerCase()}|${p.mesin.trim().toLowerCase()}`;
         const asset = (p.asset_id ? assetMatcher.byId.get(p.asset_id) : null) || assetMatcher.byKey.get(key) || null;
@@ -255,6 +264,16 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         };
       });
   }, [plans, assetMatcher, latestPicByAssetId, latestPicByKey, templates]);
+
+  const enrichedPlans = useMemo(
+    () => allEnrichedPlans.filter((item) => item.plan.is_active),
+    [allEnrichedPlans]
+  );
+
+  const pausedPlansCount = useMemo(
+    () => allEnrichedPlans.length - enrichedPlans.length,
+    [allEnrichedPlans, enrichedPlans]
+  );
 
   const itemPmCounts = useMemo(() => {
     let on = 0;
@@ -330,10 +349,61 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     }
   };
 
+  const handleTogglePlanPause = async (plan: PmPlanRecord, nextActive: boolean) => {
+    if (!canManagePlans) return;
+    const effFreq = resolveEffectiveFrequency(plan.frekuensi, plan.catatan);
+    try {
+      await savePlan.mutateAsync({
+        id: plan.id,
+        is_active: nextActive,
+      });
+      showRealtimeToast(
+        nextActive
+          ? `Plan ${plan.plan_code} (${effFreq}) diaktifkan kembali ke jadwal bulanan.`
+          : `Plan ${plan.plan_code} (${effFreq}) dijeda sementara — bisa diaktifkan kembali kapan saja.`,
+        nextActive ? 'success' : 'warning',
+        3800
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal mengubah status aktif/jeda plan PM.',
+        'danger',
+        4500
+      );
+    }
+  };
+
+  const handleConfirmSoftDeletePlan = async () => {
+    if (!deleteConfirmState) return;
+    const { target, closeEditModal } = deleteConfirmState;
+    try {
+      const res = await deletePlan.mutateAsync(target.id);
+      setDeleteConfirmState(null);
+      if (closeEditModal) setPlanDrawerOpen(false);
+      const preservedInfo =
+        res.preserved_history_count > 0
+          ? ` Data History PM (${res.preserved_history_count} riwayat) tetap aman.`
+          : ' Data History PM yang sudah ada tetap aman.';
+      showRealtimeToast(
+        `Plan ${target.plan_code || res.plan_code || ''} dihapus dari jadwal aktif.${preservedInfo}`,
+        'success',
+        4500
+      );
+    } catch (err: unknown) {
+      showRealtimeToast(
+        err instanceof Error ? err.message : 'Gagal menghapus plan PM.',
+        'danger',
+        4500
+      );
+    }
+  };
+
   // Filtered & Sorted Daftar Plan (Instant Search + Natural Sort Up/Down)
   const filteredPlans = useMemo(() => {
     const q = planSearch.trim().toLowerCase();
-    const list = enrichedPlans.filter((item) => {
+    const list = allEnrichedPlans.filter((item) => {
+      if (planStatusFilter === 'active' && !item.plan.is_active) return false;
+      if (planStatusFilter === 'paused' && item.plan.is_active) return false;
       if (planLokFilter !== 'Semua Lokasi' && item.plan.lokasi !== planLokFilter) return false;
       if (planFreqFilter !== 'all' && item.effFreq !== planFreqFilter && item.plan.frekuensi !== planFreqFilter) {
         return false;
@@ -393,7 +463,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
       return naturalCompare(a.plan.mesin, b.plan.mesin);
     });
-  }, [enrichedPlans, planLokFilter, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
+  }, [allEnrichedPlans, planStatusFilter, planLokFilter, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
   // Filtered QR A4 candidates (Instant Search: Nama Mesin atau Kode Aset)
   const filteredQrItems = useMemo(() => {
@@ -628,7 +698,38 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
-                      { key: 'all', label: 'Semua', count: itemPmCounts.all },
+                      { key: 'active', label: 'Plan Aktif', count: enrichedPlans.length },
+                      { key: 'paused', label: 'Dijeda', count: pausedPlansCount },
+                      { key: 'all', label: 'Semua Status', count: allEnrichedPlans.length },
+                    ] as const
+                  ).map((st) => {
+                    const active = planStatusFilter === st.key;
+                    return (
+                      <button
+                        key={st.key}
+                        type="button"
+                        onClick={() => setPlanStatusFilter(st.key)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                          active
+                            ? st.key === 'paused'
+                              ? 'bg-slate-200 dark:bg-slate-700 border-slate-400/70 dark:border-slate-500 text-slate-900 dark:text-slate-100'
+                              : 'bg-sky-50 dark:bg-sky-500/15 border-sky-400/60 dark:border-sky-500/45 text-sky-800 dark:text-sky-300'
+                            : 'bg-slate-50 dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                        }`}
+                      >
+                        <span>{st.label}</span>
+                        <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-white/80 dark:bg-slate-900/70">
+                          {st.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-700/80 mx-1 hidden sm:inline-block" />
+
+                  {(
+                    [
+                      { key: 'all', label: 'Semua Item PM', count: itemPmCounts.all },
                       { key: 'on', label: 'Item PM ON', count: itemPmCounts.on },
                       { key: 'off', label: 'Item PM OFF', count: itemPmCounts.off },
                     ] as const
@@ -673,7 +774,11 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
             <div className="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700/60 flex items-center justify-between text-xs">
               <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                Daftar Plan PM Aktif ({filteredPlans.length} dari {enrichedPlans.length})
+                {planStatusFilter === 'paused'
+                  ? `Daftar Plan PM Dijeda (${filteredPlans.length} dari ${pausedPlansCount})`
+                  : planStatusFilter === 'all'
+                    ? `Semua Daftar Plan PM (${filteredPlans.length} dari ${allEnrichedPlans.length})`
+                    : `Daftar Plan PM Aktif (${filteredPlans.length} dari ${enrichedPlans.length})`}
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Pencarian mencakup Nama Mesin, Frekuensi, &amp; PIC/Shift terakhir
@@ -751,7 +856,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                       return (
                       <tr key={plan.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.025]">
                         <td className="px-3 py-2 font-mono text-amber-700 dark:text-amber-300 font-semibold whitespace-nowrap">
-                          {plan.plan_code}
+                          <div className="flex items-center gap-1.5">
+                            <span>{plan.plan_code}</span>
+                            {!plan.is_active && (
+                              <StatusBadge tone="neutral" icon={false} label="Dijeda" />
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-2">
                           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{plan.mesin}</p>
@@ -876,13 +986,44 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={async () => {
-                                    if (!window.confirm(`Hapus plan PM ${plan.plan_code} (${plan.mesin})?`)) {
-                                      return;
-                                    }
-                                    await deletePlan.mutateAsync(plan.id);
-                                  }}
-                                  title="Hapus Plan"
+                                  disabled={savePlan.isPending}
+                                  onClick={() => void handleTogglePlanPause(plan, !plan.is_active)}
+                                  aria-label={
+                                    plan.is_active
+                                      ? `Nonaktifkan / jeda sementara plan ${plan.plan_code}`
+                                      : `Aktifkan kembali plan ${plan.plan_code}`
+                                  }
+                                  title={
+                                    plan.is_active
+                                      ? 'Nonaktifkan / Jeda sementara — sembunyikan dari jadwal bulanan, bisa diaktifkan kembali kapan saja'
+                                      : 'Aktifkan kembali program plan PM ini ke jadwal aktif'
+                                  }
+                                  className={`p-1.5 rounded-lg border cursor-pointer ${
+                                    plan.is_active
+                                      ? 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-300 hover:border-amber-500/60'
+                                      : 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25'
+                                  }`}
+                                >
+                                  <FlaticonIcon name={plan.is_active ? 'eye-crossed' : 'eye'} size="xs" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeleteConfirmState({
+                                      target: {
+                                        id: plan.id,
+                                        plan_code: plan.plan_code,
+                                        mesin: plan.mesin,
+                                        lokasi: plan.lokasi,
+                                        frekuensi: effFreq,
+                                        catatan: plan.catatan,
+                                        is_active: plan.is_active,
+                                      },
+                                      closeEditModal: false,
+                                    })
+                                  }
+                                  aria-label={`Hapus program plan ${plan.plan_code} dari jadwal aktif`}
+                                  title="Hapus dari daftar plan aktif (permanen — data History PM yang sudah pernah dikerjakan tetap aman)"
                                   className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/15 border border-rose-500/25 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 cursor-pointer"
                                 >
                                   <FlaticonIcon name="trash" size="xs" />
@@ -1043,12 +1184,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             <TactileButton
               variant="danger"
               disabled={deletePlan.isPending}
-              onClick={async () => {
-                if (!window.confirm(`Hapus plan PM ${planForm.plan_code || ''} (${planForm.mesin || ''})?`)) {
-                  return;
-                }
-                await deletePlan.mutateAsync(planForm.id!);
-                setPlanDrawerOpen(false);
+              onClick={() => {
+                if (!planForm.id) return;
+                setDeleteConfirmState({
+                  target: {
+                    id: planForm.id,
+                    plan_code: planForm.plan_code,
+                    mesin: planForm.mesin,
+                    lokasi: planForm.lokasi,
+                    frekuensi: planForm.frekuensi,
+                    catatan: planForm.catatan,
+                    is_active: planForm.is_active,
+                  },
+                  closeEditModal: true,
+                });
               }}
               icon="trash"
               className="px-3.5 py-2 text-xs"
@@ -1365,6 +1514,36 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         assetsProp={assets}
         plansProp={plans}
         templatesProp={templates}
+      />
+
+      {/* Modal Konfirmasi Hapus Program Plan PM (Soft Delete — History PM Tetap Aman) */}
+      <PmPlanDeleteConfirmModal
+        open={Boolean(deleteConfirmState)}
+        plan={deleteConfirmState?.target || null}
+        isDeleting={deletePlan.isPending}
+        isPausing={savePlan.isPending}
+        onClose={() => setDeleteConfirmState(null)}
+        onConfirmDelete={handleConfirmSoftDeletePlan}
+        onPauseInstead={
+          deleteConfirmState?.target && deleteConfirmState.target.is_active !== false
+            ? async () => {
+                const { target, closeEditModal } = deleteConfirmState;
+                const matched = plans.find((p) => p.id === target.id);
+                if (matched) {
+                  await handleTogglePlanPause(matched, false);
+                } else {
+                  await savePlan.mutateAsync({ id: target.id, is_active: false });
+                  showRealtimeToast(
+                    `Plan ${target.plan_code || ''} dijeda sementara — bisa diaktifkan kembali kapan saja.`,
+                    'warning',
+                    3800
+                  );
+                }
+                setDeleteConfirmState(null);
+                if (closeEditModal) setPlanDrawerOpen(false);
+              }
+            : null
+        }
       />
 
       {/* Modal Cetak QR A4 */}
