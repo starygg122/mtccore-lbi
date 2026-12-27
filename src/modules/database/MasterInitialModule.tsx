@@ -33,7 +33,7 @@ const EMPTY_FORM: InitialFormState = {
 };
 
 export const MasterInitialModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: initials = [], isLoading } = useMachineInitials();

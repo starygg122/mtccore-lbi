@@ -32,6 +32,8 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { InteractiveAreaLineChart } from '../../components/charts/TelemetryCharts';
+import { DashboardRekapSkeleton } from '../../components/ui/SkeletonShimmer';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { ExpenseTrendBarChart } from './ExpenseTrendBarChart';
 
 interface GudangkuExpenseDashboardProps {
@@ -530,12 +532,15 @@ export const GudangkuExpenseDashboard: React.FC<GudangkuExpenseDashboardProps> =
     setFocusPeriodKey(null);
   };
 
-  if (isLoading) {
-    return (
-      <div className="rounded-2xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700/60 p-6 text-xs text-[#475569] dark:text-slate-400">
-        Memuat data Belanja MTC
-      </div>
-    );
+  const hasExpenseData =
+    purchaseOrders.length > 0 || purchaseRequests.length > 0 || receivingOrders.length > 0;
+  const { showSkeleton, isPendingInitial } = useInitialLoadGuard(isLoading, hasExpenseData, 150);
+
+  if (isPendingInitial) {
+    if (!showSkeleton) {
+      return <div aria-busy="true" className="min-h-[420px]" />;
+    }
+    return <DashboardRekapSkeleton kpiCount={4} showCharts />;
   }
 
   return (

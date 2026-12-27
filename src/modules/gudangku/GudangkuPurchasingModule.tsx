@@ -156,7 +156,8 @@ function createEmptyPrLines(count = 3): PrDraftLine[] {
 }
 
 export const GudangkuPurchasingModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const [section, setSection] = usePersistedTabSection<PurchasingSection>(
     parentTab.id,
     'pr',

@@ -57,7 +57,7 @@ export const HybridSignaturePicker: React.FC<HybridSignaturePickerProps> = ({
   defaultDepartment = '',
   compact = false,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canSaveMaster = isAdminOrSuper(currentUser?.role);
   const { data: masterList = [], isLoading } = useMasterSignatures(false);
   const createMaster = useCreateMasterSignature();

@@ -29,7 +29,8 @@ interface DomainCardDef {
 }
 
 export const LogBackupGridModule: React.FC = () => {
-  const { currentUser, openTab } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
   const isAllowed = isAdminOrSuper(currentUser?.role);
 
   const { data: wos = [] } = useWorkOrdersV4();

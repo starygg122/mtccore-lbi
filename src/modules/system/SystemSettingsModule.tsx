@@ -37,7 +37,7 @@ function stringifyValue(val: unknown): string {
 }
 
 export const SystemSettingsModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isAllowed = isSuperAdmin(currentUser?.role);
 
   const { data: settings = [], isLoading } = useAppSettings();

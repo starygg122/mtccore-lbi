@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { useSpareparts, useAssets, useTechnicians } from '../../hooks/useCmmsQueries';
 import { useWorkOrdersV4, usePmPlans, usePmHistories } from '../../hooks/useMaintenanceQueries';
 import { useActivityLogsFr43 } from '../../hooks/useActivityFr43Queries';
@@ -8,7 +9,7 @@ import { useLatestMonitoringSnapshot } from '../../hooks/useMonitoringQueries';
 import { useLbiItemsHealth } from '../../hooks/useLayoutLbiQueries';
 import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
-import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { DashboardRekapSkeleton } from '../../components/ui/SkeletonShimmer';
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
 import {
   IndustrialRadialGauge,
@@ -84,8 +85,10 @@ export const DashboardModule: React.FC = () => {
 
   const handleSelectView = useCallback(
     (nextView: DashboardSecView) => {
-      setSecView(nextView);
       setVisitedViews((prev) => (prev[nextView] ? prev : { ...prev, [nextView]: true }));
+      startTransition(() => {
+        setSecView(nextView);
+      });
     },
     [setSecView]
   );
@@ -216,6 +219,9 @@ export const DashboardModule: React.FC = () => {
     (loadingWos && wos.length === 0) ||
     (loadingParts && parts.length === 0) ||
     (loadingAssets && assets.length === 0);
+  const hasCoreCache = wos.length > 0 || parts.length > 0 || assets.length > 0;
+  const { showSkeleton: showDashboardSkeleton, isPendingInitial: isDashboardPendingInitial } =
+    useInitialLoadGuard(isInitialLoading, hasCoreCache, 150);
 
   const secItems: SecBarItem[] = dashPerm.filterSecItems([
     {
@@ -307,12 +313,12 @@ export const DashboardModule: React.FC = () => {
 
           {/* Ringkasan KPI (Keep-Alive visibility) */}
           <div className={secView === 'home' ? 'block' : 'hidden'}>
-            {isInitialLoading ? (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <SkeletonCard lines={4} />
-                <SkeletonCard lines={4} />
-                <SkeletonCard lines={4} />
-              </div>
+            {isDashboardPendingInitial ? (
+              showDashboardSkeleton ? (
+                <DashboardRekapSkeleton kpiCount={4} showCharts />
+              ) : (
+                <div aria-busy="true" className="min-h-[420px]" />
+              )
             ) : (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

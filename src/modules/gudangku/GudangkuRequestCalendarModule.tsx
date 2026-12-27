@@ -117,7 +117,8 @@ const MONTH_NAMES = [
 const DAY_HEADERS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
 export const GudangkuRequestCalendarModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const [section, setSection] = usePersistedTabSection<ReqSection>(
     parentTab.id,
     'requests',

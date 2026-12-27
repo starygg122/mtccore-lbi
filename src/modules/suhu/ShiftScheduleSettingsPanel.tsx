@@ -60,7 +60,7 @@ export const ShiftScheduleSettingsPanel: React.FC<ShiftScheduleSettingsPanelProp
   schedules,
   defaultDate,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const saveShift = useSaveShiftSchedule();
   const saveConnected = useSaveConnectedShiftModules();
   const saveOverride = useSaveExtendOverride();

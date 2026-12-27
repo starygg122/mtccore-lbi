@@ -1426,3 +1426,18 @@ export function buildPmMachineCardData(
     annualPlans,
   };
 }
+
+export function getPmCellBadgeClass(code: PmGridCell['code']): string {
+  switch (code) {
+    case 'P':
+      return 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/50 hover:border-sky-500';
+    case 'D':
+      return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/45';
+    case 'PD':
+      return 'bg-emerald-600 text-white border border-emerald-400/70 shadow-xs';
+    case '!':
+      return 'bg-rose-500/20 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/60 hover:border-rose-500';
+    default:
+      return '';
+  }
+}

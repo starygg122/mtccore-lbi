@@ -164,7 +164,8 @@ export const LayoutLbiModule: React.FC<LayoutLbiModuleProps> = ({
   initialLayerKey = 'penerangan',
 }) => {
   const qc = useQueryClient();
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const canOpenCad = canEditWebCad(currentUser?.role);
   const canOperate = isOperationalRole(currentUser?.role);
 

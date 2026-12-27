@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, startTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { useTabStore, ModuleKey, UserRole } from '../../stores/useTabStore';
 import { isAdminOrSuper, isSuperAdmin } from '../../lib/rbac';
@@ -859,13 +859,16 @@ export const SidebarPopover: React.FC = React.memo(() => {
                 onClick={(e) => {
                   setHoveredRail(null);
                   if (grp.directTab) {
-                    openTab({
-                      id: grp.directTab.tabId,
-                      moduleKey: grp.directTab.moduleKey,
-                      title: grp.directTab.title,
-                      pinned: grp.directTab.pinned,
-                    });
                     setOpenGroupId(null);
+                    const direct = grp.directTab;
+                    startTransition(() => {
+                      openTab({
+                        id: direct.tabId,
+                        moduleKey: direct.moduleKey,
+                        title: direct.title,
+                        pinned: direct.pinned,
+                      });
+                    });
                   } else if (isSidebarExpanded) {
                     setExpandedAccordionId((prev) => (prev === grp.id ? null : grp.id));
                   } else {
@@ -977,11 +980,13 @@ export const SidebarPopover: React.FC = React.memo(() => {
                         }}
                         onClick={() => {
                           setExpandedHoverSub(null);
-                          openTab({
-                            id: sub.tabId,
-                            moduleKey: sub.moduleKey,
-                            title: sub.title,
-                            defaultSubTabTitle: sub.defaultSubTabTitle,
+                          startTransition(() => {
+                            openTab({
+                              id: sub.tabId,
+                              moduleKey: sub.moduleKey,
+                              title: sub.title,
+                              defaultSubTabTitle: sub.defaultSubTabTitle,
+                            });
                           });
                         }}
                         className={`relative rounded-lg border p-2 flex flex-col items-center justify-center text-center gap-1 cursor-pointer transition-colors ${
@@ -1106,47 +1111,55 @@ export const SidebarPopover: React.FC = React.memo(() => {
           popoverRef={popoverRef}
           onClose={() => setOpenGroupId(null)}
           onSelectActivityOutstanding={() => {
-            setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
-            openTab({
-              id: 'tab-act-logbook',
-              moduleKey: 'act_logbook',
-              title: 'Activity (Logbook Shift)',
-              defaultSubTabTitle: 'Outstanding Activity',
-            });
             setOpenGroupId(null);
+            startTransition(() => {
+              setPendingActivitySection({ view: 'outstanding', nonce: Date.now() });
+              openTab({
+                id: 'tab-act-logbook',
+                moduleKey: 'act_logbook',
+                title: 'Activity (Logbook Shift)',
+                defaultSubTabTitle: 'Outstanding Activity',
+              });
+            });
           }}
           onSelectWoOutstanding={() => {
-            setPendingWoSection({ view: 'outstanding', nonce: Date.now() });
-            openTab({
-              id: 'tab-wo-main',
-              moduleKey: 'wo_list',
-              title: 'Work Order (WO)',
-              defaultSubTabTitle: 'Outstanding WO',
-            });
             setOpenGroupId(null);
+            startTransition(() => {
+              setPendingWoSection({ view: 'outstanding', nonce: Date.now() });
+              openTab({
+                id: 'tab-wo-main',
+                moduleKey: 'wo_list',
+                title: 'Work Order (WO)',
+                defaultSubTabTitle: 'Outstanding WO',
+              });
+            });
           }}
           onSelectPmOutstanding={() => {
-            setPendingPmNavigation({
-              view: 'outstanding',
-              outstandingFilter: 'h2_today',
-              nonce: Date.now(),
-            });
-            openTab({
-              id: 'tab-pm-schedule',
-              moduleKey: 'pm_schedule',
-              title: 'Preventive (PM)',
-              defaultSubTabTitle: 'Jadwal & Monitoring PM',
-            });
             setOpenGroupId(null);
+            startTransition(() => {
+              setPendingPmNavigation({
+                view: 'outstanding',
+                outstandingFilter: 'h2_today',
+                nonce: Date.now(),
+              });
+              openTab({
+                id: 'tab-pm-schedule',
+                moduleKey: 'pm_schedule',
+                title: 'Preventive (PM)',
+                defaultSubTabTitle: 'Jadwal & Monitoring PM',
+              });
+            });
           }}
           onSelectSub={(sub) => {
-            openTab({
-              id: sub.tabId,
-              moduleKey: sub.moduleKey,
-              title: sub.title,
-              defaultSubTabTitle: sub.defaultSubTabTitle,
-            });
             setOpenGroupId(null);
+            startTransition(() => {
+              openTab({
+                id: sub.tabId,
+                moduleKey: sub.moduleKey,
+                title: sub.title,
+                defaultSubTabTitle: sub.defaultSubTabTitle,
+              });
+            });
           }}
         />
       )}

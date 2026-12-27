@@ -58,7 +58,9 @@ interface RiwayatSuhuPanelProps {
 }
 
 export const RiwayatSuhuPanel: React.FC<RiwayatSuhuPanelProps> = ({ onRequestRevision }) => {
-  const { currentUser, pendingDeepLink, setPendingDeepLink } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
+  const setPendingDeepLink = useTabStore((s) => s.setPendingDeepLink);
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const histPerm = useModulePermission('suhu_input', 'history');
   const canDelete = canDeleteMonitoringLogs(currentUser?.role) && histPerm.delete;

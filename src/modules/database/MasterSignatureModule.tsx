@@ -22,7 +22,7 @@ import { DraggableModal } from '../../components/ui/DraggableModal';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 
 export const MasterSignatureModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canManage = isAdminOrSuper(currentUser?.role);
 
   const { data: signatures = [], isLoading } = useMasterSignatures(true);

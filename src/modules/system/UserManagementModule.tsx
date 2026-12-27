@@ -82,7 +82,7 @@ function togglePermChar(current: string, flag: (typeof PERM_FLAGS)[number]): str
 }
 
 export const UserManagementModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isAuthorized = canManageUsers(currentUser?.role);
   const queryClient = useQueryClient();
 

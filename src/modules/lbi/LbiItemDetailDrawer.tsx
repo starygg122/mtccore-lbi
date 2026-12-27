@@ -50,7 +50,8 @@ const LbiItemDetailDrawerInner: React.FC<{
   open: boolean;
   onClose: () => void;
 }> = ({ item, open, onClose }) => {
-  const { currentUser, openTab } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
   const canOperate = isOperationalRole(currentUser?.role);
   const [activeTab, setActiveTab] = useState<DetailTab>('info');
 

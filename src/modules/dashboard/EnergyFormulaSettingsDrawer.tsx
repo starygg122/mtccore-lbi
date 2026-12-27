@@ -71,7 +71,7 @@ export const EnergyFormulaSettingsDrawer: React.FC<EnergyFormulaSettingsDrawerPr
   energyItems,
   sampleValuesByCode,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEditGlobal = isAdminOrSuper(currentUser?.role);
 
   const saveTariffsMut = useSaveEnergyTariffs();

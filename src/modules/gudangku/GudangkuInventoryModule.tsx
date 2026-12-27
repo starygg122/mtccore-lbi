@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTabStore, type WorkspaceTab } from '../../stores/useTabStore';
 import { buildSparepartOption } from '../../lib/selectOptionBuilders';
 import { canApproveGudang, isOperationalRole } from '../../lib/rbac';
@@ -89,7 +89,8 @@ function reconcileTone(st: ReconcileStatus): MierukaStatusTone {
 }
 
 export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSection = 'stock' }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const [section, setSection] = usePersistedTabSection<InventorySection>(
     parentTab.id,
     initialSection,
@@ -650,8 +651,9 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
     }
   }, [secItems, section]);
 
-  // Column definitions — Stok & Rekapitulasi (sinkron 12 kolom standar + Kode SKU & Reservasi)
-  const stockColumns: VirtualColumn<StockRekapRow>[] = [
+  // Column definitions — Stok & Rekapitulasi (memoized agar VirtualTable & MemoTableRow tidak re-render sia-sia)
+  const stockColumns: VirtualColumn<StockRekapRow>[] = useMemo(
+    () => [
     {
       key: 'part_code',
       header: 'Kode Item',
@@ -833,9 +835,12 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         <StatusBadge tone={stockConditionTone(r.status_stok)} label={r.status_stok} />
       ),
     },
-  ];
+  ],
+    [showSkuCol, sparepartById]
+  );
 
-  const txColumns: VirtualColumn<SparepartTransaction>[] = [
+  const txColumns: VirtualColumn<SparepartTransaction>[] = useMemo(
+    () => [
     {
       key: 'id',
       header: 'ID Mutasi / Tgl',
@@ -966,7 +971,18 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         </div>
       ),
     },
-  ];
+  ],
+    [showSkuCol]
+  );
+
+  const handleSelectSection = useCallback(
+    (id: string) => {
+      startTransition(() => {
+        setSection(id as InventorySection);
+      });
+    },
+    [setSection]
+  );
 
   const handleOpenStockExportModal = () => {
     setStockCatMenuOpen(false);
@@ -1023,7 +1039,7 @@ export const GudangkuInventoryModule: React.FC<Props> = ({ parentTab, initialSec
         title="Inventory & Stok"
         items={secItems}
         activeItemId={section}
-        onSelect={(id) => setSection(id as InventorySection)}
+        onSelect={handleSelectSection}
         collapsed={secCollapsed}
         onToggleCollapse={() => setSecCollapsed((c) => !c)}
       />

@@ -117,7 +117,9 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
   onSaved,
 }) => {
   const qc = useQueryClient();
-  const { currentUser, pendingOutstandingContinue, setPendingOutstandingContinue } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const pendingOutstandingContinue = useTabStore((s) => s.pendingOutstandingContinue);
+  const setPendingOutstandingContinue = useTabStore((s) => s.setPendingOutstandingContinue);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);

@@ -28,12 +28,14 @@ import {
   filterAssetsByCategoryTab,
   formatShortDateId,
   fromDn,
+  getPmCellBadgeClass,
   parseIsoToDn,
   resolveEffectiveFrequency,
   sortAssetsForPm,
   weekdayOfDn,
   type GeneratedPmPlanRow,
   type PmCellCode,
+  type PmDayHeader,
   type PmDisplayMode,
   type PmGridCell,
   type PmMachineCardData,
@@ -45,13 +47,15 @@ import {
   clearLocalDraftDirect,
   listLocalDraftsForUser,
 } from '../../hooks/useLocalDraft';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { SkeletonTableRows } from '../../components/ui/SkeletonShimmer';
+import { PmScheduleGridSkeleton } from '../../components/ui/SkeletonShimmer';
+import { PmMonthlyMatrixRow } from './PmMonthlyMatrixRow';
 import { useTabStore } from '../../stores/useTabStore';
 import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { PmAssetPlanEditorModal } from './PmAssetPlanEditorModal';
@@ -245,7 +249,7 @@ function formatTimeHHMM(ts: number): string {
   return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
 }
 
-export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
+export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React.memo(({
   assets,
   loadingAssets,
   plans,
@@ -1872,14 +1876,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
 
   const selectedCount = selectedIdsOrdered.length;
 
-  const toggleRowSelection = (assetId: string) => {
+  const toggleRowSelection = useCallback((assetId: string) => {
     setSelectedRowIds((prev) => {
       const next = { ...prev };
       if (next[assetId]) delete next[assetId];
       else next[assetId] = true;
       return next;
     });
-  };
+  }, []);
 
   const toggleSelectAll = () => {
     if (selectedCount === draftOrderIds.length && draftOrderIds.length > 0) {
@@ -2000,41 +2004,103 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     }
   };
 
-  // Drag & Drop Row Handlers
-  const handleDragStartRow = (e: React.DragEvent, assetId: string) => {
-    if (!reorderMode) return;
-    const group = selectedRowIds[assetId] ? selectedIdsOrdered : [assetId];
-    setDraggedIds(group);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', group.join(','));
-  };
+  // Drag & Drop Row Handlers (memoized so PmMonthlyMatrixRow props stay referentially stable)
+  const handleDragStartRow = useCallback(
+    (e: React.DragEvent, assetId: string) => {
+      if (!reorderMode) return;
+      const group = selectedRowIds[assetId] ? selectedIdsOrdered : [assetId];
+      setDraggedIds(group);
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', group.join(','));
+    },
+    [reorderMode, selectedRowIds, selectedIdsOrdered]
+  );
 
-  const handleDragOverRow = (e: React.DragEvent, targetAssetId: string) => {
-    if (!reorderMode || draggedIds.length === 0) return;
-    if (draggedIds.includes(targetAssetId)) return;
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const pos: 'before' | 'after' =
-      e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-    setDropTargetId(targetAssetId);
-    setDropPosition(pos);
-  };
+  const handleDragOverRow = useCallback(
+    (e: React.DragEvent, targetAssetId: string) => {
+      if (!reorderMode || draggedIds.length === 0) return;
+      if (draggedIds.includes(targetAssetId)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const pos: 'before' | 'after' =
+        e.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+      setDropTargetId(targetAssetId);
+      setDropPosition(pos);
+    },
+    [reorderMode, draggedIds]
+  );
 
-  const handleDropRow = (e: React.DragEvent, targetAssetId: string) => {
-    e.preventDefault();
-    if (!reorderMode || draggedIds.length === 0) return;
-    if (!draggedIds.includes(targetAssetId)) {
-      moveIdsToRelativePosition(draggedIds, targetAssetId, dropPosition);
-    }
+  const handleDropRow = useCallback(
+    (e: React.DragEvent, targetAssetId: string) => {
+      e.preventDefault();
+      if (!reorderMode || draggedIds.length === 0) return;
+      if (!draggedIds.includes(targetAssetId)) {
+        moveIdsToRelativePosition(draggedIds, targetAssetId, dropPosition);
+      }
+      setDraggedIds([]);
+      setDropTargetId(null);
+    },
+    [reorderMode, draggedIds, dropPosition, moveIdsToRelativePosition]
+  );
+
+  const handleDragEndRow = useCallback(() => {
     setDraggedIds([]);
     setDropTargetId(null);
-  };
+  }, []);
 
-  const handleDragEndRow = () => {
-    setDraggedIds([]);
-    setDropTargetId(null);
-  };
+  const handleOpenCard = useCallback((assetId: string) => {
+    setCardAssetId(assetId);
+  }, []);
+
+  const handleCellHoverEnter = useCallback(
+    (
+      e: React.MouseEvent<HTMLTableCellElement>,
+      row: PmMatrixMachineRow,
+      d: PmDayHeader,
+      cell: PmGridCell,
+      code: Exclude<PmCellCode, ''>,
+      badgeDraggable: boolean
+    ) => {
+      if (dragCandidateRef.current?.active) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const planItems = cell.planRows.map((pr) => ({
+        frekuensi: pr.frekuensi,
+        status: pr.status,
+        isManualMoved: Boolean(pr.revisedFromIso),
+        auditNote: pr.revisedFromIso
+          ? pr.revisionReason
+            ? `${pr.revisionReason} (asal ${formatShortDateId(pr.revisedFromIso)})`
+            : `Digeser dari ${formatShortDateId(pr.revisedFromIso)}`
+          : pr.planRescheduleNote || undefined,
+      }));
+      const entries =
+        !isPlanOnly && (code === 'D' || code === 'PD')
+          ? cell.histories.map((h) => ({
+              shiftLabel: formatHistoryShiftLabel(h),
+              technicians: formatHistoryTechnicians(h),
+              isManualMoved: Boolean(h.edit_reason && /digeser|drag/i.test(h.edit_reason)),
+              auditNote: h.edit_reason || undefined,
+            }))
+          : [];
+      setCellTooltip({
+        centerX: rect.left + rect.width / 2,
+        topY: rect.top,
+        bottomY: rect.bottom,
+        machineName: row.asset.asset_name,
+        dateLabel: `${d.dayName}, ${formatShortDateId(d.iso)}`,
+        code,
+        planItems,
+        entries,
+        canDragHint: badgeDraggable,
+      });
+    },
+    [isPlanOnly]
+  );
+
+  const handleCellHoverLeave = useCallback(() => {
+    setCellTooltip(null);
+  }, []);
 
   // ============================================================================
   // Kartu PM & Plan Editor Helpers
@@ -2047,24 +2113,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
     return buildPmMachineCardData(asset, dataset);
   }, [cardAssetId, assets, dataset]);
 
-  const getCellBadgeClass = (code: PmGridCell['code']) => {
-    switch (code) {
-      case 'P':
-        return 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-400/50 hover:border-sky-500';
-      case 'D':
-        return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/45';
-      case 'PD':
-        return 'bg-emerald-600 text-white border border-emerald-400/70 shadow-xs';
-      case '!':
-        return 'bg-rose-500/20 dark:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-400/60 hover:border-rose-500';
-      default:
-        return '';
-    }
-  };
-
-  const mesinTabs = categoryTabs.filter((t) => t.group === 'Mesin');
-  const facTabs = categoryTabs.filter((t) => t.group === 'Fac & Util');
-  const isLoading = loadingAssets || (loadingYearHistories && mergedHistories.length === 0);
+  const mesinTabs = useMemo(() => categoryTabs.filter((t) => t.group === 'Mesin'), [categoryTabs]);
+  const facTabs = useMemo(() => categoryTabs.filter((t) => t.group === 'Fac & Util'), [categoryTabs]);
+  const isInitialLoading =
+    (loadingAssets && assets.length === 0) ||
+    (loadingYearHistories && mergedHistories.length === 0 && assets.length === 0);
+  const { showSkeleton, isPendingInitial } = useInitialLoadGuard(
+    isInitialLoading,
+    fullMatrix.rows.length > 0,
+    150
+  );
 
   const progressColorClasses =
     monthlyProgressStats.tone === 'high'
@@ -2871,10 +2929,12 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
         )}
 
         {/* Table Scroll Container */}
-        {isLoading ? (
-          <div className="p-4">
-            <SkeletonTableRows rows={8} />
-          </div>
+        {isPendingInitial ? (
+          showSkeleton ? (
+            <PmScheduleGridSkeleton rows={12} dayCols={20} />
+          ) : (
+            <div aria-busy="true" className="min-h-[400px]" />
+          )
         ) : (
           <div
             ref={setTableScrollEl}
@@ -3019,311 +3079,39 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                     const rowNo = isScrollAllMode
                       ? idxInPage + 1
                       : (safePage - 1) * numericPageSize + idxInPage + 1;
-                    const isChecked = reorderMode && Boolean(selectedRowIds[row.asset.id]);
-                    const isDraggingThis = reorderMode && draggedIds.includes(row.asset.id);
-                    const isDropTarget = reorderMode && dropTargetId === row.asset.id;
-
-                    const showFullDoneHighlight = !isPlanOnly && row.allTargetsDone;
                     const machineDrafts = draftsByMachineId.get(row.asset.id);
-                    const hasMachineDraft = Boolean(machineDrafts && machineDrafts.length > 0);
-
-                    // Solid opaque backgrounds for sticky columns (including row hover crosshair!)
-                    const stickyNoBg = isChecked
-                      ? 'bg-amber-50 dark:bg-[#232018]'
-                      : 'bg-white dark:bg-[#152033] group-hover:bg-amber-50/95 dark:group-hover:bg-[#1e293b]';
-
-                    const stickyNameBg = isChecked
-                      ? 'bg-amber-50 dark:bg-[#232018]'
-                      : showFullDoneHighlight
-                        ? 'bg-emerald-50 dark:bg-[#0e241c] group-hover:bg-emerald-100 dark:group-hover:bg-[#133126]'
-                        : 'bg-white dark:bg-[#152033] group-hover:bg-amber-50/95 dark:group-hover:bg-[#1e293b]';
-
-                    const freqTooltip =
-                      row.frequencyProgress.length > 0
-                        ? row.frequencyProgress
-                            .map((fp) => `${fp.frekuensi}: ${fp.done}/${fp.planned}`)
-                            .join(' | ')
-                        : row.hasActivePlan
-                          ? `Plan aktif (${row.activeFrequencies.join(', ')}) — tidak jatuh pada bulan ini`
-                          : 'Belum ada plan PM';
-
-                    const fullNameTooltip = [
-                      row.asset.asset_name,
-                      row.asset.asset_code ? `(${row.asset.asset_code})` : '',
-                      row.roomDisplay ? `Ruang: ${row.roomDisplay}` : '',
-                      freqTooltip,
-                      hasMachineDraft
-                        ? `Draft lokal tersimpan (${machineDrafts![0].savedHHMM || 'aktif'})`
-                        : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ');
+                    const firstMachineDraft =
+                      machineDrafts && machineDrafts.length > 0 ? machineDrafts[0] : null;
+                    const rowDropPosition =
+                      reorderMode && dropTargetId === row.asset.id ? dropPosition : null;
 
                     return (
-                      <tr
+                      <PmMonthlyMatrixRow
                         key={row.asset.id}
-                        data-row-asset-id={row.asset.id}
-                        style={{ height: 'var(--row-h)' }}
-                        draggable={reorderMode}
-                        onDragStart={(e) => handleDragStartRow(e, row.asset.id)}
-                        onDragOver={(e) => handleDragOverRow(e, row.asset.id)}
-                        onDrop={(e) => handleDropRow(e, row.asset.id)}
-                        onDragEnd={handleDragEndRow}
-                        className={`group transition-colors hover:bg-amber-50/55 dark:hover:bg-amber-500/[0.07] ${
-                          isDraggingThis ? 'opacity-40' : ''
-                        } ${
-                          isDropTarget && dropPosition === 'before'
-                            ? 'shadow-[inset_0_3px_0_#D4AF37]'
-                            : isDropTarget && dropPosition === 'after'
-                              ? 'shadow-[inset_0_-3px_0_#D4AF37]'
-                              : ''
-                        }`}
-                      >
-                        {/* Sticky Left Col 1: No (36px centered) */}
-                        <td
-                          style={{ left: 0 }}
-                          className={`sticky z-20 border-r border-slate-200 dark:border-slate-700/60 px-1 py-0 text-center tabular-nums select-none ${stickyNoBg}`}
-                        >
-                          {reorderMode ? (
-                            <div className="flex items-center justify-center gap-1">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() => toggleRowSelection(row.asset.id)}
-                                aria-label={`Pilih ${row.asset.asset_name}`}
-                                className="w-3.5 h-3.5 accent-amber-600 dark:accent-[#f59e0b] cursor-pointer"
-                              />
-                              <span
-                                title="Seret untuk memindah baris"
-                                className="inline-flex items-center justify-center w-4 h-4 rounded text-[#475569] dark:text-slate-400 hover:text-amber-900 dark:hover:text-amber-200 cursor-grab active:cursor-grabbing text-xs leading-none tracking-tighter"
-                              >
-                                ⋮⋮
-                              </span>
-                              <span className="text-[10.5px] font-semibold text-[#475569] dark:text-slate-400 min-w-[14px] text-right">
-                                {rowNo}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
-                              {rowNo}
-                            </span>
-                          )}
-                        </td>
-
-                        {/* Sticky Left Col 2: Nama Mesin + Rapat Badge Progress di Sebelah Nama */}
-                        <td
-                          style={{ left: 'var(--no-col-w)' }}
-                          className={`pm-sticky-edge sticky z-20 border-r border-slate-300/80 dark:border-slate-600/80 px-2 py-0 overflow-hidden ${stickyNameBg} ${
-                            showFullDoneHighlight
-                              ? 'shadow-[inset_3px_0_0_#10B981]'
-                              : isChecked
-                                ? 'shadow-[inset_3px_0_0_#D4AF37]'
-                                : ''
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-                            <button
-                              type="button"
-                              onClick={() => setCardAssetId(row.asset.id)}
-                              title={fullNameTooltip}
-                              style={{ fontSize: 'var(--table-font-size)' }}
-                              className={`text-left font-medium text-ellipsis overflow-hidden whitespace-nowrap min-w-0 leading-tight hover:underline cursor-pointer ${
-                                showFullDoneHighlight
-                                  ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
-                                  : 'text-slate-900 dark:text-[#f8fafc] hover:text-amber-800 dark:hover:text-amber-200'
-                              }`}
-                            >
-                              {row.asset.asset_name}
-                            </button>
-
-                            {/* Badge progress menyatu rapat tepat di sebelah Nama Mesin */}
-                            {!isPlanOnly && row.frequencyProgress.length > 0 && (
-                              <span
-                                title={freqTooltip}
-                                className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tabular-nums leading-none border ${
-                                  row.allTargetsDone
-                                    ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
-                                    : row.monthOverdueCount > 0
-                                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
-                                      : row.partialTargetsDone
-                                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
-                                        : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
-                                }`}
-                              >
-                                {row.allTargetsDone && (
-                                  <FlaticonIcon name="check" variant="sr" size="xs" />
-                                )}
-                                {row.monthPlannedCompletedCount}/{row.monthPlanTargetsCount}
-                              </span>
-                            )}
-
-                            {/* Indikator kecil bila mesin punya draft lokal tersimpan */}
-                            {hasMachineDraft && (
-                              <span
-                                title={`Ada draft checklist tersimpan (${machineDrafts![0].frekuensi} · ${formatShortDateId(machineDrafts![0].targetDate)})`}
-                                className="shrink-0 w-1.5 h-1.5 rounded-full bg-amber-500"
-                              />
-                            )}
-                          </div>
-                        </td>
-
-                        {/* Dynamic Date Cells */}
-                        {fullMatrix.days.map((d) => {
-                          const cell = row.cells[d.day];
-                          const code = cell?.code || '';
-                          const clickable = Boolean(
-                            cell && (cell.planCount > 0 || (!isPlanOnly && cell.doneCount > 0))
-                          );
-                          const isTodayWib = d.iso === todayWibIso;
-                          const isCustomRef = d.isRefDate && !isTodayWib;
-                          const hasCellDraft = draftCellKeySet.has(`${row.asset.id}|${d.iso}`);
-
-                          const hasRevisedPlan = Boolean(
-                            cell?.planRows.some((pr) => Boolean(pr.revisedFromIso))
-                          );
-
-                          const hasSmartTooltip = Boolean(
-                            cell &&
-                              (code === 'P' || code === 'D' || code === 'PD' || code === '!')
-                          );
-
-                          const badgeDraggable = Boolean(
-                            canDragBadges &&
-                              cell &&
-                              (code === 'P' || code === 'D' || code === 'PD' || code === '!')
-                          );
-
-                          return (
-                            <td
-                              key={d.day}
-                              data-day={d.day}
-                              data-asset-id={row.asset.id}
-                              data-iso={d.iso}
-                              onClick={() => {
-                                if (clickable && cell) {
-                                  handleDateCellClick(row, cell);
-                                }
-                              }}
-                              onMouseEnter={
-                                hasSmartTooltip && cell && code
-                                  ? (e) => {
-                                      if (dragCandidateRef.current?.active) return;
-                                      const rect = e.currentTarget.getBoundingClientRect();
-                                      const planItems = cell.planRows.map((pr) => ({
-                                        frekuensi: pr.frekuensi,
-                                        status: pr.status,
-                                        isManualMoved: Boolean(pr.revisedFromIso),
-                                        auditNote: pr.revisedFromIso
-                                          ? pr.revisionReason
-                                            ? `${pr.revisionReason} (asal ${formatShortDateId(pr.revisedFromIso)})`
-                                            : `Digeser dari ${formatShortDateId(pr.revisedFromIso)}`
-                                          : pr.planRescheduleNote || undefined,
-                                      }));
-                                      const entries =
-                                        !isPlanOnly && (code === 'D' || code === 'PD')
-                                          ? cell.histories.map((h) => ({
-                                              shiftLabel: formatHistoryShiftLabel(h),
-                                              technicians: formatHistoryTechnicians(h),
-                                              isManualMoved: Boolean(
-                                                h.edit_reason &&
-                                                  /digeser|drag/i.test(h.edit_reason)
-                                              ),
-                                              auditNote: h.edit_reason || undefined,
-                                            }))
-                                          : [];
-                                      setCellTooltip({
-                                        centerX: rect.left + rect.width / 2,
-                                        topY: rect.top,
-                                        bottomY: rect.bottom,
-                                        machineName: row.asset.asset_name,
-                                        dateLabel: `${d.dayName}, ${formatShortDateId(d.iso)}`,
-                                        code: code as Exclude<PmCellCode, ''>,
-                                        planItems,
-                                        entries,
-                                        canDragHint: badgeDraggable,
-                                      });
-                                    }
-                                  : undefined
-                              }
-                              onMouseLeave={
-                                hasSmartTooltip ? () => setCellTooltip(null) : undefined
-                              }
-                              className={`border-r p-0 text-center align-middle relative ${
-                                isTodayWib
-                                  ? 'border-x border-x-amber-500/70 dark:border-x-amber-400/55 bg-amber-50/60 dark:bg-amber-500/[0.09]'
-                                  : isCustomRef
-                                    ? 'border-x border-x-sky-500/65 bg-sky-50/50 dark:bg-sky-500/[0.06]'
-                                    : d.isWeekend
-                                      ? 'border-slate-200/85 dark:border-slate-700/55 bg-slate-100/80 dark:bg-slate-800/40'
-                                      : 'border-slate-200/85 dark:border-slate-700/55'
-                              } ${
-                                clickable
-                                  ? 'cursor-pointer hover:bg-amber-100/70 dark:hover:bg-amber-400/15'
-                                  : ''
-                              }`}
-                            >
-                              {code ? (
-                                <span
-                                  onPointerDown={
-                                    badgeDraggable && cell
-                                      ? (e) =>
-                                          handleBadgePointerDown(
-                                            e,
-                                            row,
-                                            cell,
-                                            code as Exclude<PmCellCode, ''>
-                                          )
-                                      : undefined
-                                  }
-                                  style={{
-                                    width: 'var(--cell-badge-w)',
-                                    height: 'var(--cell-badge-h)',
-                                    fontSize: 'var(--cell-badge-fs)',
-                                  }}
-                                  className={`relative inline-flex items-center justify-center rounded font-semibold leading-none select-none transition-transform active:scale-95 ${getCellBadgeClass(
-                                    code
-                                  )} ${
-                                    badgeDraggable
-                                      ? 'cursor-grab active:cursor-grabbing touch-none ring-1 ring-amber-400/75 dark:ring-amber-400/55 hover:ring-2 hover:ring-amber-500'
-                                      : ''
-                                  }`}
-                                >
-                                  {code}
-                                  {hasRevisedPlan && (
-                                    <span
-                                      aria-hidden="true"
-                                      className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 rounded-full bg-sky-500 ring-1 ring-white dark:ring-[#152033]"
-                                    />
-                                  )}
-                                  {hasCellDraft && (
-                                    <span
-                                      title="Draft checklist tersimpan pada tanggal ini"
-                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-[#152033]"
-                                    />
-                                  )}
-                                </span>
-                              ) : hasCellDraft ? (
-                                <span
-                                  title="Draft checklist tersimpan pada tanggal ini"
-                                  className="inline-block w-2 h-2 rounded-full bg-amber-500"
-                                />
-                              ) : null}
-                            </td>
-                          );
-                        })}
-
-                        {/* Optional Summary Columns Right */}
-                        {showSummaryCols && (
-                          <td className="border-r border-slate-200 dark:border-slate-700/60 px-1 py-0 text-center text-[10.5px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-                            {row.monthPlanCount > 0 ? row.monthPlanCount : ''}
-                          </td>
-                        )}
-                        {showSummaryCols && !isPlanOnly && (
-                          <td className="border-r border-slate-200 dark:border-slate-700/60 px-1 py-0 text-center text-[10.5px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                            {row.monthDoneCount > 0 ? row.monthDoneCount : ''}
-                          </td>
-                        )}
-                      </tr>
+                        row={row}
+                        rowNo={rowNo}
+                        days={fullMatrix.days}
+                        todayWibIso={todayWibIso}
+                        isPlanOnly={isPlanOnly}
+                        showSummaryCols={showSummaryCols}
+                        reorderMode={reorderMode}
+                        isChecked={reorderMode && Boolean(selectedRowIds[row.asset.id])}
+                        isDraggingThis={reorderMode && draggedIds.includes(row.asset.id)}
+                        dropPosition={rowDropPosition}
+                        canDragBadges={canDragBadges}
+                        firstMachineDraft={firstMachineDraft}
+                        draftCellKeySet={draftCellKeySet}
+                        onOpenCard={handleOpenCard}
+                        onToggleSelect={toggleRowSelection}
+                        onDragStartRow={handleDragStartRow}
+                        onDragOverRow={handleDragOverRow}
+                        onDropRow={handleDropRow}
+                        onDragEndRow={handleDragEndRow}
+                        onDateCellClick={handleDateCellClick}
+                        onCellHoverEnter={handleCellHoverEnter}
+                        onCellHoverLeave={handleCellHoverLeave}
+                        onBadgePointerDown={handleBadgePointerDown}
+                      />
                     );
                   })
                 )}
@@ -4170,7 +3958,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
                         {cellTooltip.machineName}
                       </span>
                       <span
-                        className={`shrink-0 inline-flex items-center justify-center px-1.5 h-4 rounded text-[9.5px] font-bold ${getCellBadgeClass(
+                        className={`shrink-0 inline-flex items-center justify-center px-1.5 h-4 rounded text-[9.5px] font-bold ${getPmCellBadgeClass(
                           cellTooltip.code
                         )}`}
                       >
@@ -4356,4 +4144,5 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = ({
       )}
     </div>
   );
-};
+});
+PmMonthlyScheduleView.displayName = 'PmMonthlyScheduleView';

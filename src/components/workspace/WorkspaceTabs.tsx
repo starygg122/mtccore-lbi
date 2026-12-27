@@ -5,8 +5,10 @@ import React, {
   useRef,
   Suspense,
   useCallback,
+  useTransition,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   isDashboardPermanentTab,
   isTabPinnedEffective,
@@ -15,13 +17,12 @@ import {
 } from '../../stores/useTabStore';
 import { useGranularRbac } from '../../hooks/useGranularRbac';
 import { LAZY_MODULES } from '../../lib/modulePreloader';
+import { triggerSilentTabRevalidate } from '../../lib/tabQueryKeys';
 import { TabScrollContainer } from '../layout/TabScrollContainer';
 import { TabErrorBoundary } from '../layout/TabErrorBoundary';
-import { ModuleSkeleton } from '../ui/SkeletonShimmer';
+import { DelayedModuleSuspenseFallback } from '../ui/SkeletonShimmer';
 import { FlaticonIcon, type FlaticonName } from '../ui/FlaticonIcon';
 import { TactileButton } from '../ui/MotionPrimitives';
-
-const TabLoadingFallback: React.FC = () => <ModuleSkeleton />;
 
 interface CustomTabTooltipProps {
   text: string;
@@ -233,9 +234,33 @@ const WorkspaceTabPane: React.FC<WorkspaceTabPaneProps> = React.memo(
         disableScroll={isFullViewportCanvas}
       >
         <TabErrorBoundary key={instanceKey} tabId={tab.id} tabTitle={tab.title}>
-          <Suspense fallback={<TabLoadingFallback />}>{renderModule()}</Suspense>
+          <Suspense fallback={<DelayedModuleSuspenseFallback moduleKey={tab.moduleKey} />}>
+            {renderModule()}
+          </Suspense>
         </TabErrorBoundary>
       </TabScrollContainer>
+    );
+  },
+  (prev, next) => {
+    // Freeze hidden tabs: saat tab tetap hidden dan identitas/refreshKey tidak berubah,
+    // blokir seluruh propagasi re-render dari parent (WorkspaceTabs) ke subtree tab hidden.
+    if (!prev.isActive && !next.isActive) {
+      return (
+        prev.tab.id === next.tab.id &&
+        prev.tab.moduleKey === next.tab.moduleKey &&
+        (prev.tab.refreshKey ?? 0) === (next.tab.refreshKey ?? 0)
+      );
+    }
+    return (
+      prev.isActive === next.isActive &&
+      prev.canView === next.canView &&
+      prev.userRole === next.userRole &&
+      prev.tab.id === next.tab.id &&
+      prev.tab.moduleKey === next.tab.moduleKey &&
+      prev.tab.title === next.tab.title &&
+      prev.tab.isDirty === next.tab.isDirty &&
+      (prev.tab.refreshKey ?? 0) === (next.tab.refreshKey ?? 0) &&
+      prev.tab.pmChecklistMeta === next.tab.pmChecklistMeta
     );
   }
 );
@@ -253,7 +278,8 @@ interface TabContextMenuState {
   y: number;
 }
 
-export const WorkspaceTabs: React.FC = () => {
+export const WorkspaceTabs: React.FC = React.memo(() => {
+  const queryClient = useQueryClient();
   const currentUser = useTabStore((s) => s.currentUser);
   const tabs = useTabStore((s) => s.tabs);
   const closedTabsHistory = useTabStore((s) => s.closedTabsHistory);
@@ -267,6 +293,46 @@ export const WorkspaceTabs: React.FC = () => {
   const reopenLastClosedTab = useTabStore((s) => s.reopenLastClosedTab);
   const toastWarning = useTabStore((s) => s.toastWarning);
   const clearToast = useTabStore((s) => s.clearToast);
+
+  const [isTabTransitionPending, startTabTransition] = useTransition();
+  const [pendingTabId, setPendingTabId] = useState<string | null>(null);
+  const visualActiveTabId = isTabTransitionPending && pendingTabId ? pendingTabId : activeTabId;
+
+  const handleSelectTab = useCallback(
+    (tabId: string) => {
+      if (tabId === activeTabId) return;
+      setPendingTabId(tabId);
+      startTabTransition(() => {
+        setActiveTab(tabId);
+      });
+    },
+    [activeTabId, setActiveTab]
+  );
+
+  // Silent Background Revalidate (Stale-While-Revalidate) saat berpindah kembali ke tab Keep-Alive:
+  // Hanya melakukan refetch diam-diam bila query tab terkait sudah stale (> staleTime).
+  const prevActiveTabIdRef = useRef<string>(activeTabId);
+  const visitedTabIdsRef = useRef<Set<string>>(new Set([activeTabId]));
+  useEffect(() => {
+    const prevId = prevActiveTabIdRef.current;
+    prevActiveTabIdRef.current = activeTabId;
+    if (prevId === activeTabId) return;
+
+    const alreadyVisited = visitedTabIdsRef.current.has(activeTabId);
+    visitedTabIdsRef.current.add(activeTabId);
+
+    // Bersihkan ID tab yang sudah ditutup dari visited set
+    const openIdSet = new Set(tabs.map((t) => t.id));
+    visitedTabIdsRef.current.forEach((id) => {
+      if (!openIdSet.has(id)) visitedTabIdsRef.current.delete(id);
+    });
+
+    if (!alreadyVisited) return;
+    const activeTab = tabs.find((t) => t.id === activeTabId);
+    if (activeTab) {
+      triggerSilentTabRevalidate(queryClient, activeTab.moduleKey);
+    }
+  }, [activeTabId, tabs, queryClient]);
 
   const { canViewModule } = useGranularRbac();
   const [pendingCloseAction, setPendingCloseAction] = useState<PendingCloseAction | null>(null);
@@ -406,7 +472,7 @@ export const WorkspaceTabs: React.FC = () => {
         className="print:hidden no-print bg-slate-100/80 dark:bg-[#0b1220]/85 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800/90 px-2.5 py-1 flex items-center gap-1 overflow-x-auto select-none shrink-0 z-20 transition-shadow duration-150"
       >
         {tabs.map((tab) => {
-          const isActive = tab.id === activeTabId;
+          const isActive = tab.id === visualActiveTabId;
           const isPinned = isTabPinnedEffective(tab);
           const fullTooltipText = tab.tooltipTitle || tab.title;
           return (
@@ -414,7 +480,7 @@ export const WorkspaceTabs: React.FC = () => {
               key={tab.id}
               role="tab"
               aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
               onAuxClick={(e) => {
                 // Middle-click (mouse button 1) closes unpinned tabs like a real browser
                 if (e.button === 1 && !isPinned) {
@@ -756,4 +822,6 @@ export const WorkspaceTabs: React.FC = () => {
         )}
     </div>
   );
-};
+});
+
+WorkspaceTabs.displayName = 'WorkspaceTabs';

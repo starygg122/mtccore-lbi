@@ -4,6 +4,7 @@ import { SkeletonTableRows } from './Skeleton';
 import { EmptyState } from './EmptyState';
 import { FlaticonIcon, type FlaticonName } from './FlaticonIcon';
 import { TableDensityToggle } from './TableDensityToggle';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import {
   getDensityCellClasses,
   getDensityHeaderClasses,
@@ -347,9 +348,25 @@ function VirtualTableInner<T>({
     [columns]
   );
 
-  if (isLoading) {
+  const { showSkeleton, isPendingInitial } = useInitialLoadGuard(isLoading, data.length > 0, 150);
+
+  // Aturan Skeleton Wajib:
+  // 1) Jika data sudah ada di cache (`data.length > 0`), langsung tampilkan data (0ms, tanpa kedip).
+  // 2) Jika initial load selesai < 150ms, jangan tampilkan skeleton (tahan EmptyState agar tidak flash).
+  // 3) Jika initial load > 150ms dan data masih kosong, tampilkan skeleton tabel sesuai kolom asli.
+  if (isPendingInitial) {
+    if (!showSkeleton) {
+      return (
+        <div
+          aria-busy="true"
+          className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 min-h-[260px] shadow-[var(--shadow-luxury-card)] ${className}`}
+        />
+      );
+    }
     return (
       <div
+        role="status"
+        aria-label="Memuat data tabel"
         className={`bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 overflow-x-auto shadow-[var(--shadow-luxury-card)] ${className}`}
       >
         <table className="w-full text-left border-collapse text-xs tabular-nums">

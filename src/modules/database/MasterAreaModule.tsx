@@ -21,7 +21,7 @@ import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { calcNextBuildingCode } from '../../lib/masterAutoNumber';
 
 export const MasterAreaModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: buildings = [], isLoading } = useMasterBuildings();

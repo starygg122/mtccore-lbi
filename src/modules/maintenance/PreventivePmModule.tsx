@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
@@ -69,14 +69,12 @@ type PmSecView =
 const FREQUENCIES: readonly PmFrequency[] = PM_FREQUENCY_LIST;
 
 export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
-  const {
-    currentUser,
-    setTabDirty,
-    openTab,
-    setPendingAssetCardId,
-    pendingPmNavigation,
-    setPendingPmNavigation,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingAssetCardId = useTabStore((s) => s.setPendingAssetCardId);
+  const pendingPmNavigation = useTabStore((s) => s.pendingPmNavigation);
+  const setPendingPmNavigation = useTabStore((s) => s.setPendingPmNavigation);
 
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
@@ -112,6 +110,28 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [monthlyReorderDirty, setMonthlyReorderDirty] = useState(false);
   const [outstandingFilter, setOutstandingFilter] =
     useState<OutstandingDurationFilter>('today');
+  const [visitedViews, setVisitedViews] = useState<Record<PmSecView, boolean>>(() => ({
+    monthly_schedule: secView === 'monthly_schedule',
+    outstanding: secView === 'outstanding',
+    qr_monitoring: secView === 'qr_monitoring',
+    history: secView === 'history',
+    revision: secView === 'revision',
+    master_settings: secView === 'master_settings',
+  }));
+
+  const handleSelectSecView = useCallback(
+    (next: PmSecView) => {
+      setVisitedViews((prev) => (prev[next] ? prev : { ...prev, [next]: true }));
+      startTransition(() => {
+        setSecView(next);
+      });
+    },
+    [setSecView]
+  );
+
+  if (!visitedViews[secView]) {
+    setVisitedViews((prev) => ({ ...prev, [secView]: true }));
+  }
   const [lastHandledNavNonce, setLastHandledNavNonce] = useState<number>(0);
   const [externalChecklistFocus, setExternalChecklistFocus] = useState<{
     assetId: string | null;
@@ -140,13 +160,16 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     return map;
   }, [masterAssetsFull]);
 
-  const resolveHistoryDisplay = (h: PmHistoryRecord) => {
-    const liveAsset = h.asset_id ? assetByIdMap.get(h.asset_id) : undefined;
-    return {
-      mesin: liveAsset?.asset_name || h.mesin,
-      lokasi: liveAsset?.lokasi || h.lokasi,
-    };
-  };
+  const resolveHistoryDisplay = useCallback(
+    (h: PmHistoryRecord) => {
+      const liveAsset = h.asset_id ? assetByIdMap.get(h.asset_id) : undefined;
+      return {
+        mesin: liveAsset?.asset_name || h.mesin,
+        lokasi: liveAsset?.lokasi || h.lokasi,
+      };
+    },
+    [assetByIdMap]
+  );
 
   // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
@@ -175,54 +198,72 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     return Array.from(map.values());
   }, [histories, yearHistories]);
 
-  const pendingRevisions = revisions.filter(
-    (r) => r.status_manual === 'Menunggu Persetujuan'
-  ).length;
+  const pendingRevisions = useMemo(
+    () => revisions.filter((r) => r.status_manual === 'Menunggu Persetujuan').length,
+    [revisions]
+  );
+
+  const activeAssetsCount = useMemo(
+    () => masterAssetsFull.filter((a) => a.status !== 'Disposed').length,
+    [masterAssetsFull]
+  );
 
   // Navigasi Sec-bar PM yang ringkas: Daftar Plan & QR A4 dipindahkan ke Master & Pengaturan PM,
   // dan Checklist Lapangan dibuka melalui New Tab Browser independen.
-  const secItems: SecBarItem[] = pmPerm.filterSecItems([
-    {
-      id: 'monthly_schedule',
-      label: 'Jadwal Bulanan',
-      icon: 'calendar-check',
-      badge: masterAssetsFull.filter((a) => a.status !== 'Disposed').length,
-      badgeTone: 'gold',
-    },
-    {
-      id: 'outstanding',
-      label: 'Outstanding PM',
-      icon: 'triangle-warning',
-      badge: shiftPmAlerts.count,
-      badgeTone: shiftPmAlerts.count > 0 ? 'kritis' : 'normal',
-    },
-    {
-      id: 'qr_monitoring',
-      label: 'QR Monitoring',
-      icon: 'qrcode',
-      badge: qrMonitors.length,
-      badgeTone: qrMonitors.length > 0 ? 'gold' : 'neutral',
-    },
-    {
-      id: 'revision',
-      label: 'Revisi Jadwal',
-      icon: 'edit',
-      badge: pendingRevisions > 0 ? pendingRevisions : revisions.length,
-      badgeTone: pendingRevisions > 0 ? 'waspada' : 'neutral',
-    },
-    {
-      id: 'master_settings',
-      label: 'Master & Pengaturan PM',
-      icon: 'settings-sliders',
-    },
-    { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
-  ]);
+  const secItems: SecBarItem[] = useMemo(
+    () =>
+      pmPerm.filterSecItems([
+        {
+          id: 'monthly_schedule',
+          label: 'Jadwal Bulanan',
+          icon: 'calendar-check',
+          badge: activeAssetsCount,
+          badgeTone: 'gold',
+        },
+        {
+          id: 'outstanding',
+          label: 'Outstanding PM',
+          icon: 'triangle-warning',
+          badge: shiftPmAlerts.count,
+          badgeTone: shiftPmAlerts.count > 0 ? 'kritis' : 'normal',
+        },
+        {
+          id: 'qr_monitoring',
+          label: 'QR Monitoring',
+          icon: 'qrcode',
+          badge: qrMonitors.length,
+          badgeTone: qrMonitors.length > 0 ? 'gold' : 'neutral',
+        },
+        {
+          id: 'revision',
+          label: 'Revisi Jadwal',
+          icon: 'edit',
+          badge: pendingRevisions > 0 ? pendingRevisions : revisions.length,
+          badgeTone: pendingRevisions > 0 ? 'waspada' : 'neutral',
+        },
+        {
+          id: 'master_settings',
+          label: 'Master & Pengaturan PM',
+          icon: 'settings-sliders',
+        },
+        { id: 'history', label: 'History PM', icon: 'list', badge: histories.length },
+      ]),
+    [
+      pmPerm,
+      activeAssetsCount,
+      shiftPmAlerts.count,
+      qrMonitors.length,
+      pendingRevisions,
+      revisions.length,
+      histories.length,
+    ]
+  );
 
   useEffect(() => {
     if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
       setSecView(secItems[0].id as PmSecView);
     }
-  }, [secItems, secView]);
+  }, [secItems, secView, setSecView]);
 
   const monthlyPerm = pmPerm.getSubPerm('monthly_schedule');
   const outstandingPerm = pmPerm.getSubPerm('outstanding');
@@ -273,7 +314,8 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     XLSX.writeFile(wb, `MTCCore_PM_History_${todayIso}.xlsx`);
   };
 
-  const historyColumns: VirtualColumn<PmHistoryRecord>[] = [
+  const historyColumns: VirtualColumn<PmHistoryRecord>[] = useMemo(
+    () => [
     {
       key: 'code',
       header: 'Kode PM',
@@ -441,7 +483,44 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       ),
     },
-  ];
+  ],
+    [resolveHistoryDisplay, canManage, sessionShiftCode, canEditHistory, canDeleteHistory]
+  );
+
+  const handleToggleSidebarFocus = useCallback(() => {
+    setScheduleFocusHidden((f) => !f);
+  }, []);
+
+  const handleOpenCmmsCard = useCallback(
+    (assetId: string) => {
+      setPendingAssetCardId(assetId);
+      openTab({
+        id: 'tab-master-asset',
+        moduleKey: 'master_asset',
+        title: '5. Alat / Mesin',
+      });
+    },
+    [setPendingAssetCardId, openTab]
+  );
+
+  const handleOpenQrMonitoring = useCallback(() => {
+    if (qrPerm.view) {
+      setScheduleFocusHidden(false);
+      handleSelectSecView('qr_monitoring');
+    }
+  }, [qrPerm.view, handleSelectSecView]);
+
+  const handleOpenMasterChecklist = useMemo(() => {
+    if (!masterPerm.view) return undefined;
+    return (target: { assetId: string; machineName: string; lokasi: string; frekuensi: string }) => {
+      setScheduleFocusHidden(false);
+      setExternalChecklistFocus({
+        ...target,
+        nonce: Date.now(),
+      });
+      handleSelectSecView('master_settings');
+    };
+  }, [masterPerm.view, handleSelectSecView]);
 
   return (
     <div className="w-full px-2.5 sm:px-4 py-2 sm:py-2.5 pb-14 space-y-2">
@@ -496,7 +575,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               if (next === 'outstanding' && secView !== 'outstanding') {
                 setOutstandingFilter('today');
               }
-              setSecView(next);
+              handleSelectSecView(next);
             }}
             collapsed={secCollapsed}
             onToggleCollapse={() => setSecCollapsed((c) => !c)}
@@ -504,81 +583,64 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
         )}
 
         <div className="flex-1 min-w-0 w-full space-y-4 @container">
-          {/* 1. JADWAL BULANAN (MATRIKS KALENDER, KARTU PM, ATUR URUTAN, CETAK & EXPORT) */}
-          {secView === 'monthly_schedule' && monthlyPerm.view && (
-            <PmMonthlyScheduleView
-              assets={masterAssetsFull}
-              loadingAssets={loadingMasterAssets}
-              plans={plans}
-              templates={templates}
-              revisions={revisions}
-              fallbackHistories={histories}
-              wibDate={todayIso}
-              canOperate={canOperate && (monthlyPerm.create || monthlyPerm.edit)}
-              canManage={canManage && monthlyPerm.edit}
-              isSidebarFocusHidden={scheduleFocusHidden}
-              onToggleSidebarFocus={() => setScheduleFocusHidden((f) => !f)}
-              onDirtyChange={setMonthlyReorderDirty}
-              onOpenCmmsCard={(assetId) => {
-                setPendingAssetCardId(assetId);
-                openTab({
-                  id: 'tab-master-asset',
-                  moduleKey: 'master_asset',
-                  title: '5. Alat / Mesin',
-                });
-              }}
-              onOpenQrMonitoring={() => {
-                if (qrPerm.view) {
-                  setScheduleFocusHidden(false);
-                  setSecView('qr_monitoring');
-                }
-              }}
-              onOpenMasterChecklist={
-                masterPerm.view
-                  ? (target) => {
-                      setScheduleFocusHidden(false);
-                      setExternalChecklistFocus({
-                        ...target,
-                        nonce: Date.now(),
-                      });
-                      setSecView('master_settings');
-                    }
-                  : undefined
-              }
-            />
+          {/* 1. JADWAL BULANAN — Keep-Alive setelah dikunjungi agar pindah sub-menu PM 0ms */}
+          {visitedViews.monthly_schedule && monthlyPerm.view && (
+            <div className={secView === 'monthly_schedule' ? 'block' : 'hidden'}>
+              <PmMonthlyScheduleView
+                assets={masterAssetsFull}
+                loadingAssets={loadingMasterAssets}
+                plans={plans}
+                templates={templates}
+                revisions={revisions}
+                fallbackHistories={histories}
+                wibDate={todayIso}
+                canOperate={canOperate && (monthlyPerm.create || monthlyPerm.edit)}
+                canManage={canManage && monthlyPerm.edit}
+                isSidebarFocusHidden={scheduleFocusHidden}
+                onToggleSidebarFocus={handleToggleSidebarFocus}
+                onDirtyChange={setMonthlyReorderDirty}
+                onOpenCmmsCard={handleOpenCmmsCard}
+                onOpenQrMonitoring={handleOpenQrMonitoring}
+                onOpenMasterChecklist={handleOpenMasterChecklist}
+              />
+            </div>
           )}
 
-          {/* 2. OUTSTANDING PM (FILTER KETAT & RBAC: DEFAULT TODAY / H-2 DARI NOTIF SHIFT) */}
-          {secView === 'outstanding' && outstandingPerm.view && (
-            <PmOutstandingView
-              assets={masterAssetsFull}
-              loadingAssets={loadingMasterAssets}
-              plans={plans}
-              histories={mergedHistories}
-              revisions={revisions}
-              todayIso={todayIso}
-              canOperate={canOperate && (outstandingPerm.create || outstandingPerm.edit)}
-              canManage={canManage && outstandingPerm.edit}
-              durationFilter={outstandingFilter}
-              onDurationFilterChange={setOutstandingFilter}
-            />
+          {/* 2. OUTSTANDING PM — Keep-Alive setelah dikunjungi */}
+          {visitedViews.outstanding && outstandingPerm.view && (
+            <div className={secView === 'outstanding' ? 'block' : 'hidden'}>
+              <PmOutstandingView
+                assets={masterAssetsFull}
+                loadingAssets={loadingMasterAssets}
+                plans={plans}
+                histories={mergedHistories}
+                revisions={revisions}
+                todayIso={todayIso}
+                canOperate={canOperate && (outstandingPerm.create || outstandingPerm.edit)}
+                canManage={canManage && outstandingPerm.edit}
+                durationFilter={outstandingFilter}
+                onDurationFilterChange={setOutstandingFilter}
+              />
+            </div>
           )}
 
-          {/* 2B. QR MONITORING (HISTORY & DAFTAR QR + COMPACT RADIAL MENU + PUBLIK READ-ONLY) */}
-          {secView === 'qr_monitoring' && qrPerm.view && (
-            <PmQrMonitoringView
-              canManage={canManage && (qrPerm.create || qrPerm.edit)}
-              defaultYear={currentYear}
-              defaultMonth={currentMonth}
-              onGoToSchedule={() => {
-                if (monthlyPerm.view) setSecView('monthly_schedule');
-              }}
-            />
+          {/* 2B. QR MONITORING */}
+          {visitedViews.qr_monitoring && qrPerm.view && (
+            <div className={secView === 'qr_monitoring' ? 'block' : 'hidden'}>
+              <PmQrMonitoringView
+                canManage={canManage && (qrPerm.create || qrPerm.edit)}
+                defaultYear={currentYear}
+                defaultMonth={currentMonth}
+                onGoToSchedule={() => {
+                  if (monthlyPerm.view) handleSelectSecView('monthly_schedule');
+                }}
+              />
+            </div>
           )}
 
-          {/* 3. HISTORY PM */}
-          {secView === 'history' && pmPerm.canViewSubMenu('history') && (
-            <div className="space-y-3">
+          {/* 3. HISTORY PM — Keep-Alive setelah dikunjungi */}
+          {visitedViews.history && pmPerm.canViewSubMenu('history') && (
+            <div className={secView === 'history' ? 'block space-y-3' : 'hidden'}>
               <PrintHeader
                 title="History Preventive Maintenance (PM)"
                 formNo="FR.PMT.PM-HIST"

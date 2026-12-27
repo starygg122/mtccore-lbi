@@ -33,7 +33,7 @@ export const MonitoringDeleteMergeModal: React.FC<MonitoringDeleteMergeModalProp
   allItems,
   onCompleted,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const canDelete = isAdminOrSuper(currentUser?.role);
 

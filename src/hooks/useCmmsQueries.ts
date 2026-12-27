@@ -77,7 +77,7 @@ export interface WorkOrder {
   technician?: { full_name: string };
 }
 
-const DEFAULT_STALE_TIME = 1000 * 60 * 5;
+const DEFAULT_STALE_TIME = 1000 * 60;
 
 interface RawSparepartConversionRow {
   id: string;

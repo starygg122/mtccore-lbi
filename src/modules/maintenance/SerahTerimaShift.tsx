@@ -29,7 +29,9 @@ interface SerahTerimaShiftProps {
 }
 
 export const SerahTerimaShift: React.FC<SerahTerimaShiftProps> = ({ onOpenOutstanding }) => {
-  const { currentUser, openTab, setPendingActivitySection } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingActivitySection = useTabStore((s) => s.setPendingActivitySection);
   const isAdmin = isAdminOrSuper(currentUser?.role);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
 

@@ -117,7 +117,7 @@ function buildModuleWindowsDrafts(
 }
 
 export const JamOperasionalPanel: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
   const { wibDate, wibTimeFull, isSynced } = useServerTime(1000);
 

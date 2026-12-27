@@ -148,14 +148,12 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 
 export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const {
-    currentUser,
-    setTabDirty,
-    pendingWoSection,
-    setPendingWoSection,
-    pendingDeepLink,
-    setPendingDeepLink,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const pendingWoSection = useTabStore((s) => s.pendingWoSection);
+  const setPendingWoSection = useTabStore((s) => s.setPendingWoSection);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
+  const setPendingDeepLink = useTabStore((s) => s.setPendingDeepLink);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const allMasterTechnicians = useShiftSessionStore((s) => s.allMasterTechnicians);
@@ -1045,7 +1043,8 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     XLSX.writeFile(wb, `MTCCore_WO_History_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
-  const historyColumns: VirtualColumn<WorkOrderV4>[] = [
+  const historyColumns: VirtualColumn<WorkOrderV4>[] = useMemo(
+    () => [
     {
       key: 'wo_number',
       header: 'No. WO',
@@ -1162,7 +1161,9 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
         </div>
       ),
     },
-  ];
+  ],
+    [canApprove, sessionShiftCode]
+  );
 
   return (
     <div className="w-full px-4 sm:px-5 py-4 pb-10 space-y-4">

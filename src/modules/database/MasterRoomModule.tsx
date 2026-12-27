@@ -27,7 +27,7 @@ import {
 } from '../../lib/masterAutoNumber';
 
 export const MasterRoomModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: buildings = [] } = useMasterBuildings();

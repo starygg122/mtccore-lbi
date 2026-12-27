@@ -26,7 +26,8 @@ interface Props {
 }
 
 export const MasterToolModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const toolMasterPerm = useModulePermission('master_asset', 'alat');
   const canEdit = isAdminOrSuper(currentUser?.role) && (toolMasterPerm.create || toolMasterPerm.edit);
 

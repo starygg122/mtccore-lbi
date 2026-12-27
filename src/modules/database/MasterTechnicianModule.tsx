@@ -65,7 +65,8 @@ function createEmptyTechForm(): TechFormState {
 }
 
 export const MasterTechnicianModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const canEdit = isAdminOrSuper(currentUser?.role);
 
   const { data: technicians = [], isLoading } = useMasterTechnicians();

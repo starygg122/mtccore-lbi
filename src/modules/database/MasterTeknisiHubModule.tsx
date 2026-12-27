@@ -19,7 +19,7 @@ export const MasterTeknisiHubModule: React.FC<Props> = ({
   parentTab,
   initialSection = 'list',
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const techPerm = useModulePermission('master_tech');
   const canViewList = techPerm.canViewSubMenu('list');
   const canEditShift = canManageShiftSchedule(currentUser?.role) && techPerm.canViewSubMenu('shift');

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 
-const DEFAULT_STALE_TIME = 1000 * 60 * 5;
+const DEFAULT_STALE_TIME = 1000 * 60;
 
 export type GudangJenis = 'Sparepart' | 'Consumable' | 'Tool' | 'Jasa' | 'Project';
 

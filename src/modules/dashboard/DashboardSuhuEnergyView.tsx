@@ -170,7 +170,7 @@ function displayStatusLabel(status: MonitoringStatusIsian | null, valueText?: st
 export const DashboardSuhuEnergyView: React.FC<{
   snapshots: MonitoringSnapshotRow[];
 }> = ({ snapshots }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEditHistory = isAdminOrSuper(currentUser?.role);
   const [todayWib] = useState(() => formatWibDate(getSyncedServerNowMs()));
 

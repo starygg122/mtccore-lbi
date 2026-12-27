@@ -36,7 +36,7 @@ interface Props {
 type ToolLoanSecView = 'available' | 'active_loans' | 'history';
 
 export const ToolLoanModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const [secView, setSecView] = usePersistedTabSection<ToolLoanSecView>(
     parentTab.id,
     'available',

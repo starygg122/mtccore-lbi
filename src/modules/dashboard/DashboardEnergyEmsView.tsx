@@ -505,7 +505,7 @@ export const DashboardEnergyEmsView: React.FC<{
   rangeLabel,
   onSwitchToSuhu,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEditHistory = isAdminOrSuper(currentUser?.role);
   const { wibTimeShort } = useServerTime(15000);
 

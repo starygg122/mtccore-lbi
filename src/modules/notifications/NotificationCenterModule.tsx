@@ -40,7 +40,8 @@ function formatDateTime(iso: string): string {
 }
 
 export const NotificationCenterModule: React.FC = () => {
-  const { currentUser, openTab } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
   const { data: notifications = [], isLoading, refetch, isFetching } = useNotifications(400);
   const markReadMut = useMarkNotificationsRead();
 

@@ -33,7 +33,7 @@ interface Props {
 type SummarySection = 'money_expense' | 'gudangku' | 'vendor_rating';
 
 export const GudangkuSummaryModule: React.FC<Props> = ({ parentTab }) => {
-  const { openTab } = useTabStore();
+  const openTab = useTabStore((s) => s.openTab);
   const { canViewModule } = useGranularRbac();
   const canOpenPurchasing = canViewModule('gdk_purchasing');
 

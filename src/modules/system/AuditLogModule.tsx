@@ -43,7 +43,7 @@ function buildFieldDiff(
 }
 
 export const AuditLogModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canView = isAdminOrSuper(currentUser?.role);
   const canArchive = isSuperAdmin(currentUser?.role);
 

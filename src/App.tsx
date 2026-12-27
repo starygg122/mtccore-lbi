@@ -1,4 +1,12 @@
-import React, { useEffect, useState, useCallback, useRef, Suspense, lazy } from 'react';
+import React, {
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  Suspense,
+  lazy,
+  startTransition,
+} from 'react';
 import {
   QueryClient,
   QueryClientProvider,
@@ -65,17 +73,42 @@ const PmQrPublicViewPage = lazy(() =>
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 1000 * 60 * 5,
+      staleTime: 1000 * 45,
       gcTime: 1000 * 60 * 30,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
-      refetchOnMount: false,
+      refetchOnMount: true,
       placeholderData: keepPreviousData,
     },
   },
 });
 
 attachZustandQueryCacheBridge(queryClient);
+
+/**
+ * Widget jam WIB terisolasi agar tick setiap 1 detik (`serverWibTimeFull`)
+ * TIDAK memicu re-render pada `AuthenticatedWorkspace` maupun `WorkspaceTabs`.
+ */
+const HeaderShiftClock: React.FC = React.memo(() => {
+  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
+  const operationalDate = useShiftSessionStore((s) => s.operationalDate);
+  const serverWibTimeFull = useShiftSessionStore((s) => s.serverWibTimeFull);
+
+  return (
+    <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#152033] border border-slate-200 dark:border-slate-700/70 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
+      <span className="text-sky-700 dark:text-[#38bdf8] font-semibold">
+        {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}
+      </span>
+      <span className="text-slate-400 dark:text-slate-500">·</span>
+      <span>{operationalDate || '-'}</span>
+      <span className="text-slate-400 dark:text-slate-500">·</span>
+      <span className="text-amber-700 dark:text-[#f59e0b] font-semibold">
+        {serverWibTimeFull} WIB
+      </span>
+    </div>
+  );
+});
+HeaderShiftClock.displayName = 'HeaderShiftClock';
 
 const AuthenticatedWorkspace: React.FC = () => {
   useRealtimeSync();
@@ -94,9 +127,6 @@ const AuthenticatedWorkspace: React.FC = () => {
   const shiftPmAlerts = useActiveShiftPmAlerts(Boolean(currentUser));
 
   useDynamicFavicon(unreadNotifCount);
-  const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
-  const operationalDate = useShiftSessionStore((s) => s.operationalDate);
-  const serverWibTimeFull = useShiftSessionStore((s) => s.serverWibTimeFull);
   const isInOverlapWindow = useShiftSessionStore((s) => s.isInOverlapWindow);
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);
   const openTeamModal = useShiftSessionStore((s) => s.openTeamModal);
@@ -189,31 +219,23 @@ const AuthenticatedWorkspace: React.FC = () => {
             </kbd>
           </button>
 
-          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#152033] border border-slate-200 dark:border-slate-700/70 text-[11px] font-mono tabular-nums text-slate-700 dark:text-slate-300">
-            <span className="text-sky-700 dark:text-[#38bdf8] font-semibold">
-              {activeShiftCode ? activeShiftCode.replace('_', ' ') : 'SHIFT -'}
-            </span>
-            <span className="text-slate-400 dark:text-slate-500">·</span>
-            <span>{operationalDate || '-'}</span>
-            <span className="text-slate-400 dark:text-slate-500">·</span>
-            <span className="text-amber-700 dark:text-[#f59e0b] font-semibold">
-              {serverWibTimeFull} WIB
-            </span>
-          </div>
+          <HeaderShiftClock />
 
           <button
             type="button"
             onClick={() => {
-              setPendingPmNavigation({
-                view: 'outstanding',
-                outstandingFilter: 'h2_today',
-                nonce: Date.now(),
-              });
-              openTab({
-                id: 'tab-pm-schedule',
-                moduleKey: 'pm_schedule',
-                title: 'Preventive (PM)',
-                defaultSubTabTitle: 'Jadwal & Monitoring PM',
+              startTransition(() => {
+                setPendingPmNavigation({
+                  view: 'outstanding',
+                  outstandingFilter: 'h2_today',
+                  nonce: Date.now(),
+                });
+                openTab({
+                  id: 'tab-pm-schedule',
+                  moduleKey: 'pm_schedule',
+                  title: 'Preventive (PM)',
+                  defaultSubTabTitle: 'Jadwal & Monitoring PM',
+                });
               });
             }}
             title={

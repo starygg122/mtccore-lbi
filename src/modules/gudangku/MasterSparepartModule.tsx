@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
@@ -57,7 +57,8 @@ const JENIS_OPTIONS: Array<'Sparepart' | 'Consumable' | 'Tool' | 'Jasa' | 'Proje
 ];
 
 export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const spPerm = useModulePermission('gdk_sparepart');
   const canCreate = isOperationalRole(currentUser?.role) && spPerm.create;
   const canMutate = isOperationalRole(currentUser?.role) && spPerm.edit;
@@ -84,13 +85,16 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
     setModalOpen(true);
   };
 
-  const handleEditForm = (item: Sparepart) => {
-    if (!canMutate) return;
-    setEditingItem(item);
-    setFormDirty(false);
-    setTabDirty(parentTab.id, false);
-    setModalOpen(true);
-  };
+  const handleEditForm = useCallback(
+    (item: Sparepart) => {
+      if (!canMutate) return;
+      setEditingItem(item);
+      setFormDirty(false);
+      setTabDirty(parentTab.id, false);
+      setModalOpen(true);
+    },
+    [canMutate, parentTab.id, setTabDirty]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -164,7 +168,8 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
     );
   };
 
-  const columns: VirtualColumn<Sparepart>[] = [
+  const columns: VirtualColumn<Sparepart>[] = useMemo(
+    () => [
     {
       key: 'select',
       header: 'QR',
@@ -340,7 +345,9 @@ export const MasterSparepartModule: React.FC<Props> = ({ parentTab }) => {
         </div>
       ),
     },
-  ];
+  ],
+    [selectedIds, canMutate, handleEditForm]
+  );
 
   return (
     <div className="flex flex-col h-full w-full">

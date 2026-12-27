@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSessionStore';
@@ -63,15 +63,13 @@ function approvalTone(status: ApprovalStatus): MierukaStatusTone {
 }
 
 export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSection }) => {
-  const {
-    currentUser,
-    setTabDirty,
-    pendingOutstandingContinue,
-    pendingActivitySection,
-    setPendingActivitySection,
-    pendingDeepLink,
-    setPendingDeepLink,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const pendingOutstandingContinue = useTabStore((s) => s.pendingOutstandingContinue);
+  const pendingActivitySection = useTabStore((s) => s.pendingActivitySection);
+  const setPendingActivitySection = useTabStore((s) => s.setPendingActivitySection);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
+  const setPendingDeepLink = useTabStore((s) => s.setPendingDeepLink);
   const activeShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const pendingDraftToResume = useShiftSessionStore((s) => s.pendingDraftToResume);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
@@ -270,25 +268,38 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     return { total, selesai, totalDurasi };
   }, [logs]);
 
-  const secItems: SecBarItem[] = actPerm.filterSecItems([
-    { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
-    { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate || !inputPerm.create },
-    {
-      id: 'outstanding',
-      label: 'Outstanding Activity',
-      icon: 'triangle-warning',
-      badge: openOutstandingCount,
-      badgeTone: openOutstandingCount > 0 ? 'kritis' : 'normal',
+  const secItems: SecBarItem[] = useMemo(
+    () =>
+      actPerm.filterSecItems([
+        { id: 'dashboard', label: 'Dashboard Activity', icon: 'dashboard-panel', badge: logs.length, badgeTone: 'gold' },
+        { id: 'input', label: 'Input Logbook', icon: 'plus', disabled: !canOperate || !inputPerm.create },
+        {
+          id: 'outstanding',
+          label: 'Outstanding Activity',
+          icon: 'triangle-warning',
+          badge: openOutstandingCount,
+          badgeTone: openOutstandingCount > 0 ? 'kritis' : 'normal',
+        },
+        {
+          id: 'handover',
+          label: 'Serah Terima Shift',
+          icon: 'exchange',
+          badge: handoverBanners.length > 0 ? handoverBanners.length : undefined,
+          badgeTone: handoverBanners.length > 0 ? 'waspada' : 'neutral',
+        },
+        { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
+      ]),
+    [actPerm, logs.length, canOperate, inputPerm.create, openOutstandingCount, handoverBanners.length, filteredLogs.length]
+  );
+
+  const handleSelectSecView = useCallback(
+    (id: string) => {
+      startTransition(() => {
+        setSecView(id as ActivitySecView);
+      });
     },
-    {
-      id: 'handover',
-      label: 'Serah Terima Shift',
-      icon: 'exchange',
-      badge: handoverBanners.length > 0 ? handoverBanners.length : undefined,
-      badgeTone: handoverBanners.length > 0 ? 'waspada' : 'neutral',
-    },
-    { id: 'history', label: 'History Logbook', icon: 'list', badge: filteredLogs.length },
-  ]);
+    [setSecView]
+  );
 
   useEffect(() => {
     if (secItems.length > 0 && !secItems.some((it) => it.id === secView)) {
@@ -318,7 +329,8 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
     XLSX.writeFile(wb, `MTCCore_Activity_FR43_${wibDate}.xlsx`);
   };
 
-  const columns: VirtualColumn<ActivityLogFr43>[] = [
+  const columns: VirtualColumn<ActivityLogFr43>[] = useMemo(
+    () => [
     {
       key: 'code',
       header: 'No. Activity',
@@ -482,7 +494,9 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
         </div>
       ),
     },
-  ];
+  ],
+    [outById, isAdmin, activeShiftCode, historyPerm.edit, isSA]
+  );
 
   return (
     <div className="w-full px-3 sm:px-5 lg:px-6 py-4 sm:py-5 pb-20 space-y-4">
@@ -516,7 +530,7 @@ export const ActivityLogbookModule: React.FC<Props> = ({ parentTab, initialSecti
           title="Activity"
           items={secItems}
           activeItemId={secView}
-          onSelect={(id) => setSecView(id as ActivitySecView)}
+          onSelect={handleSelectSecView}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((c) => !c)}
         />

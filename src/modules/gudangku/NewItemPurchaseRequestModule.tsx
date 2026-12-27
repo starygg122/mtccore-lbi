@@ -127,7 +127,8 @@ function createEmptyLine(): FormLineItem {
 }
 
 export const NewItemPurchaseRequestModule: React.FC<Props> = ({ parentTab }) => {
-  const { currentUser, setTabDirty } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
   const newPrPerm = useModulePermission('gdk_new_item_pr');
   const inputSubPerm = newPrPerm.getSubPerm('input');
   const historySubPerm = newPrPerm.getSubPerm('history');

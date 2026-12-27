@@ -14,7 +14,7 @@ import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 export const DataHealthModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isAllowed = isAdminOrSuper(currentUser?.role);
 
   const { data: report, isLoading, isFetching, refetch } = useDataHealthCheck();

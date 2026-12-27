@@ -16,7 +16,7 @@ import type {
   WoRequestSignaturesMap,
 } from './useWoFr13Queries';
 
-const DEFAULT_STALE_TIME = 1000 * 60 * 5;
+const DEFAULT_STALE_TIME = 1000 * 60;
 
 export type WoStatus =
   | 'Approval'

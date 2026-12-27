@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import type {
   PmHistoryRecord,
@@ -15,7 +15,8 @@ import {
   toDn,
   type GeneratedPmPlanRow,
 } from '../../utils/pmScheduleEngine';
-import { useTabStore } from '../../stores/useTabStore';
+import { useTabStore, type PmChecklistTabMeta } from '../../stores/useTabStore';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -71,7 +72,79 @@ interface OutstandingRowItem {
   isToday: boolean;
 }
 
-export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
+interface PmOutstandingRowProps {
+  item: OutstandingRowItem;
+  index: number;
+  cellPad: string;
+  canOperate: boolean;
+  onOpenChecklist: (meta: PmChecklistTabMeta) => void;
+}
+
+const PmOutstandingRow: React.FC<PmOutstandingRowProps> = React.memo(
+  ({ item, index, cellPad, canOperate, onOpenChecklist }) => (
+    <tr className="hover:bg-slate-50 dark:hover:bg-white/[0.025] transition-colors">
+      <td className={`${cellPad} text-center text-slate-500 dark:text-slate-400 tabular-nums`}>
+        {index + 1}
+      </td>
+      <td className={`${cellPad} whitespace-nowrap`}>
+        <span className="mono-code font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+          {formatShortDateId(item.planRow.finalDateIso)}
+        </span>
+        <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+          {item.isToday ? 'Jadwal Hari Ini' : `Lewat ${item.daysLate} hari`}
+        </span>
+      </td>
+      <td className={cellPad}>
+        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">
+          {item.asset.asset_name}
+        </p>
+        <p className="mono-code text-amber-700 dark:text-amber-300">{item.asset.asset_code}</p>
+      </td>
+      <td className={cellPad}>
+        <p className="text-slate-700 dark:text-slate-200 leading-snug">{item.asset.lokasi}</p>
+        <p className="text-[10px] text-slate-500 dark:text-slate-400">
+          {item.roomDisplay}
+          {item.areaDisplay && item.areaDisplay !== '—' ? ` · ${item.areaDisplay}` : ''}
+        </p>
+      </td>
+      <td className={`${cellPad} text-center whitespace-nowrap`}>
+        <PmFrequencyBadge frekuensi={item.planRow.frekuensi} showShortCode />
+      </td>
+      <td className={`${cellPad} text-center whitespace-nowrap`}>
+        {item.isToday ? (
+          <StatusBadge tone="info" dot label="Pending (Hari Ini)" />
+        ) : (
+          <StatusBadge tone="kritis" dot label={`Overdue (H-${item.daysLate})`} />
+        )}
+      </td>
+      {canOperate && (
+        <td className={`${cellPad} text-right whitespace-nowrap`}>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenChecklist({
+                machineId: item.asset.id,
+                machineName: item.asset.asset_name,
+                assetCode: item.asset.asset_code,
+                lokasi: item.asset.lokasi,
+                planId: item.planRow.planRecordId,
+                targetDate: item.planRow.finalDateIso,
+                frekuensi: item.planRow.frekuensi,
+              })
+            }
+            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer"
+          >
+            <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
+            <span>Checklist</span>
+          </button>
+        </td>
+      )}
+    </tr>
+  )
+);
+PmOutstandingRow.displayName = 'PmOutstandingRow';
+
+export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   assets,
   loadingAssets,
   plans,
@@ -96,9 +169,15 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
     dir: 'desc',
   });
 
-  const handleSort = (key: OutstandingSortKey, explicitDir?: SortDirection) => {
+  const handleSort = useCallback((key: OutstandingSortKey, explicitDir?: SortDirection) => {
     setSortState((prev) => toggleSortState(prev, key, explicitDir));
-  };
+  }, []);
+
+  const { showSkeleton, isPendingInitial } = useInitialLoadGuard(
+    loadingAssets,
+    assets.length > 0,
+    150
+  );
 
   // Enforce strict RBAC on filter: non-admin (teknisi/operator) hanya boleh 'today' atau 'h2_today'
   const effectiveFilter: OutstandingDurationFilter = canManage
@@ -280,8 +359,15 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
     return indexed.map((x) => x.item);
   }, [outstandingItems, lokasiFilter, searchQuery, sortState]);
 
-  const todayOnlyCount = filteredItems.filter((i) => i.isToday).length;
-  const overdueCount = filteredItems.filter((i) => !i.isToday).length;
+  const { todayOnlyCount, overdueCount } = useMemo(() => {
+    let today = 0;
+    let overdue = 0;
+    for (const item of filteredItems) {
+      if (item.isToday) today += 1;
+      else overdue += 1;
+    }
+    return { todayOnlyCount: today, overdueCount: overdue };
+  }, [filteredItems]);
 
   return (
     <div className="space-y-3.5">
@@ -440,14 +526,18 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
 
       {/* Daftar Jadwal Outstanding PM */}
       <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 overflow-hidden shadow-[var(--shadow-luxury-card)]">
-        {loadingAssets ? (
-          <TableSkeleton
-            rows={6}
-            columns={canOperate ? 7 : 6}
-            compact={isCompact}
-            showToolbar={false}
-            className="border-0 shadow-none rounded-none"
-          />
+        {isPendingInitial ? (
+          showSkeleton ? (
+            <TableSkeleton
+              rows={8}
+              columns={canOperate ? 7 : 6}
+              compact={isCompact}
+              showToolbar={false}
+              className="border-0 shadow-none rounded-none"
+            />
+          ) : (
+            <div aria-busy="true" className="min-h-[380px]" />
+          )
         ) : filteredItems.length === 0 ? (
           <div className="p-4">
             <EmptyState
@@ -525,76 +615,15 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
                 {filteredItems.map((item, idx) => (
-                    <tr
-                      key={item.planRow.planKey}
-                      className="hover:bg-slate-50 dark:hover:bg-white/[0.025] transition-colors"
-                    >
-                      <td className={`${cellPad} text-center text-slate-500 dark:text-slate-400 tabular-nums`}>
-                        {idx + 1}
-                      </td>
-                      <td className={`${cellPad} whitespace-nowrap`}>
-                        <span className="mono-code font-semibold text-[#0f172a] dark:text-[#f8fafc]">
-                          {formatShortDateId(item.planRow.finalDateIso)}
-                        </span>
-                        <span className="block text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                          {item.isToday
-                            ? 'Jadwal Hari Ini'
-                            : `Lewat ${item.daysLate} hari`}
-                        </span>
-                      </td>
-                      <td className={cellPad}>
-                        <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc] leading-snug">{item.asset.asset_name}</p>
-                        <p className="mono-code text-amber-700 dark:text-amber-300">
-                          {item.asset.asset_code}
-                        </p>
-                      </td>
-                      <td className={cellPad}>
-                        <p className="text-slate-700 dark:text-slate-200 leading-snug">{item.asset.lokasi}</p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {item.roomDisplay}
-                          {item.areaDisplay && item.areaDisplay !== '—'
-                            ? ` · ${item.areaDisplay}`
-                            : ''}
-                        </p>
-                      </td>
-                      <td className={`${cellPad} text-center whitespace-nowrap`}>
-                        <PmFrequencyBadge frekuensi={item.planRow.frekuensi} showShortCode />
-                      </td>
-                      <td className={`${cellPad} text-center whitespace-nowrap`}>
-                        {item.isToday ? (
-                          <StatusBadge tone="info" dot label="Pending (Hari Ini)" />
-                        ) : (
-                          <StatusBadge
-                            tone="kritis"
-                            dot
-                            label={`Overdue (H-${item.daysLate})`}
-                          />
-                        )}
-                      </td>
-                      {canOperate && (
-                        <td className={`${cellPad} text-right whitespace-nowrap`}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              openPmChecklistTab({
-                                machineId: item.asset.id,
-                                machineName: item.asset.asset_name,
-                                assetCode: item.asset.asset_code,
-                                lokasi: item.asset.lokasi,
-                                planId: item.planRow.planRecordId,
-                                targetDate: item.planRow.finalDateIso,
-                                frekuensi: item.planRow.frekuensi,
-                              })
-                            }
-                            className="luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold luxury-btn-gold cursor-pointer"
-                          >
-                            <FlaticonIcon name="clipboard-list-check" variant="sr" size="xs" />
-                            <span>Checklist</span>
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
+                  <PmOutstandingRow
+                    key={item.planRow.planKey}
+                    item={item}
+                    index={idx}
+                    cellPad={cellPad}
+                    canOperate={canOperate}
+                    onOpenChecklist={openPmChecklistTab}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
@@ -602,4 +631,5 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = ({
       </div>
     </div>
   );
-};
+});
+PmOutstandingView.displayName = 'PmOutstandingView';

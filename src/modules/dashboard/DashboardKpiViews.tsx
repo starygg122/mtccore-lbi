@@ -899,7 +899,11 @@ export const DashboardMoneyExpenseView: React.FC<{
         purchaseRequests={purchaseRequests}
         receivingOrders={receivingOrders}
         spareparts={spareparts}
-        isLoading={loadingPos || loadingPrs || loadingRos}
+        isLoading={
+          (loadingPos && purchaseOrders.length === 0) ||
+          (loadingPrs && purchaseRequests.length === 0) ||
+          (loadingRos && receivingOrders.length === 0)
+        }
       />
     </div>
   );

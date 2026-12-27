@@ -21,7 +21,8 @@ import {
 } from '../../utils/gudangExpenseAnalytics';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
-import { SkeletonCard } from '../../components/ui/SkeletonShimmer';
+import { DashboardRekapSkeleton, SkeletonBlock } from '../../components/ui/SkeletonShimmer';
+import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 
 interface DashboardGudangkuStockViewProps {
   /** Opsional: bila pemanggil sudah memuat spareparts, gunakan langsung untuk menghindari query ganda */
@@ -95,7 +96,8 @@ interface EnrichedStockItem extends Sparepart {
 export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProps> = ({
   sparepartsOverride,
 }) => {
-  const { currentUser, openTab } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
   const canOpenPurchasing = currentUser ? canAccessModule(currentUser.role, 'gdk_purchasing') : false;
 
   const { data: fetchedParts = [], isLoading: loadingParts } = useSpareparts();
@@ -493,7 +495,10 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
     };
   }, [transactions, spareparts, serverTodayWib, usageInterval, selectedUsageBucketKey]);
 
-  const isLoading = loadingParts && spareparts.length === 0;
+  const { showSkeleton: showKpiSkeleton, isPendingInitial: isPartsPendingInitial } =
+    useInitialLoadGuard(loadingParts, spareparts.length > 0, 150);
+  const { showSkeleton: showTxSkeleton, isPendingInitial: isTxPendingInitial } =
+    useInitialLoadGuard(loadingTx, transactions.length > 0, 150);
 
   // Dimensi SVG Tren Pemakaian Part
   const uBuckets = usageAnalytics.buckets;
@@ -534,14 +539,12 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
   return (
     <div className="space-y-4">
       {/* 1. KARTU KPI RINGKASAN STOK GUDANG (ANGKA INDIKATOR SAJA) */}
-      {isLoading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
+      {isPartsPendingInitial ? (
+        showKpiSkeleton ? (
+          <DashboardRekapSkeleton kpiCount={5} showCharts={false} />
+        ) : (
+          <div aria-busy="true" className="min-h-[104px]" />
+        )
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
           {/* KPI 1: Total SKU / Jenis Barang MTC */}
@@ -1033,8 +1036,14 @@ export const DashboardGudangkuStockView: React.FC<DashboardGudangkuStockViewProp
               </div>
             </div>
 
-            {loadingTx ? (
-              <SkeletonCard />
+            {isTxPendingInitial ? (
+              showTxSkeleton ? (
+                <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-4">
+                  <SkeletonBlock className="h-[220px] w-full rounded-lg" />
+                </div>
+              ) : (
+                <div aria-busy="true" className="min-h-[240px]" />
+              )
             ) : (
               <div className="w-full rounded-xl bg-slate-50 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/60 p-2 overflow-x-auto">
                 <svg

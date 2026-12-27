@@ -209,10 +209,10 @@ export const CustomTimePicker: React.FC<CustomTimePickerProps> = ({
                   onClick={() => handleSelectHour(h)}
                   className={`py-1.5 rounded-lg text-xs font-mono tabular-nums font-semibold border transition-colors ${
                     !allowed
-                      ? 'bg-slate-100/75 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800/70 text-slate-400 dark:text-slate-600 opacity-40 cursor-not-allowed'
+                      ? 'bg-slate-100/80 dark:bg-[#0b1220]/60 border-slate-200/60 dark:border-slate-800/60 text-slate-400/60 dark:text-slate-500/45 cursor-not-allowed select-none'
                       : isSelected
                         ? 'bg-amber-500 dark:bg-[#f59e0b] border-amber-600 dark:border-[#f59e0b] text-white dark:text-[#0f172a] shadow-xs cursor-pointer'
-                        : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/70 text-[#0f172a] dark:text-[#f8fafc] hover:border-amber-400 dark:hover:border-[#f59e0b]/60 hover:bg-amber-50/70 dark:hover:bg-[#f59e0b]/10 cursor-pointer'
+                        : 'bg-white dark:bg-[#1e293b] border-slate-300/80 dark:border-slate-600/80 text-[#0f172a] dark:text-slate-100 hover:border-amber-400 dark:hover:border-[#f59e0b]/70 hover:bg-amber-50/80 dark:hover:bg-[#f59e0b]/15 cursor-pointer'
                   }`}
                 >
                   {String(h).padStart(2, '0')}
@@ -243,10 +243,10 @@ export const CustomTimePicker: React.FC<CustomTimePickerProps> = ({
                   onClick={() => handleSelectMinute(m)}
                   className={`py-1.5 rounded-lg text-[11.5px] font-mono tabular-nums font-medium border transition-colors ${
                     !allowed
-                      ? 'bg-slate-100/75 dark:bg-slate-900/50 border-slate-200/60 dark:border-slate-800/70 text-slate-400 dark:text-slate-600 opacity-35 cursor-not-allowed'
+                      ? 'bg-slate-100/80 dark:bg-[#0b1220]/60 border-slate-200/60 dark:border-slate-800/60 text-slate-400/60 dark:text-slate-500/45 cursor-not-allowed select-none'
                       : isSelected
                         ? 'bg-amber-500 dark:bg-[#f59e0b] border-amber-600 dark:border-[#f59e0b] text-white dark:text-[#0f172a] font-bold shadow-xs cursor-pointer'
-                        : 'bg-white dark:bg-[#0b1220] border-slate-200 dark:border-slate-700/70 text-[#0f172a] dark:text-[#f8fafc] hover:border-amber-400 dark:hover:border-[#f59e0b]/60 hover:bg-amber-50/70 dark:hover:bg-[#f59e0b]/10 cursor-pointer'
+                        : 'bg-white dark:bg-[#1e293b] border-slate-300/80 dark:border-slate-600/80 text-[#0f172a] dark:text-slate-100 hover:border-amber-400 dark:hover:border-[#f59e0b]/70 hover:bg-amber-50/80 dark:hover:bg-[#f59e0b]/15 cursor-pointer'
                   }`}
                 >
                   {String(m).padStart(2, '0')}

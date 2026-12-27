@@ -173,7 +173,10 @@ function deriveLokasi(gedung: AssetGedungArea, divisi: AssetDivisi): AssetLokasi
 
 export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const queryClient = useQueryClient();
-  const { currentUser, setTabDirty, pendingAssetCardId, setPendingAssetCardId } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const pendingAssetCardId = useTabStore((s) => s.pendingAssetCardId);
+  const setPendingAssetCardId = useTabStore((s) => s.setPendingAssetCardId);
   const assetPerm = useModulePermission('master_asset', 'mesin');
   const canEdit = isAdminOrSuper(currentUser?.role) && (assetPerm.create || assetPerm.edit);
   const canOperate = isOperationalRole(currentUser?.role) && (assetPerm.create || assetPerm.edit);

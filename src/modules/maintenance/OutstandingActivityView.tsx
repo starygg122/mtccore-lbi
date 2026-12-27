@@ -59,13 +59,11 @@ export const OutstandingActivityView: React.FC<OutstandingActivityViewProps> = (
   embedded = false,
   onContinueInTab,
 }) => {
-  const {
-    currentUser,
-    openTab,
-    setPendingOutstandingContinue,
-    pendingDeepLink,
-    setPendingDeepLink,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingOutstandingContinue = useTabStore((s) => s.setPendingOutstandingContinue);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
+  const setPendingDeepLink = useTabStore((s) => s.setPendingDeepLink);
   const canOperate = isOperationalRole(currentUser?.role);
   const canOverride = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);

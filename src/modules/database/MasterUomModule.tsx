@@ -41,7 +41,7 @@ interface Props {
 type UomSecView = 'sparepart_cat' | 'uom' | 'asset_cat';
 
 export const MasterUomModule: React.FC<Props> = ({ parentTab: _parentTab, embedded = false }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const [secView, setSecView] = useState<UomSecView>('sparepart_cat');
   const uomPerm = useModulePermission('master_uom', secView);
   const canEdit = isAdminOrSuper(currentUser?.role) && (uomPerm.create || uomPerm.edit);

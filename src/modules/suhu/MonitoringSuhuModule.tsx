@@ -100,13 +100,11 @@ const CAUTION_TEXT =
 
 export const MonitoringSuhuModule: React.FC<Props> = ({ parentTab, initialSection }) => {
   const qc = useQueryClient();
-  const {
-    currentUser,
-    setTabDirty,
-    pendingSuhuSection,
-    setPendingSuhuSection,
-    pendingDeepLink,
-  } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const pendingSuhuSection = useTabStore((s) => s.pendingSuhuSection);
+  const setPendingSuhuSection = useTabStore((s) => s.setPendingSuhuSection);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
   const sessionShiftCode = useShiftSessionStore((s) => s.activeShiftCode);
   const sessionOpDate = useShiftSessionStore((s) => s.operationalDate);
   const activeTechnicians = useShiftSessionStore((s) => s.activeTechnicians);

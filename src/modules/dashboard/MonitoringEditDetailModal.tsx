@@ -118,7 +118,7 @@ const EditDetailInnerForm: React.FC<{
   onClose: () => void;
   onSaved?: (result: EditMonitoringDetailResult) => void;
 }> = ({ target, categoryItems, onClose, onSaved }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const editMutation = useEditMonitoringDetail();
 
   const [targetDate, setTargetDate] = useState<string>(() => target.logDate);
@@ -664,7 +664,7 @@ export const MonitoringEditDetailModal: React.FC<{
   onClose: () => void;
   onSaved?: (result: EditMonitoringDetailResult) => void;
 }> = ({ open, target, onClose, onSaved }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const { data: allItems = [] } = useMonitoringItems();
 
   const categoryItems = useMemo(() => {
@@ -706,7 +706,7 @@ const AddDetailInnerForm: React.FC<{
   onClose: () => void;
   onSaved?: (result: EditMonitoringDetailResult) => void;
 }> = ({ category, logDate, shift, availableItems, onClose, onSaved }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const addMutation = useAddMonitoringDetail();
 
   const [selectedItemId, setSelectedItemId] = useState<string>(() => availableItems[0]?.id ?? '');
@@ -1050,7 +1050,7 @@ export const MonitoringAddDetailModal: React.FC<{
   existingItemIds: string[];
   onSaved?: (result: EditMonitoringDetailResult) => void;
 }> = ({ open, onClose, category, logDate, shift, existingItemIds, onSaved }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const { data: allItems = [] } = useMonitoringItems();
 
   const availableItems = useMemo(() => {

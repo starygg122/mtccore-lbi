@@ -10,7 +10,7 @@ import { DraggableModal } from '../ui/DraggableModal';
 import { SearchableSelect } from '../ui/SearchableSelect';
 
 export const AnnouncementsBanner: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canPost = isAdminOrSuper(currentUser?.role);
   const { data: items = [] } = useAnnouncements();
   const saveAnnouncement = useSaveAnnouncement();

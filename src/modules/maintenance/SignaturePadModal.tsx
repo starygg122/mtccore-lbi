@@ -34,7 +34,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   onClose,
   activity,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isSA = isSuperAdmin(currentUser?.role);
   const signMutation = useSignActivityFr43();
 

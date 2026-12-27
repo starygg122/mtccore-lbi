@@ -21,7 +21,7 @@ export const MonitoringReportGroupsModal: React.FC<MonitoringReportGroupsModalPr
   open,
   onClose,
 }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const canManage = isAdminOrSuper(currentUser?.role);
 

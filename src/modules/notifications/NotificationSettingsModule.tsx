@@ -47,7 +47,7 @@ const SELECTABLE_ROLES: Array<{ key: UserRole; label: string }> = [
 ];
 
 export const NotificationSettingsModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
   const canDeleteSig = isSuperAdmin(currentUser?.role);
 

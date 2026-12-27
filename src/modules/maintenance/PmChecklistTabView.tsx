@@ -13,7 +13,9 @@ interface PmChecklistTabViewProps {
  * sehingga banyak jadwal PM bisa dikerjakan paralel tanpa saling menimpa state maupun draft.
  */
 export const PmChecklistTabView: React.FC<PmChecklistTabViewProps> = ({ parentTab }) => {
-  const { setTabDirty, closeTab, openTab } = useTabStore();
+  const setTabDirty = useTabStore((s) => s.setTabDirty);
+  const closeTab = useTabStore((s) => s.closeTab);
+  const openTab = useTabStore((s) => s.openTab);
   const meta = parentTab.pmChecklistMeta;
 
   return (

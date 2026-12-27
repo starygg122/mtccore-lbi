@@ -25,7 +25,7 @@ function moveItem<T>(arr: T[], fromIdx: number, toIdx: number): T[] {
 }
 
 export const WoFormTemplateSettings: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const canEdit = isAdminOrSuper(currentUser?.role);
   const { data: template, isLoading } = useWoFormTemplate('FR.PMT.13');
   const saveMut = useSaveWoFormTemplate();

@@ -44,7 +44,7 @@ function itemMatchesScope(it: MonitoringItem, scope: CategoryFilter): boolean {
 }
 
 export const MonitoringLimitsPanel: React.FC<MonitoringLimitsPanelProps> = ({ items }) => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isSuperAdmin = canManageSpecialConfig(currentUser?.role);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
 

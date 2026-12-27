@@ -48,7 +48,7 @@ function formatBytes(bytes: number): string {
 }
 
 export const BackupRestoreModule: React.FC = () => {
-  const { currentUser } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
   const isAllowed = isSuperAdmin(currentUser?.role);
 
   const { data: snapshots = [], isLoading } = useBackupSnapshots(120);

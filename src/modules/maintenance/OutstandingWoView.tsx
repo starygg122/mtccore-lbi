@@ -63,7 +63,10 @@ export const OutstandingWoView: React.FC<OutstandingWoViewProps> = ({
   embedded = false,
   onProcessWoInTab,
 }) => {
-  const { currentUser, openTab, pendingDeepLink, setPendingDeepLink } = useTabStore();
+  const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const pendingDeepLink = useTabStore((s) => s.pendingDeepLink);
+  const setPendingDeepLink = useTabStore((s) => s.setPendingDeepLink);
   const canOperate = isOperationalRole(currentUser?.role);
   const canAdmin = isAdminOrSuper(currentUser?.role);
   const isSA = isSuperAdmin(currentUser?.role);

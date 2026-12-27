@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import { ALWAYS_ACTIVE_REALTIME_KEYS, MODULE_QUERY_KEYS } from '../lib/tabQueryKeys';
 import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 
 export function useRealtimeSync() {
@@ -15,7 +16,17 @@ export function useRealtimeSync() {
         clearTimeout(timersRef.current[key]);
       }
       timersRef.current[key] = setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: [key] });
+        const { tabs, activeTabId } = useTabStore.getState();
+        const activeTab = tabs.find((t) => t.id === activeTabId);
+        const activeModuleKeys = activeTab ? MODULE_QUERY_KEYS[activeTab.moduleKey] : undefined;
+        const shouldRefetchNow =
+          ALWAYS_ACTIVE_REALTIME_KEYS.has(key) ||
+          Boolean(activeModuleKeys && activeModuleKeys.includes(key));
+
+        queryClient.invalidateQueries({
+          queryKey: [key],
+          refetchType: shouldRefetchNow ? 'active' : 'none',
+        });
         delete timersRef.current[key];
       }, 300);
     };
