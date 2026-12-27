@@ -21,7 +21,12 @@ import {
   useToggleAssetNumberingMode,
   useVendors,
 } from '../../hooks/useMasterDatabaseQueries';
-import { useMasterBuildings, useMasterRooms } from '../../hooks/useActivityFr43Queries';
+import {
+  type MasterBuildingRecord,
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
 import { getErrorMessage, supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
@@ -55,6 +60,14 @@ import {
   parseMonthInputFromProcurementPeriod,
   resolveMachineAbbrV2,
 } from '../../lib/masterAutoNumber';
+import {
+  deriveAssetGedungAreaFromBuilding,
+  doesRoomBelongToBuilding,
+  filterAndSortRoomsByBuilding,
+  getRoomBuildingId,
+  resolveAssetBuildingId,
+  syncEqpCodeSegments,
+} from '../../lib/roomCascading';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import { QrScannerModal } from '../../components/qr/QrScannerModal';
 import { QrIssueReportScreen } from '../../components/qr/QrIssueReportScreen';
@@ -81,6 +94,7 @@ interface AssetFormState {
   room_code: string; // format tanpa strip: 'RM01', fallback 'RM00'
   physical_position: string;
   machine_abbr: string;
+  building_id: string;
   building_code: string;
   asset_code: string;
   asset_name: string;
@@ -115,10 +129,17 @@ interface AssetFormState {
   foto_url: string;
 }
 
-function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): AssetFormState {
+function createEmptyAssetForm(
+  defaultLokasi: AssetLokasi = 'Mesin LBI 1',
+  defaultBuilding: MasterBuildingRecord | null = null
+): AssetFormState {
   const isLbi2 = defaultLokasi.includes('LBI 2');
   const isFac = defaultLokasi.startsWith('Fac');
-  const defaultGedung: AssetGedungArea = isLbi2 ? 'LBI 2 - Mandu' : 'LBI 1';
+  const defaultGedung: AssetGedungArea = defaultBuilding
+    ? deriveAssetGedungAreaFromBuilding(defaultBuilding, isLbi2 ? 'LBI 2 - Mandu' : 'LBI 1')
+    : isLbi2
+      ? 'LBI 2 - Mandu'
+      : 'LBI 1';
   const defaultDivisi: AssetDivisi = isFac ? 'Facility' : 'Mesin Produksi';
   return {
     system_code: '',
@@ -128,12 +149,15 @@ function createEmptyAssetForm(defaultLokasi: AssetLokasi = 'Mesin LBI 1'): Asset
     room_code: 'RM00',
     physical_position: '',
     machine_abbr: '',
-    building_code: deriveBuildingShortCode(defaultGedung, defaultDivisi),
+    building_id: defaultBuilding?.id || '',
+    building_code: defaultBuilding
+      ? deriveBuildingShortCode(defaultBuilding.building_name, defaultDivisi)
+      : '',
     asset_code: '',
     asset_name: '',
     divisi: defaultDivisi,
     gedung_area: defaultGedung,
-    lokasi: defaultLokasi,
+    lokasi: deriveLokasi(defaultGedung, defaultDivisi),
     area_proses: '',
     status: 'Operasional',
     ikut_pm: true,
@@ -183,6 +207,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
 
   const { data: assets = [], isLoading } = useMasterAssetsWithSpecs();
   const { data: buildings = [] } = useMasterBuildings();
+  const { data: areas = [] } = useMasterAreas();
   const { data: rooms = [] } = useMasterRooms();
   const { data: machineInitials = [] } = useMachineInitials();
   const { data: issueReports = [], isLoading: loadingReports } = useMachineIssueReports();
@@ -209,8 +234,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [secCollapsed, setSecCollapsed] = useState(false);
 
   const [search, setSearch] = useState('');
-  const [filterArea, setFilterArea] = useState<string>('all');
-  const [filterRoom, setFilterRoom] = useState<string>('all');
+  const [filterBuildingId, setFilterBuildingId] = useState<string>('all');
+  const [filterRoomId, setFilterRoomId] = useState<string>('all');
   const [filterInitial, setFilterInitial] = useState<string>('all');
   const [filterDivisi, setFilterDivisi] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -244,16 +269,72 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     next_eqp_seq?: number;
   } | null>(null);
 
-  const buildingOptions = useMemo(
-    () => buildEquipmentBuildingOptions(buildings),
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
     [buildings]
   );
+
+  const buildingOptions = useMemo(
+    () => buildEquipmentBuildingOptions(activeBuildings),
+    [activeBuildings]
+  );
+
+  const buildingByIdMap = useMemo(() => {
+    const map = new Map<string, MasterBuildingRecord>();
+    for (const b of buildings) map.set(b.id, b);
+    return map;
+  }, [buildings]);
 
   const roomByIdMap = useMemo(() => {
     const map = new Map<string, (typeof rooms)[number]>();
     for (const r of rooms) map.set(r.id, r);
     return map;
   }, [rooms]);
+
+  // Mode Edit & Restore Draft safe resolution: jika `building_id` belum terisi pada data lama,
+  // resolusi deterministik dari `room_id`/`building_code` TANPA me-reset ruangan yang tersimpan.
+  const effectiveFormBuildingId = useMemo(() => {
+    if (formState.building_id) return formState.building_id;
+    if (!formState.room_id && !formState.building_code.trim()) return '';
+    return resolveAssetBuildingId(
+      {
+        building_id: formState.building_id || null,
+        room_id: formState.room_id,
+        area_id: null,
+        building_code: formState.building_code,
+        gedung_area: formState.gedung_area,
+        lokasi: formState.lokasi,
+        divisi: formState.divisi,
+        master_rooms: null,
+      },
+      buildings,
+      rooms,
+      areas
+    );
+  }, [
+    formState.building_id,
+    formState.room_id,
+    formState.building_code,
+    formState.gedung_area,
+    formState.lokasi,
+    formState.divisi,
+    buildings,
+    rooms,
+    areas,
+  ]);
+
+  const selectedFormBuilding = useMemo(
+    () => (effectiveFormBuildingId ? buildingByIdMap.get(effectiveFormBuildingId) || null : null),
+    [effectiveFormBuildingId, buildingByIdMap]
+  );
+
+  const effectiveFormBuildingCode = useMemo(() => {
+    if (formState.building_code.trim()) return formState.building_code.trim();
+    if (selectedFormBuilding) {
+      return deriveBuildingShortCode(selectedFormBuilding.building_name, formState.divisi);
+    }
+    return '';
+  }, [formState.building_code, selectedFormBuilding, formState.divisi]);
 
   const procurementPeriod = useMemo(
     () => formatProcurementPeriodFromMonthInput(formState.procurement_month),
@@ -287,7 +368,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         machineAbbr: formState.machine_abbr,
         procurementPeriod,
         roomCode: formState.room_code,
-        buildingCode: formState.building_code,
+        buildingCode: effectiveFormBuildingCode,
         mode: formState.numbering_mode,
         initials: machineInitials,
         excludeAssetId: formState.id,
@@ -304,7 +385,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       formState.machine_abbr,
       procurementPeriod,
       formState.room_code,
-      formState.building_code,
+      effectiveFormBuildingCode,
       formState.numbering_mode,
       machineInitials,
       formState.id,
@@ -332,25 +413,19 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     [assets]
   );
 
+  // Filter Ruangan (RMXX) pada toolbar Master Equipment: ketat per Gedung terpilih + Natural Sort
   const filterRoomOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of rooms) {
+    if (filterBuildingId === 'all') return [];
+    const scoped = filterAndSortRoomsByBuilding(rooms, { buildingId: filterBuildingId });
+    return scoped.map((r) => {
       const code = normalizeRoomCodeNoDash(r.room_code);
-      if (code === 'RM00') continue;
-      if (!map.has(code)) {
-        map.set(code, `${code} - ${r.room_name}`);
-      }
-    }
-    for (const a of assets) {
-      const code = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
-      if (code !== 'RM00' && !map.has(code)) {
-        map.set(code, a.master_rooms?.room_name ? `${code} - ${a.master_rooms.room_name}` : code);
-      }
-    }
-    return Array.from(map.entries())
-      .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
-      .map(([code, label]) => ({ code, label }));
-  }, [rooms, assets]);
+      return {
+        id: r.id,
+        code,
+        label: `${code} — ${r.room_name}`,
+      };
+    });
+  }, [rooms, filterBuildingId]);
 
   const filterInitialOptions = useMemo(() => {
     const set = new Set<string>();
@@ -477,13 +552,26 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       ) {
         return false;
       }
-      if (filterArea !== 'all') {
-        const bCode = (a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi)).toUpperCase();
-        if (a.gedung_area !== filterArea && bCode !== filterArea) return false;
+      if (filterBuildingId !== 'all') {
+        const assetBldgId = resolveAssetBuildingId(a, buildings, rooms, areas);
+        if (assetBldgId !== filterBuildingId) return false;
       }
-      if (filterRoom !== 'all') {
-        const rCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
-        if (rCode !== filterRoom) return false;
+      if (filterRoomId !== 'all') {
+        const selectedFilterRoom = roomByIdMap.get(filterRoomId);
+        const targetRoomCode = selectedFilterRoom
+          ? normalizeRoomCodeNoDash(selectedFilterRoom.room_code)
+          : '';
+        const assetRoomCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
+        const matchesRoomId = a.room_id === filterRoomId || a.master_rooms?.id === filterRoomId;
+        const matchesSameBuildingAndCode = Boolean(
+          targetRoomCode &&
+            targetRoomCode !== 'RM00' &&
+            assetRoomCode === targetRoomCode &&
+            (!selectedFilterRoom ||
+              resolveAssetBuildingId(a, buildings, rooms, areas) ===
+                getRoomBuildingId(selectedFilterRoom))
+        );
+        if (!matchesRoomId && !matchesSameBuildingAndCode) return false;
       }
       if (filterInitial !== 'all') {
         const initPrefix = extractInitialPrefixFromAbbr(a.machine_abbr);
@@ -513,9 +601,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     });
   }, [
     assets,
+    buildings,
+    rooms,
+    areas,
     secView,
-    filterArea,
-    filterRoom,
+    filterBuildingId,
+    filterRoomId,
     filterInitial,
     filterDivisi,
     filterStatus,
@@ -544,7 +635,12 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       secView === 'Fac & Utl LBI 2'
         ? secView
         : 'Mesin LBI 1';
-    setFormState(createEmptyAssetForm(defaultLoc));
+    // Pre-pilih gedung hanya jika user berada di tab spesifik tanpa ambiguitas (Mesin LBI 1 -> LBI 1 - Utama)
+    const preselectedBuilding =
+      secView === 'Mesin LBI 1'
+        ? activeBuildings.find((b) => deriveBuildingShortCode(b.building_name) === 'LBI1') || null
+        : null;
+    setFormState(createEmptyAssetForm(defaultLoc, preselectedBuilding));
     setQuickInitialOpen(false);
     setFormDirty(false);
     setDrawerTab('info');
@@ -556,7 +652,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     const spec = asset.asset_specs;
     const gedungArea = asset.gedung_area || 'LBI 1';
     const divisi = asset.divisi || 'Mesin Produksi';
-    const bldgCode = asset.building_code || deriveBuildingShortCode(gedungArea, divisi);
+    const resolvedBuildingId = resolveAssetBuildingId(asset, buildings, rooms, areas);
+    const resolvedBuildingObj = resolvedBuildingId
+      ? buildings.find((b) => b.id === resolvedBuildingId) || null
+      : null;
+    const bldgCode =
+      asset.building_code ||
+      (resolvedBuildingObj
+        ? deriveBuildingShortCode(resolvedBuildingObj.building_name, divisi)
+        : deriveBuildingShortCode(gedungArea, divisi));
     const resolvedRoomCode = normalizeRoomCodeNoDash(
       asset.master_rooms?.room_code || asset.room_code
     );
@@ -577,6 +681,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       room_code: resolvedRoomCode,
       physical_position: asset.physical_position || '',
       machine_abbr: resolvedAbbr,
+      building_id: resolvedBuildingId,
       building_code: bldgCode,
       asset_code: asset.asset_code,
       asset_name: asset.asset_name,
@@ -613,7 +718,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setFormDirty(false);
     setDrawerTab(initialTab);
     setDrawerOpen(true);
-  }, [assets, machineInitials]);
+  }, [assets, buildings, rooms, areas, machineInitials]);
 
   useEffect(() => {
     if (!pendingAssetCardId || assets.length === 0) return;
@@ -659,7 +764,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       const updatedInitials = [...machineInitials, saved];
       const recomputed = resolveMachineAbbrV2(formState.asset_name || kw, updatedInitials, {
         assets,
-        buildingCode: formState.building_code,
+        buildingCode: effectiveFormBuildingCode,
         roomCode: formState.room_code,
         excludeAssetId: formState.id,
         overrideInitial: saved.inisial,
@@ -714,15 +819,38 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       alert('Nama mesin / aset wajib diisi.');
       return;
     }
-    if (!formState.building_code.trim()) {
-      alert('Gedung (Kode ID Equipment) wajib dipilih.');
+    if (!effectiveFormBuildingId && !effectiveFormBuildingCode) {
+      alert('Gedung (Kode ID Equipment) wajib dipilih terlebih dahulu.');
       return;
+    }
+
+    if (formState.room_id && effectiveFormBuildingId) {
+      const pickedRoom = roomByIdMap.get(formState.room_id);
+      if (
+        pickedRoom &&
+        !doesRoomBelongToBuilding(pickedRoom, {
+          buildingId: effectiveFormBuildingId,
+          buildingCode: effectiveFormBuildingCode,
+        })
+      ) {
+        alert(
+          'Ruangan yang dipilih tidak termasuk dalam Gedung saat ini. Silakan pilih ulang ruangan sesuai gedung.'
+        );
+        return;
+      }
     }
 
     const finalMode: EquipmentNumberingMode = formState.numbering_mode;
     const finalPeriod = formatProcurementPeriodFromMonthInput(formState.procurement_month);
     const finalRoomCode = normalizeRoomCodeNoDash(formState.room_code);
-    const finalBuildingCode = formState.building_code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+    const finalBuildingCode = effectiveFormBuildingCode
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '');
+    const finalBuildingId =
+      effectiveFormBuildingId && !effectiveFormBuildingId.startsWith('fallback-')
+        ? effectiveFormBuildingId
+        : null;
     const finalAbbr =
       finalMode === 'auto'
         ? localEquipmentPreview.machineAbbr || 'EQP'
@@ -750,6 +878,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           room_code: finalRoomCode,
           physical_position: formState.physical_position.trim(),
           machine_abbr: finalAbbr,
+          building_id: finalBuildingId,
           building_code: finalBuildingCode,
           equipment_prefix: finalAbbr,
           asset_code: finalAssetCode,
@@ -1369,29 +1498,58 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   </div>
 
                   <SearchableSelect
-                    value={filterArea}
-                    onChange={(val) => setFilterArea(val)}
+                    value={filterBuildingId}
+                    onChange={(val) => {
+                      const nextBldgId = val || 'all';
+                      setFilterBuildingId(nextBldgId);
+                      if (nextBldgId === 'all') {
+                        setFilterRoomId('all');
+                      } else if (filterRoomId !== 'all') {
+                        const currentRoom = roomByIdMap.get(filterRoomId);
+                        if (
+                          !currentRoom ||
+                          !doesRoomBelongToBuilding(currentRoom, { buildingId: nextBldgId })
+                        ) {
+                          setFilterRoomId('all');
+                        }
+                      }
+                    }}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     <option value="all">Semua Gedung</option>
-                    {buildingOptions.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
+                    {activeBuildings.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {deriveBuildingShortCode(b.building_name)} — {b.building_name}
                       </option>
                     ))}
                   </SearchableSelect>
 
                   <SearchableSelect
-                    value={filterRoom}
-                    onChange={(val) => setFilterRoom(val)}
+                    value={filterBuildingId === 'all' ? 'all' : filterRoomId}
+                    disabled={filterBuildingId === 'all'}
+                    placeholder={
+                      filterBuildingId === 'all'
+                        ? 'Pilih gedung terlebih dahulu'
+                        : 'Semua Ruangan (RMXX)'
+                    }
+                    searchPlaceholder="Cari kode RMXX atau nama ruangan..."
+                    onChange={(val) => setFilterRoomId(val || 'all')}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
-                    <option value="all">Semua Ruangan (RMXX)</option>
-                    {filterRoomOptions.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {r.label}
-                      </option>
-                    ))}
+                    {filterBuildingId === 'all' ? (
+                      <option value="all">Pilih gedung terlebih dahulu</option>
+                    ) : (
+                      <>
+                        <option value="all">
+                          Semua Ruangan ({filterRoomOptions.length})
+                        </option>
+                        {filterRoomOptions.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
                   </SearchableSelect>
 
                   <SearchableSelect
@@ -1589,51 +1747,95 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </label>
                       <SearchableSelect
                         required
+                        allowClear={canEdit}
                         disabled={!canEdit}
-                        value={formState.building_code}
+                        value={effectiveFormBuildingId}
+                        placeholder="-- Pilih Gedung --"
+                        searchPlaceholder="Cari kode atau nama gedung..."
                         onChange={(val) => {
-                          const code = val;
-                          const matched = buildingOptions.find((b) => b.code === code);
+                          const nextBldgId = val.trim();
+                          const matchedBldg = nextBldgId ? buildingByIdMap.get(nextBldgId) || null : null;
                           setFormState((s) => {
-                            const nextGedungArea: AssetGedungArea =
-                              matched?.gedungArea === 'LBI 1' ||
-                              matched?.gedungArea === 'LBI 2 - Mandu' ||
-                              matched?.gedungArea === 'LBI 2 - Seaweed'
-                                ? matched.gedungArea
-                                : s.gedung_area;
-                            const currentRoom = s.room_id ? roomByIdMap.get(s.room_id) : null;
-                            const currentRoomBldg = currentRoom
-                              ? currentRoom.building_code ||
-                                deriveBuildingShortCode(
-                                  currentRoom.master_buildings?.building_name ||
-                                    currentRoom.master_areas?.gedung ||
-                                    ''
-                                )
-                              : '';
-                            const resetRoom = Boolean(
-                              currentRoom && currentRoomBldg && currentRoomBldg !== code
+                            if (!matchedBldg) {
+                              const oldRoom = s.room_id ? roomByIdMap.get(s.room_id) : null;
+                              const nextAssetCode =
+                                s.numbering_mode === 'manual' && isStandardEqpCode(s.asset_code)
+                                  ? syncEqpCodeSegments(s.asset_code, { roomCode: 'RM00' })
+                                  : s.asset_code;
+                              return {
+                                ...s,
+                                building_id: '',
+                                building_code: '',
+                                room_id: null,
+                                room_code: 'RM00',
+                                area_proses:
+                                  oldRoom && s.area_proses === oldRoom.room_name
+                                    ? ''
+                                    : s.area_proses,
+                                asset_code: nextAssetCode,
+                              };
+                            }
+
+                            const nextBldgCode = deriveBuildingShortCode(
+                              matchedBldg.building_name,
+                              s.divisi
                             );
+                            const nextGedungArea = deriveAssetGedungAreaFromBuilding(
+                              matchedBldg,
+                              s.gedung_area
+                            );
+                            const currentRoom = s.room_id ? roomByIdMap.get(s.room_id) : null;
+                            const roomStillValid = currentRoom
+                              ? doesRoomBelongToBuilding(currentRoom, {
+                                  buildingId: matchedBldg.id,
+                                  buildingCode: nextBldgCode,
+                                })
+                              : false;
+
+                            const nextRoomId = roomStillValid ? s.room_id : null;
+                            const nextRoomCode = roomStillValid
+                              ? normalizeRoomCodeNoDash(currentRoom?.room_code || s.room_code)
+                              : 'RM00';
+                            const nextAreaProses = roomStillValid
+                              ? s.area_proses
+                              : currentRoom && s.area_proses === currentRoom.room_name
+                                ? ''
+                                : s.area_proses;
+                            const nextAssetCode =
+                              s.numbering_mode === 'manual' && isStandardEqpCode(s.asset_code)
+                                ? syncEqpCodeSegments(s.asset_code, {
+                                    roomCode: nextRoomCode,
+                                    buildingCode: nextBldgCode,
+                                  })
+                                : s.asset_code;
+
                             return {
                               ...s,
-                              building_code: code,
+                              building_id: matchedBldg.id,
+                              building_code: nextBldgCode,
                               gedung_area: nextGedungArea,
                               lokasi: deriveLokasi(nextGedungArea, s.divisi),
-                              room_id: resetRoom ? null : s.room_id,
-                              room_code: resetRoom ? 'RM00' : s.room_code,
+                              room_id: nextRoomId,
+                              room_code: nextRoomCode,
+                              area_proses: nextAreaProses,
+                              asset_code: nextAssetCode,
                             };
                           });
                           setFormDirty(true);
                         }}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
                       >
-                        {!buildingOptions.some((b) => b.code === formState.building_code) &&
-                          formState.building_code && (
-                            <option value={formState.building_code}>
-                              {formState.building_code}
+                        <option value="">-- Pilih Gedung --</option>
+                        {effectiveFormBuildingId &&
+                          !activeBuildings.some((b) => b.id === effectiveFormBuildingId) &&
+                          selectedFormBuilding && (
+                            <option value={selectedFormBuilding.id}>
+                              {deriveBuildingShortCode(selectedFormBuilding.building_name)} —{' '}
+                              {selectedFormBuilding.building_name}
                             </option>
                           )}
                         {buildingOptions.map((opt) => (
-                          <option key={opt.code} value={opt.code}>
+                          <option key={opt.id || opt.code} value={opt.id || opt.code}>
                             {opt.label}
                           </option>
                         ))}
@@ -1651,17 +1853,29 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                       </div>
                       <RoomSearchCombobox
                         rooms={rooms}
-                        selectedBuildingCode={formState.building_code}
+                        buildings={activeBuildings}
+                        selectedBuildingId={effectiveFormBuildingId}
+                        selectedBuildingCode={effectiveFormBuildingCode}
+                        selectedBuildingName={selectedFormBuilding?.building_name || ''}
                         valueRoomId={formState.room_id}
                         valueRoomCode={formState.room_code}
                         disabled={!canEdit}
+                        allowQuickAdd={canEdit}
+                        showFilterHint
                         onChange={(sel) => {
-                          setFormState((s) => ({
-                            ...s,
-                            room_id: sel.roomId,
-                            room_code: sel.roomCode,
-                            area_proses: sel.roomName || s.area_proses,
-                          }));
+                          setFormState((s) => {
+                            const nextAssetCode =
+                              s.numbering_mode === 'manual' && isStandardEqpCode(s.asset_code)
+                                ? syncEqpCodeSegments(s.asset_code, { roomCode: sel.roomCode })
+                                : s.asset_code;
+                            return {
+                              ...s,
+                              room_id: sel.roomId,
+                              room_code: sel.roomCode,
+                              area_proses: sel.roomId ? sel.roomName || s.area_proses : '',
+                              asset_code: nextAssetCode,
+                            };
+                          });
                           setFormDirty(true);
                         }}
                       />
@@ -1714,7 +1928,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                           const nextName = e.target.value;
                           const nextResolved = resolveMachineAbbrV2(nextName, machineInitials, {
                             assets,
-                            buildingCode: formState.building_code,
+                            buildingCode: effectiveFormBuildingCode,
                             roomCode: formState.room_code,
                             excludeAssetId: formState.id,
                           });
@@ -2145,12 +2359,39 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         value={formState.gedung_area}
                         onChange={(val) => {
                           const gedung_area = val as AssetGedungArea;
-                          setFormState((s) => ({
-                            ...s,
-                            gedung_area,
-                            building_code: deriveBuildingShortCode(gedung_area, s.divisi),
-                            lokasi: deriveLokasi(gedung_area, s.divisi),
-                          }));
+                          setFormState((s) => {
+                            const nextCode = deriveBuildingShortCode(gedung_area, s.divisi);
+                            const matchedBldg = activeBuildings.find(
+                              (b) => deriveBuildingShortCode(b.building_name) === nextCode
+                            );
+                            const nextBldgId = matchedBldg?.id || s.building_id;
+                            const currentRoom = s.room_id ? roomByIdMap.get(s.room_id) : null;
+                            const roomStillValid = currentRoom
+                              ? doesRoomBelongToBuilding(currentRoom, {
+                                  buildingId: nextBldgId,
+                                  buildingCode: nextCode,
+                                })
+                              : false;
+                            const nextRoomId = roomStillValid ? s.room_id : null;
+                            const nextRoomCode = roomStillValid ? s.room_code : 'RM00';
+                            const nextAssetCode =
+                              s.numbering_mode === 'manual' && isStandardEqpCode(s.asset_code)
+                                ? syncEqpCodeSegments(s.asset_code, {
+                                    roomCode: nextRoomCode,
+                                    buildingCode: nextCode,
+                                  })
+                                : s.asset_code;
+                            return {
+                              ...s,
+                              gedung_area,
+                              building_id: nextBldgId,
+                              building_code: nextCode,
+                              lokasi: deriveLokasi(gedung_area, s.divisi),
+                              room_id: nextRoomId,
+                              room_code: nextRoomCode,
+                              asset_code: nextAssetCode,
+                            };
+                          });
                           setFormDirty(true);
                         }}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"

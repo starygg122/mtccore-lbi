@@ -8,6 +8,7 @@ import {
 } from '../../store/useShiftSessionStore';
 import { ShiftTechnicianSelector } from '../../components/shift/ShiftTechnicianSelector';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import { RoomSearchCombobox } from '../../components/ui/RoomSearchCombobox';
 import {
   buildAssetOption,
   buildSparepartOption,
@@ -45,6 +46,7 @@ import {
   resolveSparepartUomOption,
 } from '../../lib/uomUtils';
 import { isSparepartCompatibleWithContext } from '../../lib/masterAutoNumber';
+import { doesRoomBelongToBuilding } from '../../lib/roomCascading';
 import {
   ActivityPhotoItem,
   ActivityToolRow,
@@ -248,21 +250,14 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
     return '';
   }, [selectedBuildingId, selectedAreaObj, allRooms, roomId]);
 
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
   const selectedBuildingObj = useMemo(
     () => buildings.find((b) => b.id === effectiveBuildingId) || null,
     [buildings, effectiveBuildingId]
-  );
-
-  const filteredRooms = useMemo(
-    () =>
-      allRooms.filter((r) => {
-        if (!r.is_active) return false;
-        if (!effectiveBuildingId) return true;
-        if (r.parent_building_id === effectiveBuildingId) return true;
-        if (r.master_areas?.building_id === effectiveBuildingId) return true;
-        return false;
-      }),
-    [allRooms, effectiveBuildingId]
   );
 
   const filteredAssets = useMemo(() => {
@@ -891,44 +886,50 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
                 setSelectedBuildingId(nextBldgId);
                 const matchedArea = areas.find((a) => a.building_id === nextBldgId);
                 setAreaId(matchedArea?.id || '');
-                setRoomId('');
+                if (!nextBldgId) {
+                  setRoomId('');
+                } else if (roomId) {
+                  const currentRoom = allRooms.find((r) => r.id === roomId);
+                  if (
+                    !currentRoom ||
+                    !doesRoomBelongToBuilding(currentRoom, { buildingId: nextBldgId })
+                  ) {
+                    setRoomId('');
+                  }
+                }
                 markDirty();
               }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
               <option value="">-- Pilih Gedung --</option>
-              {buildings
-                .filter((b) => b.is_active)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.building_code} — {b.building_name}
-                  </option>
-                ))}
+              {activeBuildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.building_code} — {b.building_name}
+                </option>
+              ))}
             </SearchableSelect>
           </div>
 
           <div>
             <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
-              Ruangan / Area
+              Ruangan / Area (Kode RMXX)
             </label>
-            <SearchableSelect
-              value={roomId}
-              onChange={(val) => {
-                const nextRoomId = val;
+            <RoomSearchCombobox
+              rooms={allRooms}
+              buildings={activeBuildings}
+              selectedBuildingId={effectiveBuildingId}
+              selectedBuildingName={selectedBuildingObj?.building_name || ''}
+              valueRoomId={roomId || null}
+              allowQuickAdd={isAdmin}
+              showFilterHint
+              onChange={(sel) => {
+                const nextRoomId = sel.roomId || '';
                 setRoomId(nextRoomId);
-                const rObj = allRooms.find((r) => r.id === nextRoomId);
+                const rObj = nextRoomId ? allRooms.find((r) => r.id === nextRoomId) : null;
                 if (rObj?.area_id) setAreaId(rObj.area_id);
                 markDirty();
               }}
-              className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-            >
-              <option value="">-- Pilih Ruangan / Area --</option>
-              {filteredRooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.room_code} · [{r.location_type === 'Area' ? 'Area' : 'Ruangan'}] {r.room_name}
-                </option>
-              ))}
-            </SearchableSelect>
+            />
           </div>
         </div>
 

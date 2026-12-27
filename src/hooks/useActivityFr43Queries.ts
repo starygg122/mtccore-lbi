@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
 import { withUploadGuard } from '../stores/useUploadGuardStore';
+import { compareRoomCodesNatural } from '../lib/roomCascading';
 import { normalizePicMembers, type ActivityUsedPart, type PicMember } from './useMaintenanceQueries';
 
 const DEFAULT_STALE_TIME = 1000 * 60;
@@ -447,7 +448,7 @@ export function useMasterRooms(areaId?: string | null) {
       }
       if (error) throw error;
 
-      return (data || []).map((r) => ({
+      const normalized = (data || []).map((r) => ({
         ...r,
         location_type:
           (r as { location_type?: RoomLocationType }).location_type === 'Area'
@@ -463,6 +464,8 @@ export function useMasterRooms(areaId?: string | null) {
             | null
         ),
       })) as MasterRoomRecord[];
+
+      return normalized.sort(compareRoomCodesNatural);
     },
   });
 }
@@ -470,24 +473,33 @@ export function useMasterRooms(areaId?: string | null) {
 export function useSaveMasterRoom() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: Partial<MasterRoomRecord> & { id?: string }) => {
+    mutationFn: async (
+      payload: Partial<MasterRoomRecord> & { id?: string }
+    ): Promise<MasterRoomRecord | null> => {
       const rpcRes = await supabase.rpc('rpc_save_master_room', { p_room: payload });
-      if (!rpcRes.error) return rpcRes.data;
+      if (!rpcRes.error) return (rpcRes.data as MasterRoomRecord) || null;
       if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
         throw rpcRes.error;
       }
-      const { id, master_areas: _ma, master_buildings: _mb, parent_building_id: _pb, ...rest } = payload;
+      const { id, master_areas: _ma, master_buildings: _mb, ...rest } = payload;
       if (id) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('master_rooms')
           .update({ ...rest, updated_at: new Date().toISOString() })
-          .eq('id', id);
+          .eq('id', id)
+          .select('id, room_code, room_name, location_type, parent_building_id, building_code, area_id, is_active')
+          .single();
         if (error) throw error;
+        return (data as MasterRoomRecord) || null;
       } else {
-        const { error } = await supabase.from('master_rooms').insert([rest]);
+        const { data, error } = await supabase
+          .from('master_rooms')
+          .insert([rest])
+          .select('id, room_code, room_name, location_type, parent_building_id, building_code, area_id, is_active')
+          .single();
         if (error) throw error;
+        return (data as MasterRoomRecord) || null;
       }
-      return null;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master_rooms'] });

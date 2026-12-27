@@ -53,6 +53,7 @@ export interface MasterAssetFull {
   numbering_mode?: EquipmentNumberingMode;
   procurement_period?: string;
   machine_abbr?: string;
+  building_id?: string | null;
   building_code?: string;
   room_code?: string;
   physical_position?: string;
@@ -79,7 +80,13 @@ export interface MasterAssetFull {
   ket_disposan: string;
   regenerate_code?: boolean;
   updated_at: string;
-  master_rooms?: { id: string; room_code: string; room_name: string; building_code?: string } | null;
+  master_rooms?: {
+    id: string;
+    room_code: string;
+    room_name: string;
+    parent_building_id?: string | null;
+    building_code?: string;
+  } | null;
   asset_specs?: AssetSpecRecord | null;
 }
 
@@ -244,13 +251,13 @@ export function useMasterAssetsWithSpecs() {
         .select(
           `
           id, system_code, equipment_prefix, asset_code, asset_name,
-          numbering_mode, procurement_period, machine_abbr, building_code,
+          numbering_mode, procurement_period, machine_abbr, building_id, building_code,
           room_code, physical_position,
           facility, area_zone, category, status,
           legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
           no_urut_pm, sort_order, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm, pm_wajib_foto, pm_items_enabled,
           tgl_disposan, ket_disposan, updated_at,
-          master_rooms ( id, room_code, room_name, building_code ),
+          master_rooms ( id, room_code, room_name, parent_building_id, building_code ),
           asset_specs (
             id, asset_id, id_mesin, kritikalitas, merk, model, no_seri, tahun,
             kapasitas, daya, tegangan, vendor, tgl_instalasi, manual_url,
@@ -268,10 +275,12 @@ export function useMasterAssetsWithSpecs() {
             `
             id, system_code, equipment_prefix, asset_code, asset_name,
             numbering_mode, procurement_period, machine_abbr, building_code,
+            room_code, physical_position,
             facility, area_zone, category, status,
             legacy_machine_id, divisi, gedung_area, lokasi, area_id, room_id, area_proses,
             no_urut_pm, id_equipment, tgl_nonaktif_pm, catatan_pm, ikut_pm,
             tgl_disposan, ket_disposan, updated_at,
+            master_rooms ( id, room_code, room_name, parent_building_id, building_code ),
             asset_specs (
               id, asset_id, id_mesin, kritikalitas, merk, model, no_seri, tahun,
               kapasitas, daya, tegangan, vendor, tgl_instalasi, manual_url,
@@ -303,6 +312,10 @@ export function useMasterAssetsWithSpecs() {
           procurement_period:
             (row as { procurement_period?: string | null }).procurement_period || '000000',
           machine_abbr: (row as { machine_abbr?: string | null }).machine_abbr || '',
+          building_id:
+            (row as { building_id?: string | null }).building_id ||
+            linkedRoom?.parent_building_id ||
+            null,
           building_code: (row as { building_code?: string | null }).building_code || '',
           room_code:
             linkedRoom?.room_code ||

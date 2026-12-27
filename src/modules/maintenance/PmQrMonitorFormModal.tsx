@@ -11,6 +11,12 @@ import {
   type PmQrPeriodeType,
 } from '../../hooks/usePmQrQueries';
 import { MONTH_NAMES_ID, type PmDisplayMode } from '../../utils/pmScheduleEngine';
+import { normalizeRoomCodeNoDash } from '../../lib/masterAutoNumber';
+import {
+  doesRoomBelongToBuilding,
+  filterAndSortRoomsByBuilding,
+  getRoomRangeLabel,
+} from '../../lib/roomCascading';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
@@ -113,26 +119,18 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
     [buildings]
   );
 
-  // Filter Ruangan/Area secara dinamis berdasarkan Gedung terpilih
-  const filteredRooms = useMemo(() => {
-    const activeRooms = allRooms.filter((r) => r.is_active !== false);
-    if (!form.buildingId) return activeRooms;
-    const bldg = activeBuildings.find((b) => b.id === form.buildingId);
-    return activeRooms.filter((r) => {
-      if (r.parent_building_id && r.parent_building_id === form.buildingId) return true;
-      if (r.master_buildings?.id && r.master_buildings.id === form.buildingId) return true;
-      if (r.master_areas?.building_id && r.master_areas.building_id === form.buildingId) return true;
-      if (
-        bldg &&
-        r.building_code &&
-        bldg.building_code &&
-        r.building_code.toLowerCase() === bldg.building_code.toLowerCase()
-      ) {
-        return true;
-      }
-      return false;
-    });
-  }, [allRooms, form.buildingId, activeBuildings]);
+  // Filter Ruangan/Area secara KETAT berdasarkan Gedung terpilih + Natural Sort RMXX
+  const filteredRooms = useMemo(
+    () => filterAndSortRoomsByBuilding(allRooms, { buildingId: form.buildingId }),
+    [allRooms, form.buildingId]
+  );
+
+  const selectedBuildingObj = useMemo(
+    () => activeBuildings.find((b) => b.id === form.buildingId) || null,
+    [activeBuildings, form.buildingId]
+  );
+
+  const roomRangeLabel = useMemo(() => getRoomRangeLabel(filteredRooms), [filteredRooms]);
 
   if (!open) return null;
 
@@ -155,7 +153,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
       ? selectedBuilding.building_name
       : 'Semua Lokasi (pengunjung pilih)';
     const areaLabel = selectedRoom
-      ? `${selectedRoom.room_code} - ${selectedRoom.room_name}`
+      ? `${normalizeRoomCodeNoDash(selectedRoom.room_code)} - ${selectedRoom.room_name}`
       : 'Semua Area / Ruangan';
 
     try {
@@ -323,11 +321,23 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
               <SearchableSelect
                 value={form.buildingId}
                 onChange={(val) =>
-                  setForm((s) => ({
-                    ...s,
-                    buildingId: val,
-                    roomId: '',
-                  }))
+                  setForm((s) => {
+                    if (!val) {
+                      return { ...s, buildingId: '', roomId: '' };
+                    }
+                    const currentRoom = s.roomId
+                      ? allRooms.find((r) => r.id === s.roomId) || null
+                      : null;
+                    const keepRoom = Boolean(
+                      currentRoom &&
+                        doesRoomBelongToBuilding(currentRoom, { buildingId: val })
+                    );
+                    return {
+                      ...s,
+                      buildingId: val,
+                      roomId: keepRoom ? s.roomId : '',
+                    };
+                  })
                 }
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
@@ -342,20 +352,49 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
-                Area / Ruangan
+                Ruangan / Area (Kode RMXX)
               </label>
               <SearchableSelect
-                value={form.roomId}
+                value={form.buildingId ? form.roomId : ''}
+                disabled={!form.buildingId}
+                placeholder={
+                  form.buildingId
+                    ? 'Semua Area / Ruangan'
+                    : 'Pilih gedung terlebih dahulu'
+                }
+                searchPlaceholder="Cari kode RMXX atau nama ruangan..."
                 onChange={(val) => setForm((s) => ({ ...s, roomId: val }))}
                 className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
               >
-                <option value="">Semua Area / Ruangan</option>
-                {filteredRooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.room_code} - {r.room_name}
-                  </option>
-                ))}
+                {!form.buildingId ? (
+                  <option value="">Pilih gedung terlebih dahulu</option>
+                ) : (
+                  <>
+                    <option value="">Semua Area / Ruangan</option>
+                    {filteredRooms.map((r) => {
+                      const normCode = normalizeRoomCodeNoDash(r.room_code);
+                      return (
+                        <option key={r.id} value={r.id}>
+                          {normCode} — {r.room_name}
+                        </option>
+                      );
+                    })}
+                  </>
+                )}
               </SearchableSelect>
+              {form.buildingId && selectedBuildingObj && (
+                <p
+                  className={`mt-1 text-[10px] leading-tight ${
+                    filteredRooms.length > 0
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {filteredRooms.length > 0
+                    ? `Hanya menampilkan ruangan di ${selectedBuildingObj.building_name} (${roomRangeLabel})`
+                    : `Belum ada ruangan terdaftar di ${selectedBuildingObj.building_name}`}
+                </p>
+              )}
             </div>
           </div>
 

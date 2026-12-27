@@ -25,6 +25,7 @@ import {
   deriveBuildingShortCode,
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
+import { compareRoomCodesNatural } from '../../lib/roomCascading';
 
 export const MasterRoomModule: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
@@ -121,7 +122,7 @@ export const MasterRoomModule: React.FC = () => {
 
   const filteredRooms = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rooms.filter((r) => {
+    const matched = rooms.filter((r) => {
       if (filterBuildingId !== 'all') {
         const bMatch =
           r.parent_building_id === filterBuildingId ||
@@ -145,6 +146,13 @@ export const MasterRoomModule: React.FC = () => {
         bName.toLowerCase().includes(q) ||
         bCode.toLowerCase().includes(q)
       );
+    });
+    return [...matched].sort((a, b) => {
+      const bA = a.master_buildings?.building_name || a.master_areas?.gedung || '';
+      const bB = b.master_buildings?.building_name || b.master_areas?.gedung || '';
+      const bCmp = bA.localeCompare(bB, undefined, { numeric: true, sensitivity: 'base' });
+      if (bCmp !== 0) return bCmp;
+      return compareRoomCodesNatural(a, b);
     });
   }, [rooms, filterBuildingId, filterType, filterStatus, search]);
 

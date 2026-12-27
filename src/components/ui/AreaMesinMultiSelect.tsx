@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { compareRoomCodesNatural } from '../../lib/roomCascading';
 import { FlaticonIcon } from './FlaticonIcon';
 
 export interface AreaMesinAssetOption {
@@ -227,13 +228,25 @@ export const AreaMesinMultiSelect: React.FC<AreaMesinMultiSelectProps> = ({
   }, [buildings, q]);
 
   const filteredRooms = useMemo(() => {
-    if (!q) return rooms;
-    return rooms.filter(
-      (r) =>
-        r.code.toLowerCase().includes(q) ||
-        r.name.toLowerCase().includes(q) ||
-        r.buildingName.toLowerCase().includes(q)
-    );
+    const base = !q
+      ? rooms
+      : rooms.filter(
+          (r) =>
+            r.code.toLowerCase().includes(q) ||
+            r.name.toLowerCase().includes(q) ||
+            r.buildingName.toLowerCase().includes(q)
+        );
+    return [...base].sort((a, b) => {
+      const bCmp = a.buildingName.localeCompare(b.buildingName, undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      });
+      if (bCmp !== 0) return bCmp;
+      return compareRoomCodesNatural(
+        { room_code: a.code, room_name: a.name },
+        { room_code: b.code, room_name: b.name }
+      );
+    });
   }, [rooms, q]);
 
   const chips = useMemo(() => {

@@ -62,8 +62,11 @@ export interface MachineInitialRule {
 }
 
 export interface EquipmentBuildingOption {
+  id?: string;
+  buildingCode?: string;
   code: string;
   label: string;
+  buildingName?: string;
   gedungArea?: string;
 }
 
@@ -706,36 +709,30 @@ export function deriveBuildingShortCode(
 export function buildEquipmentBuildingOptions(
   buildings: AutoNumberBuildingInput[]
 ): EquipmentBuildingOption[] {
-  const map = new Map<string, EquipmentBuildingOption>();
-
-  // Prioritaskan data Master Gedung dari database
-  for (const b of buildings) {
-    const code = deriveBuildingShortCode(b.building_name);
-    if (!map.has(code)) {
-      map.set(code, {
+  // Jika Master Gedung tersedia dari database, tampilkan seluruh gedung aktif
+  // secara unik berdasarkan `id` (tidak boleh menghilangkan gedung yang berbagi kode singkat `UTL`/`LBI2`).
+  if (buildings.length > 0) {
+    return buildings.map((b) => {
+      const code = deriveBuildingShortCode(b.building_name);
+      return {
+        id: b.id,
+        buildingCode: b.building_code,
         code,
+        buildingName: b.building_name,
         label: `${code} — ${b.building_name}`,
         gedungArea: b.building_name,
-      });
-    }
+      };
+    });
   }
 
-  // Pastikan opsi standar penting selalu tersedia
-  const defaults: EquipmentBuildingOption[] = [
-    { code: 'LBI1', label: 'LBI1 — LBI 1', gedungArea: 'LBI 1' },
-    { code: 'LBI2', label: 'LBI2 — LBI 2 (Mandu)', gedungArea: 'LBI 2 - Mandu' },
-    { code: 'LBI2S', label: 'LBI2S — LBI 2 (Seaweed)', gedungArea: 'LBI 2 - Seaweed' },
-    { code: 'UTL', label: 'UTL — Utility / Fasilitas' },
-    { code: 'OUT', label: 'OUT — Non-Gedung / Outdoor' },
+  // Fallback jika Master Gedung belum terisi sama sekali
+  return [
+    { code: 'LBI1', label: 'LBI1 — LBI 1', buildingName: 'LBI 1', gedungArea: 'LBI 1' },
+    { code: 'LBI2', label: 'LBI2 — LBI 2 (Mandu)', buildingName: 'LBI 2 - Mandu', gedungArea: 'LBI 2 - Mandu' },
+    { code: 'LBI2S', label: 'LBI2S — LBI 2 (Seaweed)', buildingName: 'LBI 2 - Seaweed', gedungArea: 'LBI 2 - Seaweed' },
+    { code: 'UTL', label: 'UTL — Utility / Fasilitas', buildingName: 'Utility / Fasilitas' },
+    { code: 'OUT', label: 'OUT — Non-Gedung / Outdoor', buildingName: 'Non-Gedung / Outdoor' },
   ];
-
-  for (const opt of defaults) {
-    if (!map.has(opt.code)) {
-      map.set(opt.code, opt);
-    }
-  }
-
-  return Array.from(map.values());
 }
 
 export function formatProcurementPeriodFromMonthInput(monthVal: string | null | undefined): string {
