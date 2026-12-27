@@ -19,6 +19,21 @@ import {
   type SuperAdminRescheduleUndoSnapshot,
 } from '../../hooks/useMaintenanceQueries';
 import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import {
+  formatBuildingDropdownLabel,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
+import {
+  doesAssetBelongToBuilding,
+  doesAssetBelongToRoom,
+  doesRoomBelongToBuilding,
+  filterAndSortRoomsByBuilding,
+} from '../../lib/roomCascading';
+import {
   MONTH_NAMES_ID,
   buildMonthlyPmMatrix,
   buildPmCategoryTabs,
@@ -299,7 +314,42 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
   const refDateIso = customRefDateIso ?? todayWibIso;
   const [displayMode, setDisplayMode] = useState<PmDisplayMode>('lengkap');
   const [selectedTabId, setSelectedTabId] = useState<string>('Mesin LBI 1');
+  const [filterBuildingId, setFilterBuildingId] = useState<string>('all');
+  const [filterRoomId, setFilterRoomId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
+  const effectiveFilterBuildingId = useMemo(() => {
+    if (filterBuildingId === 'all') return 'all';
+    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === filterBuildingId)) {
+      return 'all';
+    }
+    return filterBuildingId;
+  }, [filterBuildingId, buildings.length, activeBuildings]);
+
+  const filterRoomOptions = useMemo(() => {
+    if (effectiveFilterBuildingId === 'all') return [];
+    return filterAndSortRoomsByBuilding(allRooms, { buildingId: effectiveFilterBuildingId }).map((r) => {
+      const code = normalizeRoomCodeNoDash(r.room_code);
+      return { id: r.id, label: `${code} — ${r.room_name}` };
+    });
+  }, [allRooms, effectiveFilterBuildingId]);
+
+  const effectiveFilterRoomId = useMemo(() => {
+    if (effectiveFilterBuildingId === 'all' || filterRoomId === 'all') return 'all';
+    if (allRooms.length > 0 && !filterRoomOptions.some((r) => r.id === filterRoomId)) {
+      return 'all';
+    }
+    return filterRoomId;
+  }, [effectiveFilterBuildingId, filterRoomId, allRooms.length, filterRoomOptions]);
 
   // Quick Filters & View Preferences
   const [quickFilter, setQuickFilter] = useState<QuickFilterMode>('all');
@@ -723,11 +773,22 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     [assets, plans, mergedHistories, revisions, selectedYear, refDateIso]
   );
 
-  // Assets in active tab
-  const categoryAssets = useMemo(
-    () => filterAssetsByCategoryTab(assets, activeTabId),
-    [assets, activeTabId]
-  );
+  // Assets in active tab (atau lintas seluruh aset aktif saat filter Gedung/Ruangan spesifik dipilih)
+  const categoryAssets = useMemo(() => {
+    if (effectiveFilterBuildingId !== 'all') {
+      const activeOnly = assets.filter((a) => a.status !== 'Disposed');
+      return activeOnly.filter((a) => {
+        if (!doesAssetBelongToBuilding(a, effectiveFilterBuildingId, buildings, allRooms, areas)) {
+          return false;
+        }
+        if (effectiveFilterRoomId !== 'all') {
+          return doesAssetBelongToRoom(a, effectiveFilterRoomId, buildings, allRooms, areas);
+        }
+        return true;
+      });
+    }
+    return filterAssetsByCategoryTab(assets, activeTabId);
+  }, [assets, activeTabId, effectiveFilterBuildingId, effectiveFilterRoomId, buildings, allRooms, areas]);
 
   // Build monthly matrix
   const fullMatrix = useMemo(
@@ -2363,15 +2424,93 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
             </SearchableSelect>
 
             {!reorderMode && (
-              <InstantSearchInput
-                value={searchQuery}
-                onChange={(val) => {
-                  setSearchQuery(val);
-                  setCurrentPage(1);
-                }}
-                placeholder="Cari mesin, RMXX, area..."
-                className="w-36 sm:w-48"
-              />
+              <>
+                <SearchableSelect
+                  aria-label="Filter Gedung"
+                  title="Filter Gedung (Master Gedung)"
+                  value={effectiveFilterBuildingId}
+                  onChange={(val) => {
+                    const nextId = val || 'all';
+                    setFilterBuildingId(nextId);
+                    if (nextId === 'all') {
+                      setFilterRoomId('all');
+                    } else if (effectiveFilterRoomId !== 'all') {
+                      const currentRoom = allRooms.find((r) => r.id === effectiveFilterRoomId);
+                      if (
+                        !currentRoom ||
+                        !doesRoomBelongToBuilding(currentRoom, { buildingId: nextId })
+                      ) {
+                        setFilterRoomId('all');
+                      }
+                    }
+                    setCurrentPage(1);
+                  }}
+                  className="luxury-input px-2 py-1 rounded-lg text-[11px] max-w-[210px]"
+                >
+                  <option value="all">Semua Gedung</option>
+                  {activeBuildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {formatBuildingDropdownLabel(b)}
+                    </option>
+                  ))}
+                </SearchableSelect>
+
+                <SearchableSelect
+                  aria-label="Filter Ruangan"
+                  title="Filter Ruangan / Area (RMXX)"
+                  value={effectiveFilterBuildingId === 'all' ? 'all' : effectiveFilterRoomId}
+                  disabled={effectiveFilterBuildingId === 'all'}
+                  placeholder={
+                    effectiveFilterBuildingId === 'all'
+                      ? 'Pilih gedung dulu'
+                      : 'Semua Ruangan'
+                  }
+                  searchPlaceholder="Cari RMXX atau nama ruangan..."
+                  onChange={(val) => {
+                    setFilterRoomId(val || 'all');
+                    setCurrentPage(1);
+                  }}
+                  className="luxury-input px-2 py-1 rounded-lg text-[11px] max-w-[190px]"
+                >
+                  {effectiveFilterBuildingId === 'all' ? (
+                    <option value="all">Pilih gedung dulu</option>
+                  ) : (
+                    <>
+                      <option value="all">Semua Ruangan ({filterRoomOptions.length})</option>
+                      {filterRoomOptions.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </SearchableSelect>
+
+                {(effectiveFilterBuildingId !== 'all' || effectiveFilterRoomId !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilterBuildingId('all');
+                      setFilterRoomId('all');
+                      setCurrentPage(1);
+                    }}
+                    title="Reset filter Gedung & Ruangan"
+                    className="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/60 cursor-pointer shrink-0"
+                  >
+                    Reset Lokasi
+                  </button>
+                )}
+
+                <InstantSearchInput
+                  value={searchQuery}
+                  onChange={(val) => {
+                    setSearchQuery(val);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Cari mesin, RMXX, area..."
+                  className="w-36 sm:w-48"
+                />
+              </>
             )}
           </div>
 

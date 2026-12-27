@@ -1,8 +1,13 @@
+import { useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import {
+  fetchMasterBuildingsDirect,
+  fetchMasterRoomsDirect,
+  useMasterLocationStore,
+} from '../stores/useMasterLocationStore';
 import { withUploadGuard } from '../stores/useUploadGuardStore';
-import { compareRoomCodesNatural } from '../lib/roomCascading';
 import { normalizePicMembers, type ActivityUsedPart, type PicMember } from './useMaintenanceQueries';
 
 const DEFAULT_STALE_TIME = 1000 * 60;
@@ -22,6 +27,7 @@ export type SignatureSlotKey =
 export interface MasterBuildingRecord {
   id: string;
   building_code: string;
+  kode_singkat?: string;
   building_name: string;
   facility_group: 'LBI 1' | 'LBI 2' | 'Non-Gedung';
   description: string;
@@ -51,7 +57,12 @@ export interface MasterRoomRecord {
   building_code?: string | null;
   area_id: string | null;
   is_active: boolean;
-  master_buildings?: { id: string; building_code: string; building_name: string } | null;
+  master_buildings?: {
+    id: string;
+    building_code: string;
+    kode_singkat?: string;
+    building_name: string;
+  } | null;
   master_areas?: { area_code: string; gedung: string; area_name: string; building_id?: string | null } | null;
 }
 
@@ -239,72 +250,37 @@ export const DEFAULT_QC_CHECKLIST: QcChecklistItem[] = [
   { no: 6, label: 'Area setelah perbaikan bersih sesuai standard', status: 'OK', keterangan: '' },
 ];
 
-function pickSingle<T>(val: T | T[] | null | undefined): T | null {
-  if (!val) return null;
-  return Array.isArray(val) ? (val[0] ?? null) : val;
+// ============================================================================
+// 1. MASTER BUILDINGS, AREAS, ROOMS & ACTIVITY TYPES (100% Dynamic SSOT + Shared Store)
+// ============================================================================
+function invalidateAllLocationDependentQueries(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['master_buildings'], refetchType: 'all' });
+  qc.invalidateQueries({ queryKey: ['master_rooms'], refetchType: 'all' });
+  qc.invalidateQueries({ queryKey: ['master_areas'], refetchType: 'all' });
+  qc.invalidateQueries({ queryKey: ['master_assets_full'], refetchType: 'all' });
+  qc.invalidateQueries({ queryKey: ['assets'], refetchType: 'all' });
+  qc.invalidateQueries({ queryKey: ['pm_qr_monitors'], refetchType: 'all' });
 }
 
-// ============================================================================
-// 1. MASTER BUILDINGS, AREAS, ROOMS & ACTIVITY TYPES
-// ============================================================================
-const FALLBACK_BUILDINGS: MasterBuildingRecord[] = [
-  {
-    id: 'fallback-gdg-01',
-    building_code: 'GDG-01',
-    building_name: 'LBI 1',
-    facility_group: 'LBI 1',
-    description: 'Gedung Utama Fasilitas LBI 1',
-    sort_order: 1,
-    is_active: true,
-  },
-  {
-    id: 'fallback-gdg-02',
-    building_code: 'GDG-02',
-    building_name: 'LBI 2 - Mandu',
-    facility_group: 'LBI 2',
-    description: 'Gedung Produksi & Utility LBI 2 Area Mandu',
-    sort_order: 2,
-    is_active: true,
-  },
-  {
-    id: 'fallback-gdg-03',
-    building_code: 'GDG-03',
-    building_name: 'LBI 2 - Seaweed',
-    facility_group: 'LBI 2',
-    description: 'Gedung Produksi & Utility LBI 2 Seaweed',
-    sort_order: 3,
-    is_active: true,
-  },
-  {
-    id: 'fallback-gdg-04',
-    building_code: 'GDG-04',
-    building_name: 'Non-Gedung / Outdoor',
-    facility_group: 'Non-Gedung',
-    description: 'Area Luar Gedung, Halaman, WWTP & Sumur',
-    sort_order: 4,
-    is_active: true,
-  },
-];
-
 export function useMasterBuildings() {
-  return useQuery({
+  const storeBuildings = useMasterLocationStore((s) => s.buildings);
+  const storeLoaded = useMasterLocationStore((s) => s.buildingsLoaded);
+
+  const query = useQuery({
     queryKey: ['master_buildings'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('master_buildings')
-        .select('id, building_code, building_name, facility_group, description, sort_order, is_active')
-        .order('sort_order', { ascending: true })
-        .order('building_code', { ascending: true });
-      if (error) {
-        if (error.code === '42P01' || error.code === 'PGRST205') {
-          return FALLBACK_BUILDINGS;
-        }
-        throw error;
-      }
-      return (data && data.length > 0 ? data : FALLBACK_BUILDINGS) as MasterBuildingRecord[];
+      const rows = await fetchMasterBuildingsDirect();
+      useMasterLocationStore.getState().setBuildings(rows);
+      return rows;
     },
   });
+
+  const data = storeLoaded ? storeBuildings : query.data ?? [];
+  return {
+    ...query,
+    data,
+  };
 }
 
 export function useSaveMasterBuilding() {
@@ -317,10 +293,13 @@ export function useSaveMasterBuilding() {
       if (error) throw error;
       return data as MasterBuildingRecord;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_buildings'] });
-      qc.invalidateQueries({ queryKey: ['master_areas'] });
-      qc.invalidateQueries({ queryKey: ['master_rooms'] });
+    onSuccess: (saved) => {
+      if (saved?.id) {
+        useMasterLocationStore.getState().upsertBuilding(saved);
+        qc.setQueryData(['master_buildings'], useMasterLocationStore.getState().buildings);
+      }
+      void useMasterLocationStore.getState().syncFromServer(qc);
+      invalidateAllLocationDependentQueries(qc);
     },
   });
 }
@@ -331,9 +310,13 @@ export function useDeleteMasterBuilding() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('rpc_delete_master_building', { p_id: id });
       if (error) throw error;
+      return id;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_buildings'] });
+    onSuccess: (deletedId) => {
+      useMasterLocationStore.getState().removeBuilding(deletedId);
+      qc.setQueryData(['master_buildings'], useMasterLocationStore.getState().buildings);
+      void useMasterLocationStore.getState().syncFromServer(qc);
+      invalidateAllLocationDependentQueries(qc);
     },
   });
 }
@@ -417,57 +400,30 @@ export function useDeleteMasterArea() {
 }
 
 export function useMasterRooms(areaId?: string | null) {
-  return useQuery({
+  const storeRooms = useMasterLocationStore((s) => s.rooms);
+  const storeLoaded = useMasterLocationStore((s) => s.roomsLoaded);
+
+  const query = useQuery({
     queryKey: ['master_rooms', areaId || 'all'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      let q = supabase
-        .from('master_rooms')
-        .select(
-          `id, room_code, room_name, location_type, parent_building_id, building_code, area_id, is_active,
-           master_buildings ( id, building_code, building_name ),
-           master_areas ( area_code, gedung, area_name, building_id )`
-        )
-        .order('room_code', { ascending: true });
-      if (areaId) q = q.eq('area_id', areaId);
-
-      let { data, error } = await q;
-      if (error && (error.code === '42703' || error.code === 'PGRST200')) {
-        let fbQ = supabase
-          .from('master_rooms')
-          .select(
-            `id, room_code, room_name, location_type, parent_building_id, area_id, is_active,
-             master_buildings ( id, building_code, building_name ),
-             master_areas ( area_code, gedung, area_name, building_id )`
-          )
-          .order('room_code', { ascending: true });
-        if (areaId) fbQ = fbQ.eq('area_id', areaId);
-        const fb = await fbQ;
-        data = fb.data as typeof data;
-        error = fb.error;
+      const rows = await fetchMasterRoomsDirect(areaId);
+      if (!areaId) {
+        useMasterLocationStore.getState().setRooms(rows);
       }
-      if (error) throw error;
-
-      const normalized = (data || []).map((r) => ({
-        ...r,
-        location_type:
-          (r as { location_type?: RoomLocationType }).location_type === 'Area'
-            ? 'Area'
-            : 'Ruangan',
-        master_buildings: pickSingle(
-          (r as { master_buildings?: MasterRoomRecord['master_buildings'] | MasterRoomRecord['master_buildings'][] }).master_buildings
-        ),
-        master_areas: pickSingle(
-          r.master_areas as
-            | { area_code: string; gedung: string; area_name: string; building_id?: string | null }
-            | { area_code: string; gedung: string; area_name: string; building_id?: string | null }[]
-            | null
-        ),
-      })) as MasterRoomRecord[];
-
-      return normalized.sort(compareRoomCodesNatural);
+      return rows;
     },
   });
+
+  const scopedStoreRooms = useMemo(() => {
+    if (!storeLoaded) return null;
+    return areaId ? storeRooms.filter((r) => r.area_id === areaId) : storeRooms;
+  }, [storeLoaded, storeRooms, areaId]);
+
+  return {
+    ...query,
+    data: scopedStoreRooms ?? query.data ?? [],
+  };
 }
 
 export function useSaveMasterRoom() {
@@ -501,12 +457,13 @@ export function useSaveMasterRoom() {
         return (data as MasterRoomRecord) || null;
       }
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_rooms'] });
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['master_assets'] });
-      qc.invalidateQueries({ queryKey: ['pm_qr_monitors'] });
-      qc.invalidateQueries({ queryKey: ['master_buildings'] });
+    onSuccess: (saved) => {
+      if (saved?.id) {
+        useMasterLocationStore.getState().upsertRoom(saved);
+        qc.setQueryData(['master_rooms', 'all'], useMasterLocationStore.getState().rooms);
+      }
+      void useMasterLocationStore.getState().syncFromServer(qc);
+      invalidateAllLocationDependentQueries(qc);
     },
   });
 }
@@ -516,19 +473,19 @@ export function useDeleteMasterRoom() {
   return useMutation({
     mutationFn: async (id: string) => {
       const rpcRes = await supabase.rpc('rpc_delete_master_room', { p_id: id });
-      if (!rpcRes.error) return;
+      if (!rpcRes.error) return id;
       if (rpcRes.error.code !== 'PGRST202' && rpcRes.error.code !== '42883') {
         throw rpcRes.error;
       }
       const { error } = await supabase.from('master_rooms').delete().eq('id', id);
       if (error) throw error;
+      return id;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['master_rooms'] });
-      qc.invalidateQueries({ queryKey: ['master_assets_full'] });
-      qc.invalidateQueries({ queryKey: ['master_assets'] });
-      qc.invalidateQueries({ queryKey: ['pm_qr_monitors'] });
-      qc.invalidateQueries({ queryKey: ['master_buildings'] });
+    onSuccess: (deletedId) => {
+      useMasterLocationStore.getState().removeRoom(deletedId);
+      qc.setQueryData(['master_rooms', 'all'], useMasterLocationStore.getState().rooms);
+      void useMasterLocationStore.getState().syncFromServer(qc);
+      invalidateAllLocationDependentQueries(qc);
     },
   });
 }

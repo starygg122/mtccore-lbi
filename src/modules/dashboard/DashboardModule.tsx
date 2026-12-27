@@ -4,7 +4,13 @@ import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { useSpareparts, useAssets, useTechnicians } from '../../hooks/useCmmsQueries';
 import { useWorkOrdersV4, usePmPlans, usePmHistories } from '../../hooks/useMaintenanceQueries';
-import { useActivityLogsFr43 } from '../../hooks/useActivityFr43Queries';
+import {
+  useActivityLogsFr43,
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import { resolveAssetBuildingId } from '../../lib/roomCascading';
 import { useLatestMonitoringSnapshot } from '../../hooks/useMonitoringQueries';
 import { useLbiItemsHealth } from '../../hooks/useLayoutLbiQueries';
 import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
@@ -57,6 +63,9 @@ export const DashboardModule: React.FC = () => {
   const { data: pmPlans = [] } = usePmPlans();
   const { data: pmHistories = [] } = usePmHistories();
   const { data: activities = [] } = useActivityLogsFr43();
+  const { data: masterBuildings = [] } = useMasterBuildings();
+  const { data: masterRooms = [] } = useMasterRooms();
+  const { data: masterAreas = [] } = useMasterAreas();
   const { data: suhuSnapshots = [] } = useLatestMonitoringSnapshot();
   const { data: lbiItems = [] } = useLbiItemsHealth();
 
@@ -174,12 +183,12 @@ export const DashboardModule: React.FC = () => {
       });
     }
 
-    const facilityGroups = ['LBI 1', 'LBI 2 - Mandu', 'LBI 2 - Seaweed'].map((fac) => {
-      const list = assets.filter((a) => {
-        if (a.gedung_area) return a.gedung_area === fac;
-        if (fac === 'LBI 1') return a.facility === 'LBI 1';
-        return a.facility === 'LBI 2' && fac === 'LBI 2 - Mandu';
-      });
+    const activeBuildings = masterBuildings.filter((b) => b.is_active !== false);
+    const facilityGroups = activeBuildings.map((bldg) => {
+      const list = assets.filter(
+        (a) =>
+          resolveAssetBuildingId(a, masterBuildings, masterRooms, masterAreas) === bldg.id
+      );
       let normal = 0;
       let waspada = 0;
       let kritis = 0;
@@ -189,7 +198,7 @@ export const DashboardModule: React.FC = () => {
         else if (s.includes('kendala') || s.includes('waspada')) waspada += 1;
         else normal += 1;
       }
-      return { facility: fac, total: list.length, normal, waspada, kritis };
+      return { facility: bldg.building_name, total: list.length, normal, waspada, kritis };
     });
 
     return {
@@ -208,7 +217,7 @@ export const DashboardModule: React.FC = () => {
       monthlySeries,
       facilityGroups,
     };
-  }, [wos, pmPlans, pmHistories, parts, suhuSnapshots, lbiItems, assets, referenceNowMs]);
+  }, [wos, pmPlans, pmHistories, parts, suhuSnapshots, lbiItems, assets, masterBuildings, masterRooms, masterAreas, referenceNowMs]);
 
   const activeRelMonth =
     kpi.monthlySeries[selectedRelMonthIdx ?? Math.max(0, kpi.monthlySeries.length - 1)] ?? null;

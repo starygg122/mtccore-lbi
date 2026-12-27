@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { useMasterLocationStore } from './useMasterLocationStore';
 
 interface CachedQueryEntry {
   data: unknown;
@@ -62,7 +63,10 @@ export const useQueryCacheStore = create<QueryCacheState>((set, get) => ({
       return { entries: next };
     }),
 
-  clearAll: () => set({ entries: {} }),
+  clearAll: () => {
+    set({ entries: {} });
+    useMasterLocationStore.getState().clear();
+  },
 }));
 
 /**

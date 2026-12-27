@@ -23,6 +23,8 @@ export const MODULE_QUERY_KEYS: Partial<Record<ModuleKey, readonly string[]>> = 
     'gudang_tx',
     'tools_master',
     'technician_kpi_events',
+    'master_buildings',
+    'master_rooms',
   ],
   act_logbook: [
     'activity_logs',
@@ -30,14 +32,16 @@ export const MODULE_QUERY_KEYS: Partial<Record<ModuleKey, readonly string[]>> = 
     'shift_handovers',
     'shift_handovers_banners',
     'master_activity_types',
+    'master_buildings',
+    'master_rooms',
   ],
   outstanding_activity: [
     'activity_outstandings',
     'activity_logs',
     'shift_handovers_banners',
   ],
-  wo_list: ['work_orders', 'machine_issue_reports', 'wo_signatures', 'assets', 'spareparts'],
-  wo_new: ['work_orders', 'assets', 'spareparts', 'technicians'],
+  wo_list: ['work_orders', 'machine_issue_reports', 'wo_signatures', 'assets', 'spareparts', 'master_buildings', 'master_rooms'],
+  wo_new: ['work_orders', 'assets', 'spareparts', 'technicians', 'master_buildings', 'master_rooms'],
   outstanding_wo: ['work_orders', 'machine_issue_reports'],
   pm_schedule: [
     'pm_plans',
@@ -46,8 +50,10 @@ export const MODULE_QUERY_KEYS: Partial<Record<ModuleKey, readonly string[]>> = 
     'pm_schedule_revisions',
     'pm_qr_monitors',
     'master_assets_full',
+    'master_buildings',
+    'master_rooms',
   ],
-  pm_checklist: ['pm_plans', 'pm_histories', 'pm_checklist_templates', 'master_assets_full'],
+  pm_checklist: ['pm_plans', 'pm_histories', 'pm_checklist_templates', 'master_assets_full', 'master_buildings', 'master_rooms'],
   suhu_input: ['monitoring_items', 'monitoring_logs', 'monitoring_logs_by_date', 'monitoring_snapshot'],
   suhu_history: ['monitoring_logs', 'monitoring_items', 'monitoring_telemetry_history'],
   suhu_limits: ['monitoring_items'],
@@ -79,8 +85,8 @@ export const MODULE_QUERY_KEYS: Partial<Record<ModuleKey, readonly string[]>> = 
     'uom_units',
   ],
   gdk_opname: ['spareparts', 'gudang_opnames', 'gudang_tx'],
-  gdk_sparepart: ['spareparts', 'sparepart_categories', 'uom_units', 'master_assets_full'],
-  master_asset: ['master_assets_full', 'assets', 'asset_categories', 'tools_master', 'qr_print_logs'],
+  gdk_sparepart: ['spareparts', 'sparepart_categories', 'uom_units', 'master_assets_full', 'master_buildings', 'master_rooms'],
+  master_asset: ['master_assets_full', 'assets', 'asset_categories', 'tools_master', 'qr_print_logs', 'master_buildings', 'master_rooms'],
   master_initials: ['master_machine_initials'],
   master_signatures: ['saved_signatures'],
   master_tech: [
@@ -131,6 +137,8 @@ export const ALWAYS_ACTIVE_REALTIME_KEYS = new Set<string>([
   'shift_rules_config',
   'factory_security_config',
   'announcements',
+  'master_buildings',
+  'master_rooms',
 ]);
 
 /**

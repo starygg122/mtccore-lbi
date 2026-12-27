@@ -6,6 +6,16 @@ import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
+import {
+  deriveAssetGedungAreaFromBuilding,
+  resolveAssetBuildingId,
+} from '../../lib/roomCascading';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { useServerTime } from '../../hooks/useServerTime';
 import { formatDateIdStandard } from '../../lib/dateFormat';
@@ -101,6 +111,13 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const { data: qrMonitors = [] } = usePmQrMonitors();
   const { data: masterAssetsFull = [], isLoading: loadingMasterAssets } =
     useMasterAssetsWithSpecs();
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
   const shiftPmAlerts = useActiveShiftPmAlerts(true);
 
   const saveRevision = useSavePmRevision();
@@ -144,6 +161,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   // Revision Form (SSOT: simpan asset_id + plan_id bersama nama & lokasi)
   const [revAssetId, setRevAssetId] = useState<string>('');
   const [revMesin, setRevMesin] = useState('');
+  const [revBuildingId, setRevBuildingId] = useState<string>('');
   const [revLokasi, setRevLokasi] = useState('Mesin LBI 1');
   const [revFreq, setRevFreq] = useState<PmFrequency>('Bulanan');
   const [revTglJendela, setRevTglJendela] = useState(() => todayIso);
@@ -842,6 +860,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                         if (a) {
                           setRevMesin(a.asset_name);
                           setRevLokasi(a.lokasi);
+                          setRevBuildingId(resolveAssetBuildingId(a, buildings, allRooms, areas));
                         }
                       }}
                       options={[
@@ -869,16 +888,38 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                   )}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
+                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                        Gedung (Master Gedung)
+                      </label>
                       <SearchableSelect
-                        value={revLokasi}
-                        onChange={(val) => setRevLokasi(val)}
+                        value={revBuildingId}
+                        placeholder="-- Pilih Gedung --"
+                        onChange={(val) => {
+                          setRevBuildingId(val);
+                          const b = activeBuildings.find((item) => item.id === val);
+                          if (b) {
+                            const gedungArea = deriveAssetGedungAreaFromBuilding(b);
+                            const isLbi2 = gedungArea.startsWith('LBI 2');
+                            const isFacUtl = /fac|utl|util/i.test(b.building_name);
+                            setRevLokasi(
+                              isLbi2
+                                ? isFacUtl
+                                  ? 'Fac & Utl LBI 2'
+                                  : 'Mesin LBI 2'
+                                : isFacUtl
+                                  ? 'Fac & Utl LBI 1'
+                                  : 'Mesin LBI 1'
+                            );
+                          }
+                        }}
                         className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                       >
-                        <option value="Mesin LBI 1">Mesin LBI 1</option>
-                        <option value="Mesin LBI 2">Mesin LBI 2</option>
-                        <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                        <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                        <option value="">-- Pilih Gedung --</option>
+                        {activeBuildings.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {formatBuildingDropdownLabel(b)}
+                          </option>
+                        ))}
                       </SearchableSelect>
                     </div>
                     <div>

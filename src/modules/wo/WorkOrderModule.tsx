@@ -12,6 +12,16 @@ import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { useAssets, useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
+import {
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import {
+  formatBuildingDropdownLabel,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
+import { doesRoomBelongToBuilding } from '../../lib/roomCascading';
+import { RoomSearchCombobox } from '../../components/ui/RoomSearchCombobox';
 import { MachineIssueReport, useMachineIssueReports } from '../../hooks/useMasterDatabaseQueries';
 import {
   PicMember,
@@ -168,6 +178,12 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const isAdminRole = canApprove && !isSuperAdmin;
 
   const { data: shiftRules = [] } = useShiftRulesConfig();
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
   const { wibDate, wibTimeShort } = useServerTime(60_000);
   const activeShiftNo = resolveCurrentOperationalShift(
     shiftRules,
@@ -221,7 +237,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
   const [newAssetId, setNewAssetId] = useState('');
   const [newObjekNonMesin, setNewObjekNonMesin] = useState('');
   const [newDepartemen, setNewDepartemen] = useState('Produksi');
-  const [newLokasiWo, setNewLokasiWo] = useState('Mesin LBI 1');
+  const [newBuildingId, setNewBuildingId] = useState('');
+  const [newRoomId, setNewRoomId] = useState<string | null>(null);
+  const [newRoomCode, setNewRoomCode] = useState('RM00');
+  const [newRoomName, setNewRoomName] = useState('');
+  const [newLokasiWo, setNewLokasiWo] = useState('');
   const [newPriority, setNewPriority] = useState<WoPriority>('Medium');
   const [newProblem, setNewProblem] = useState('');
   const [newTargetSelesai, setNewTargetSelesai] = useState('');
@@ -631,12 +651,21 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
     const tpl = activeTemplate || DEFAULT_FR_PMT_13_TEMPLATE;
 
+    const selectedNewBldg = newBuildingId
+      ? buildings.find((b) => b.id === newBuildingId) || null
+      : null;
+    const computedNonAssetLokasi = selectedNewBldg
+      ? newRoomId && newRoomName
+        ? `${selectedNewBldg.building_name} · ${normalizeRoomCodeNoDash(newRoomCode)} - ${newRoomName}`
+        : selectedNewBldg.building_name
+      : newLokasiWo || '';
+
     try {
       const res = await createWoFr13.mutateAsync({
         asset_id: newAssetId || null,
         objek_non_mesin: newObjekNonMesin,
         departemen: newDepartemen,
-        lokasi_wo: selectedAsset?.lokasi || newLokasiWo,
+        lokasi_wo: selectedAsset?.lokasi || computedNonAssetLokasi,
         priority: newPriority,
         problem_description: newProblem,
         target_selesai: newTargetSelesai || null,
@@ -673,6 +702,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
 
       setNewAssetId('');
       setNewObjekNonMesin('');
+      setNewBuildingId('');
+      setNewRoomId(null);
+      setNewRoomCode('RM00');
+      setNewRoomName('');
+      setNewLokasiWo('');
       setNewProblem('');
       setNewTargetSelesai('');
       setNewFotoPath('');
@@ -726,6 +760,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       newAssetId,
       newObjekNonMesin,
       newDepartemen,
+      newBuildingId,
+      newRoomId,
+      newRoomCode,
+      newRoomName,
       newLokasiWo,
       newPriority,
       newProblem,
@@ -749,6 +787,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       newAssetId,
       newObjekNonMesin,
       newDepartemen,
+      newBuildingId,
+      newRoomId,
+      newRoomCode,
+      newRoomName,
       newLokasiWo,
       newPriority,
       newProblem,
@@ -791,6 +833,10 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
       if (typeof d.newAssetId === 'string') setNewAssetId(d.newAssetId);
       if (typeof d.newObjekNonMesin === 'string') setNewObjekNonMesin(d.newObjekNonMesin);
       if (typeof d.newDepartemen === 'string' && d.newDepartemen) setNewDepartemen(d.newDepartemen);
+      if (typeof d.newBuildingId === 'string') setNewBuildingId(d.newBuildingId);
+      if (typeof d.newRoomId === 'string' || d.newRoomId === null) setNewRoomId(d.newRoomId);
+      if (typeof d.newRoomCode === 'string') setNewRoomCode(d.newRoomCode);
+      if (typeof d.newRoomName === 'string') setNewRoomName(d.newRoomName);
       if (typeof d.newLokasiWo === 'string' && d.newLokasiWo) setNewLokasiWo(d.newLokasiWo);
       if (typeof d.newPriority === 'string') setNewPriority(d.newPriority as WoPriority);
       if (typeof d.newProblem === 'string') setNewProblem(d.newProblem);
@@ -819,7 +865,11 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
     setNewAssetId('');
     setNewObjekNonMesin('');
     setNewDepartemen('Produksi');
-    setNewLokasiWo('Mesin LBI 1');
+    setNewBuildingId('');
+    setNewRoomId(null);
+    setNewRoomCode('RM00');
+    setNewRoomName('');
+    setNewLokasiWo('');
     setNewPriority('Medium');
     setNewProblem('');
     setNewTargetSelesai('');
@@ -1473,21 +1523,70 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
               </div>
 
               {!newAssetId && (
-                <div>
-                  <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi WO</label>
-                  <SearchableSelect
-                    value={newLokasiWo}
-                    onChange={(val) => {
-                      setNewLokasiWo(val);
-                      setInputDirty(true);
-                    }}
-                    className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
-                  >
-                    <option value="Mesin LBI 1">Mesin LBI 1</option>
-                    <option value="Mesin LBI 2">Mesin LBI 2</option>
-                    <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                    <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                  </SearchableSelect>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                      Lokasi Gedung (Master Gedung)
+                    </label>
+                    <SearchableSelect
+                      value={newBuildingId}
+                      placeholder="-- Pilih Gedung --"
+                      searchPlaceholder="Cari kode atau nama gedung..."
+                      onChange={(val) => {
+                        const nextId = val;
+                        setNewBuildingId(nextId);
+                        const bObj = activeBuildings.find((b) => b.id === nextId) || null;
+                        setNewLokasiWo(bObj?.building_name || '');
+                        if (!nextId) {
+                          setNewRoomId(null);
+                          setNewRoomCode('RM00');
+                          setNewRoomName('');
+                        } else if (newRoomId) {
+                          const curRoom = allRooms.find((r) => r.id === newRoomId);
+                          if (
+                            !curRoom ||
+                            !doesRoomBelongToBuilding(curRoom, { buildingId: nextId })
+                          ) {
+                            setNewRoomId(null);
+                            setNewRoomCode('RM00');
+                            setNewRoomName('');
+                          }
+                        }
+                        setInputDirty(true);
+                      }}
+                      className="luxury-input w-full px-3 py-2.5 rounded-xl text-xs"
+                    >
+                      <option value="">-- Pilih Gedung --</option>
+                      {activeBuildings.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {formatBuildingDropdownLabel(b)}
+                        </option>
+                      ))}
+                    </SearchableSelect>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+                      Ruangan / Area (Kode RMXX)
+                    </label>
+                    <RoomSearchCombobox
+                      rooms={allRooms}
+                      buildings={activeBuildings}
+                      selectedBuildingId={newBuildingId}
+                      selectedBuildingName={
+                        activeBuildings.find((b) => b.id === newBuildingId)?.building_name || ''
+                      }
+                      valueRoomId={newRoomId}
+                      valueRoomCode={newRoomCode}
+                      allowQuickAdd={isAdminRole || isSuperAdmin}
+                      showFilterHint
+                      onChange={(sel) => {
+                        setNewRoomId(sel.roomId);
+                        setNewRoomCode(sel.roomCode);
+                        setNewRoomName(sel.roomName);
+                        setInputDirty(true);
+                      }}
+                    />
+                  </div>
                 </div>
               )}
 
@@ -2498,15 +2597,21 @@ export const WorkOrderModule: React.FC<Props> = ({ parentTab, initialSection }) 
                             existingRows: execParts,
                           });
 
+                          const execAssetObj = execTarget?.asset_id
+                            ? assets.find((a) => a.id === execTarget.asset_id) || null
+                            : null;
                           const woCtx = {
                             assetId: execTarget?.asset_id || null,
                             assetCode: execTarget?.master_assets?.asset_code || null,
                             assetName: execTarget?.master_assets?.asset_name || null,
+                            buildingId: execAssetObj?.building_id || null,
+                            roomId: execAssetObj?.room_id || null,
                             buildingName: execTarget?.lokasi_wo || null,
                           };
-                          const compatParts = woCtx.assetId || woCtx.buildingName
-                            ? spareparts.filter((sp) => isSparepartCompatibleWithContext(sp, woCtx))
-                            : [];
+                          const compatParts =
+                            woCtx.assetId || woCtx.buildingId || woCtx.roomId || woCtx.buildingName
+                              ? spareparts.filter((sp) => isSparepartCompatibleWithContext(sp, woCtx))
+                              : [];
                           const compatIdSet = new Set(compatParts.map((sp) => sp.id));
                           const otherParts = spareparts.filter((sp) => !compatIdSet.has(sp.id));
 

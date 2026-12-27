@@ -18,7 +18,11 @@ import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { AutoCodeField } from '../../components/ui/AutoCodeField';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
-import { calcNextBuildingCode } from '../../lib/masterAutoNumber';
+import {
+  calcNextBuildingCode,
+  deriveBuildingShortCode,
+  getBuildingShortCode,
+} from '../../lib/masterAutoNumber';
 
 export const MasterAreaModule: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
@@ -32,8 +36,10 @@ export const MasterAreaModule: React.FC = () => {
   const [search, setSearch] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [serverBldgCode, setServerBldgCode] = useState<string | null>(null);
+  const [shortCodeTouched, setShortCodeTouched] = useState(false);
   const [form, setForm] = useState<Partial<MasterBuildingRecord>>({
     building_code: '',
+    kode_singkat: '',
     building_name: '',
     description: '',
     sort_order: 1,
@@ -86,21 +92,46 @@ export const MasterAreaModule: React.FC = () => {
     return buildings.filter(
       (b) =>
         b.building_code.toLowerCase().includes(q) ||
+        getBuildingShortCode(b).toLowerCase().includes(q) ||
         b.building_name.toLowerCase().includes(q) ||
         (b.description || '').toLowerCase().includes(q)
     );
   }, [buildings, search]);
 
+  const effectiveKodeSingkat = useMemo(() => {
+    const manual = (form.kode_singkat || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '')
+      .slice(0, 10);
+    if (shortCodeTouched || manual) return manual;
+    return form.building_name?.trim()
+      ? deriveBuildingShortCode(form.building_name)
+      : '';
+  }, [form.kode_singkat, form.building_name, shortCodeTouched]);
+
   const columns: VirtualColumn<MasterBuildingRecord>[] = [
     {
       key: 'code',
       header: 'Kode Gedung',
-      width: '130px',
+      width: '125px',
       sortValue: (r) => r.building_code || '',
       filterValue: (r) => r.building_code || '',
       render: (r) => (
         <span className="font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">
           {r.building_code}
+        </span>
+      ),
+    },
+    {
+      key: 'kode_singkat',
+      header: 'Kode Singkat (ID EQP)',
+      width: '145px',
+      sortValue: (r) => getBuildingShortCode(r),
+      filterValue: (r) => getBuildingShortCode(r),
+      render: (r) => (
+        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300">
+          {getBuildingShortCode(r)}
         </span>
       ),
     },
@@ -151,12 +182,13 @@ export const MasterAreaModule: React.FC = () => {
       sortable: false,
       filterable: false,
       render: (r) =>
-        canEdit && !r.id.startsWith('fallback-') ? (
+        canEdit ? (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              setForm({ ...r });
+              setShortCodeTouched(Boolean(r.kode_singkat?.trim()));
+              setForm({ ...r, kode_singkat: getBuildingShortCode(r) });
               setDrawerOpen(true);
             }}
             className="luxury-tactile px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 hover:border-amber-500/70 dark:hover:border-[#f59e0b]/55 text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] cursor-pointer"
@@ -176,7 +208,7 @@ export const MasterAreaModule: React.FC = () => {
           </span>
           <h2 className="text-lg font-semibold text-[#0f172a] dark:text-[#f8fafc] mt-0.5">Master Gedung</h2>
           <p className="text-xs text-[#475569] dark:text-slate-400">
-            Daftar gedung pabrik induk (`LBI 1`, `LBI 2 - Mandu`, `LBI 2 - Seaweed`, `Non-Gedung / Outdoor`). Ruangan dan Area di dalamnya dikelola di menu 5. Ruangan / Area.
+            Sumber data tunggal (Single Source of Truth) untuk seluruh dropdown Gedung dan segmen akhir <span className="font-mono">/GEDUNG</span> pada ID Equipment. Ruangan/Area dikelola di menu 4. Ruangan / Area.
           </p>
         </div>
 
@@ -185,8 +217,10 @@ export const MasterAreaModule: React.FC = () => {
             variant="gold"
             onClick={() => {
               setServerBldgCode(null);
+              setShortCodeTouched(false);
               setForm({
                 building_code: '',
+                kode_singkat: '',
                 building_name: '',
                 description: '',
                 sort_order: buildings.length + 1,
@@ -224,8 +258,9 @@ export const MasterAreaModule: React.FC = () => {
         emptyIcon="building"
         emptyTitle="Belum ada Master Gedung"
         onRowClick={(r) => {
-          if (!canEdit || r.id.startsWith('fallback-')) return;
-          setForm({ ...r });
+          if (!canEdit) return;
+          setShortCodeTouched(Boolean(r.kode_singkat?.trim()));
+          setForm({ ...r, kode_singkat: getBuildingShortCode(r) });
           setDrawerOpen(true);
         }}
       />
@@ -276,6 +311,8 @@ export const MasterAreaModule: React.FC = () => {
                   await saveBuilding.mutateAsync({
                     id: form.id,
                     building_code: effectiveBldgCode,
+                    kode_singkat:
+                      effectiveKodeSingkat || deriveBuildingShortCode(form.building_name.trim()),
                     building_name: form.building_name.trim(),
                     description: (form.description || '').trim(),
                     sort_order: form.sort_order,
@@ -302,8 +339,10 @@ export const MasterAreaModule: React.FC = () => {
             lastSavedAt={buildingDraft.lastSavedAt}
             onResetDraft={() => {
               buildingDraft.clearDraft();
+              setShortCodeTouched(false);
               setForm({
                 building_code: '',
+                kode_singkat: '',
                 building_name: '',
                 description: '',
                 sort_order: 1,
@@ -326,10 +365,62 @@ export const MasterAreaModule: React.FC = () => {
             <input
               type="text"
               value={form.building_name || ''}
-              onChange={(e) => setForm((s) => ({ ...s, building_name: e.target.value }))}
-              placeholder="Contoh: LBI 1 / LBI 2 - Mandu / Gudang Baru"
+              onChange={(e) => {
+                const nextName = e.target.value;
+                setForm((s) => ({
+                  ...s,
+                  building_name: nextName,
+                  kode_singkat: shortCodeTouched
+                    ? s.kode_singkat
+                    : nextName.trim()
+                      ? deriveBuildingShortCode(nextName)
+                      : '',
+                }));
+              }}
+              placeholder="Contoh: LBI 1 - Utama / LBI 2 - Basement / Gudang Baru"
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
             />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-[11px] font-medium text-[#475569] dark:text-slate-400">
+                Kode Singkat (Segmen /GEDUNG ID Equipment) *
+              </label>
+              {shortCodeTouched && form.building_name?.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShortCodeTouched(false);
+                    setForm((s) => ({
+                      ...s,
+                      kode_singkat: deriveBuildingShortCode(s.building_name || ''),
+                    }));
+                  }}
+                  className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                >
+                  Auto dari Nama
+                </button>
+              )}
+            </div>
+            <input
+              type="text"
+              maxLength={10}
+              value={effectiveKodeSingkat}
+              onChange={(e) => {
+                const clean = e.target.value
+                  .toUpperCase()
+                  .replace(/[^A-Z0-9]+/g, '')
+                  .slice(0, 10);
+                setShortCodeTouched(clean.length > 0);
+                setForm((s) => ({ ...s, kode_singkat: clean }));
+              }}
+              placeholder="Contoh: LBI1, LBI2, LBI2B, UTL"
+              className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-mono font-bold uppercase tracking-wide"
+            />
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-mono">
+              Pratinjau ID: EQP/001/YYYYMM/RM01/AAA-01/ME/{effectiveKodeSingkat || 'GEDUNG'}
+            </p>
           </div>
 
           <div>

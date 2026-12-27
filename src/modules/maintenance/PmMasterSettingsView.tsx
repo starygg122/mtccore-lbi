@@ -1,6 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
+import {
+  deriveAssetGedungAreaFromBuilding,
+  doesAssetBelongToBuilding,
+  resolveAssetBuildingId,
+} from '../../lib/roomCascading';
+import {
   formatPmHistoryTechnicians,
   stripLegacyFrequencyTag,
   useDeletePmPlan,
@@ -136,9 +147,24 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   // --- Sub-tab 1: Daftar Plan PM (Instant Search by Nama Mesin, Frekuensi, PIC/Shift) ---
   const [planSearch, setPlanSearch] = useState('');
   const [planFreqFilter, setPlanFreqFilter] = useState<'all' | PmFrequency>('all');
-  const [planLokFilter, setPlanLokFilter] = useState('Semua Lokasi');
+  const [planBuildingFilter, setPlanBuildingFilter] = useState<string>('all');
   const [planStatusFilter, setPlanStatusFilter] = useState<'active' | 'paused' | 'all'>('active');
   const [planItemsFilter, setPlanItemsFilter] = useState<'all' | 'on' | 'off'>('all');
+
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+  const effectivePlanBuildingFilter = useMemo(() => {
+    if (planBuildingFilter === 'all') return 'all';
+    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === planBuildingFilter)) {
+      return 'all';
+    }
+    return planBuildingFilter;
+  }, [planBuildingFilter, buildings.length, activeBuildings]);
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     target: PmPlanDeleteTarget;
     closeEditModal: boolean;
@@ -187,9 +213,17 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 
   // --- Sub-tab 2: Cetak QR A4 (Instant Search by Nama Mesin / Kode Aset + Multi-Select) ---
   const [qrSearch, setQrSearch] = useState('');
-  const [qrLokFilter, setQrLokFilter] = useState('Semua Lokasi');
+  const [qrBuildingFilter, setQrBuildingFilter] = useState<string>('all');
+  const effectiveQrBuildingFilter = useMemo(() => {
+    if (qrBuildingFilter === 'all') return 'all';
+    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === qrBuildingFilter)) {
+      return 'all';
+    }
+    return qrBuildingFilter;
+  }, [qrBuildingFilter, buildings.length, activeBuildings]);
   const [selectedQrPlanIds, setSelectedQrPlanIds] = useState<Record<string, boolean>>({});
   const [qrPrintModalOpen, setQrPrintModalOpen] = useState(false);
+  const [planFormBuildingId, setPlanFormBuildingId] = useState<string>('');
 
   // Index latest PIC / Shift per machine from pm_histories (SSOT by asset_id, fallback lokasi|mesin)
   const latestPicByAssetId = useMemo(() => {
@@ -404,7 +438,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     const list = allEnrichedPlans.filter((item) => {
       if (planStatusFilter === 'active' && !item.plan.is_active) return false;
       if (planStatusFilter === 'paused' && item.plan.is_active) return false;
-      if (planLokFilter !== 'Semua Lokasi' && item.plan.lokasi !== planLokFilter) return false;
+      if (effectivePlanBuildingFilter !== 'all') {
+        const targetObj = item.asset || { lokasi: item.plan.lokasi };
+        if (!doesAssetBelongToBuilding(targetObj, effectivePlanBuildingFilter, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
       if (planFreqFilter !== 'all' && item.effFreq !== planFreqFilter && item.plan.frekuensi !== planFreqFilter) {
         return false;
       }
@@ -463,13 +502,18 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
       return naturalCompare(a.plan.mesin, b.plan.mesin);
     });
-  }, [allEnrichedPlans, planStatusFilter, planLokFilter, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
+  }, [allEnrichedPlans, planStatusFilter, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
   // Filtered QR A4 candidates (Instant Search: Nama Mesin atau Kode Aset)
   const filteredQrItems = useMemo(() => {
     const q = qrSearch.trim().toLowerCase();
     return enrichedPlans.filter((item) => {
-      if (qrLokFilter !== 'Semua Lokasi' && item.plan.lokasi !== qrLokFilter) return false;
+      if (effectiveQrBuildingFilter !== 'all') {
+        const targetObj = item.asset || { lokasi: item.plan.lokasi };
+        if (!doesAssetBelongToBuilding(targetObj, effectiveQrBuildingFilter, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         item.plan.mesin.toLowerCase().includes(q) ||
@@ -478,7 +522,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         item.plan.plan_code.toLowerCase().includes(q)
       );
     });
-  }, [enrichedPlans, qrLokFilter, qrSearch]);
+  }, [enrichedPlans, effectiveQrBuildingFilter, buildings, allRooms, areas, qrSearch]);
 
   const selectedQrPlans = useMemo(() => {
     const picked = enrichedPlans.filter((item) => selectedQrPlanIds[item.plan.id]).map((i) => i.plan);
@@ -589,15 +633,16 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   ))}
                 </SearchableSelect>
                 <SearchableSelect
-                  value={planLokFilter}
-                  onChange={(val) => setPlanLokFilter(val)}
-                  className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+                  value={effectivePlanBuildingFilter}
+                  onChange={(val) => setPlanBuildingFilter(val || 'all')}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
                 >
-                  <option value="Semua Lokasi">Semua Lokasi</option>
-                  <option value="Mesin LBI 1">Mesin LBI 1</option>
-                  <option value="Mesin LBI 2">Mesin LBI 2</option>
-                  <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                  <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                  <option value="all">Semua Gedung</option>
+                  {activeBuildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {formatBuildingDropdownLabel(b)}
+                    </option>
+                  ))}
                 </SearchableSelect>
               </div>
 
@@ -669,6 +714,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     variant="gold"
                     onClick={() => {
                       setPlanMulaiTouched(false);
+                      setPlanFormBuildingId('');
                       setPlanForm({
                         lokasi: 'Mesin LBI 1',
                         mesin: '',
@@ -972,6 +1018,14 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                   type="button"
                                   onClick={() => {
                                     setPlanMulaiTouched(false);
+                                    setPlanFormBuildingId(
+                                      resolveAssetBuildingId(
+                                        asset || { lokasi: plan.lokasi },
+                                        buildings,
+                                        allRooms,
+                                        areas
+                                      )
+                                    );
                                     setPlanForm({
                                       ...plan,
                                       frekuensi: effFreq as PmFrequency,
@@ -1058,15 +1112,16 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   className="w-full sm:w-80"
                 />
                 <SearchableSelect
-                  value={qrLokFilter}
-                  onChange={(val) => setQrLokFilter(val)}
-                  className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+                  value={effectiveQrBuildingFilter}
+                  onChange={(val) => setQrBuildingFilter(val || 'all')}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
                 >
-                  <option value="Semua Lokasi">Semua Lokasi</option>
-                  <option value="Mesin LBI 1">Mesin LBI 1</option>
-                  <option value="Mesin LBI 2">Mesin LBI 2</option>
-                  <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                  <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                  <option value="all">Semua Gedung</option>
+                  {activeBuildings.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {formatBuildingDropdownLabel(b)}
+                    </option>
+                  ))}
                 </SearchableSelect>
               </div>
 
@@ -1289,6 +1344,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     mesin: a.asset_name,
                     lokasi: a.lokasi,
                   }));
+                  setPlanFormBuildingId(resolveAssetBuildingId(a, buildings, allRooms, areas));
                 } else {
                   setPlanForm((s) => ({ ...s, asset_id: null }));
                 }
@@ -1303,16 +1359,39 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">Lokasi</label>
+            <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
+              Gedung (Master Gedung)
+            </label>
             <SearchableSelect
-              value={planForm.lokasi}
-              onChange={(val) => setPlanForm((s) => ({ ...s, lokasi: val }))}
+              value={planFormBuildingId}
+              placeholder="-- Pilih Gedung --"
+              onChange={(val) => {
+                setPlanFormBuildingId(val);
+                const b = activeBuildings.find((item) => item.id === val);
+                if (b) {
+                  const gedungArea = deriveAssetGedungAreaFromBuilding(b);
+                  const isLbi2 = gedungArea.startsWith('LBI 2');
+                  const isFacUtl =
+                    /fac|utl|util/i.test(b.building_name) ||
+                    (planForm.lokasi || '').startsWith('Fac');
+                  const derivedLoc = isLbi2
+                    ? isFacUtl
+                      ? 'Fac & Utl LBI 2'
+                      : 'Mesin LBI 2'
+                    : isFacUtl
+                      ? 'Fac & Utl LBI 1'
+                      : 'Mesin LBI 1';
+                  setPlanForm((s) => ({ ...s, lokasi: derivedLoc }));
+                }
+              }}
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
             >
-              <option value="Mesin LBI 1">Mesin LBI 1</option>
-              <option value="Mesin LBI 2">Mesin LBI 2</option>
-              <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-              <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+              <option value="">-- Pilih Gedung --</option>
+              {activeBuildings.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {formatBuildingDropdownLabel(b)}
+                </option>
+              ))}
             </SearchableSelect>
           </div>
           <div>
@@ -1557,7 +1636,13 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         open={qrPrintModalOpen}
         onClose={() => setQrPrintModalOpen(false)}
         periodeLabel={formatMonthYearId(currentPeriod)}
-        lokasiFilter={selectedQrCount > 0 ? `Pilihan (${selectedQrCount} Mesin)` : qrLokFilter}
+        lokasiFilter={
+          selectedQrCount > 0
+            ? `Pilihan (${selectedQrCount} Mesin)`
+            : effectiveQrBuildingFilter === 'all'
+              ? 'Semua Gedung'
+              : buildings.find((b) => b.id === effectiveQrBuildingFilter)?.building_name || 'Gedung Terpilih'
+        }
         plans={selectedQrPlans}
       />
     </div>

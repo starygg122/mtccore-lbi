@@ -1,6 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
+import { doesAssetBelongToBuilding } from '../../lib/roomCascading';
+import {
   normalizePmFrequencyLabel,
   useDeletePmChecklistTemplate,
   useReorderPmChecklistTemplates,
@@ -227,8 +234,23 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   }, [machineGroups, initialAssetId, initialMesinKunci, initialMachineName]);
 
   const [machineSearch, setMachineSearch] = useState('');
-  const [lokasiFilter, setLokasiFilter] = useState('Semua Lokasi');
+  const [buildingFilterId, setBuildingFilterId] = useState<string>('all');
   const [onlyWithChecklist, setOnlyWithChecklist] = useState(false);
+
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+  const effectiveBuildingFilterId = useMemo(() => {
+    if (buildingFilterId === 'all') return 'all';
+    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === buildingFilterId)) {
+      return 'all';
+    }
+    return buildingFilterId;
+  }, [buildingFilterId, buildings.length, activeBuildings]);
   const [selectedGroupKeyState, setSelectedGroupKeyState] = useState<string | null>(null);
   const [selectedFreqState, setSelectedFreqState] = useState<PmFrequency | null>(() =>
     initialFrekuensi ? normalizePmFrequencyLabel(initialFrekuensi) : null
@@ -316,7 +338,12 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   const filteredMachines = useMemo(() => {
     const q = machineSearch.trim().toLowerCase();
     return machineGroups.filter((g) => {
-      if (lokasiFilter !== 'Semua Lokasi' && g.lokasi !== lokasiFilter) return false;
+      if (effectiveBuildingFilterId !== 'all') {
+        const target = g.asset || { lokasi: g.lokasi };
+        if (!doesAssetBelongToBuilding(target, effectiveBuildingFilterId, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
       if (onlyWithChecklist && g.totalItems === 0) return false;
       if (!q) return true;
       return (
@@ -326,7 +353,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         g.mesinKunci.toLowerCase().includes(q)
       );
     });
-  }, [machineGroups, lokasiFilter, onlyWithChecklist, machineSearch]);
+  }, [machineGroups, effectiveBuildingFilterId, buildings, allRooms, areas, onlyWithChecklist, machineSearch]);
 
   // Modal Tambah / Edit Item
   const [formOpen, setFormOpen] = useState(false);
@@ -663,15 +690,16 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
                 className="w-full"
               />
               <SearchableSelect
-                value={lokasiFilter}
-                onChange={(val) => setLokasiFilter(val)}
+                value={effectiveBuildingFilterId}
+                onChange={(val) => setBuildingFilterId(val || 'all')}
                 className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
               >
-                <option value="Semua Lokasi">Semua Lokasi</option>
-                <option value="Mesin LBI 1">Mesin LBI 1</option>
-                <option value="Mesin LBI 2">Mesin LBI 2</option>
-                <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+                <option value="all">Semua Gedung</option>
+                {activeBuildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {formatBuildingDropdownLabel(b)}
+                  </option>
+                ))}
               </SearchableSelect>
             </div>
 

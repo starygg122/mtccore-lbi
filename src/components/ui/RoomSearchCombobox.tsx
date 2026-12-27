@@ -12,6 +12,7 @@ import { getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
 import {
   calcNextRoomCode,
+  formatBuildingDropdownLabel,
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
 import {
@@ -187,8 +188,7 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
   const canShowQuickAdd = Boolean(
     canQuickAddRoom &&
       !disabled &&
-      normalizedBldgId &&
-      !normalizedBldgId.startsWith('fallback-')
+      normalizedBldgId
   );
 
   // Preview auto-number untuk Quick-Add Room Modal
@@ -198,7 +198,7 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
   }, [quickAddOpen, normalizedBldgId, rooms, resolvedBuildingDisplayName]);
 
   useEffect(() => {
-    if (!quickAddOpen || !normalizedBldgId || normalizedBldgId.startsWith('fallback-')) return;
+    if (!quickAddOpen || !normalizedBldgId) return;
     let active = true;
     void fetchPreviewMasterAutoNumber('room', normalizedBldgId).then((res) => {
       if (active && res && typeof res.room_code === 'string' && res.room_code) {
@@ -326,7 +326,7 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
     setQuickError(null);
 
     const cleanName = quickRoomName.trim();
-    if (!normalizedBldgId || normalizedBldgId.startsWith('fallback-')) {
+    if (!normalizedBldgId) {
       setQuickError('Gedung induk belum dipilih atau belum tersimpan di Master Gedung.');
       return;
     }
@@ -680,7 +680,7 @@ export const RoomSearchCombobox: React.FC<RoomSearchComboboxProps> = ({
                   <div className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 opacity-90">
                     <span className="truncate text-[#0f172a] dark:text-[#f8fafc]">
                       {resolvedBuilding
-                        ? `${resolvedBuilding.building_code} — ${resolvedBuilding.building_name}`
+                        ? formatBuildingDropdownLabel(resolvedBuilding)
                         : resolvedBuildingDisplayName}
                     </span>
                     <FlaticonIcon

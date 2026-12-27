@@ -17,7 +17,9 @@ export interface AutoNumberCategoryInput {
 export interface AutoNumberBuildingInput {
   id: string;
   building_code: string;
+  kode_singkat?: string | null;
   building_name: string;
+  is_active?: boolean;
 }
 
 export interface AutoNumberAreaInput {
@@ -46,6 +48,7 @@ export interface AutoNumberAssetInput {
   numbering_mode?: EquipmentNumberingMode | null;
   procurement_period?: string | null;
   machine_abbr?: string | null;
+  building_id?: string | null;
   room_id?: string | null;
   room_code?: string | null;
   building_code?: string | null;
@@ -62,12 +65,12 @@ export interface MachineInitialRule {
 }
 
 export interface EquipmentBuildingOption {
-  id?: string;
-  buildingCode?: string;
+  id: string;
+  buildingCode: string;
   code: string;
   label: string;
-  buildingName?: string;
-  gedungArea?: string;
+  buildingName: string;
+  gedungArea: string;
 }
 
 export interface SavedEquipmentPrefixOption {
@@ -557,6 +560,8 @@ export function resolveMachineAbbrV2(
   initials: MachineInitialRule[] = [],
   context?: {
     assets?: AutoNumberAssetInput[];
+    buildingId?: string | null;
+    roomId?: string | null;
     buildingCode?: string | null;
     roomCode?: string | null;
     excludeAssetId?: string;
@@ -590,19 +595,32 @@ export function resolveMachineAbbrV2(
   }
 
   const explicitNum = extractMachineUnitNumber(machineName);
+  const normBldgId = (context?.buildingId || '').trim();
+  const normRoomId = (context?.roomId || '').trim();
   const normBldg = (context?.buildingCode || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
   const normRoom = normalizeRoomCodeNoDash(context?.roomCode);
 
+  const hasScope = Boolean(
+    normRoomId || (normBldgId && normRoom !== 'RM00') || (normBldg && normRoom !== 'RM00')
+  );
+
   const sameRoomMatches =
-    context?.assets && normBldg && normRoom !== 'RM00'
+    context?.assets && hasScope
       ? context.assets.filter((a) => {
           if (context.excludeAssetId && a.id === context.excludeAssetId) return false;
-          const aBldg = (a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi))
-            .trim()
-            .toUpperCase()
-            .replace(/[^A-Z0-9]+/g, '');
-          const aRoom = normalizeRoomCodeNoDash(a.room_code);
-          if (aBldg !== normBldg || aRoom !== normRoom) return false;
+          if (normRoomId) {
+            if (a.room_id !== normRoomId) return false;
+          } else if (normBldgId) {
+            const aRoom = normalizeRoomCodeNoDash(a.room_code);
+            if (a.building_id !== normBldgId || aRoom !== normRoom) return false;
+          } else {
+            const aBldg = (a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi))
+              .trim()
+              .toUpperCase()
+              .replace(/[^A-Z0-9]+/g, '');
+            const aRoom = normalizeRoomCodeNoDash(a.room_code);
+            if (aBldg !== normBldg || aRoom !== normRoom) return false;
+          }
           const aAbbr = (a.machine_abbr || '').trim().toUpperCase();
           return (
             aAbbr === effectiveInitial ||
@@ -706,33 +724,57 @@ export function deriveBuildingShortCode(
   return alnum ? alnum.slice(0, 8) : 'LBI1';
 }
 
+/**
+ * Ambil kode singkat (segmen `/GEDUNG` pada ID Equipment) langsung dari field
+ * `kode_singkat` milik Master Gedung di database; fallback deterministik hanya bila
+ * baris lama belum memiliki `kode_singkat`.
+ */
+export function getBuildingShortCode(
+  building: Pick<AutoNumberBuildingInput, 'kode_singkat' | 'building_name'> | null | undefined,
+  divisi?: string | null
+): string {
+  if (!building) return deriveBuildingShortCode('', divisi);
+  const raw = (building.kode_singkat || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '');
+  if (raw) return raw.slice(0, 10);
+  return deriveBuildingShortCode(building.building_name, divisi);
+}
+
+/**
+ * Label tampilan dropdown Gedung standar berbasis database (Single Source of Truth):
+ * `"[Kode Singkat] — [Nama Gedung] ([GDG-XX])"` agar tetap jelas dan unik meskipun
+ * dua gedung berbagi `kode_singkat` yang mirip/sama (mis. LBI 2 - Mandu vs LBI 2 - Basement).
+ */
+export function formatBuildingDropdownLabel(
+  building: Pick<AutoNumberBuildingInput, 'building_code' | 'kode_singkat' | 'building_name'>
+): string {
+  const shortCode = getBuildingShortCode(building);
+  const gdg = (building.building_code || '').trim();
+  if (gdg) {
+    return `${shortCode} — ${building.building_name} (${gdg})`;
+  }
+  return `${shortCode} — ${building.building_name}`;
+}
+
 export function buildEquipmentBuildingOptions(
   buildings: AutoNumberBuildingInput[]
 ): EquipmentBuildingOption[] {
-  // Jika Master Gedung tersedia dari database, tampilkan seluruh gedung aktif
-  // secara unik berdasarkan `id` (tidak boleh menghilangkan gedung yang berbagi kode singkat `UTL`/`LBI2`).
-  if (buildings.length > 0) {
-    return buildings.map((b) => {
-      const code = deriveBuildingShortCode(b.building_name);
+  // 100% dinamis dari Master Gedung aktif di database (tanpa daftar hardcoded)
+  return buildings
+    .filter((b) => b.is_active !== false && Boolean(b.id))
+    .map((b) => {
+      const code = getBuildingShortCode(b);
       return {
         id: b.id,
         buildingCode: b.building_code,
         code,
         buildingName: b.building_name,
-        label: `${code} — ${b.building_name}`,
+        label: formatBuildingDropdownLabel(b),
         gedungArea: b.building_name,
       };
     });
-  }
-
-  // Fallback jika Master Gedung belum terisi sama sekali
-  return [
-    { code: 'LBI1', label: 'LBI1 — LBI 1', buildingName: 'LBI 1', gedungArea: 'LBI 1' },
-    { code: 'LBI2', label: 'LBI2 — LBI 2 (Mandu)', buildingName: 'LBI 2 - Mandu', gedungArea: 'LBI 2 - Mandu' },
-    { code: 'LBI2S', label: 'LBI2S — LBI 2 (Seaweed)', buildingName: 'LBI 2 - Seaweed', gedungArea: 'LBI 2 - Seaweed' },
-    { code: 'UTL', label: 'UTL — Utility / Fasilitas', buildingName: 'Utility / Fasilitas' },
-    { code: 'OUT', label: 'OUT — Non-Gedung / Outdoor', buildingName: 'Non-Gedung / Outdoor' },
-  ];
 }
 
 export function formatProcurementPeriodFromMonthInput(monthVal: string | null | undefined): string {
@@ -794,6 +836,8 @@ export function calcNextEquipmentPreview(
     machineName: string;
     machineAbbr?: string;
     procurementPeriod?: string;
+    buildingId?: string | null;
+    roomId?: string | null;
     roomCode?: string;
     buildingCode?: string;
     mode: EquipmentNumberingMode;
@@ -839,6 +883,8 @@ export function calcNextEquipmentPreview(
 
   const resolved = resolveMachineAbbrV2(params.machineName, params.initials || [], {
     assets,
+    buildingId: params.buildingId,
+    roomId: params.roomId,
     buildingCode: params.buildingCode,
     roomCode: normRoom,
     excludeAssetId: params.excludeAssetId,

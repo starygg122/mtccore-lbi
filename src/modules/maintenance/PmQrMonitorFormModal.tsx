@@ -11,7 +11,10 @@ import {
   type PmQrPeriodeType,
 } from '../../hooks/usePmQrQueries';
 import { MONTH_NAMES_ID, type PmDisplayMode } from '../../utils/pmScheduleEngine';
-import { normalizeRoomCodeNoDash } from '../../lib/masterAutoNumber';
+import {
+  formatBuildingDropdownLabel,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
 import {
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
@@ -344,7 +347,7 @@ export const PmQrMonitorFormModal: React.FC<PmQrMonitorFormModalProps> = ({
                 <option value="">Semua Lokasi (pengunjung pilih)</option>
                 {activeBuildings.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.building_name} ({b.building_code})
+                    {formatBuildingDropdownLabel(b)}
                   </option>
                 ))}
               </SearchableSelect>

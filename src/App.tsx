@@ -29,6 +29,7 @@ import { useTabStore } from './stores/useTabStore';
 import { useThemeSystemListener } from './stores/useThemeStore';
 import { useTableDensityStore } from './stores/useTableDensityStore';
 import { attachZustandQueryCacheBridge, useQueryCacheStore } from './stores/useQueryCacheStore';
+import { useMasterLocationStore } from './stores/useMasterLocationStore';
 import { preloadCoreModulesOnIdle } from './lib/modulePreloader';
 import { ThemeSwitcher } from './components/ui/ThemeSwitcher';
 import { ImageLightbox } from './components/ui/ImageLightbox';
@@ -150,6 +151,7 @@ const AuthenticatedWorkspace: React.FC = () => {
 
   useEffect(() => {
     preloadCoreModulesOnIdle();
+    void useMasterLocationStore.getState().syncFromServer(queryClient);
   }, []);
 
   useEffect(() => {

@@ -33,6 +33,7 @@ import {
 import { useMasterBuildings, useMasterRooms } from '../../hooks/useActivityFr43Queries';
 import {
   calcNextSparepartCodes,
+  getBuildingShortCode,
   normalizeUppercaseCode,
 } from '../../lib/masterAutoNumber';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
@@ -602,28 +603,37 @@ const SparepartFormModal: React.FC<{
     [masterAssets]
   );
 
-  const buildingOptions = useMemo(
-    () =>
-      masterBuildings.map((b) => ({
+  const buildingOptions = useMemo(() => {
+    const selectedIds = new Set(initialData?.compatible_building_ids || []);
+    return masterBuildings
+      .filter((b) => b.is_active !== false || selectedIds.has(b.id))
+      .map((b) => ({
         id: b.id,
-        code: b.building_code,
+        code: `${getBuildingShortCode(b)} · ${b.building_code}`,
         name: b.building_name,
-      })),
-    [masterBuildings]
-  );
+      }));
+  }, [masterBuildings, initialData?.compatible_building_ids]);
 
-  const roomOptions = useMemo(
-    () =>
-      masterRooms.map((r) => ({
-        id: r.id,
-        code: r.room_code,
-        name: r.room_name,
-        locationType: r.location_type || ('Ruangan' as const),
-        buildingName:
-          r.master_buildings?.building_name || r.master_areas?.gedung || 'LBI 1',
-      })),
-    [masterRooms]
-  );
+  const roomOptions = useMemo(() => {
+    const selectedIds = new Set(initialData?.compatible_room_ids || []);
+    const bldgMap = new Map(masterBuildings.map((b) => [b.id, b]));
+    return masterRooms
+      .filter((r) => r.is_active !== false || selectedIds.has(r.id))
+      .map((r) => {
+        const bObj = r.parent_building_id ? bldgMap.get(r.parent_building_id) : null;
+        return {
+          id: r.id,
+          code: r.room_code,
+          name: r.room_name,
+          locationType: r.location_type || ('Ruangan' as const),
+          buildingName:
+            bObj?.building_name ||
+            r.master_buildings?.building_name ||
+            r.master_areas?.gedung ||
+            '-',
+        };
+      });
+  }, [masterRooms, masterBuildings, initialData?.compatible_room_ids]);
 
   const [compatOverride, setCompatOverride] = useState<AreaMesinSelectionValue | null>(null);
 

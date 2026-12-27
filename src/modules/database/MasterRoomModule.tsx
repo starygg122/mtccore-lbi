@@ -23,6 +23,8 @@ import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import {
   calcNextRoomCode,
   deriveBuildingShortCode,
+  formatBuildingDropdownLabel,
+  getBuildingShortCode,
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
 import { compareRoomCodesNatural } from '../../lib/roomCascading';
@@ -73,9 +75,20 @@ export const MasterRoomModule: React.FC = () => {
     },
   });
 
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
+  const buildingByIdMap = useMemo(() => {
+    const map = new Map<string, (typeof buildings)[number]>();
+    for (const b of buildings) map.set(b.id, b);
+    return map;
+  }, [buildings]);
+
   const selectedBuilding = useMemo(
-    () => buildings.find((b) => b.id === form.parent_building_id) || null,
-    [buildings, form.parent_building_id]
+    () => (form.parent_building_id ? buildingByIdMap.get(form.parent_building_id) || null : null),
+    [buildingByIdMap, form.parent_building_id]
   );
 
   const localRoomCode = useMemo(() => {
@@ -88,7 +101,7 @@ export const MasterRoomModule: React.FC = () => {
   }, [rooms, form.parent_building_id, selectedBuilding?.building_name]);
 
   useEffect(() => {
-    if (!drawerOpen || !form.parent_building_id || form.parent_building_id.startsWith('fallback-')) {
+    if (!drawerOpen || !form.parent_building_id) {
       return;
     }
     const existingRoom = form.id ? rooms.find((r) => r.id === form.id) : null;
@@ -135,8 +148,9 @@ export const MasterRoomModule: React.FC = () => {
       if (filterStatus === 'active' && !r.is_active) return false;
       if (filterStatus === 'inactive' && r.is_active) return false;
       if (!q) return true;
-      const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '';
-      const bCode = r.building_code || deriveBuildingShortCode(bName);
+      const bObj = r.parent_building_id ? buildingByIdMap.get(r.parent_building_id) : null;
+      const bName = bObj?.building_name || r.master_buildings?.building_name || r.master_areas?.gedung || '';
+      const bCode = bObj ? getBuildingShortCode(bObj) : r.building_code || deriveBuildingShortCode(bName);
       const rmNorm = normalizeRoomCodeNoDash(r.room_code);
       return (
         r.room_code.toLowerCase().includes(q) ||
@@ -170,18 +184,21 @@ export const MasterRoomModule: React.FC = () => {
       sortable: true,
       filterable: true,
       sortValue: (r) => {
-        const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '-';
-        const bCode = r.building_code || deriveBuildingShortCode(bName);
+        const bObj = r.parent_building_id ? buildingByIdMap.get(r.parent_building_id) : null;
+        const bName = bObj?.building_name || r.master_buildings?.building_name || r.master_areas?.gedung || '-';
+        const bCode = bObj ? getBuildingShortCode(bObj) : r.building_code || deriveBuildingShortCode(bName);
         return `${bCode} ${bName}`;
       },
       filterValue: (r) => {
-        const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '';
-        const bCode = r.building_code || deriveBuildingShortCode(bName);
+        const bObj = r.parent_building_id ? buildingByIdMap.get(r.parent_building_id) : null;
+        const bName = bObj?.building_name || r.master_buildings?.building_name || r.master_areas?.gedung || '';
+        const bCode = bObj ? getBuildingShortCode(bObj) : r.building_code || deriveBuildingShortCode(bName);
         return `${bCode} ${bName}`;
       },
       render: (r) => {
-        const bName = r.master_buildings?.building_name || r.master_areas?.gedung || '-';
-        const bCode = r.building_code || deriveBuildingShortCode(bName);
+        const bObj = r.parent_building_id ? buildingByIdMap.get(r.parent_building_id) : null;
+        const bName = bObj?.building_name || r.master_buildings?.building_name || r.master_areas?.gedung || '-';
+        const bCode = bObj ? getBuildingShortCode(bObj) : r.building_code || deriveBuildingShortCode(bName);
         return (
           <div className="flex items-center gap-1.5">
             <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300">
@@ -355,9 +372,9 @@ export const MasterRoomModule: React.FC = () => {
             className="luxury-input px-3 py-2 rounded-xl text-xs"
           >
             <option value="all">Semua Gedung ({rooms.length})</option>
-            {buildings.map((b) => (
+            {activeBuildings.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.building_name}
+                {formatBuildingDropdownLabel(b)}
               </option>
             ))}
           </SearchableSelect>
@@ -465,7 +482,7 @@ export const MasterRoomModule: React.FC = () => {
                 }
 
                 let finalCode = effectiveRoomCode;
-                if (!form.id && !form.parent_building_id.startsWith('fallback-')) {
+                if (!form.id) {
                   const fresh = await fetchPreviewMasterAutoNumber('room', form.parent_building_id);
                   if (fresh && typeof fresh.room_code === 'string' && fresh.room_code) {
                     finalCode = fresh.room_code;
@@ -478,9 +495,7 @@ export const MasterRoomModule: React.FC = () => {
                     room_code: finalCode,
                     room_name: form.room_name.trim(),
                     location_type: form.location_type,
-                    parent_building_id: form.parent_building_id.startsWith('fallback-')
-                      ? undefined
-                      : form.parent_building_id,
+                    parent_building_id: form.parent_building_id,
                     is_active: form.is_active,
                   });
                   roomDraft.clearDraft();
@@ -530,9 +545,14 @@ export const MasterRoomModule: React.FC = () => {
               className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
             >
               <option value="">-- Wajib Pilih Gedung Terlebih Dahulu --</option>
-              {buildings.map((b) => (
+              {selectedBuilding && selectedBuilding.is_active === false && (
+                <option value={selectedBuilding.id}>
+                  {formatBuildingDropdownLabel(selectedBuilding)} [Nonaktif]
+                </option>
+              )}
+              {activeBuildings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.building_code} — {b.building_name}
+                  {formatBuildingDropdownLabel(b)}
                 </option>
               ))}
             </SearchableSelect>

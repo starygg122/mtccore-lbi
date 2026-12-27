@@ -1,5 +1,20 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
+import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import {
+  formatBuildingDropdownLabel,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
+import {
+  doesAssetBelongToBuilding,
+  doesAssetBelongToRoom,
+  doesRoomBelongToBuilding,
+  filterAndSortRoomsByBuilding,
+} from '../../lib/roomCascading';
 import type {
   PmHistoryRecord,
   PmPlanRecord,
@@ -161,9 +176,43 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   const cellPad = getDensityCellClasses(density);
   const headerPad = getDensityHeaderClasses(density);
   const [searchQuery, setSearchQuery] = useState('');
-  const [lokasiFilter, setLokasiFilter] = useState('Semua Lokasi');
+  const [filterBuildingId, setFilterBuildingId] = useState<string>('all');
+  const [filterRoomId, setFilterRoomId] = useState<string>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
+
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
+  const effectiveFilterBuildingId = useMemo(() => {
+    if (filterBuildingId === 'all') return 'all';
+    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === filterBuildingId)) {
+      return 'all';
+    }
+    return filterBuildingId;
+  }, [filterBuildingId, buildings.length, activeBuildings]);
+
+  const filterRoomOptions = useMemo(() => {
+    if (effectiveFilterBuildingId === 'all') return [];
+    return filterAndSortRoomsByBuilding(allRooms, { buildingId: effectiveFilterBuildingId }).map((r) => {
+      const code = normalizeRoomCodeNoDash(r.room_code);
+      return { id: r.id, label: `${code} — ${r.room_name}` };
+    });
+  }, [allRooms, effectiveFilterBuildingId]);
+
+  const effectiveFilterRoomId = useMemo(() => {
+    if (effectiveFilterBuildingId === 'all' || filterRoomId === 'all') return 'all';
+    if (allRooms.length > 0 && !filterRoomOptions.some((r) => r.id === filterRoomId)) {
+      return 'all';
+    }
+    return filterRoomId;
+  }, [effectiveFilterBuildingId, filterRoomId, allRooms.length, filterRoomOptions]);
   const [sortState, setSortState] = useState<TableSortState<OutstandingSortKey>>({
     key: 'status',
     dir: 'desc',
@@ -306,7 +355,16 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const base = outstandingItems.filter((item) => {
-      if (lokasiFilter !== 'Semua Lokasi' && item.asset.lokasi !== lokasiFilter) return false;
+      if (effectiveFilterBuildingId !== 'all') {
+        if (!doesAssetBelongToBuilding(item.asset, effectiveFilterBuildingId, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
+      if (effectiveFilterRoomId !== 'all') {
+        if (!doesAssetBelongToRoom(item.asset, effectiveFilterRoomId, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
       if (!q) return true;
       return (
         item.asset.asset_name.toLowerCase().includes(q) ||
@@ -357,7 +415,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
     });
 
     return indexed.map((x) => x.item);
-  }, [outstandingItems, lokasiFilter, searchQuery, sortState]);
+  }, [outstandingItems, effectiveFilterBuildingId, effectiveFilterRoomId, buildings, allRooms, areas, searchQuery, sortState]);
 
   const { todayOnlyCount, overdueCount } = useMemo(() => {
     let today = 0;
@@ -374,7 +432,15 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
       <PrintHeader
         title="Daftar Outstanding Preventive Maintenance (PM)"
         formNo="FR.PMT.PM-OUT"
-        filterInfo={`${dateWindow.label} · Lokasi: ${lokasiFilter} · ${filteredItems.length} Jadwal`}
+        filterInfo={`${dateWindow.label} · Gedung: ${
+          effectiveFilterBuildingId === 'all'
+            ? 'Semua Gedung'
+            : buildings.find((b) => b.id === effectiveFilterBuildingId)?.building_name || 'Gedung Terpilih'
+        }${
+          effectiveFilterRoomId !== 'all'
+            ? ` (${filterRoomOptions.find((r) => r.id === effectiveFilterRoomId)?.label || 'Ruangan'})`
+            : ''
+        } · ${filteredItems.length} Jadwal`}
       />
       {/* Header & Strict RBAC Duration Filter Bar */}
       <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
@@ -496,7 +562,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
           </div>
         )}
 
-        {/* Search & Lokasi Filter */}
+        {/* Search & Gedung / Ruangan Filter */}
         <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2.5">
           <InstantSearchInput
             value={searchQuery}
@@ -505,15 +571,55 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
             className="w-full sm:w-72"
           />
           <SearchableSelect
-            value={lokasiFilter}
-            onChange={(val) => setLokasiFilter(val)}
-            className="luxury-input px-3 py-1.5 rounded-xl text-xs"
+            value={effectiveFilterBuildingId}
+            onChange={(val) => {
+              const nextId = val || 'all';
+              setFilterBuildingId(nextId);
+              if (nextId === 'all') {
+                setFilterRoomId('all');
+              } else if (effectiveFilterRoomId !== 'all') {
+                const currentRoom = allRooms.find((r) => r.id === effectiveFilterRoomId);
+                if (
+                  !currentRoom ||
+                  !doesRoomBelongToBuilding(currentRoom, { buildingId: nextId })
+                ) {
+                  setFilterRoomId('all');
+                }
+              }
+            }}
+            className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
           >
-            <option value="Semua Lokasi">Semua Lokasi</option>
-            <option value="Mesin LBI 1">Mesin LBI 1</option>
-            <option value="Mesin LBI 2">Mesin LBI 2</option>
-            <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-            <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
+            <option value="all">Semua Gedung</option>
+            {activeBuildings.map((b) => (
+              <option key={b.id} value={b.id}>
+                {formatBuildingDropdownLabel(b)}
+              </option>
+            ))}
+          </SearchableSelect>
+          <SearchableSelect
+            value={effectiveFilterBuildingId === 'all' ? 'all' : effectiveFilterRoomId}
+            disabled={effectiveFilterBuildingId === 'all'}
+            placeholder={
+              effectiveFilterBuildingId === 'all'
+                ? 'Pilih gedung terlebih dahulu'
+                : 'Semua Ruangan (RMXX)'
+            }
+            searchPlaceholder="Cari kode RMXX atau nama ruangan..."
+            onChange={(val) => setFilterRoomId(val || 'all')}
+            className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[190px]"
+          >
+            {effectiveFilterBuildingId === 'all' ? (
+              <option value="all">Pilih gedung terlebih dahulu</option>
+            ) : (
+              <>
+                <option value="all">Semua Ruangan ({filterRoomOptions.length})</option>
+                {filterRoomOptions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                  </option>
+                ))}
+              </>
+            )}
           </SearchableSelect>
           <div className="flex items-center gap-2 ml-auto">
             <span className="text-[11px] text-slate-500 dark:text-slate-400 hidden xl:inline">
@@ -545,13 +651,16 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
               title={`Tidak ada tunggakan PM pada rentang ${dateWindow.label}`}
               description="Semua jadwal Preventive Maintenance pada filter ini sudah selesai atau tidak ada jadwal jatuh tempo."
               secondaryActionLabel={
-                searchQuery.trim() || lokasiFilter !== 'Semua Lokasi' ? 'Reset Filter' : undefined
+                searchQuery.trim() || effectiveFilterBuildingId !== 'all' || effectiveFilterRoomId !== 'all'
+                  ? 'Reset Filter'
+                  : undefined
               }
               onSecondaryAction={
-                searchQuery.trim() || lokasiFilter !== 'Semua Lokasi'
+                searchQuery.trim() || effectiveFilterBuildingId !== 'all' || effectiveFilterRoomId !== 'all'
                   ? () => {
                       setSearchQuery('');
-                      setLokasiFilter('Semua Lokasi');
+                      setFilterBuildingId('all');
+                      setFilterRoomId('all');
                     }
                   : undefined
               }

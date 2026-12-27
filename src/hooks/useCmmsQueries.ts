@@ -41,6 +41,12 @@ export interface Asset {
   id: string;
   asset_code: string;
   asset_name: string;
+  building_id?: string | null;
+  building_code?: string;
+  room_id?: string | null;
+  room_code?: string;
+  area_id?: string | null;
+  area_proses?: string;
   facility: 'LBI 1' | 'LBI 2';
   area_zone: string;
   category: string;
@@ -266,16 +272,28 @@ export function useSaveSparepart() {
   });
 }
 
-// 3. Query Master Assets (LBI 1 & LBI 2)
+// 3. Query Master Assets (LBI 1 & LBI 2 + Relasi UUID building_id & room_id)
 export function useAssets() {
   return useQuery({
     queryKey: ['assets'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('master_assets')
-        .select('id, asset_code, asset_name, facility, area_zone, category, status, divisi, gedung_area, lokasi, ikut_pm')
+        .select(
+          'id, asset_code, asset_name, building_id, building_code, room_id, room_code, area_id, area_proses, facility, area_zone, category, status, divisi, gedung_area, lokasi, ikut_pm'
+        )
         .order('asset_code', { ascending: true });
+      if (error && error.code === '42703') {
+        const fb = await supabase
+          .from('master_assets')
+          .select(
+            'id, asset_code, asset_name, facility, area_zone, category, status, divisi, gedung_area, lokasi, ikut_pm'
+          )
+          .order('asset_code', { ascending: true });
+        data = fb.data as typeof data;
+        error = fb.error;
+      }
       if (error) throw error;
       return (data || []) as Asset[];
     },

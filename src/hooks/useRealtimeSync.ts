@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import { useMasterLocationStore } from '../stores/useMasterLocationStore';
 import { ALWAYS_ACTIVE_REALTIME_KEYS, MODULE_QUERY_KEYS } from '../lib/tabQueryKeys';
 import { REALTIME_RESUBSCRIBE_EVENT } from './useRealtimeReconnect';
 
@@ -416,9 +417,12 @@ export function useRealtimeSync() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'master_buildings' },
         () => {
+          void useMasterLocationStore.getState().syncFromServer(queryClient);
           scheduleInvalidate('master_buildings');
           scheduleInvalidate('master_areas');
           scheduleInvalidate('master_rooms');
+          scheduleInvalidate('master_assets_full');
+          scheduleInvalidate('assets');
         }
       )
       .on(
@@ -432,8 +436,10 @@ export function useRealtimeSync() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'master_rooms' },
         () => {
+          void useMasterLocationStore.getState().syncFromServer(queryClient);
           scheduleInvalidate('master_rooms');
           scheduleInvalidate('master_assets_full');
+          scheduleInvalidate('assets');
         }
       )
       .on(

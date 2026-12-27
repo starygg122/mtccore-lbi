@@ -46,7 +46,11 @@ import {
   resolveSparepartUomOption,
 } from '../../lib/uomUtils';
 import { isSparepartCompatibleWithContext } from '../../lib/masterAutoNumber';
-import { doesRoomBelongToBuilding } from '../../lib/roomCascading';
+import {
+  doesAssetBelongToBuilding,
+  doesRoomBelongToBuilding,
+} from '../../lib/roomCascading';
+import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
 import {
   ActivityPhotoItem,
   ActivityToolRow,
@@ -261,16 +265,11 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
   );
 
   const filteredAssets = useMemo(() => {
-    if (!selectedBuildingObj) return assets;
-    const bName = selectedBuildingObj.building_name;
-    return assets.filter((a) => {
-      if (bName.startsWith('Non-Gedung')) return true;
-      if (bName.startsWith('LBI 2')) {
-        return a.gedung_area === bName || a.facility === 'LBI 2';
-      }
-      return a.facility === 'LBI 1';
-    });
-  }, [assets, selectedBuildingObj]);
+    if (!effectiveBuildingId) return assets;
+    return assets.filter((a) =>
+      doesAssetBelongToBuilding(a, effectiveBuildingId, buildings, allRooms, areas)
+    );
+  }, [assets, effectiveBuildingId, buildings, allRooms, areas]);
 
   const selectedAsset = assets.find((a) => a.id === assetId);
   const activeTypes = activityTypesMaster.filter((t) => t.is_active);
@@ -904,7 +903,7 @@ export const InputLogbookForm: React.FC<InputLogbookFormProps> = ({
               <option value="">-- Pilih Gedung --</option>
               {activeBuildings.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.building_code} — {b.building_name}
+                  {formatBuildingDropdownLabel(b)}
                 </option>
               ))}
             </SearchableSelect>

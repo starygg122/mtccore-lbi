@@ -3,9 +3,10 @@ import type {
   MasterBuildingRecord,
   MasterRoomRecord,
 } from '../hooks/useActivityFr43Queries';
-import type { AssetGedungArea, MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
+import type { AssetGedungArea } from '../hooks/useMasterDatabaseQueries';
 import {
   deriveBuildingShortCode,
+  getBuildingShortCode,
   isStandardEqpCode,
   normalizeRoomCodeNoDash,
 } from './masterAutoNumber';
@@ -13,6 +14,25 @@ import {
 export interface BuildingScopeMatcher {
   buildingId?: string | null;
   buildingCode?: string | null;
+}
+
+export interface AssetLocationLike {
+  building_id?: string | null;
+  room_id?: string | null;
+  area_id?: string | null;
+  building_code?: string | null;
+  room_code?: string | null;
+  gedung_area?: string | null;
+  lokasi?: string | null;
+  divisi?: string | null;
+  facility?: string | null;
+  master_rooms?: {
+    id?: string;
+    room_code?: string;
+    room_name?: string;
+    parent_building_id?: string | null;
+    building_code?: string | null;
+  } | null;
 }
 
 /**
@@ -80,10 +100,14 @@ export function getRoomBuildingId(room: MasterRoomRecord | null | undefined): st
 }
 
 /**
- * Ambil kode singkat gedung (mis. `LBI1`, `LBI2`, `LBI2S`, `UTL`, `OUT`) dari record Ruangan.
+ * Ambil kode singkat gedung langsung dari `master_buildings.kode_singkat` (atau fallback `building_code`)
+ * pada record Ruangan.
  */
 export function getRoomBuildingShortCode(room: MasterRoomRecord | null | undefined): string {
   if (!room) return '';
+  if (room.master_buildings?.kode_singkat && room.master_buildings.kode_singkat.trim()) {
+    return room.master_buildings.kode_singkat.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
+  }
   if (room.building_code && room.building_code.trim()) {
     return room.building_code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '');
   }
@@ -184,19 +208,17 @@ export function deriveAssetGedungAreaFromBuilding(
 }
 
 /**
- * Resolusi deterministik `building_id` milik sebuah `MasterAssetFull` untuk Mode Edit & Filter
- * tanpa pernah me-reset data ruangan lama saat initial render.
+ * Resolusi deterministik `building_id` (UUID) milik sebuah Aset/Mesin untuk Mode Edit & Filter
+ * tanpa pernah me-reset data ruangan lama saat initial render dan tetap kompatibel
+ * dengan data mesin lama yang belum memiliki `building_id`.
  */
 export function resolveAssetBuildingId(
-  asset: Pick<
-    MasterAssetFull,
-    'building_id' | 'room_id' | 'area_id' | 'building_code' | 'gedung_area' | 'lokasi' | 'divisi' | 'master_rooms'
-  >,
+  asset: AssetLocationLike,
   buildings: readonly MasterBuildingRecord[],
   rooms: readonly MasterRoomRecord[] = [],
   areas: readonly MasterAreaRecord[] = []
 ): string {
-  // 1. Kolom eksplisit `building_id`
+  // 1. Primary Key UUID eksplisit `building_id` (relasi utama)
   if (asset.building_id && buildings.some((b) => b.id === asset.building_id)) {
     return asset.building_id;
   }
@@ -233,15 +255,15 @@ export function resolveAssetBuildingId(
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, '');
 
-  // 4. Pencocokan nama gedung exact
+  // 4. Pencocokan nama gedung exact (kompatibilitas data lama)
   const byExactName = buildings.find(
     (b) => b.building_name.trim().toLowerCase() === assetGedung
   );
   if (byExactName) return byExactName.id;
 
-  // 5. Pencocokan kode singkat + konteks LBI 1 / LBI 2 / Fac & Utl
+  // 5. Pencocokan `kode_singkat` dari DB + konteks LBI 1 / LBI 2 / Fac & Utl (fallback data lama)
   const sameShortCode = buildings.filter(
-    (b) => deriveBuildingShortCode(b.building_name) === assetBldgCode
+    (b) => getBuildingShortCode(b) === assetBldgCode
   );
   if (sameShortCode.length === 1) return sameShortCode[0].id;
   if (sameShortCode.length > 1) {
@@ -263,15 +285,57 @@ export function resolveAssetBuildingId(
     return sameShortCode[0].id;
   }
 
-  // 6. Pencocokan fallback berdasar facility_group
+  // 6. Pencocokan fallback berdasar facility_group untuk data legacy tanpa building_id
   const byGroup = buildings.find((b) => {
     if (assetGedung.includes('seaweed')) return b.building_name.toLowerCase().includes('seaweed');
-    if (assetGedung.startsWith('lbi 2')) return b.facility_group === 'LBI 2';
-    if (assetGedung.startsWith('lbi 1')) return b.facility_group === 'LBI 1';
+    if (assetGedung.startsWith('lbi 2') || asset.facility === 'LBI 2') return b.facility_group === 'LBI 2';
+    if (assetGedung.startsWith('lbi 1') || asset.facility === 'LBI 1') return b.facility_group === 'LBI 1';
     return false;
   });
 
   return byGroup?.id || '';
+}
+
+/**
+ * Cek ketat apakah sebuah Aset/Mesin termasuk dalam Gedung (`buildingId` UUID) tertentu.
+ */
+export function doesAssetBelongToBuilding(
+  asset: AssetLocationLike,
+  buildingId: string,
+  buildings: readonly MasterBuildingRecord[],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
+): boolean {
+  const targetId = (buildingId || '').trim();
+  if (!targetId || targetId === 'all') return true;
+  return resolveAssetBuildingId(asset, buildings, rooms, areas) === targetId;
+}
+
+/**
+ * Cek ketat apakah sebuah Aset/Mesin termasuk dalam Ruangan/Area (`roomId` UUID) tertentu.
+ */
+export function doesAssetBelongToRoom(
+  asset: AssetLocationLike,
+  roomId: string,
+  buildings: readonly MasterBuildingRecord[],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
+): boolean {
+  const targetRoomId = (roomId || '').trim();
+  if (!targetRoomId || targetRoomId === 'all') return true;
+  if (asset.room_id === targetRoomId || asset.master_rooms?.id === targetRoomId) {
+    return true;
+  }
+  const targetRoom = rooms.find((r) => r.id === targetRoomId);
+  if (!targetRoom) return false;
+  const targetCode = normalizeRoomCodeNoDash(targetRoom.room_code);
+  const assetRoomCode = normalizeRoomCodeNoDash(asset.master_rooms?.room_code || asset.room_code);
+  if (!targetCode || targetCode === 'RM00' || assetRoomCode !== targetCode) {
+    return false;
+  }
+  const targetBldgId = getRoomBuildingId(targetRoom);
+  if (!targetBldgId) return false;
+  return resolveAssetBuildingId(asset, buildings, rooms, areas) === targetBldgId;
 }
 
 /**
