@@ -5,16 +5,30 @@ import { shiftNumberToCode, useShiftSessionStore } from '../../store/useShiftSes
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
-import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import {
+  useMasterAssetsWithSpecs,
+  type AssetLokasi,
+} from '../../hooks/useMasterDatabaseQueries';
 import {
   useMasterAreas,
   useMasterBuildings,
   useMasterRooms,
 } from '../../hooks/useActivityFr43Queries';
-import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
 import {
+  formatBuildingDropdownLabel,
+  normalizeRoomCodeNoDash,
+} from '../../lib/masterAutoNumber';
+import {
+  PM_CANONICAL_GROUPS,
   deriveAssetGedungAreaFromBuilding,
+  doesAssetBelongToBuilding,
+  doesAssetBelongToRoom,
+  doesBuildingBelongToPmGroup,
+  doesRoomBelongToBuilding,
+  filterAndSortRoomsByBuilding,
+  formatPmGroupDisplayLabel,
   resolveAssetBuildingId,
+  resolveAssetPmGroup,
 } from '../../lib/roomCascading';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { useServerTime } from '../../hooks/useServerTime';
@@ -44,6 +58,7 @@ import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { DraggableModal } from '../../components/ui/DraggableModal';
+import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { AnnouncementsBanner } from '../../components/maintenance/AnnouncementsBanner';
 import { PrintHeader, triggerAutoLightPrint } from '../../components/ui/PrintHeader';
@@ -172,6 +187,46 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const [editTargetHistory, setEditTargetHistory] = useState<PmHistoryRecord | null>(null);
   const [deleteTargetHistory, setDeleteTargetHistory] = useState<PmHistoryRecord | null>(null);
 
+  // Filter berjenjang 4-level (AND) untuk History PM
+  const [histGroupFilter, setHistGroupFilter] = useState<'all' | AssetLokasi>('all');
+  const [histBuildingFilter, setHistBuildingFilter] = useState<string>('all');
+  const [histRoomFilter, setHistRoomFilter] = useState<string>('all');
+  const [histSearch, setHistSearch] = useState<string>('');
+
+  const histRelevantBuildings = useMemo(
+    () =>
+      histGroupFilter === 'all'
+        ? activeBuildings
+        : activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, histGroupFilter)),
+    [activeBuildings, histGroupFilter]
+  );
+
+  const effectiveHistBuildingFilter = useMemo(() => {
+    if (histBuildingFilter === 'all') return 'all';
+    if (buildings.length > 0 && !histRelevantBuildings.some((b) => b.id === histBuildingFilter)) {
+      return 'all';
+    }
+    return histBuildingFilter;
+  }, [histBuildingFilter, buildings.length, histRelevantBuildings]);
+
+  const histRoomOptions = useMemo(() => {
+    if (effectiveHistBuildingFilter === 'all') return [];
+    return filterAndSortRoomsByBuilding(allRooms, {
+      buildingId: effectiveHistBuildingFilter,
+    }).map((r) => ({
+      id: r.id,
+      label: `${normalizeRoomCodeNoDash(r.room_code)} — ${r.room_name}`,
+    }));
+  }, [allRooms, effectiveHistBuildingFilter]);
+
+  const effectiveHistRoomFilter = useMemo(() => {
+    if (effectiveHistBuildingFilter === 'all' || histRoomFilter === 'all') return 'all';
+    if (allRooms.length > 0 && !histRoomOptions.some((r) => r.id === histRoomFilter)) {
+      return 'all';
+    }
+    return histRoomFilter;
+  }, [effectiveHistBuildingFilter, histRoomFilter, allRooms.length, histRoomOptions]);
+
   const assetByIdMap = useMemo(() => {
     const map = new Map<string, (typeof masterAssetsFull)[number]>();
     for (const a of masterAssetsFull) map.set(a.id, a);
@@ -181,13 +236,75 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   const resolveHistoryDisplay = useCallback(
     (h: PmHistoryRecord) => {
       const liveAsset = h.asset_id ? assetByIdMap.get(h.asset_id) : undefined;
+      const pmGroup = liveAsset
+        ? resolveAssetPmGroup(liveAsset, buildings, allRooms, areas)
+        : resolveAssetPmGroup({ lokasi: h.lokasi }, buildings, allRooms, areas);
       return {
         mesin: liveAsset?.asset_name || h.mesin,
-        lokasi: liveAsset?.lokasi || h.lokasi,
+        lokasi: formatPmGroupDisplayLabel(pmGroup),
+        pmGroup,
+        liveAsset,
       };
     },
-    [assetByIdMap]
+    [assetByIdMap, buildings, allRooms, areas]
   );
+
+  const histGroupCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: histories.length,
+      'Mesin LBI 1': 0,
+      'Mesin LBI 2': 0,
+      'Fac & Utl LBI 1': 0,
+      'Fac & Utl LBI 2': 0,
+    };
+    for (const h of histories) {
+      const d = resolveHistoryDisplay(h);
+      counts[d.pmGroup] = (counts[d.pmGroup] || 0) + 1;
+    }
+    return counts;
+  }, [histories, resolveHistoryDisplay]);
+
+  const filteredHistories = useMemo(() => {
+    const q = histSearch.trim().toLowerCase();
+    return histories.filter((h) => {
+      const d = resolveHistoryDisplay(h);
+      if (histGroupFilter !== 'all' && d.pmGroup !== histGroupFilter) {
+        return false;
+      }
+      if (effectiveHistBuildingFilter !== 'all') {
+        const target = d.liveAsset || { lokasi: d.pmGroup };
+        if (!doesAssetBelongToBuilding(target, effectiveHistBuildingFilter, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
+      if (effectiveHistRoomFilter !== 'all') {
+        const target = d.liveAsset || { lokasi: d.pmGroup };
+        if (!doesAssetBelongToRoom(target, effectiveHistRoomFilter, buildings, allRooms, areas)) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      return (
+        d.mesin.toLowerCase().includes(q) ||
+        (d.liveAsset?.asset_code || '').toLowerCase().includes(q) ||
+        (d.liveAsset?.room_code || '').toLowerCase().includes(q) ||
+        (d.liveAsset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
+        d.lokasi.toLowerCase().includes(q) ||
+        h.history_code.toLowerCase().includes(q) ||
+        formatPmHistoryTechnicians(h, '').toLowerCase().includes(q)
+      );
+    });
+  }, [
+    histories,
+    resolveHistoryDisplay,
+    histGroupFilter,
+    effectiveHistBuildingFilter,
+    effectiveHistRoomFilter,
+    buildings,
+    allRooms,
+    areas,
+    histSearch,
+  ]);
 
   // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
@@ -306,7 +423,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
   );
 
   const handleExportPmExcel = () => {
-    const rows = histories.map((h) => {
+    const rows = filteredHistories.map((h) => {
       const disp = resolveHistoryDisplay(h);
       const auditText = formatPmEditedAuditLine(h.edited_by_name, h.edited_at) || '-';
       return {
@@ -662,33 +779,157 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
               <PrintHeader
                 title="History Preventive Maintenance (PM)"
                 formNo="FR.PMT.PM-HIST"
-                filterInfo={`Periode: ${currentPeriod} · Total ${histories.length} Riwayat${
-                  histories.some((h) => h.is_quick_mode)
-                    ? ` (${histories.filter((h) => h.is_quick_mode).length} Mode Cepat)`
+                filterInfo={`Periode: ${currentPeriod} · Grup: ${
+                  histGroupFilter === 'all' ? 'Semua Grup' : formatPmGroupDisplayLabel(histGroupFilter)
+                } · Total ${filteredHistories.length} Riwayat${
+                  filteredHistories.some((h) => h.is_quick_mode)
+                    ? ` (${filteredHistories.filter((h) => h.is_quick_mode).length} Mode Cepat)`
                     : ''
                 }`}
               />
-              <div className="print:hidden flex justify-end gap-2">
-                <TactileButton
-                  variant="secondary"
-                  onClick={() => triggerAutoLightPrint()}
-                  icon="print"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Cetak / PDF
-                </TactileButton>
-                <TactileButton
-                  variant="obsidian"
-                  onClick={handleExportPmExcel}
-                  icon="file-excel"
-                  iconVariant="sr"
-                  className="px-3.5 py-2 text-xs"
-                >
-                  Ekspor History PM (.xlsx)
-                </TactileButton>
+              <div className="print:hidden bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3 space-y-2.5 shadow-[var(--shadow-luxury-card)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setHistGroupFilter('all')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
+                        histGroupFilter === 'all'
+                          ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                          : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                      }`}
+                    >
+                      <span>Semua Grup</span>
+                      <span className="px-1 rounded text-[10px] tabular-nums bg-slate-50 dark:bg-[#0b1220]">
+                        {histGroupCounts.all}
+                      </span>
+                    </button>
+                    {PM_CANONICAL_GROUPS.map((g) => {
+                      const active = histGroupFilter === g.id;
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => {
+                            setHistGroupFilter(g.id);
+                            if (histBuildingFilter !== 'all') {
+                              const currB = activeBuildings.find((b) => b.id === histBuildingFilter);
+                              if (!currB || !doesBuildingBelongToPmGroup(currB, g.id)) {
+                                setHistBuildingFilter('all');
+                                setHistRoomFilter('all');
+                              }
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
+                            active
+                              ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                              : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                          }`}
+                        >
+                          <span>{g.label}</span>
+                          <span className="px-1 rounded text-[10px] tabular-nums bg-slate-50 dark:bg-[#0b1220]">
+                            {histGroupCounts[g.id] || 0}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TactileButton
+                      variant="secondary"
+                      onClick={() => triggerAutoLightPrint()}
+                      icon="print"
+                      className="px-3 py-1.5 text-xs"
+                    >
+                      Cetak / PDF
+                    </TactileButton>
+                    <TactileButton
+                      variant="obsidian"
+                      onClick={handleExportPmExcel}
+                      icon="file-excel"
+                      iconVariant="sr"
+                      className="px-3 py-1.5 text-xs"
+                    >
+                      Ekspor History PM (.xlsx)
+                    </TactileButton>
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2">
+                  <InstantSearchInput
+                    value={histSearch}
+                    onChange={setHistSearch}
+                    placeholder="Cari mesin, kode EQP, RMXX, kode PM, atau teknisi..."
+                    className="w-full sm:w-72"
+                  />
+                  <SearchableSelect
+                    value={effectiveHistBuildingFilter}
+                    onChange={(val) => {
+                      const nextId = val || 'all';
+                      setHistBuildingFilter(nextId);
+                      if (nextId === 'all') {
+                        setHistRoomFilter('all');
+                      } else if (effectiveHistRoomFilter !== 'all') {
+                        const currRoom = allRooms.find((r) => r.id === effectiveHistRoomFilter);
+                        if (!currRoom || !doesRoomBelongToBuilding(currRoom, { buildingId: nextId })) {
+                          setHistRoomFilter('all');
+                        }
+                      }
+                    }}
+                    className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
+                  >
+                    <option value="all">Semua Gedung ({histRelevantBuildings.length})</option>
+                    {histRelevantBuildings.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {formatBuildingDropdownLabel(b)}
+                      </option>
+                    ))}
+                  </SearchableSelect>
+                  <SearchableSelect
+                    value={effectiveHistBuildingFilter === 'all' ? 'all' : effectiveHistRoomFilter}
+                    disabled={effectiveHistBuildingFilter === 'all'}
+                    placeholder={
+                      effectiveHistBuildingFilter === 'all'
+                        ? 'Pilih gedung terlebih dahulu'
+                        : 'Semua Ruangan (RMXX)'
+                    }
+                    searchPlaceholder="Cari RMXX atau nama ruangan..."
+                    onChange={(val) => setHistRoomFilter(val || 'all')}
+                    className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[190px]"
+                  >
+                    {effectiveHistBuildingFilter === 'all' ? (
+                      <option value="all">Pilih gedung terlebih dahulu</option>
+                    ) : (
+                      <>
+                        <option value="all">Semua Ruangan ({histRoomOptions.length})</option>
+                        {histRoomOptions.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </>
+                    )}
+                  </SearchableSelect>
+                  {(histGroupFilter !== 'all' ||
+                    effectiveHistBuildingFilter !== 'all' ||
+                    effectiveHistRoomFilter !== 'all' ||
+                    histSearch.trim()) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHistGroupFilter('all');
+                        setHistBuildingFilter('all');
+                        setHistRoomFilter('all');
+                        setHistSearch('');
+                      }}
+                      className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 hover:border-amber-500/60 cursor-pointer"
+                    >
+                      Reset Filter
+                    </button>
+                  )}
+                </div>
               </div>
               <VirtualTable
-                data={histories}
+                data={filteredHistories}
                 columns={historyColumns}
                 getRowKey={(h) => h.id}
                 isLoading={loadingHistories}
@@ -810,7 +1051,9 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                       onClick={async () => {
                         const selectedAsset = revAssetId ? assetByIdMap.get(revAssetId) : undefined;
                         const finalMesin = (selectedAsset?.asset_name || revMesin).trim();
-                        const finalLokasi = selectedAsset?.lokasi || revLokasi;
+                        const finalLokasi = selectedAsset
+                          ? resolveAssetPmGroup(selectedAsset, buildings, allRooms, areas)
+                          : revLokasi;
                         if (!finalMesin || !revAlasan.trim()) return;
                         const matchedPlan = selectedAsset
                           ? plans.find(
@@ -859,7 +1102,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                         const a = assetByIdMap.get(val);
                         if (a) {
                           setRevMesin(a.asset_name);
-                          setRevLokasi(a.lokasi);
+                          setRevLokasi(resolveAssetPmGroup(a, buildings, allRooms, areas));
                           setRevBuildingId(resolveAssetBuildingId(a, buildings, allRooms, areas));
                         }
                       }}

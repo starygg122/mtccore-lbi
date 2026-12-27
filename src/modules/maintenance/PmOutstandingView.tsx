@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
+import type { AssetLokasi, MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   useMasterAreas,
   useMasterBuildings,
@@ -10,10 +10,14 @@ import {
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
 import {
+  PM_CANONICAL_GROUPS,
   doesAssetBelongToBuilding,
   doesAssetBelongToRoom,
+  doesBuildingBelongToPmGroup,
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
+  formatPmGroupDisplayLabel,
+  resolveAssetPmGroup,
 } from '../../lib/roomCascading';
 import type {
   PmHistoryRecord,
@@ -81,6 +85,7 @@ interface PmOutstandingViewProps {
 interface OutstandingRowItem {
   planRow: GeneratedPmPlanRow;
   asset: MasterAssetFull;
+  pmGroup: AssetLokasi;
   roomDisplay: string;
   areaDisplay: string;
   daysLate: number;
@@ -116,7 +121,9 @@ const PmOutstandingRow: React.FC<PmOutstandingRowProps> = React.memo(
         <p className="mono-code text-amber-700 dark:text-amber-300">{item.asset.asset_code}</p>
       </td>
       <td className={cellPad}>
-        <p className="text-slate-700 dark:text-slate-200 leading-snug">{item.asset.lokasi}</p>
+        <p className="text-slate-700 dark:text-slate-200 leading-snug">
+          {formatPmGroupDisplayLabel(item.pmGroup)}
+        </p>
         <p className="text-[10px] text-slate-500 dark:text-slate-400">
           {item.roomDisplay}
           {item.areaDisplay && item.areaDisplay !== '—' ? ` · ${item.areaDisplay}` : ''}
@@ -141,7 +148,7 @@ const PmOutstandingRow: React.FC<PmOutstandingRowProps> = React.memo(
                 machineId: item.asset.id,
                 machineName: item.asset.asset_name,
                 assetCode: item.asset.asset_code,
-                lokasi: item.asset.lokasi,
+                lokasi: item.pmGroup,
                 planId: item.planRow.planRecordId,
                 targetDate: item.planRow.finalDateIso,
                 frekuensi: item.planRow.frekuensi,
@@ -176,6 +183,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   const cellPad = getDensityCellClasses(density);
   const headerPad = getDensityHeaderClasses(density);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState<'all' | AssetLokasi>('all');
   const [filterBuildingId, setFilterBuildingId] = useState<string>('all');
   const [filterRoomId, setFilterRoomId] = useState<string>('all');
   const [customFrom, setCustomFrom] = useState('');
@@ -190,13 +198,25 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
     [buildings]
   );
 
+  // Daftar gedung relevan dengan Grup PM terpilih (LBI 1 vs LBI 2, atau semua jika 'all')
+  const groupRelevantBuildings = useMemo(
+    () =>
+      selectedGroupId === 'all'
+        ? activeBuildings
+        : activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, selectedGroupId)),
+    [activeBuildings, selectedGroupId]
+  );
+
   const effectiveFilterBuildingId = useMemo(() => {
     if (filterBuildingId === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === filterBuildingId)) {
+    if (
+      buildings.length > 0 &&
+      !groupRelevantBuildings.some((b) => b.id === filterBuildingId)
+    ) {
       return 'all';
     }
     return filterBuildingId;
-  }, [filterBuildingId, buildings.length, activeBuildings]);
+  }, [filterBuildingId, buildings.length, groupRelevantBuildings]);
 
   const filterRoomOptions = useMemo(() => {
     if (effectiveFilterBuildingId === 'all') return [];
@@ -332,6 +352,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
             list.push({
               planRow: r,
               asset,
+              pmGroup: resolveAssetPmGroup(asset, buildings, allRooms, areas),
               roomDisplay,
               areaDisplay,
               daysLate: Math.max(0, todayDn - r.finalDateDn),
@@ -345,30 +366,56 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
     list.sort(
       (a, b) =>
         b.daysLate - a.daysLate ||
-        a.asset.lokasi.localeCompare(b.asset.lokasi, 'id') ||
+        a.pmGroup.localeCompare(b.pmGroup, 'id') ||
         a.asset.asset_name.localeCompare(b.asset.asset_name, 'id')
     );
 
     return list;
-  }, [assets, plans, histories, revisions, currentYear, todayIso, todayDn, dateWindow]);
+  }, [assets, plans, histories, revisions, currentYear, todayIso, todayDn, dateWindow, buildings, allRooms, areas]);
+
+  const groupCounts = useMemo(() => {
+    const map: Record<string, number> = {
+      all: outstandingItems.length,
+      'Mesin LBI 1': 0,
+      'Mesin LBI 2': 0,
+      'Fac & Utl LBI 1': 0,
+      'Fac & Utl LBI 2': 0,
+    };
+    for (const item of outstandingItems) {
+      map[item.pmGroup] = (map[item.pmGroup] || 0) + 1;
+    }
+    return map;
+  }, [outstandingItems]);
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const base = outstandingItems.filter((item) => {
+      // Level 1 (Grup PM): irisan ketat
+      if (selectedGroupId !== 'all' && item.pmGroup !== selectedGroupId) {
+        return false;
+      }
+      // Level 2 (Gedung): irisan ketat di dalam Level 1
       if (effectiveFilterBuildingId !== 'all') {
         if (!doesAssetBelongToBuilding(item.asset, effectiveFilterBuildingId, buildings, allRooms, areas)) {
           return false;
         }
       }
+      // Level 3 (Ruangan): irisan ketat di dalam Level 2
       if (effectiveFilterRoomId !== 'all') {
         if (!doesAssetBelongToRoom(item.asset, effectiveFilterRoomId, buildings, allRooms, areas)) {
           return false;
         }
       }
+      // Level 4 (Search Box): case-insensitive
       if (!q) return true;
       return (
         item.asset.asset_name.toLowerCase().includes(q) ||
         item.asset.asset_code.toLowerCase().includes(q) ||
+        (item.asset.room_code || '').toLowerCase().includes(q) ||
+        (item.asset.master_rooms?.room_code || '').toLowerCase().includes(q) ||
+        (item.asset.master_rooms?.room_name || '').toLowerCase().includes(q) ||
+        item.pmGroup.toLowerCase().includes(q) ||
+        formatPmGroupDisplayLabel(item.pmGroup).toLowerCase().includes(q) ||
         item.roomDisplay.toLowerCase().includes(q) ||
         item.areaDisplay.toLowerCase().includes(q) ||
         item.planRow.frekuensi.toLowerCase().includes(q)
@@ -396,7 +443,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
           break;
         case 'lokasi':
           cmp =
-            naturalCompare(a.item.asset.lokasi, b.item.asset.lokasi) ||
+            naturalCompare(a.item.pmGroup, b.item.pmGroup) ||
             naturalCompare(a.item.roomDisplay, b.item.roomDisplay) ||
             naturalCompare(a.item.areaDisplay, b.item.areaDisplay);
           break;
@@ -415,7 +462,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
     });
 
     return indexed.map((x) => x.item);
-  }, [outstandingItems, effectiveFilterBuildingId, effectiveFilterRoomId, buildings, allRooms, areas, searchQuery, sortState]);
+  }, [outstandingItems, selectedGroupId, effectiveFilterBuildingId, effectiveFilterRoomId, buildings, allRooms, areas, searchQuery, sortState]);
 
   const { todayOnlyCount, overdueCount } = useMemo(() => {
     let today = 0;
@@ -432,7 +479,9 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
       <PrintHeader
         title="Daftar Outstanding Preventive Maintenance (PM)"
         formNo="FR.PMT.PM-OUT"
-        filterInfo={`${dateWindow.label} · Gedung: ${
+        filterInfo={`${dateWindow.label} · Grup: ${
+          selectedGroupId === 'all' ? 'Semua Grup' : formatPmGroupDisplayLabel(selectedGroupId)
+        } · Gedung: ${
           effectiveFilterBuildingId === 'all'
             ? 'Semua Gedung'
             : buildings.find((b) => b.id === effectiveFilterBuildingId)?.building_name || 'Gedung Terpilih'
@@ -562,6 +611,53 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
           </div>
         )}
 
+        {/* Level 1: Pill 4 Grup PM Dinamis (Master Mesin) */}
+        <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedGroupId('all')}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
+              selectedGroupId === 'all'
+                ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+            }`}
+          >
+            <span>Semua Grup</span>
+            <span className="px-1 rounded text-[10px] tabular-nums bg-slate-50 dark:bg-[#0b1220]">
+              {groupCounts.all}
+            </span>
+          </button>
+          {PM_CANONICAL_GROUPS.map((g) => {
+            const active = selectedGroupId === g.id;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => {
+                  setSelectedGroupId(g.id);
+                  if (filterBuildingId !== 'all') {
+                    const currBldg = activeBuildings.find((b) => b.id === filterBuildingId);
+                    if (!currBldg || !doesBuildingBelongToPmGroup(currBldg, g.id)) {
+                      setFilterBuildingId('all');
+                      setFilterRoomId('all');
+                    }
+                  }
+                }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
+                  active
+                    ? 'bg-amber-50 dark:bg-[#f59e0b]/15 border-amber-400/60 dark:border-[#f59e0b]/40 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-[#475569] dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                }`}
+              >
+                <span>{g.label}</span>
+                <span className="px-1 rounded text-[10px] tabular-nums bg-slate-50 dark:bg-[#0b1220]">
+                  {groupCounts[g.id] || 0}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* Search & Gedung / Ruangan Filter */}
         <div className="pt-2.5 border-t border-slate-200 dark:border-slate-700/60 flex flex-wrap items-center gap-2.5">
           <InstantSearchInput
@@ -589,8 +685,8 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
             }}
             className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
           >
-            <option value="all">Semua Gedung</option>
-            {activeBuildings.map((b) => (
+            <option value="all">Semua Gedung ({groupRelevantBuildings.length})</option>
+            {groupRelevantBuildings.map((b) => (
               <option key={b.id} value={b.id}>
                 {formatBuildingDropdownLabel(b)}
               </option>
@@ -651,14 +747,21 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
               title={`Tidak ada tunggakan PM pada rentang ${dateWindow.label}`}
               description="Semua jadwal Preventive Maintenance pada filter ini sudah selesai atau tidak ada jadwal jatuh tempo."
               secondaryActionLabel={
-                searchQuery.trim() || effectiveFilterBuildingId !== 'all' || effectiveFilterRoomId !== 'all'
+                searchQuery.trim() ||
+                selectedGroupId !== 'all' ||
+                effectiveFilterBuildingId !== 'all' ||
+                effectiveFilterRoomId !== 'all'
                   ? 'Reset Filter'
                   : undefined
               }
               onSecondaryAction={
-                searchQuery.trim() || effectiveFilterBuildingId !== 'all' || effectiveFilterRoomId !== 'all'
+                searchQuery.trim() ||
+                selectedGroupId !== 'all' ||
+                effectiveFilterBuildingId !== 'all' ||
+                effectiveFilterRoomId !== 'all'
                   ? () => {
                       setSearchQuery('');
+                      setSelectedGroupId('all');
                       setFilterBuildingId('all');
                       setFilterRoomId('all');
                     }

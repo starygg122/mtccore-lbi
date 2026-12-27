@@ -13,6 +13,11 @@ import {
 } from 'lucide-react';
 import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
+  useMasterAreas,
+  useMasterBuildings,
+  useMasterRooms,
+} from '../../hooks/useActivityFr43Queries';
+import {
   MONTH_NAMES_ID,
   buildMonthlyPmMatrix,
   filterAssetsByCategoryTab,
@@ -128,6 +133,10 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
   const [busy, setBusy] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+
   // Reset state saat modal dibuka ulang agar selalu mulai dari Langkah 1 dengan default tab aktif
   const modalSessionKey = `${open ? '1' : '0'}|${activeTabId}`;
   const [trackedSessionKey, setTrackedSessionKey] = useState<string>(modalSessionKey);
@@ -164,7 +173,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
     [categoryTabs, selectedAreaIds]
   );
 
-  // Tab kategori terpilih sesuai urutan standar (Mesin LBI 1, Mesin LBI 2, Ruang Kompresor, Fac & Util LBI 1, Fac & Util LBI 2, ...)
+  // Tab kategori terpilih sesuai urutan standar 4 grup utama (Mesin LBI 1, Mesin LBI 2, Fac & Util LBI 1, Fac & Util LBI 2)
   const orderedSelectedTabs = useMemo(
     () => categoryTabs.filter((t) => selectedAreaIds.includes(t.id)),
     [categoryTabs, selectedAreaIds]
@@ -177,7 +186,9 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
     const seen = new Set<string>();
     const list: MasterAssetFull[] = [];
     for (const tab of orderedSelectedTabs) {
-      const sorted = sortAssetsForPm(filterAssetsByCategoryTab(assets, tab.id));
+      const sorted = sortAssetsForPm(
+        filterAssetsByCategoryTab(assets, tab.id, buildings, allRooms, areas)
+      );
       for (const a of sorted) {
         if (!seen.has(a.id)) {
           seen.add(a.id);
@@ -186,7 +197,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
       }
     }
     return list;
-  }, [assets, orderedSelectedTabs]);
+  }, [assets, orderedSelectedTabs, buildings, allRooms, areas]);
 
   const areaSummaryLabel = useMemo(() => {
     if (isAllAreasSelected) return 'Semua Area';
@@ -229,7 +240,7 @@ export const ScheduleExportModal: React.FC<ScheduleExportModalProps> = ({
 
   const buildCategorySections = (): PmExportCategorySection[] =>
     orderedSelectedTabs.map((tab) => {
-      const tabAssets = filterAssetsByCategoryTab(assets, tab.id);
+      const tabAssets = filterAssetsByCategoryTab(assets, tab.id, buildings, allRooms, areas);
       return {
         categoryId: tab.id,
         categoryLabel: tab.label,

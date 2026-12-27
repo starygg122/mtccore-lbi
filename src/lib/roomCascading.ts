@@ -3,7 +3,7 @@ import type {
   MasterBuildingRecord,
   MasterRoomRecord,
 } from '../hooks/useActivityFr43Queries';
-import type { AssetGedungArea } from '../hooks/useMasterDatabaseQueries';
+import type { AssetGedungArea, AssetLokasi } from '../hooks/useMasterDatabaseQueries';
 import {
   deriveBuildingShortCode,
   getBuildingShortCode,
@@ -364,4 +364,139 @@ export function syncEqpCodeSegments(
   }
 
   return parts.join('/');
+}
+
+/**
+ * 4 Grup Utama PM yang valid (100% dinamis dari Master Mesin: Gedung LBI 1/2 + Divisi).
+ */
+export const PM_CANONICAL_GROUPS: ReadonlyArray<{
+  id: AssetLokasi;
+  label: string;
+  group: 'Mesin' | 'Fac & Util';
+}> = [
+  { id: 'Mesin LBI 1', label: 'Mesin LBI 1', group: 'Mesin' },
+  { id: 'Mesin LBI 2', label: 'Mesin LBI 2', group: 'Mesin' },
+  { id: 'Fac & Utl LBI 1', label: 'Fac & Util LBI 1', group: 'Fac & Util' },
+  { id: 'Fac & Utl LBI 2', label: 'Fac & Util LBI 2', group: 'Fac & Util' },
+];
+
+/**
+ * Format label tampilan grup PM agar konsisten (`Fac & Utl LBI 1` -> `Fac & Util LBI 1`).
+ */
+export function formatPmGroupDisplayLabel(groupId: string | null | undefined): string {
+  const clean = (groupId || '').trim();
+  const found = PM_CANONICAL_GROUPS.find((g) => g.id === clean);
+  return found ? found.label : clean || '—';
+}
+
+/**
+ * Tentukan fasilitas induk (`LBI 1` vs `LBI 2`) secara deterministik dari data Master Gedung.
+ * Gedung ber-`facility_group = 'Non-Gedung'` tanpa kata `LBI 2` masuk ke cakupan `LBI 1`
+ * sehingga tidak pernah ada gedung aktif yang terbuang dari 4 grup utama.
+ */
+export function resolveBuildingFacility(
+  building:
+    | Pick<MasterBuildingRecord, 'building_name' | 'facility_group' | 'kode_singkat'>
+    | null
+    | undefined
+): 'LBI 1' | 'LBI 2' {
+  if (!building) return 'LBI 1';
+  const name = (building.building_name || '').trim().toLowerCase();
+  const shortCode = (building.kode_singkat || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '');
+  if (
+    building.facility_group === 'LBI 2' ||
+    /lbi\s*2/.test(name) ||
+    name.includes('mandu') ||
+    name.includes('seaweed') ||
+    shortCode.startsWith('LBI2')
+  ) {
+    return 'LBI 2';
+  }
+  return 'LBI 1';
+}
+
+/**
+ * Resolusi 100% dinamis Grup PM sebuah Aset/Mesin ke tepat 1 dari 4 grup utama:
+ * - `Mesin LBI 1`
+ * - `Mesin LBI 2`
+ * - `Fac & Utl LBI 1`
+ * - `Fac & Utl LBI 2`
+ *
+ * Selalu mengikuti data terbaru Master Mesin (`building_id` -> Master Gedung `LBI 1`/`LBI 2`
+ * dan `divisi`: `Mesin Produksi` vs `Facility`/`Utility`). Tidak pernah memaksa grup
+ * `Ruang Kompresor`.
+ */
+export function resolveAssetPmGroup(
+  asset: AssetLocationLike,
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
+): AssetLokasi {
+  let facility: 'LBI 1' | 'LBI 2' | null = null;
+
+  if (buildings.length > 0) {
+    const bldgId = resolveAssetBuildingId(asset, buildings, rooms, areas);
+    if (bldgId) {
+      const matched = buildings.find((b) => b.id === bldgId);
+      if (matched) {
+        facility = resolveBuildingFacility(matched);
+      }
+    }
+  }
+
+  if (!facility) {
+    const fac = (asset.facility || '').trim().toUpperCase();
+    const gdg = (asset.gedung_area || '').trim().toLowerCase();
+    const lok = (asset.lokasi || '').trim().toLowerCase();
+    const bCode = (asset.building_code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '');
+
+    if (
+      fac === 'LBI 2' ||
+      /lbi\s*2/.test(gdg) ||
+      gdg.includes('mandu') ||
+      gdg.includes('seaweed') ||
+      /lbi\s*2/.test(lok) ||
+      bCode.startsWith('LBI2')
+    ) {
+      facility = 'LBI 2';
+    } else {
+      facility = 'LBI 1';
+    }
+  }
+
+  const div = (asset.divisi || '').trim().toLowerCase();
+  const isFacUtil =
+    div === 'facility' ||
+    div === 'utility' ||
+    (!div && /fac|utl|util/i.test(asset.lokasi || ''));
+
+  if (isFacUtil) {
+    return facility === 'LBI 2' ? 'Fac & Utl LBI 2' : 'Fac & Utl LBI 1';
+  }
+  return facility === 'LBI 2' ? 'Mesin LBI 2' : 'Mesin LBI 1';
+}
+
+/**
+ * Cek apakah sebuah Gedung dari Master Gedung relevan dengan Grup PM aktif
+ * (`Mesin LBI 1` / `Fac & Utl LBI 1` -> gedung-gedung LBI 1;
+ *  `Mesin LBI 2` / `Fac & Utl LBI 2` -> gedung-gedung LBI 2).
+ */
+export function doesBuildingBelongToPmGroup(
+  building:
+    | Pick<MasterBuildingRecord, 'building_name' | 'facility_group' | 'kode_singkat'>
+    | null
+    | undefined,
+  pmGroupId: string
+): boolean {
+  if (!building) return false;
+  const norm = (pmGroupId || '').trim().toLowerCase();
+  if (!norm || norm === 'all') return true;
+  const targetFacility: 'LBI 1' | 'LBI 2' = /lbi\s*2/.test(norm) ? 'LBI 2' : 'LBI 1';
+  return resolveBuildingFacility(building) === targetFacility;
 }

@@ -1,12 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
+import type { AssetLokasi, MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   useMasterAreas,
   useMasterBuildings,
   useMasterRooms,
 } from '../../hooks/useActivityFr43Queries';
 import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
-import { doesAssetBelongToBuilding } from '../../lib/roomCascading';
+import {
+  PM_CANONICAL_GROUPS,
+  doesAssetBelongToBuilding,
+  doesBuildingBelongToPmGroup,
+  formatPmGroupDisplayLabel,
+  resolveAssetPmGroup,
+} from '../../lib/roomCascading';
 import {
   normalizePmFrequencyLabel,
   useDeletePmChecklistTemplate,
@@ -98,6 +104,14 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   const setPhotoPolicy = useSetPmPhotoPolicy();
   const togglePmItems = useTogglePmItemsEnabled();
 
+  const { data: buildings = [] } = useMasterBuildings();
+  const { data: allRooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const activeBuildings = useMemo(
+    () => buildings.filter((b) => b.is_active !== false),
+    [buildings]
+  );
+
   // Build unified machine catalogue (Master Assets + any unlinked legacy mesin_kunci groups)
   const machineGroups = useMemo<MachineGroupOption[]>(() => {
     const activeAssets = assets.filter((a) => a.status !== 'Disposed');
@@ -105,7 +119,8 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
     const matchedTemplateIds = new Set<string>();
 
     for (const a of activeAssets) {
-      const canonicalKey = buildCanonicalMesinKunci(a.lokasi, a.asset_name);
+      const dynamicLokasi = resolveAssetPmGroup(a, buildings, allRooms, areas);
+      const canonicalKey = buildCanonicalMesinKunci(dynamicLokasi, a.asset_name);
       const matchingTpls = templates.filter(
         (t) =>
           t.is_active &&
@@ -113,7 +128,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
             assetId: a.id,
             assetCode: a.asset_code,
             machineName: a.asset_name,
-            lokasi: a.lokasi,
+            lokasi: dynamicLokasi,
             mesinKunci: canonicalKey,
           })
       );
@@ -123,7 +138,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         (p) =>
           p.is_active &&
           (p.asset_id === a.id ||
-            (p.lokasi.trim().toLowerCase() === a.lokasi.trim().toLowerCase() &&
+            (p.lokasi.trim().toLowerCase() === dynamicLokasi.trim().toLowerCase() &&
               p.mesin.trim().toLowerCase() === a.asset_name.trim().toLowerCase()))
       );
       const freqSet = new Set<PmFrequency>(
@@ -136,7 +151,7 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
         asset: a,
         machineName: a.asset_name,
         assetCode: a.asset_code,
-        lokasi: a.lokasi,
+        lokasi: dynamicLokasi,
         mesinKunci: canonicalKey,
         totalItems: matchingTpls.length,
         pmItemsEnabled: Boolean(a.pm_items_enabled),
@@ -208,6 +223,9 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
     assets,
     plans,
     templates,
+    buildings,
+    allRooms,
+    areas,
     initialAssetId,
     initialMesinKunci,
     initialMachineName,
@@ -234,23 +252,24 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   }, [machineGroups, initialAssetId, initialMesinKunci, initialMachineName]);
 
   const [machineSearch, setMachineSearch] = useState('');
+  const [groupFilterId, setGroupFilterId] = useState<'all' | AssetLokasi>('all');
   const [buildingFilterId, setBuildingFilterId] = useState<string>('all');
   const [onlyWithChecklist, setOnlyWithChecklist] = useState(false);
 
-  const { data: buildings = [] } = useMasterBuildings();
-  const { data: allRooms = [] } = useMasterRooms();
-  const { data: areas = [] } = useMasterAreas();
-  const activeBuildings = useMemo(
-    () => buildings.filter((b) => b.is_active !== false),
-    [buildings]
+  const relevantBuildings = useMemo(
+    () =>
+      groupFilterId === 'all'
+        ? activeBuildings
+        : activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, groupFilterId)),
+    [activeBuildings, groupFilterId]
   );
   const effectiveBuildingFilterId = useMemo(() => {
     if (buildingFilterId === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === buildingFilterId)) {
+    if (buildings.length > 0 && !relevantBuildings.some((b) => b.id === buildingFilterId)) {
       return 'all';
     }
     return buildingFilterId;
-  }, [buildingFilterId, buildings.length, activeBuildings]);
+  }, [buildingFilterId, buildings.length, relevantBuildings]);
   const [selectedGroupKeyState, setSelectedGroupKeyState] = useState<string | null>(null);
   const [selectedFreqState, setSelectedFreqState] = useState<PmFrequency | null>(() =>
     initialFrekuensi ? normalizePmFrequencyLabel(initialFrekuensi) : null
@@ -338,6 +357,9 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
   const filteredMachines = useMemo(() => {
     const q = machineSearch.trim().toLowerCase();
     return machineGroups.filter((g) => {
+      if (groupFilterId !== 'all' && g.lokasi !== groupFilterId) {
+        return false;
+      }
       if (effectiveBuildingFilterId !== 'all') {
         const target = g.asset || { lokasi: g.lokasi };
         if (!doesAssetBelongToBuilding(target, effectiveBuildingFilterId, buildings, allRooms, areas)) {
@@ -349,11 +371,14 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
       return (
         g.machineName.toLowerCase().includes(q) ||
         g.assetCode.toLowerCase().includes(q) ||
+        (g.asset?.room_code || '').toLowerCase().includes(q) ||
+        (g.asset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
         g.lokasi.toLowerCase().includes(q) ||
+        formatPmGroupDisplayLabel(g.lokasi).toLowerCase().includes(q) ||
         g.mesinKunci.toLowerCase().includes(q)
       );
     });
-  }, [machineGroups, effectiveBuildingFilterId, buildings, allRooms, areas, onlyWithChecklist, machineSearch]);
+  }, [machineGroups, groupFilterId, effectiveBuildingFilterId, buildings, allRooms, areas, onlyWithChecklist, machineSearch]);
 
   // Modal Tambah / Edit Item
   const [formOpen, setFormOpen] = useState(false);
@@ -686,16 +711,37 @@ export const PmMasterChecklistManager: React.FC<PmMasterChecklistManagerProps> =
               <InstantSearchInput
                 value={machineSearch}
                 onChange={setMachineSearch}
-                placeholder="Cari nama mesin atau kode aset..."
+                placeholder="Cari nama mesin, kode aset, atau RMXX..."
                 className="w-full"
               />
+              <SearchableSelect
+                value={groupFilterId}
+                onChange={(val) => {
+                  const nextG = (val || 'all') as 'all' | AssetLokasi;
+                  setGroupFilterId(nextG);
+                  if (buildingFilterId !== 'all' && nextG !== 'all') {
+                    const currB = activeBuildings.find((b) => b.id === buildingFilterId);
+                    if (!currB || !doesBuildingBelongToPmGroup(currB, nextG)) {
+                      setBuildingFilterId('all');
+                    }
+                  }
+                }}
+                className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
+              >
+                <option value="all">Semua Grup PM (4)</option>
+                {PM_CANONICAL_GROUPS.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </SearchableSelect>
               <SearchableSelect
                 value={effectiveBuildingFilterId}
                 onChange={(val) => setBuildingFilterId(val || 'all')}
                 className="luxury-input w-full px-3 py-1.5 rounded-xl text-xs"
               >
-                <option value="all">Semua Gedung</option>
-                {activeBuildings.map((b) => (
+                <option value="all">Semua Gedung ({relevantBuildings.length})</option>
+                {relevantBuildings.map((b) => (
                   <option key={b.id} value={b.id}>
                     {formatBuildingDropdownLabel(b)}
                   </option>

@@ -66,9 +66,12 @@ import {
   deriveAssetGedungAreaFromBuilding,
   doesAssetBelongToBuilding,
   doesAssetBelongToRoom,
+  doesBuildingBelongToPmGroup,
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
+  formatPmGroupDisplayLabel,
   resolveAssetBuildingId,
+  resolveAssetPmGroup,
   syncEqpCodeSegments,
 } from '../../lib/roomCascading';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
@@ -421,14 +424,26 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     [assets]
   );
 
-  // Jaga agar filter Gedung & Ruangan tidak terjebak pada ID gedung/ruangan yang baru saja dinonaktifkan/dihapus di tab lain
+  const toolbarRelevantBuildings = useMemo(() => {
+    if (
+      secView === 'Mesin LBI 1' ||
+      secView === 'Mesin LBI 2' ||
+      secView === 'Fac & Utl LBI 1' ||
+      secView === 'Fac & Utl LBI 2'
+    ) {
+      return activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, secView));
+    }
+    return activeBuildings;
+  }, [activeBuildings, secView]);
+
+  // Jaga agar filter Gedung & Ruangan tidak terjebak pada ID gedung/ruangan yang baru saja dinonaktifkan/dihapus atau beda grup
   const effectiveFilterBuildingId = useMemo(() => {
     if (filterBuildingId === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === filterBuildingId)) {
+    if (buildings.length > 0 && !toolbarRelevantBuildings.some((b) => b.id === filterBuildingId)) {
       return 'all';
     }
     return filterBuildingId;
-  }, [filterBuildingId, buildings.length, activeBuildings]);
+  }, [filterBuildingId, buildings.length, toolbarRelevantBuildings]);
 
   // Filter Ruangan (RMXX) pada toolbar Master Equipment: ketat per Gedung terpilih + Natural Sort
   const filterRoomOptions = useMemo(() => {
@@ -499,10 +514,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       'Fac & Utl LBI 2': 0,
     };
     assets.forEach((a) => {
-      if (map[a.lokasi] !== undefined) map[a.lokasi] += 1;
+      const grp = resolveAssetPmGroup(a, buildings, rooms, areas);
+      if (map[grp] !== undefined) map[grp] += 1;
     });
     return map;
-  }, [assets]);
+  }, [assets, buildings, rooms, areas]);
 
   const newReportCount = useMemo(
     () => issueReports.filter((r) => r.status === 'Baru').length,
@@ -573,7 +589,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         secView !== 'all' &&
         secView !== 'qr_reports' &&
         secView !== 'qr_logs' &&
-        a.lokasi !== secView
+        resolveAssetPmGroup(a, buildings, rooms, areas) !== secView
       ) {
         return false;
       }
@@ -880,6 +896,19 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       return;
     }
 
+    const derivedPmGroup = resolveAssetPmGroup(
+      {
+        building_id: finalBuildingId,
+        building_code: finalBuildingCode,
+        gedung_area: formState.gedung_area,
+        divisi: formState.divisi,
+        lokasi: formState.lokasi,
+      },
+      buildings,
+      rooms,
+      areas
+    );
+
     try {
       await saveAsset.mutateAsync({
         asset: {
@@ -898,7 +927,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           asset_name: formState.asset_name.trim(),
           divisi: formState.divisi,
           gedung_area: formState.gedung_area,
-          lokasi: formState.lokasi,
+          lokasi: derivedPmGroup,
           area_proses: formState.area_proses.trim(),
           status: formState.status,
           ikut_pm: formState.ikut_pm,
@@ -1416,7 +1445,23 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           title="Master Aset"
           items={secItems}
           activeItemId={secView}
-          onSelect={(id) => setSecView(id as AssetSecView)}
+          onSelect={(id) => {
+            const nextSec = id as AssetSecView;
+            setSecView(nextSec);
+            if (
+              filterBuildingId !== 'all' &&
+              (nextSec === 'Mesin LBI 1' ||
+                nextSec === 'Mesin LBI 2' ||
+                nextSec === 'Fac & Utl LBI 1' ||
+                nextSec === 'Fac & Utl LBI 2')
+            ) {
+              const currB = activeBuildings.find((b) => b.id === filterBuildingId);
+              if (!currB || !doesBuildingBelongToPmGroup(currB, nextSec)) {
+                setFilterBuildingId('all');
+                setFilterRoomId('all');
+              }
+            }
+          }}
           collapsed={secCollapsed}
           onToggleCollapse={() => setSecCollapsed((p) => !p)}
         />
@@ -1544,8 +1589,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     }}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
-                    <option value="all">Semua Gedung</option>
-                    {activeBuildings.map((b) => (
+                    <option value="all">Semua Gedung ({toolbarRelevantBuildings.length})</option>
+                    {toolbarRelevantBuildings.map((b) => (
                       <option key={b.id} value={b.id}>
                         {formatBuildingDropdownLabel(b)}
                       </option>
@@ -2470,23 +2515,25 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-[#475569] dark:text-slate-400 block mb-1">
-                        Kategori Lokasi Tetap
-                      </label>
-                      <SearchableSelect
-                        disabled={!canEdit}
-                        value={formState.lokasi}
-                        onChange={(val) => {
-                          setFormState((s) => ({ ...s, lokasi: val as AssetLokasi }));
-                          setFormDirty(true);
-                        }}
-                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-semibold"
-                      >
-                        <option value="Mesin LBI 1">Mesin LBI 1</option>
-                        <option value="Mesin LBI 2">Mesin LBI 2</option>
-                        <option value="Fac & Utl LBI 1">Fac &amp; Utl LBI 1</option>
-                        <option value="Fac & Utl LBI 2">Fac &amp; Utl LBI 2</option>
-                      </SearchableSelect>
+                      <AutoCodeField
+                        label="Grup PM (Otomatis dari Gedung & Divisi)"
+                        value={formatPmGroupDisplayLabel(
+                          resolveAssetPmGroup(
+                            {
+                              building_id: effectiveFormBuildingId || null,
+                              building_code: effectiveFormBuildingCode,
+                              gedung_area: formState.gedung_area,
+                              divisi: formState.divisi,
+                              lokasi: formState.lokasi,
+                            },
+                            buildings,
+                            rooms,
+                            areas
+                          )
+                        )}
+                        leadingIcon="layers"
+                        badgeText="Otomatis"
+                      />
                     </div>
                   </div>
 

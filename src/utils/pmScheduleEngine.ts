@@ -1,4 +1,10 @@
 import type { MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
+import type {
+  MasterAreaRecord,
+  MasterBuildingRecord,
+  MasterRoomRecord,
+} from '../hooks/useActivityFr43Queries';
+import { PM_CANONICAL_GROUPS, resolveAssetPmGroup } from '../lib/roomCascading';
 import {
   formatPmHistoryTechnicians,
   type PmHistoryRecord,
@@ -503,66 +509,45 @@ function normKey(s?: string | null): string {
     .replace(/\s+/g, ' ');
 }
 
-export function isCompressorAsset(asset: MasterAssetFull): boolean {
-  const haystack = [
-    asset.area_proses,
-    asset.area_zone,
-    asset.master_rooms?.room_name,
-    asset.asset_name,
-    asset.category,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
-  return /kompresor|compresor|compressor/.test(haystack);
-}
-
-export function buildPmCategoryTabs(assets: MasterAssetFull[]): PmCategoryTabDef[] {
+export function buildPmCategoryTabs(
+  assets: MasterAssetFull[],
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
+): PmCategoryTabDef[] {
   const activeAssets = assets.filter((a) => a.status !== 'Disposed');
+  const counts: Record<string, number> = {
+    'Mesin LBI 1': 0,
+    'Mesin LBI 2': 0,
+    'Fac & Utl LBI 1': 0,
+    'Fac & Utl LBI 2': 0,
+  };
 
-  const mesinLbi1 = activeAssets.filter((a) => a.lokasi === 'Mesin LBI 1');
-  const mesinLbi2 = activeAssets.filter((a) => a.lokasi === 'Mesin LBI 2');
-  const facLbi1 = activeAssets.filter((a) => a.lokasi === 'Fac & Utl LBI 1');
-  const facLbi2 = activeAssets.filter((a) => a.lokasi === 'Fac & Utl LBI 2');
-  const kompresor = activeAssets.filter((a) => isCompressorAsset(a));
-
-  const tabs: PmCategoryTabDef[] = [
-    { id: 'Mesin LBI 1', label: 'Mesin LBI 1', group: 'Mesin', count: mesinLbi1.length },
-    { id: 'Mesin LBI 2', label: 'Mesin LBI 2', group: 'Mesin', count: mesinLbi2.length },
-    { id: 'Ruang Kompresor', label: 'Ruang Kompresor', group: 'Fac & Util', count: kompresor.length },
-    { id: 'Fac & Utl LBI 1', label: 'Fac & Util LBI 1', group: 'Fac & Util', count: facLbi1.length },
-    { id: 'Fac & Utl LBI 2', label: 'Fac & Util LBI 2', group: 'Fac & Util', count: facLbi2.length },
-  ];
-
-  // Tambahkan lokasi kustom lainnya secara otomatis jika ada di Master Aset
-  const known = new Set(['Mesin LBI 1', 'Mesin LBI 2', 'Fac & Utl LBI 1', 'Fac & Utl LBI 2']);
-  const extraMap = new Map<string, number>();
   for (const a of activeAssets) {
-    if (a.lokasi && !known.has(a.lokasi)) {
-      extraMap.set(a.lokasi, (extraMap.get(a.lokasi) || 0) + 1);
-    }
-  }
-  for (const [lok, count] of extraMap.entries()) {
-    tabs.push({
-      id: lok,
-      label: lok,
-      group: /mesin/i.test(lok) ? 'Mesin' : 'Fac & Util',
-      count,
-    });
+    const groupId = resolveAssetPmGroup(a, buildings, rooms, areas);
+    counts[groupId] = (counts[groupId] || 0) + 1;
   }
 
-  return tabs;
+  return PM_CANONICAL_GROUPS.map((g) => ({
+    id: g.id,
+    label: g.label,
+    group: g.group,
+    count: counts[g.id] || 0,
+  }));
 }
 
 export function filterAssetsByCategoryTab(
   assets: MasterAssetFull[],
-  tabId: string
+  tabId: string,
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
 ): MasterAssetFull[] {
   const activeAssets = assets.filter((a) => a.status !== 'Disposed');
-  if (tabId === 'Ruang Kompresor') {
-    return activeAssets.filter((a) => isCompressorAsset(a));
-  }
-  return activeAssets.filter((a) => a.lokasi === tabId);
+  if (!tabId || tabId === 'all') return activeAssets;
+  return activeAssets.filter(
+    (a) => resolveAssetPmGroup(a, buildings, rooms, areas) === tabId
+  );
 }
 
 export function getAssetSortOrder(asset: MasterAssetFull, fallbackIndex: number): number {

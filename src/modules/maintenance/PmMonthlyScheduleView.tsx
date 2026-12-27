@@ -30,8 +30,11 @@ import {
 import {
   doesAssetBelongToBuilding,
   doesAssetBelongToRoom,
+  doesBuildingBelongToPmGroup,
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
+  formatPmGroupDisplayLabel,
+  resolveAssetPmGroup,
 } from '../../lib/roomCascading';
 import {
   MONTH_NAMES_ID,
@@ -327,13 +330,40 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     [buildings]
   );
 
+  // 4 Grup PM utama 100% dinamis dari Master Mesin (Gedung LBI 1/2 + Divisi, tanpa Ruang Kompresor)
+  const categoryTabs = useMemo(
+    () => buildPmCategoryTabs(assets, buildings, allRooms, areas),
+    [assets, buildings, allRooms, areas]
+  );
+
+  const activeTabId = useMemo(() => {
+    if (categoryTabs.length === 0) return selectedTabId;
+    return categoryTabs.some((t) => t.id === selectedTabId)
+      ? selectedTabId
+      : categoryTabs[0].id;
+  }, [categoryTabs, selectedTabId]);
+
+  const activeCategoryTab = useMemo(
+    () => categoryTabs.find((t) => t.id === activeTabId) || categoryTabs[0],
+    [categoryTabs, activeTabId]
+  );
+
+  // Daftar gedung yang relevan dengan Grup PM aktif (LBI 1 vs LBI 2)
+  const groupRelevantBuildings = useMemo(
+    () => activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, activeTabId)),
+    [activeBuildings, activeTabId]
+  );
+
   const effectiveFilterBuildingId = useMemo(() => {
     if (filterBuildingId === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === filterBuildingId)) {
+    if (
+      buildings.length > 0 &&
+      !groupRelevantBuildings.some((b) => b.id === filterBuildingId)
+    ) {
       return 'all';
     }
     return filterBuildingId;
-  }, [filterBuildingId, buildings.length, activeBuildings]);
+  }, [filterBuildingId, buildings.length, groupRelevantBuildings]);
 
   const filterRoomOptions = useMemo(() => {
     if (effectiveFilterBuildingId === 'all') return [];
@@ -744,21 +774,6 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     onDirtyChange?.(reorderMode && reorderDirty);
   }, [reorderMode, reorderDirty, onDirtyChange]);
 
-  // Category & Building tabs auto-synced from master_assets
-  const categoryTabs = useMemo(() => buildPmCategoryTabs(assets), [assets]);
-
-  const activeTabId = useMemo(() => {
-    if (categoryTabs.length === 0) return selectedTabId;
-    return categoryTabs.some((t) => t.id === selectedTabId)
-      ? selectedTabId
-      : categoryTabs[0].id;
-  }, [categoryTabs, selectedTabId]);
-
-  const activeCategoryTab = useMemo(
-    () => categoryTabs.find((t) => t.id === activeTabId) || categoryTabs[0],
-    [categoryTabs, activeTabId]
-  );
-
   // Full dataset calculation for selected year + Tanggal Acuan
   const dataset = useMemo(
     () =>
@@ -773,22 +788,37 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     [assets, plans, mergedHistories, revisions, selectedYear, refDateIso]
   );
 
-  // Assets in active tab (atau lintas seluruh aset aktif saat filter Gedung/Ruangan spesifik dipilih)
+  // Level 1 (Grup PM): seluruh mesin aktif pada grup PM aktif dari semua gedung dalam lingkupnya
+  const level1TabAssets = useMemo(
+    () => filterAssetsByCategoryTab(assets, activeTabId, buildings, allRooms, areas),
+    [assets, activeTabId, buildings, allRooms, areas]
+  );
+
+  // Level 2 (Gedung) & Level 3 (Ruangan): irisan ketat (AND) di dalam Level 1 — tidak pernah meng-override grup aktif
   const categoryAssets = useMemo(() => {
-    if (effectiveFilterBuildingId !== 'all') {
-      const activeOnly = assets.filter((a) => a.status !== 'Disposed');
-      return activeOnly.filter((a) => {
-        if (!doesAssetBelongToBuilding(a, effectiveFilterBuildingId, buildings, allRooms, areas)) {
-          return false;
-        }
-        if (effectiveFilterRoomId !== 'all') {
-          return doesAssetBelongToRoom(a, effectiveFilterRoomId, buildings, allRooms, areas);
-        }
-        return true;
-      });
-    }
-    return filterAssetsByCategoryTab(assets, activeTabId);
-  }, [assets, activeTabId, effectiveFilterBuildingId, effectiveFilterRoomId, buildings, allRooms, areas]);
+    return level1TabAssets.filter((a) => {
+      if (
+        effectiveFilterBuildingId !== 'all' &&
+        !doesAssetBelongToBuilding(a, effectiveFilterBuildingId, buildings, allRooms, areas)
+      ) {
+        return false;
+      }
+      if (
+        effectiveFilterRoomId !== 'all' &&
+        !doesAssetBelongToRoom(a, effectiveFilterRoomId, buildings, allRooms, areas)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    level1TabAssets,
+    effectiveFilterBuildingId,
+    effectiveFilterRoomId,
+    buildings,
+    allRooms,
+    areas,
+  ]);
 
   // Build monthly matrix
   const fullMatrix = useMemo(
@@ -933,6 +963,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
       }
 
       if (!q) return true;
+      const dynamicGroup = resolveAssetPmGroup(r.asset, buildings, allRooms, areas);
       return (
         r.asset.asset_name.toLowerCase().includes(q) ||
         r.asset.asset_code.toLowerCase().includes(q) ||
@@ -941,7 +972,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
         (r.asset.master_rooms?.room_name || '').toLowerCase().includes(q) ||
         (r.asset.category || '').toLowerCase().includes(q) ||
         (r.asset.divisi || '').toLowerCase().includes(q) ||
-        (r.asset.lokasi || '').toLowerCase().includes(q) ||
+        dynamicGroup.toLowerCase().includes(q) ||
+        formatPmGroupDisplayLabel(dynamicGroup).toLowerCase().includes(q) ||
         r.roomDisplay.toLowerCase().includes(q) ||
         r.areaDisplay.toLowerCase().includes(q)
       );
@@ -954,6 +986,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     quickFilter,
     todayWibDayInMonth,
     thisWeekDaysInMonth,
+    buildings,
+    allRooms,
+    areas,
   ]);
 
   // Pagination slice
@@ -1859,7 +1894,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
           machineId: row.asset.id,
           machineName: row.asset.asset_name,
           assetCode: row.asset.asset_code,
-          lokasi: row.asset.lokasi,
+          lokasi: resolveAssetPmGroup(row.asset, buildings, allRooms, areas),
           planId: primaryPlan?.planRecordId ?? null,
           targetDate: cell.iso,
           frekuensi: primaryPlan?.frekuensi ?? ('Bulanan' as PmFrequency),
@@ -1871,7 +1906,16 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
       // Untuk sel selesai (D / PD) atau role read-only: buka Detail Tanggal & Realisasi
       setCellDetail({ row, cell });
     },
-    [reorderMode, canOperate, draftsByMachineId, serverDraftByCellMap, launchChecklistDrawer]
+    [
+      reorderMode,
+      canOperate,
+      draftsByMachineId,
+      serverDraftByCellMap,
+      launchChecklistDrawer,
+      buildings,
+      allRooms,
+      areas,
+    ]
   );
 
   // ============================================================================
@@ -1881,16 +1925,18 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
   const handleEnterReorderMode = useCallback(() => {
     if (!canManage) return;
     setDragModeEnabled(false);
-    const sortedIds = sortAssetsForPm(categoryAssets).map((a) => a.id);
+    const sortedIds = sortAssetsForPm(level1TabAssets).map((a) => a.id);
     setDraftOrderIds(sortedIds);
     setSelectedRowIds({});
     setReorderDirty(false);
+    setFilterBuildingId('all');
+    setFilterRoomId('all');
     setSearchQuery('');
     setQuickFilter('all');
     setMoveTargetAssetId(sortedIds[0] || '');
     setReorderFeedback(null);
     setReorderMode(true);
-  }, [canManage, categoryAssets]);
+  }, [canManage, level1TabAssets]);
 
   const handleExitReorderMode = useCallback(
     (force = false) => {
@@ -1927,6 +1973,13 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
       setReorderDirty(false);
     }
     setSelectedTabId(nextTabId);
+    if (filterBuildingId !== 'all') {
+      const currentBldg = activeBuildings.find((b) => b.id === filterBuildingId);
+      if (!currentBldg || !doesBuildingBelongToPmGroup(currentBldg, nextTabId)) {
+        setFilterBuildingId('all');
+        setFilterRoomId('all');
+      }
+    }
     setCurrentPage(1);
   };
 
@@ -2427,7 +2480,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
               <>
                 <SearchableSelect
                   aria-label="Filter Gedung"
-                  title="Filter Gedung (Master Gedung)"
+                  title="Filter Gedung (relevan dengan Grup PM aktif)"
                   value={effectiveFilterBuildingId}
                   onChange={(val) => {
                     const nextId = val || 'all';
@@ -2447,8 +2500,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                   }}
                   className="luxury-input px-2 py-1 rounded-lg text-[11px] max-w-[210px]"
                 >
-                  <option value="all">Semua Gedung</option>
-                  {activeBuildings.map((b) => (
+                  <option value="all">
+                    Semua Gedung ({groupRelevantBuildings.length})
+                  </option>
+                  {groupRelevantBuildings.map((b) => (
                     <option key={b.id} value={b.id}>
                       {formatBuildingDropdownLabel(b)}
                     </option>
@@ -3991,7 +4046,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
             machineId: card.asset.id,
             machineName: card.asset.asset_name,
             assetCode: card.asset.asset_code,
-            lokasi: card.asset.lokasi,
+            lokasi: resolveAssetPmGroup(card.asset, buildings, allRooms, areas),
             planId: card.nextPlan?.planRecordId ?? firstProg?.plan.id ?? null,
             targetDate: card.nextPlan?.finalDateIso ?? refDateIso,
             frekuensi: card.nextPlan?.frekuensi ?? firstProg?.effectiveFreq ?? 'Bulanan',

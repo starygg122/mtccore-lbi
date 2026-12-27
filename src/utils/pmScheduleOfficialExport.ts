@@ -93,7 +93,7 @@ export function deriveOfficialScheduleKop(
     };
   }
 
-  const hasLbi1 = low.includes('lbi 1') || low.includes('kompresor');
+  const hasLbi1 = low.includes('lbi 1');
   const hasLbi2 = low.includes('lbi 2') || low.includes('mandu') || low.includes('seaweed');
   const isMultiLabel = raw.includes(',') || raw.includes('+');
 
@@ -112,9 +112,6 @@ export function deriveOfficialScheduleKop(
 
   if (isMultiLabel) {
     areaTitle = raw.toUpperCase();
-  } else if (low.includes('kompresor')) {
-    buildingTitle = 'LBI 1';
-    areaTitle = 'RUANG KOMPRESOR';
   } else if (low.includes('fac') || low.includes('util') || low.includes('utl')) {
     areaTitle = 'FACILITY & UTILITY';
   } else if (low.includes('mesin')) {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
+import type { AssetLokasi, MasterAssetFull } from '../../hooks/useMasterDatabaseQueries';
 import {
   useMasterAreas,
   useMasterBuildings,
@@ -7,9 +7,13 @@ import {
 } from '../../hooks/useActivityFr43Queries';
 import { formatBuildingDropdownLabel } from '../../lib/masterAutoNumber';
 import {
+  PM_CANONICAL_GROUPS,
   deriveAssetGedungAreaFromBuilding,
   doesAssetBelongToBuilding,
+  doesBuildingBelongToPmGroup,
+  formatPmGroupDisplayLabel,
   resolveAssetBuildingId,
+  resolveAssetPmGroup,
 } from '../../lib/roomCascading';
 import {
   formatPmHistoryTechnicians,
@@ -146,6 +150,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 
   // --- Sub-tab 1: Daftar Plan PM (Instant Search by Nama Mesin, Frekuensi, PIC/Shift) ---
   const [planSearch, setPlanSearch] = useState('');
+  const [planGroupFilter, setPlanGroupFilter] = useState<'all' | AssetLokasi>('all');
   const [planFreqFilter, setPlanFreqFilter] = useState<'all' | PmFrequency>('all');
   const [planBuildingFilter, setPlanBuildingFilter] = useState<string>('all');
   const [planStatusFilter, setPlanStatusFilter] = useState<'active' | 'paused' | 'all'>('active');
@@ -158,13 +163,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     () => buildings.filter((b) => b.is_active !== false),
     [buildings]
   );
+  const planRelevantBuildings = useMemo(
+    () =>
+      planGroupFilter === 'all'
+        ? activeBuildings
+        : activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, planGroupFilter)),
+    [activeBuildings, planGroupFilter]
+  );
   const effectivePlanBuildingFilter = useMemo(() => {
     if (planBuildingFilter === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === planBuildingFilter)) {
+    if (buildings.length > 0 && !planRelevantBuildings.some((b) => b.id === planBuildingFilter)) {
       return 'all';
     }
     return planBuildingFilter;
-  }, [planBuildingFilter, buildings.length, activeBuildings]);
+  }, [planBuildingFilter, buildings.length, planRelevantBuildings]);
   const [deleteConfirmState, setDeleteConfirmState] = useState<{
     target: PmPlanDeleteTarget;
     closeEditModal: boolean;
@@ -213,14 +225,22 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
 
   // --- Sub-tab 2: Cetak QR A4 (Instant Search by Nama Mesin / Kode Aset + Multi-Select) ---
   const [qrSearch, setQrSearch] = useState('');
+  const [qrGroupFilter, setQrGroupFilter] = useState<'all' | AssetLokasi>('all');
   const [qrBuildingFilter, setQrBuildingFilter] = useState<string>('all');
+  const qrRelevantBuildings = useMemo(
+    () =>
+      qrGroupFilter === 'all'
+        ? activeBuildings
+        : activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, qrGroupFilter)),
+    [activeBuildings, qrGroupFilter]
+  );
   const effectiveQrBuildingFilter = useMemo(() => {
     if (qrBuildingFilter === 'all') return 'all';
-    if (buildings.length > 0 && !activeBuildings.some((b) => b.id === qrBuildingFilter)) {
+    if (buildings.length > 0 && !qrRelevantBuildings.some((b) => b.id === qrBuildingFilter)) {
       return 'all';
     }
     return qrBuildingFilter;
-  }, [qrBuildingFilter, buildings.length, activeBuildings]);
+  }, [qrBuildingFilter, buildings.length, qrRelevantBuildings]);
   const [selectedQrPlanIds, setSelectedQrPlanIds] = useState<Record<string, boolean>>({});
   const [qrPrintModalOpen, setQrPrintModalOpen] = useState(false);
   const [planFormBuildingId, setPlanFormBuildingId] = useState<string>('');
@@ -275,7 +295,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         const effFreq = resolveEffectiveFrequency(p.frekuensi, p.catatan);
         const pmItemsEnabled = asset ? Boolean(asset.pm_items_enabled) : Boolean(p.pm_items_enabled);
         const displayName = asset?.asset_name || p.mesin;
-        const displayLokasi = asset?.lokasi || p.lokasi;
+        const displayLokasi = asset
+          ? resolveAssetPmGroup(asset, buildings, allRooms, areas)
+          : resolveAssetPmGroup({ lokasi: p.lokasi }, buildings, allRooms, areas);
         const templateCount = templates.filter(
           (t) =>
             t.is_active &&
@@ -297,7 +319,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           shiftText: picInfo?.shiftLabel || '',
         };
       });
-  }, [plans, assetMatcher, latestPicByAssetId, latestPicByKey, templates]);
+  }, [plans, assetMatcher, latestPicByAssetId, latestPicByKey, templates, buildings, allRooms, areas]);
 
   const enrichedPlans = useMemo(
     () => allEnrichedPlans.filter((item) => item.plan.is_active),
@@ -432,12 +454,13 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     }
   };
 
-  // Filtered & Sorted Daftar Plan (Instant Search + Natural Sort Up/Down)
+  // Filtered & Sorted Daftar Plan (Strict 4-Level AND + Instant Search + Natural Sort Up/Down)
   const filteredPlans = useMemo(() => {
     const q = planSearch.trim().toLowerCase();
     const list = allEnrichedPlans.filter((item) => {
       if (planStatusFilter === 'active' && !item.plan.is_active) return false;
       if (planStatusFilter === 'paused' && item.plan.is_active) return false;
+      if (planGroupFilter !== 'all' && item.plan.lokasi !== planGroupFilter) return false;
       if (effectivePlanBuildingFilter !== 'all') {
         const targetObj = item.asset || { lokasi: item.plan.lokasi };
         if (!doesAssetBelongToBuilding(targetObj, effectivePlanBuildingFilter, buildings, allRooms, areas)) {
@@ -453,6 +476,11 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       return (
         item.plan.mesin.toLowerCase().includes(q) ||
         item.assetCode.toLowerCase().includes(q) ||
+        (item.asset?.room_code || '').toLowerCase().includes(q) ||
+        (item.asset?.master_rooms?.room_code || '').toLowerCase().includes(q) ||
+        (item.asset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
+        item.plan.lokasi.toLowerCase().includes(q) ||
+        formatPmGroupDisplayLabel(item.plan.lokasi).toLowerCase().includes(q) ||
         item.effFreq.toLowerCase().includes(q) ||
         item.plan.frekuensi.toLowerCase().includes(q) ||
         item.picText.toLowerCase().includes(q) ||
@@ -502,12 +530,13 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
       return naturalCompare(a.plan.mesin, b.plan.mesin);
     });
-  }, [allEnrichedPlans, planStatusFilter, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
+  }, [allEnrichedPlans, planStatusFilter, planGroupFilter, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
-  // Filtered QR A4 candidates (Instant Search: Nama Mesin atau Kode Aset)
+  // Filtered QR A4 candidates (Strict AND: Grup PM -> Gedung -> Search)
   const filteredQrItems = useMemo(() => {
     const q = qrSearch.trim().toLowerCase();
     return enrichedPlans.filter((item) => {
+      if (qrGroupFilter !== 'all' && item.plan.lokasi !== qrGroupFilter) return false;
       if (effectiveQrBuildingFilter !== 'all') {
         const targetObj = item.asset || { lokasi: item.plan.lokasi };
         if (!doesAssetBelongToBuilding(targetObj, effectiveQrBuildingFilter, buildings, allRooms, areas)) {
@@ -519,10 +548,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
         item.plan.mesin.toLowerCase().includes(q) ||
         item.assetCode.toLowerCase().includes(q) ||
         (item.asset?.asset_name || '').toLowerCase().includes(q) ||
+        (item.asset?.room_code || '').toLowerCase().includes(q) ||
+        (item.asset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
         item.plan.plan_code.toLowerCase().includes(q)
       );
     });
-  }, [enrichedPlans, effectiveQrBuildingFilter, buildings, allRooms, areas, qrSearch]);
+  }, [enrichedPlans, qrGroupFilter, effectiveQrBuildingFilter, buildings, allRooms, areas, qrSearch]);
 
   const selectedQrPlans = useMemo(() => {
     const picked = enrichedPlans.filter((item) => selectedQrPlanIds[item.plan.id]).map((i) => i.plan);
@@ -633,12 +664,33 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   ))}
                 </SearchableSelect>
                 <SearchableSelect
+                  value={planGroupFilter}
+                  onChange={(val) => {
+                    const nextG = (val || 'all') as 'all' | AssetLokasi;
+                    setPlanGroupFilter(nextG);
+                    if (planBuildingFilter !== 'all' && nextG !== 'all') {
+                      const currB = activeBuildings.find((b) => b.id === planBuildingFilter);
+                      if (!currB || !doesBuildingBelongToPmGroup(currB, nextG)) {
+                        setPlanBuildingFilter('all');
+                      }
+                    }
+                  }}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[155px]"
+                >
+                  <option value="all">Semua Grup PM (4)</option>
+                  {PM_CANONICAL_GROUPS.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
+                </SearchableSelect>
+                <SearchableSelect
                   value={effectivePlanBuildingFilter}
                   onChange={(val) => setPlanBuildingFilter(val || 'all')}
                   className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
                 >
-                  <option value="all">Semua Gedung</option>
-                  {activeBuildings.map((b) => (
+                  <option value="all">Semua Gedung ({planRelevantBuildings.length})</option>
+                  {planRelevantBuildings.map((b) => (
                     <option key={b.id} value={b.id}>
                       {formatBuildingDropdownLabel(b)}
                     </option>
@@ -913,7 +965,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                           <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{plan.mesin}</p>
                           <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{assetCode}</p>
                         </td>
-                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400 whitespace-nowrap">{plan.lokasi}</td>
+                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400 whitespace-nowrap">
+                          {formatPmGroupDisplayLabel(plan.lokasi)}
+                        </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           <PmFrequencyBadge frekuensi={effFreq} showShortCode />
                         </td>
@@ -955,7 +1009,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                     machineId: asset?.id || plan.asset_id || plan.mesin,
                                     machineName: asset?.asset_name || plan.mesin,
                                     assetCode: asset?.asset_code || plan.plan_code,
-                                    lokasi: asset?.lokasi || plan.lokasi,
+                                    lokasi: plan.lokasi,
                                     planId: plan.id,
                                     frekuensi: effFreq,
                                   })
@@ -973,7 +1027,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                     setChecklistFocus({
                                       assetId: asset?.id || plan.asset_id || null,
                                       machineName: asset?.asset_name || plan.mesin,
-                                      lokasi: asset?.lokasi || plan.lokasi,
+                                      lokasi: plan.lokasi,
                                       frekuensi: effFreq,
                                       nonce: Date.now(),
                                     });
@@ -1112,12 +1166,33 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                   className="w-full sm:w-80"
                 />
                 <SearchableSelect
+                  value={qrGroupFilter}
+                  onChange={(val) => {
+                    const nextG = (val || 'all') as 'all' | AssetLokasi;
+                    setQrGroupFilter(nextG);
+                    if (qrBuildingFilter !== 'all' && nextG !== 'all') {
+                      const currB = activeBuildings.find((b) => b.id === qrBuildingFilter);
+                      if (!currB || !doesBuildingBelongToPmGroup(currB, nextG)) {
+                        setQrBuildingFilter('all');
+                      }
+                    }
+                  }}
+                  className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[155px]"
+                >
+                  <option value="all">Semua Grup PM (4)</option>
+                  {PM_CANONICAL_GROUPS.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.label}
+                    </option>
+                  ))}
+                </SearchableSelect>
+                <SearchableSelect
                   value={effectiveQrBuildingFilter}
                   onChange={(val) => setQrBuildingFilter(val || 'all')}
                   className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
                 >
-                  <option value="all">Semua Gedung</option>
-                  {activeBuildings.map((b) => (
+                  <option value="all">Semua Gedung ({qrRelevantBuildings.length})</option>
+                  {qrRelevantBuildings.map((b) => (
                     <option key={b.id} value={b.id}>
                       {formatBuildingDropdownLabel(b)}
                     </option>
@@ -1199,7 +1274,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                           {plan.mesin}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {plan.lokasi} · {plan.plan_code} · {plan.hari_pelaksanaan || 'Bebas'}
+                          {formatPmGroupDisplayLabel(plan.lokasi)} · {plan.plan_code} · {plan.hari_pelaksanaan || 'Bebas'}
                         </p>
                       </div>
                     </label>
@@ -1342,7 +1417,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                     ...s,
                     asset_id: a.id,
                     mesin: a.asset_name,
-                    lokasi: a.lokasi,
+                    lokasi: resolveAssetPmGroup(a, buildings, allRooms, areas),
                   }));
                   setPlanFormBuildingId(resolveAssetBuildingId(a, buildings, allRooms, areas));
                 } else {
