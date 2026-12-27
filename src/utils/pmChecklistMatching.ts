@@ -104,6 +104,7 @@ export function resolveEffectiveSchedulePhotoPolicy(params: {
     const matchingPlans = params.allPlans.filter(
       (p) =>
         p.is_active &&
+        p.is_deleted !== true &&
         (p.asset_id === params.asset!.id ||
           (p.lokasi.trim().toLowerCase() === params.asset!.lokasi.trim().toLowerCase() &&
             p.mesin.trim().toLowerCase() === params.asset!.asset_name.trim().toLowerCase())) &&

@@ -4,7 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useTabStore } from '../../stores/useTabStore';
-import { SearchableSelect } from '../../components/ui/SearchableSelect';
+import {
+  SearchableSelect,
+  type SearchableSelectOption,
+} from '../../components/ui/SearchableSelect';
+import { buildAssetOption } from '../../lib/selectOptionBuilders';
+import {
+  PM_FREQUENCY_LIST,
+  PM_FREQUENCY_SORT_ORDER,
+  type PmCanonicalFrequency,
+} from '../../constants/pmFrequencies';
 import {
   shiftCodeToNumber,
   shiftNumberToCode,
@@ -19,17 +28,25 @@ import {
   OFFLINE_SUBMIT_SAFE_MESSAGE,
 } from '../../hooks/useNetworkStatus';
 import { verifyTechnicianSecurityBeforeSave } from '../../hooks/useSecurityGuard';
-import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import {
+  useMasterAssetsWithSpecs,
+  type MasterAssetFull,
+} from '../../hooks/useMasterDatabaseQueries';
 import {
   normalizePmFrequencyLabel,
   usePmChecklistTemplates,
+  usePmHistories,
+  usePmHistoriesByYear,
   usePmPlans,
+  usePmScheduleRevisions,
   useSetPmPhotoPolicy,
   useShiftActiveSessionPicIds,
   useSubmitPmExecution,
   useTogglePmItemsEnabled,
   type PmChecklistAnswer,
   type PmFrequency,
+  type PmHistoryRecord,
+  type PmPlanRecord,
 } from '../../hooks/useMaintenanceQueries';
 import {
   clampTimeToShiftRange,
@@ -49,7 +66,12 @@ import {
 } from '../../utils/pmChecklistMatching';
 import { processAndUploadPmChecklistPhoto } from '../../utils/pmPhotoProcessor';
 import type { PmExecutionReportPayload } from '../../utils/pmExecutionReportPdf';
-import { formatShortDateId } from '../../utils/pmScheduleEngine';
+import {
+  computePmDataset,
+  formatShortDateId,
+  parseIsoToDn,
+  weekdayOfDn,
+} from '../../utils/pmScheduleEngine';
 import { useTabScroll } from '../../components/layout/tabScrollContext';
 import { CustomTimePicker } from '../../components/ui/CustomTimePicker';
 import {
@@ -76,7 +98,68 @@ import { FormSkeleton } from '../../components/ui/Skeleton';
 import { PmMasterChecklistManager } from './PmMasterChecklistManager';
 import { PmExecutionReportPanel } from './PmExecutionReportModal';
 import { PmCopyChecklistModal } from './PmCopyChecklistModal';
+import { PmAssetPlanEditorModal } from './PmAssetPlanEditorModal';
 import { PmItemsToggleSwitch } from '../../components/maintenance/PmItemsToggleSwitch';
+
+interface ActiveMachinePlanGroup {
+  frequency: PmCanonicalFrequency;
+  plans: PmPlanRecord[];
+  primaryPlan: PmPlanRecord;
+  isDoneInPeriod: boolean;
+  doneDateIso: string | null;
+  templateCount: number;
+}
+
+function isPlanActiveAndNotDeleted(p: PmPlanRecord): boolean {
+  return p.is_active === true && p.is_deleted !== true;
+}
+
+function doesPlanBelongToMachine(
+  plan: PmPlanRecord,
+  asset: MasterAssetFull | null,
+  machineName: string,
+  lokasi: string
+): boolean {
+  if (asset) {
+    if (plan.asset_id) return plan.asset_id === asset.id;
+    return (
+      plan.lokasi.trim().toLowerCase() === asset.lokasi.trim().toLowerCase() &&
+      plan.mesin.trim().toLowerCase() === asset.asset_name.trim().toLowerCase()
+    );
+  }
+  const cleanName = machineName.trim().toLowerCase();
+  if (!cleanName) return false;
+  const cleanLok = lokasi.trim().toLowerCase();
+  return (
+    plan.mesin.trim().toLowerCase() === cleanName &&
+    (!cleanLok || plan.lokasi.trim().toLowerCase() === cleanLok)
+  );
+}
+
+function doesHistoryBelongToMachine(
+  h: PmHistoryRecord,
+  asset: MasterAssetFull | null,
+  machineName: string,
+  lokasi: string
+): boolean {
+  if (h.status === 'DRAFT') return false;
+  if (asset) {
+    if (h.asset_id) return h.asset_id === asset.id;
+    return (
+      h.lokasi.trim().toLowerCase() === asset.lokasi.trim().toLowerCase() &&
+      h.mesin.trim().toLowerCase() === asset.asset_name.trim().toLowerCase()
+    );
+  }
+  const cleanName = machineName.trim().toLowerCase();
+  if (!cleanName) return false;
+  const cleanLok = lokasi.trim().toLowerCase();
+  return (
+    h.mesin.trim().toLowerCase() === cleanName &&
+    (!cleanLok || h.lokasi.trim().toLowerCase() === cleanLok)
+  );
+}
+
+const VALID_PM_FREQ_SET = new Set<string>(PM_FREQUENCY_LIST);
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -172,6 +255,8 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const qc = useQueryClient();
   const tabScroll = useTabScroll();
   const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingAssetCardId = useTabStore((s) => s.setPendingAssetCardId);
   const canOperate = isOperationalRole(currentUser?.role);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
 
@@ -193,76 +278,14 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const { data: assets = [], isLoading: loadingAssets } = useMasterAssetsWithSpecs();
   const { data: plans = [], isLoading: loadingPlans } = usePmPlans();
   const { data: templates = [], isLoading: loadingTemplates } = usePmChecklistTemplates();
+  const { data: recentHistories = [] } = usePmHistories();
+  const { data: revisions = [] } = usePmScheduleRevisions();
   const submitPm = useSubmitPmExecution();
   const setPhotoPolicy = useSetPmPhotoPolicy();
   const togglePmItems = useTogglePmItemsEnabled();
 
   const machineIdKey = String(machineId || '').trim().toLowerCase();
-
-  const resolvedAsset = useMemo(() => {
-    if (!machineIdKey || machineIdKey === 'manual') return null;
-    return (
-      assets.find((a) => a.id.toLowerCase() === machineIdKey) ||
-      assets.find((a) => a.asset_code.toLowerCase() === machineIdKey) ||
-      assets.find((a) => a.asset_name.toLowerCase() === machineIdKey) ||
-      null
-    );
-  }, [assets, machineIdKey]);
-
-  const resolvedPlan = useMemo(() => {
-    if (planId) {
-      const exact = plans.find((p) => p.id === planId);
-      if (exact) return exact;
-    }
-    if (!resolvedAsset) return null;
-    if (frekuensi) {
-      const normF = normalizePmFrequencyLabel(frekuensi);
-      const byFreq = plans.find(
-        (p) =>
-          p.is_active &&
-          (p.asset_id === resolvedAsset.id ||
-            (p.lokasi.toLowerCase() === resolvedAsset.lokasi.toLowerCase() &&
-              p.mesin.toLowerCase() === resolvedAsset.asset_name.toLowerCase())) &&
-          normalizePmFrequencyLabel(p.frekuensi, p.catatan) === normF
-      );
-      if (byFreq) return byFreq;
-    }
-    return (
-      plans.find(
-        (p) =>
-          p.is_active &&
-          (p.asset_id === resolvedAsset.id ||
-            (p.lokasi.toLowerCase() === resolvedAsset.lokasi.toLowerCase() &&
-              p.mesin.toLowerCase() === resolvedAsset.asset_name.toLowerCase()))
-      ) || null
-    );
-  }, [plans, planId, resolvedAsset, frekuensi]);
-
-  const defaultMesin = useMemo(
-    () =>
-      resolvedAsset?.asset_name ||
-      machineName ||
-      resolvedPlan?.mesin ||
-      (machineId && machineId !== 'manual' ? machineId : ''),
-    [resolvedAsset, machineName, resolvedPlan, machineId]
-  );
-
-  const defaultLokasi = useMemo(
-    () => resolvedAsset?.lokasi || lokasi || resolvedPlan?.lokasi || 'Mesin LBI 1',
-    [resolvedAsset, lokasi, resolvedPlan]
-  );
-
-  const defaultFreq = useMemo<PmFrequency>(() => {
-    if (frekuensi) return normalizePmFrequencyLabel(frekuensi);
-    if (resolvedPlan) {
-      return normalizePmFrequencyLabel(resolvedPlan.frekuensi, resolvedPlan.catatan);
-    }
-    return 'Bulanan';
-  }, [frekuensi, resolvedPlan]);
-
-  const defaultDate = targetDate || operationalDate || wibDate;
-
-  // Form Overrides
+  const [selectedAssetIdOverride, setSelectedAssetIdOverride] = useState<string | null>(null);
   const [mesinOverride, setMesinOverride] = useState<string | null>(null);
   const [lokasiOverride, setLokasiOverride] = useState<string | null>(null);
   const [freqOverride, setFreqOverride] = useState<PmFrequency | null>(null);
@@ -272,18 +295,343 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     Record<string, Partial<PmChecklistAnswer>>
   >({});
 
+  const initialAsset = useMemo(() => {
+    if (machineIdKey && machineIdKey !== 'manual') {
+      const matched =
+        assets.find((a) => a.id.toLowerCase() === machineIdKey) ||
+        assets.find((a) => a.asset_code.toLowerCase() === machineIdKey) ||
+        assets.find((a) => a.asset_name.toLowerCase() === machineIdKey) ||
+        null;
+      if (matched) return matched;
+    }
+    if (planId) {
+      const planMatch = plans.find((p) => p.id === planId);
+      if (planMatch?.asset_id) {
+        return assets.find((a) => a.id === planMatch.asset_id) || null;
+      }
+    }
+    return null;
+  }, [assets, plans, machineIdKey, planId]);
+
+  const isMachineLockedByContext = Boolean(initialAsset);
+
+  // Aset efektif (mendukung mode ganti mesin secara dinamis)
+  const resolvedAsset = useMemo(() => {
+    if (selectedAssetIdOverride) {
+      return assets.find((a) => a.id === selectedAssetIdOverride) || null;
+    }
+    if (initialAsset) return initialAsset;
+    const typed = (mesinOverride ?? machineName ?? '').trim().toLowerCase();
+    if (!typed) return null;
+    return (
+      assets.find((a) => a.status !== 'Disposed' && a.asset_name.trim().toLowerCase() === typed) ||
+      assets.find((a) => a.status !== 'Disposed' && a.asset_code.trim().toLowerCase() === typed) ||
+      null
+    );
+  }, [selectedAssetIdOverride, initialAsset, assets, mesinOverride, machineName]);
+
+  const defaultMesin = useMemo(
+    () =>
+      resolvedAsset?.asset_name ||
+      machineName ||
+      (machineId && machineId !== 'manual' ? machineId : ''),
+    [resolvedAsset, machineName, machineId]
+  );
+
+  const defaultLokasi = useMemo(
+    () => resolvedAsset?.lokasi || lokasi || 'Mesin LBI 1',
+    [resolvedAsset, lokasi]
+  );
+
   const execMesin = mesinOverride ?? defaultMesin;
   const execLokasi = lokasiOverride ?? defaultLokasi;
-  const execFreq = freqOverride ?? defaultFreq;
+  const defaultDate = targetDate || operationalDate || wibDate;
 
-  // Status Toggle Item Checklist PM khusus untuk mesin yang sedang dibuka (default OFF = Mode Cepat)
+  // Tanggal acuan untuk cek status "Sudah Done" pada periode/tanggal terkait
+  const referenceScheduleIso = targetDate || dateOverride || defaultDate;
+  const referenceScheduleYear = Number(referenceScheduleIso.slice(0, 4)) || 2026;
+  const referenceScheduleMonth = Number(referenceScheduleIso.slice(5, 7)) || 12;
+  const { data: yearHistories = [] } = usePmHistoriesByYear(referenceScheduleYear);
+
+  const mergedHistories = useMemo(() => {
+    const map = new Map<string, PmHistoryRecord>();
+    for (const h of recentHistories) map.set(h.id, h);
+    for (const h of yearHistories) map.set(h.id, h);
+    return Array.from(map.values());
+  }, [recentHistories, yearHistories]);
+
+  // Daftar seluruh Plan PM AKTIF (tidak dihapus & tidak dinonaktifkan) milik mesin terpilih
+  const activeMachinePlans = useMemo(() => {
+    return plans.filter(
+      (p) =>
+        isPlanActiveAndNotDeleted(p) &&
+        doesPlanBelongToMachine(p, resolvedAsset, execMesin, execLokasi)
+    );
+  }, [plans, resolvedAsset, execMesin, execLokasi]);
+
+  // Kelompokkan Plan PM aktif berdasarkan frekuensi kanonik + evaluasi status "Sudah Done" di periode terkait
+  const activePlanGroups = useMemo<ActiveMachinePlanGroup[]>(() => {
+    if (activeMachinePlans.length === 0) return [];
+
+    const byFreq = new Map<PmCanonicalFrequency, PmPlanRecord[]>();
+    for (const p of activeMachinePlans) {
+      const freq = normalizePmFrequencyLabel(p.frekuensi, p.catatan);
+      const list = byFreq.get(freq) || [];
+      list.push(p);
+      byFreq.set(freq, list);
+    }
+
+    const refIso = referenceScheduleIso;
+    const refMonth = refIso.slice(0, 7);
+    const refDn = parseIsoToDn(refIso);
+    const refWeekStartDn = refDn !== null ? refDn - (weekdayOfDn(refDn) - 1) : null;
+    const refWeekEndDn = refWeekStartDn !== null ? refWeekStartDn + 6 : null;
+
+    // Hitung status Done dari engine jadwal PM khusus 1 mesin (konsisten dengan Jadwal Bulanan & Outstanding)
+    const generatedRowsForAsset =
+      resolvedAsset !== null
+        ? computePmDataset({
+            assets: [resolvedAsset],
+            plans: activeMachinePlans,
+            histories: mergedHistories,
+            revisions,
+            year: referenceScheduleYear,
+            refDateIso: refIso,
+          }).generatedRowsByAssetId.get(resolvedAsset.id) || []
+        : [];
+
+    const machineHistories = mergedHistories.filter((h) =>
+      doesHistoryBelongToMachine(h, resolvedAsset, execMesin, execLokasi)
+    );
+
+    const groups: ActiveMachinePlanGroup[] = [];
+    for (const [freq, groupPlans] of byFreq.entries()) {
+      const primaryPlan =
+        (planId ? groupPlans.find((p) => p.id === planId) : undefined) || groupPlans[0];
+
+      // 1) Evaluasi status "Sudah Done" dari GeneratedPmPlanRow
+      const freqRows = generatedRowsForAsset.filter((r) => r.frekuensi === freq);
+      let isDoneInPeriod = false;
+      let doneDateIso: string | null = null;
+
+      const exactDayRows = freqRows.filter((r) => r.finalDateIso === refIso);
+      if (exactDayRows.length > 0) {
+        if (exactDayRows.every((r) => r.isDone)) {
+          isDoneInPeriod = true;
+          doneDateIso = exactDayRows[0].actualDateIso || refIso;
+        }
+      } else if (freq === 'Harian') {
+        const sameDayHist = machineHistories.find(
+          (h) => normalizePmFrequencyLabel(h.frekuensi, h.catatan) === freq && h.tanggal === refIso
+        );
+        if (sameDayHist) {
+          isDoneInPeriod = true;
+          doneDateIso = sameDayHist.tanggal;
+        }
+      } else if (freq === 'Mingguan' || freq === '2 Mingguan') {
+        const weekRows =
+          refWeekStartDn !== null && refWeekEndDn !== null
+            ? freqRows.filter(
+                (r) => r.finalDateDn >= refWeekStartDn && r.finalDateDn <= refWeekEndDn
+              )
+            : [];
+        if (weekRows.length > 0 && weekRows.every((r) => r.isDone)) {
+          isDoneInPeriod = true;
+          doneDateIso = weekRows[0].actualDateIso || weekRows[0].finalDateIso;
+        } else if (refWeekStartDn !== null && refWeekEndDn !== null) {
+          const weekHist = machineHistories.find((h) => {
+            if (normalizePmFrequencyLabel(h.frekuensi, h.catatan) !== freq) return false;
+            const hDn = parseIsoToDn(h.tanggal);
+            return hDn !== null && hDn >= refWeekStartDn && hDn <= refWeekEndDn;
+          });
+          if (weekHist) {
+            isDoneInPeriod = true;
+            doneDateIso = weekHist.tanggal;
+          }
+        }
+      } else {
+        const monthRows = freqRows.filter((r) => r.finalDateIso.slice(0, 7) === refMonth);
+        if (monthRows.length > 0 && monthRows.every((r) => r.isDone)) {
+          isDoneInPeriod = true;
+          doneDateIso = monthRows[0].actualDateIso || monthRows[0].finalDateIso;
+        } else {
+          const monthHist = machineHistories.find(
+            (h) =>
+              normalizePmFrequencyLabel(h.frekuensi, h.catatan) === freq &&
+              String(h.tanggal || '').slice(0, 7) === refMonth
+          );
+          if (monthHist) {
+            isDoneInPeriod = true;
+            doneDateIso = monthHist.tanggal;
+          }
+        }
+      }
+
+      const templateCount = filterChecklistTemplatesForSchedule(templates, {
+        assetId: resolvedAsset?.id || null,
+        assetCode: resolvedAsset?.asset_code || assetCode || null,
+        machineName: execMesin,
+        lokasi: execLokasi,
+        planCode: primaryPlan.plan_code || null,
+        frekuensi: freq,
+      }).length;
+
+      groups.push({
+        frequency: freq,
+        plans: groupPlans,
+        primaryPlan,
+        isDoneInPeriod,
+        doneDateIso,
+        templateCount,
+      });
+    }
+
+    groups.sort(
+      (a, b) =>
+        (PM_FREQUENCY_SORT_ORDER[a.frequency] ?? 99) -
+        (PM_FREQUENCY_SORT_ORDER[b.frequency] ?? 99)
+    );
+
+    return groups;
+  }, [
+    activeMachinePlans,
+    referenceScheduleIso,
+    referenceScheduleYear,
+    resolvedAsset,
+    mergedHistories,
+    revisions,
+    execMesin,
+    execLokasi,
+    planId,
+    templates,
+    assetCode,
+  ]);
+
+  // Mode dinamis Field Frekuensi Jadwal PM:
+  // - 'single' (Kondisi A): tepat 1 plan aktif -> auto-select & kunci statis non-interaktif
+  // - 'multi'  (Kondisi B): >= 2 plan aktif -> dropdown terbatas hanya plan aktif mesin tanpa tombol clear
+  // - 'none'   (Kondisi C): 0 plan aktif -> badge peringatan; Admin boleh fallback / Edit Plan PM, Teknisi diblokir
+  const frequencyMode: 'single' | 'multi' | 'none' =
+    activePlanGroups.length === 1
+      ? 'single'
+      : activePlanGroups.length >= 2
+        ? 'multi'
+        : 'none';
+
+  const propNormalizedFreq = useMemo<PmCanonicalFrequency | null>(() => {
+    if (frekuensi) return normalizePmFrequencyLabel(frekuensi);
+    if (planId) {
+      const exact = plans.find((p) => p.id === planId && isPlanActiveAndNotDeleted(p));
+      if (exact) return normalizePmFrequencyLabel(exact.frekuensi, exact.catatan);
+    }
+    return null;
+  }, [frekuensi, planId, plans]);
+
+  const execFreq = useMemo<PmFrequency | ''>(() => {
+    // Kondisi A: 1 plan aktif -> selalu auto-select frekuensi tunggal tersebut
+    if (frequencyMode === 'single') {
+      return activePlanGroups[0].frequency;
+    }
+
+    // Kondisi B: >= 2 plan aktif -> hanya boleh memilih dari daftar aktif mesin
+    if (frequencyMode === 'multi') {
+      if (freqOverride && activePlanGroups.some((g) => g.frequency === freqOverride)) {
+        return freqOverride;
+      }
+      // Pre-select otomatis dari jadwal yang diklik di Jadwal Bulanan / Outstanding PM
+      if (
+        !selectedAssetIdOverride &&
+        propNormalizedFreq &&
+        activePlanGroups.some((g) => g.frequency === propNormalizedFreq)
+      ) {
+        return propNormalizedFreq;
+      }
+      // Jika tidak ada pre-select / ganti mesin: prioritaskan yang belum Done
+      const firstNotDone = activePlanGroups.find((g) => !g.isDoneInPeriod);
+      return (firstNotDone || activePlanGroups[0]).frequency;
+    }
+
+    // Kondisi C: 0 plan aktif
+    if (!isAdminLevel) {
+      return '';
+    }
+    if (freqOverride && VALID_PM_FREQ_SET.has(freqOverride)) {
+      return freqOverride;
+    }
+    return propNormalizedFreq || 'Bulanan';
+  }, [
+    frequencyMode,
+    activePlanGroups,
+    freqOverride,
+    selectedAssetIdOverride,
+    propNormalizedFreq,
+    isAdminLevel,
+  ]);
+
+  const activeFrequencyGroup = useMemo(
+    () => (execFreq ? activePlanGroups.find((g) => g.frequency === execFreq) || null : null),
+    [activePlanGroups, execFreq]
+  );
+
+  // Plan PM efektif yang SELALU sinkron 0ms dengan mesin + frekuensi yang sedang dipilih
+  const resolvedPlan = activeFrequencyGroup?.primaryPlan ?? null;
+
+  // Frekuensi fallback aman untuk query/template internal saat Teknisi membuka mesin 0 plan
+  const effectiveFreqForDisplay: PmFrequency = (execFreq || 'Bulanan') as PmFrequency;
+
+  // Status Toggle Item Checklist PM mengikuti Plan PM frekuensi aktif (fallback ke Master Mesin)
   const isPmItemsEnabled = useMemo(() => {
+    if (resolvedPlan && typeof resolvedPlan.pm_items_enabled === 'boolean') {
+      return resolvedPlan.pm_items_enabled;
+    }
     if (resolvedAsset) return Boolean(resolvedAsset.pm_items_enabled);
-    if (resolvedPlan) return Boolean(resolvedPlan.pm_items_enabled);
     return false;
-  }, [resolvedAsset, resolvedPlan]);
+  }, [resolvedPlan, resolvedAsset]);
 
   const isQuickMode = !isPmItemsEnabled;
+  const isBlockedNoPlanForTech = !isAdminLevel && frequencyMode === 'none';
+
+  const selectableAssetOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      assets
+        .filter((a) => a.status !== 'Disposed')
+        .map((a) => buildAssetOption(a)),
+    [assets]
+  );
+
+  // Opsi dropdown khusus Kondisi B (>= 2 Plan PM aktif milik mesin) lengkap badge "Sudah Done"
+  const multiPlanFrequencyOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      activePlanGroups.map((grp) => {
+        const metaParts = [
+          grp.primaryPlan.hari_pelaksanaan && grp.primaryPlan.hari_pelaksanaan !== 'Bebas'
+            ? grp.primaryPlan.hari_pelaksanaan
+            : null,
+          grp.primaryPlan.wajib_foto !== false ? 'Wajib Foto ON' : 'Wajib Foto OFF',
+          grp.templateCount > 0 ? `${grp.templateCount} item` : null,
+        ].filter(Boolean);
+        return {
+          value: grp.frequency,
+          label: grp.frequency,
+          subLabel: metaParts.join(' · ') || undefined,
+          badge: grp.isDoneInPeriod
+            ? { text: 'Sudah Done', variant: 'success' as const }
+            : undefined,
+          searchKeywords: `${grp.frequency} ${grp.primaryPlan.plan_code || ''} ${grp.primaryPlan.hari_pelaksanaan || ''}`,
+        };
+      }),
+    [activePlanGroups]
+  );
+
+  // Opsi dropdown fallback khusus Admin pada Kondisi C (0 plan aktif)
+  const fallbackAdminFrequencyOptions = useMemo<SearchableSelectOption[]>(
+    () =>
+      STANDARD_PM_FREQUENCIES.map((f) => ({
+        value: f,
+        label: f,
+      })),
+    []
+  );
 
   // ============================================================================
   // LOGIKA SHIFT, TANGGAL, JAM & PIC SHIFT BERDASARKAN SERVER WIB + JAM SHIFT
@@ -550,10 +898,10 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       resolveEffectiveSchedulePhotoPolicy({
         asset: resolvedAsset,
         plan: resolvedPlan,
-        allPlans: plans,
-        frekuensi: execFreq,
+        allPlans: activeMachinePlans,
+        frekuensi: effectiveFreqForDisplay,
       }),
-    [resolvedAsset, resolvedPlan, plans, execFreq]
+    [resolvedAsset, resolvedPlan, activeMachinePlans, effectiveFreqForDisplay]
   );
 
   // Filter daftar item checklist HANYA sesuai Mesin/Aset & Frekuensi jadwal yang sedang dibuka
@@ -565,9 +913,9 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         machineName: execMesin,
         lokasi: execLokasi,
         planCode: resolvedPlan?.plan_code || null,
-        frekuensi: execFreq,
+        frekuensi: effectiveFreqForDisplay,
       }),
-    [templates, resolvedAsset, assetCode, execMesin, execLokasi, resolvedPlan, execFreq]
+    [templates, resolvedAsset, assetCode, execMesin, execLokasi, resolvedPlan, effectiveFreqForDisplay]
   );
 
   const baseChecklistItems = useMemo<PmChecklistAnswer[]>(() => {
@@ -589,14 +937,14 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         foto_url: '',
       }));
     }
-    return buildDefaultStandardChecklistAnswers(execFreq, photoPolicy.globalWajibFoto);
-  }, [matchedTemplates, execFreq, photoPolicy.globalWajibFoto]);
+    return buildDefaultStandardChecklistAnswers(effectiveFreqForDisplay, photoPolicy.globalWajibFoto);
+  }, [matchedTemplates, effectiveFreqForDisplay, photoPolicy.globalWajibFoto]);
 
   // Gabungkan master checklist sesuai frekuensi dengan isian user (tetap reaktif saat Admin ubah master)
   const answers = useMemo<PmChecklistAnswer[]>(() => {
     return baseChecklistItems.map((base, idx) => {
-      const itemKey = base.template_id || `${execFreq}:${base.kode}:${idx}`;
-      const legacyKodeKey = `${execFreq}:${base.kode}`;
+      const itemKey = base.template_id || `${effectiveFreqForDisplay}:${base.kode}:${idx}`;
+      const legacyKodeKey = `${effectiveFreqForDisplay}:${base.kode}`;
       const patch = userEditsByKey[itemKey] || userEditsByKey[legacyKodeKey] || userEditsByKey[base.kode];
       if (!patch) return base;
       const adaTemuan = patch.ada_temuan ?? base.ada_temuan ?? false;
@@ -611,13 +959,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         foto_url: patch.foto_url ?? base.foto_url,
       };
     });
-  }, [baseChecklistItems, userEditsByKey, execFreq]);
+  }, [baseChecklistItems, userEditsByKey, effectiveFreqForDisplay]);
 
   const patchItemByIndex = useCallback(
     (idx: number, updater: (current: PmChecklistAnswer) => Partial<PmChecklistAnswer>) => {
       const target = answers[idx];
       if (!target) return;
-      const itemKey = target.template_id || `${execFreq}:${target.kode}:${idx}`;
+      const itemKey = target.template_id || `${effectiveFreqForDisplay}:${target.kode}:${idx}`;
       const nextPatch = updater(target);
       setUserEditsByKey((prev) => ({
         ...prev,
@@ -627,7 +975,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         },
       }));
     },
-    [answers, execFreq]
+    [answers, effectiveFreqForDisplay]
   );
 
   const [formDirty, setFormDirty] = useState(false);
@@ -640,11 +988,28 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
   const [masterModalOpen, setMasterModalOpen] = useState(false);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [copyModalNonce, setCopyModalNonce] = useState(0);
+  const [planEditorOpen, setPlanEditorOpen] = useState(false);
 
   // Validation & Auto-Scroll Refs
   const [techSelectorError, setTechSelectorError] = useState<string | null>(null);
   const [validationAlert, setValidationAlert] = useState<string | null>(null);
   const [submittedAttempted, setSubmittedAttempted] = useState(false);
+
+  // Handler ganti mesin (pada mode pilih/ganti mesin): reset frekuensi & evaluasi ulang Plan PM aktif mesin baru
+  const handleSelectMachineAsset = useCallback(
+    (nextAssetId: string) => {
+      const target = assets.find((a) => a.id === nextAssetId) || null;
+      setSelectedAssetIdOverride(target ? target.id : null);
+      setMesinOverride(target ? target.asset_name : '');
+      setLokasiOverride(target ? target.lokasi : 'Mesin LBI 1');
+      setFreqOverride(null);
+      setUserEditsByKey({});
+      setSubmittedAttempted(false);
+      setValidationAlert(null);
+      setFormDirty(true);
+    },
+    [assets]
+  );
   const techSectionRef = useRef<HTMLDivElement | null>(null);
   const itemCardRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const cameraInputsRef = useRef<Record<number, HTMLInputElement | null>>({});
@@ -658,12 +1023,12 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
   // Unique local key per userId + schedule ID + frequency (IndexedDB backed)
   const localDraftStorageKey = useMemo(() => {
-    const idPart = resolvedPlan?.id || planId || resolvedAsset?.id || machineId || defaultMesin || 'adhoc';
+    const idPart = resolvedPlan?.id || resolvedAsset?.id || planId || machineId || defaultMesin || 'adhoc';
     const datePart = targetDate || defaultDate || 'today';
     return buildLocalDraftKey(
       currentUser?.id || currentUser?.username,
       'pm_checklist',
-      `${idPart}_${execFreq}_${datePart}`
+      `${idPart}_${effectiveFreqForDisplay}_${datePart}`
     );
   }, [
     currentUser?.id,
@@ -673,7 +1038,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     resolvedAsset?.id,
     machineId,
     defaultMesin,
-    execFreq,
+    effectiveFreqForDisplay,
     targetDate,
     defaultDate,
   ]);
@@ -858,7 +1223,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       try {
         const answersByKey: LocalStoragePmDraftV2['answersByKey'] = {};
         answers.forEach((ans, idx) => {
-          const key = ans.template_id || `${execFreq}:${ans.kode}:${idx}`;
+          const key = ans.template_id || `${effectiveFreqForDisplay}:${ans.kode}:${idx}`;
           answersByKey[key] = {
             status: ans.status,
             nilai: ans.nilai || '',
@@ -877,13 +1242,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             machineName: execMesin || defaultMesin || 'Mesin',
             assetCode: resolvedAsset?.asset_code || assetCode,
             lokasi: execLokasi,
-            planId: resolvedPlan?.id || planId || null,
+            planId: resolvedPlan?.id || null,
             targetDate: targetDate || execDate || defaultDate,
-            frekuensi: execFreq,
+            frekuensi: effectiveFreqForDisplay,
           },
           execMesin,
           execLokasi,
-          execFreq,
+          execFreq: effectiveFreqForDisplay,
           execDate,
           execTime,
           execShift: effectiveShift,
@@ -915,7 +1280,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     answers,
     execMesin,
     execLokasi,
-    execFreq,
+    effectiveFreqForDisplay,
     execDate,
     execTime,
     effectiveShift,
@@ -928,7 +1293,6 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
     machineId,
     defaultMesin,
     assetCode,
-    planId,
     targetDate,
     defaultDate,
   ]);
@@ -942,7 +1306,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
       const answersByKey: LocalStoragePmDraftV2['answersByKey'] = {};
       answers.forEach((ans, idx) => {
-        const key = ans.template_id || `${execFreq}:${ans.kode}:${idx}`;
+        const key = ans.template_id || `${effectiveFreqForDisplay}:${ans.kode}:${idx}`;
         answersByKey[key] = {
           status: ans.status,
           nilai: ans.nilai || '',
@@ -961,13 +1325,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           machineName: execMesin || defaultMesin || 'Mesin',
           assetCode: resolvedAsset?.asset_code || assetCode,
           lokasi: execLokasi,
-          planId: resolvedPlan?.id || planId || null,
+          planId: resolvedPlan?.id || null,
           targetDate: targetDate || execDate || defaultDate,
-          frekuensi: execFreq,
+          frekuensi: effectiveFreqForDisplay,
         },
         execMesin,
         execLokasi,
-        execFreq,
+        execFreq: effectiveFreqForDisplay,
         execDate,
         execTime,
         execShift: effectiveShift,
@@ -996,7 +1360,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       execCatatan,
       execDate,
       execTime,
-      execFreq,
+      effectiveFreqForDisplay,
       execLokasi,
       execMesin,
       effectiveShift,
@@ -1009,7 +1373,6 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
       machineId,
       defaultMesin,
       assetCode,
-      planId,
       targetDate,
       defaultDate,
     ]
@@ -1202,7 +1565,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         scope: 'single',
         enabled: nextEnabled,
         assetId: resolvedAsset?.id || resolvedPlan?.asset_id || null,
-        planId: resolvedPlan?.id || planId || null,
+        planId: resolvedPlan?.id || null,
         lokasi: execLokasi,
         mesin: execMesin,
       });
@@ -1235,20 +1598,20 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           wajib_foto: nextVal,
           plan_id: resolvedPlan?.id || null,
           asset_id: resolvedAsset?.id || null,
-          frekuensi: execFreq,
+          frekuensi: effectiveFreqForDisplay,
         });
       } else {
         await setPhotoPolicy.mutateAsync({
           scope: 'all_items',
           wajib_foto: nextVal,
           mesin_kunci: buildCanonicalMesinKunci(execLokasi, execMesin),
-          frekuensi: execFreq,
+          frekuensi: effectiveFreqForDisplay,
         });
       }
       showRealtimeToast(
         nextVal
-          ? `Aturan Wajib Foto Teknisi DIAKTIFKAN untuk jadwal ini.`
-          : `Aturan Wajib Foto Teknisi DIMATIKAN untuk jadwal ini.`,
+          ? `Aturan Wajib Foto Teknisi DIAKTIFKAN untuk jadwal ${effectiveFreqForDisplay} ini.`
+          : `Aturan Wajib Foto Teknisi DIMATIKAN untuk jadwal ${effectiveFreqForDisplay} ini.`,
         'info',
         3500
       );
@@ -1270,6 +1633,32 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
     if (!execMesin.trim()) {
       setValidationAlert('Nama Mesin / Aset wajib diisi.');
+      return;
+    }
+
+    if (isBlockedNoPlanForTech) {
+      const msg =
+        'Mesin ini belum memiliki Program Plan PM aktif. Hubungi Admin atau SPV untuk mengatur Plan PM terlebih dahulu.';
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'warning', 4500);
+      return;
+    }
+
+    if (!execFreq || !VALID_PM_FREQ_SET.has(execFreq)) {
+      const msg = 'Frekuensi Jadwal PM wajib diisi dengan frekuensi aktif yang valid.';
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'warning', 4000);
+      return;
+    }
+
+    if (
+      !isAdminLevel &&
+      activePlanGroups.length > 0 &&
+      !activePlanGroups.some((g) => g.frequency === execFreq)
+    ) {
+      const msg = `Frekuensi "${execFreq}" tidak terdaftar pada Program Plan PM aktif mesin ini.`;
+      setValidationAlert(msg);
+      showRealtimeToast(msg, 'danger', 4500);
       return;
     }
 
@@ -1354,7 +1743,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
         (machineId && UUID_REGEX.test(machineId) ? machineId : null);
 
       const res = await submitPm.mutateAsync({
-        plan_id: resolvedPlan?.id || planId || null,
+        plan_id: resolvedPlan?.id || null,
         asset_id: resolvedTargetAssetId,
         lokasi: execLokasi,
         mesin: execMesin.trim(),
@@ -1513,7 +1902,14 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     {resolvedAsset?.asset_code || assetCode}
                   </MonoCode>
                 )}
-                <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
+                {execFreq ? (
+                  <StatusBadge tone="gold" dot label={`Frekuensi: ${execFreq}`} />
+                ) : (
+                  <StatusBadge tone="waspada" dot label="Belum ada Plan PM aktif" />
+                )}
+                {activeFrequencyGroup?.isDoneInPeriod && (
+                  <StatusBadge tone="normal" dot label="Sudah Done" />
+                )}
                 {isQuickMode && (
                   <StatusBadge tone="info" dot label="Mode Cepat" />
                 )}
@@ -1582,7 +1978,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                     icon="settings-sliders"
                     className="px-3 py-1.5 text-xs"
                   >
-                    Atur Master Item ({execFreq})
+                    Atur Master Item ({effectiveFreqForDisplay})
                   </TactileButton>
 
                   <TactileButton
@@ -1659,41 +2055,165 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
                 Mesin / Aset *
               </label>
-              <input
-                type="text"
-                required
-                value={execMesin}
-                readOnly={Boolean(resolvedAsset)}
-                onChange={(e) => {
-                  setMesinOverride(e.target.value);
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              />
+              {isMachineLockedByContext ? (
+                <input
+                  type="text"
+                  required
+                  value={execMesin}
+                  readOnly
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs bg-slate-50/80 dark:bg-[#0f172a]/70"
+                />
+              ) : (
+                <SearchableSelect
+                  value={resolvedAsset?.id || ''}
+                  onChange={handleSelectMachineAsset}
+                  options={selectableAssetOptions}
+                  placeholder="Pilih Mesin / Equipment..."
+                  searchPlaceholder="Cari nama mesin, kode aset, atau ruangan..."
+                  recentKey="mesin"
+                  allowClear={false}
+                  required
+                  className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                />
+              )}
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400 mb-1">
-                Frekuensi Jadwal PM
-              </label>
-              <SearchableSelect
-                value={execFreq}
-                disabled={!isAdminLevel && Boolean(frekuensi || resolvedPlan)}
-                onChange={(val) => {
-                  const nextF = val as PmFrequency;
-                  setFreqOverride(nextF);
-                  setSubmittedAttempted(false);
-                  setValidationAlert(null);
-                  setFormDirty(true);
-                }}
-                className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
-              >
-                {STANDARD_PM_FREQUENCIES.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </SearchableSelect>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400">
+                  Frekuensi Jadwal PM
+                </label>
+                {isAdminLevel && resolvedAsset && (
+                  <button
+                    type="button"
+                    onClick={() => setPlanEditorOpen(true)}
+                    title="Buka editor Program Plan PM mesin ini"
+                    className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <FlaticonIcon name="edit" size="xs" />
+                    <span>{frequencyMode === 'none' ? 'Edit Plan PM' : 'Atur Plan'}</span>
+                  </button>
+                )}
+              </div>
+
+              {/* KONDISI A: Mesin hanya punya 1 Plan PM aktif -> terkunci statis (tanpa clear ×, tanpa panah ▾) */}
+              {frequencyMode === 'single' && activeFrequencyGroup ? (
+                <div>
+                  <div
+                    role="textbox"
+                    aria-readonly="true"
+                    aria-label={`Frekuensi Jadwal PM: ${activeFrequencyGroup.frequency} (otomatis mengikuti Plan PM aktif)`}
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-slate-100/90 dark:bg-[#0f172a]/90 border border-slate-200 dark:border-slate-700/70 text-[#0f172a] dark:text-[#f8fafc] flex items-center justify-between gap-2 select-none"
+                  >
+                    <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold truncate">
+                      <FlaticonIcon
+                        name="lock"
+                        size="xs"
+                        className="text-slate-400 dark:text-slate-500 shrink-0"
+                      />
+                      <span className="truncate">{activeFrequencyGroup.frequency}</span>
+                    </span>
+                    {activeFrequencyGroup.isDoneInPeriod && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 shrink-0 leading-none">
+                        Sudah Done
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug">
+                    Otomatis mengikuti Plan PM aktif mesin ini
+                  </p>
+                </div>
+              ) : frequencyMode === 'multi' ? (
+                /* KONDISI B: Mesin punya >= 2 Plan PM aktif -> dropdown terbatas tanpa tombol clear (×) */
+                <div>
+                  <SearchableSelect
+                    value={execFreq}
+                    options={multiPlanFrequencyOptions}
+                    allowClear={false}
+                    required
+                    searchPlaceholder="Cari frekuensi aktif..."
+                    onChange={(val) => {
+                      const nextF = val as PmFrequency;
+                      if (!nextF || !activePlanGroups.some((g) => g.frequency === nextF)) return;
+                      setFreqOverride(nextF);
+                      setSubmittedAttempted(false);
+                      setValidationAlert(null);
+                      setFormDirty(true);
+                    }}
+                    className="luxury-input w-full px-3 py-2 rounded-xl text-xs font-medium"
+                  />
+                  {activeFrequencyGroup?.isDoneInPeriod ? (
+                    <p className="mt-1 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300 leading-snug flex items-center gap-1">
+                      <FlaticonIcon name="check-circle" variant="sr" size="xs" className="shrink-0" />
+                      <span>
+                        Sudah Done pada periode ini
+                        {activeFrequencyGroup.doneDateIso
+                          ? ` (${formatShortDateId(activeFrequencyGroup.doneDateIso)})`
+                          : ''}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug">
+                      {activePlanGroups.length} frekuensi aktif pada Plan PM mesin ini
+                    </p>
+                  )}
+                </div>
+              ) : (
+                /* KONDISI C: Mesin belum memiliki Plan PM aktif (0 plan) */
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge tone="waspada" dot label="Belum ada Plan PM aktif" />
+                  </div>
+
+                  {isAdminLevel ? (
+                    <>
+                      <SearchableSelect
+                        value={execFreq}
+                        options={fallbackAdminFrequencyOptions}
+                        allowClear={false}
+                        required
+                        searchPlaceholder="Pilih frekuensi fallback..."
+                        onChange={(val) => {
+                          if (!val) return;
+                          setFreqOverride(val as PmFrequency);
+                          setSubmittedAttempted(false);
+                          setValidationAlert(null);
+                          setFormDirty(true);
+                        }}
+                        className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
+                      />
+                      <p className="text-[10.5px] text-amber-800 dark:text-amber-300 leading-snug">
+                        Fallback Admin aktif · disarankan tambah jadwal via{' '}
+                        {resolvedAsset ? (
+                          <button
+                            type="button"
+                            onClick={() => setPlanEditorOpen(true)}
+                            className="font-semibold underline cursor-pointer"
+                          >
+                            Edit Plan PM
+                          </button>
+                        ) : (
+                          'Master & Pengaturan PM'
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <div>
+                      <div
+                        role="textbox"
+                        aria-readonly="true"
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-amber-50/70 dark:bg-amber-500/10 border border-amber-300/80 dark:border-amber-500/40 text-amber-900 dark:text-amber-200 flex items-center gap-1.5 select-none"
+                      >
+                        <FlaticonIcon name="lock" size="xs" className="shrink-0" />
+                        <span className="truncate font-medium">Belum tersedia</span>
+                      </div>
+                      <p className="mt-1 text-[10.5px] text-amber-800 dark:text-amber-300 leading-snug">
+                        Hubungi Admin/SPV untuk mengaktifkan Plan PM mesin ini sebelum input.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
@@ -1914,7 +2434,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             <div className="bg-white dark:bg-[#152033] rounded-xl border border-slate-200 dark:border-slate-700/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569] dark:text-slate-400">
               <span>
                 Menampilkan checklist standar untuk frekuensi{' '}
-                <strong className="text-amber-800 dark:text-amber-300">{execFreq}</strong> (belum ada master item kustom pada frekuensi ini).
+                <strong className="text-amber-800 dark:text-amber-300">{effectiveFreqForDisplay}</strong> (belum ada master item kustom pada frekuensi ini).
               </span>
               {isAdminLevel && (
                 <button
@@ -1922,7 +2442,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   onClick={() => setMasterModalOpen(true)}
                   className="text-amber-700 dark:text-amber-300 font-semibold hover:underline cursor-pointer"
                 >
-                  + Buat Master Item {execFreq}
+                  + Buat Master Item {effectiveFreqForDisplay}
                 </button>
               )}
             </div>
@@ -2356,7 +2876,19 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
 
           if (isQuickMode) {
             const hasShift = [1, 2, 3].includes(effectiveShift);
+            const hasValidFreq = Boolean(execFreq && VALID_PM_FREQ_SET.has(execFreq)) && !isBlockedNoPlanForTech;
             const quickChecks: ReadinessCheckItem[] = [
+              ...(!hasValidFreq
+                ? [
+                    {
+                      id: 'plan',
+                      label: isBlockedNoPlanForTech
+                        ? 'Belum ada Plan PM aktif'
+                        : 'Frekuensi belum valid',
+                      tone: 'warning' as const,
+                    },
+                  ]
+                : []),
               {
                 id: 'shift',
                 label: hasShift ? `Shift ${effectiveShift} ✓` : 'Shift belum dipilih',
@@ -2384,7 +2916,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   <TactileButton
                     type="submit"
                     variant="gold"
-                    disabled={submitPm.isPending}
+                    disabled={submitPm.isPending || isBlockedNoPlanForTech}
                     icon="check"
                     iconVariant="sr"
                     className="px-5 py-2 text-xs font-semibold"
@@ -2404,12 +2936,25 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           const filledReqPhotoCount = reqPhotoItems.filter((a) => Boolean(a.foto_url)).length;
           const invalidTemuanCount = answers.filter((a) => !isAnswerTemuanValid(a)).length;
 
+          const hasValidFreqFull =
+            Boolean(execFreq && VALID_PM_FREQ_SET.has(execFreq)) && !isBlockedNoPlanForTech;
           const pmChecks: ReadinessCheckItem[] = [
             {
               id: 'mesin',
               label: execMesin ? 'Mesin' : 'Mesin kosong',
               tone: execMesin ? 'done' : 'warning',
             },
+            ...(!hasValidFreqFull
+              ? [
+                  {
+                    id: 'plan',
+                    label: isBlockedNoPlanForTech
+                      ? 'Belum ada Plan PM aktif'
+                      : 'Frekuensi belum valid',
+                    tone: 'warning' as const,
+                  },
+                ]
+              : []),
             {
               id: 'shift_time',
               label: isTimeValid
@@ -2469,7 +3014,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
                   <TactileButton
                     type="submit"
                     variant="gold"
-                    disabled={submitPm.isPending || anyUploading}
+                    disabled={submitPm.isPending || anyUploading || isBlockedNoPlanForTech}
                     icon="check"
                     iconVariant="sr"
                     className="px-5 py-2 text-xs font-semibold"
@@ -2577,13 +3122,13 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
           document.body
         )}
 
-      {/* Modal Cepat Pengaturan Master Item Checklist (Khusus Admin & Super Admin) */}
+      {/* Modal Cepat Pengaturan Master Item Checklist & Edit Plan PM (Khusus Admin & Super Admin) */}
       {isAdminLevel && (
         <>
           <DraggableModal
             open={masterModalOpen}
             onClose={() => setMasterModalOpen(false)}
-            title={`Master Item Checklist · ${execMesin} (${execFreq})`}
+            title={`Master Item Checklist · ${execMesin} (${effectiveFreqForDisplay})`}
             icon="settings-sliders"
             size="xl"
             footer={
@@ -2604,7 +3149,7 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
               initialMesinKunci={buildCanonicalMesinKunci(execLokasi, execMesin)}
               initialMachineName={execMesin}
               initialLokasi={execLokasi}
-              initialFrekuensi={execFreq}
+              initialFrekuensi={effectiveFreqForDisplay}
               compactModalMode
             />
           </DraggableModal>
@@ -2616,15 +3161,44 @@ export const PmExecutionChecklistForm: React.FC<PmExecutionChecklistFormProps> =
             direction="pull"
             initialTarget={{
               assetId: resolvedAsset?.id || resolvedPlan?.asset_id || null,
-              planId: resolvedPlan?.id || planId || null,
+              planId: resolvedPlan?.id || null,
               machineName: execMesin,
               lokasi: execLokasi,
               mesinKunci: buildCanonicalMesinKunci(execLokasi, execMesin),
-              frekuensi: execFreq,
+              frekuensi: effectiveFreqForDisplay,
             }}
             assetsProp={assets}
             plansProp={plans}
             templatesProp={templates}
+          />
+
+          <PmAssetPlanEditorModal
+            open={planEditorOpen && Boolean(resolvedAsset)}
+            asset={resolvedAsset}
+            allPlans={plans}
+            templates={templates}
+            canManage={isAdminLevel}
+            activeYear={referenceScheduleYear}
+            activeMonth={referenceScheduleMonth}
+            refDateIso={execDate}
+            onClose={() => setPlanEditorOpen(false)}
+            onOpenCmmsCard={(assetId) => {
+              setPlanEditorOpen(false);
+              setPendingAssetCardId(assetId);
+              openTab({
+                id: 'tab-master-asset',
+                moduleKey: 'master_asset',
+                title: '5. Alat / Mesin',
+              });
+            }}
+            onOpenMasterChecklist={(target) => {
+              setPlanEditorOpen(false);
+              const targetFreq = normalizePmFrequencyLabel(target.frekuensi);
+              if (activePlanGroups.some((g) => g.frequency === targetFreq) || frequencyMode === 'none') {
+                setFreqOverride(targetFreq);
+              }
+              setMasterModalOpen(true);
+            }}
           />
         </>
       )}
