@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useTabStore } from '../stores/useTabStore';
+import { useMasterLocationStore } from '../stores/useMasterLocationStore';
 
 const DEFAULT_STALE_TIME = 1000 * 60 * 5;
 
@@ -242,7 +243,10 @@ function pickSingle<T>(val: T | T[] | null | undefined): T | null {
 // 1. MASTER ASET MESIN + SPEK MESIN + LOG CETAK QR
 // ============================================================================
 export function useMasterAssetsWithSpecs() {
-  return useQuery({
+  const storeAssets = useMasterLocationStore((s) => s.assets);
+  const storeLoaded = useMasterLocationStore((s) => s.assetsLoaded);
+
+  const query = useQuery({
     queryKey: ['master_assets_full'],
     staleTime: DEFAULT_STALE_TIME,
     queryFn: async () => {
@@ -295,7 +299,7 @@ export function useMasterAssetsWithSpecs() {
       }
 
       if (error) throw error;
-      return (data || []).map((row, idx) => {
+      const mapped = (data || []).map((row, idx) => {
         const linkedRoom = pickSingle(
           (row as { master_rooms?: MasterAssetFull['master_rooms'] | MasterAssetFull['master_rooms'][] })
             .master_rooms
@@ -334,8 +338,17 @@ export function useMasterAssetsWithSpecs() {
           asset_specs: pickSingle(row.asset_specs as AssetSpecRecord | AssetSpecRecord[] | null),
         };
       }) as MasterAssetFull[];
+
+      useMasterLocationStore.getState().setAssets(mapped);
+      return mapped;
     },
   });
+
+  const data = query.data ?? (storeLoaded ? storeAssets : []);
+  return {
+    ...query,
+    data,
+  };
 }
 
 function invalidateAllMachineRelatedQueries(qc: ReturnType<typeof useQueryClient>) {

@@ -500,3 +500,199 @@ export function doesBuildingBelongToPmGroup(
   const targetFacility: 'LBI 1' | 'LBI 2' = /lbi\s*2/.test(norm) ? 'LBI 2' : 'LBI 1';
   return resolveBuildingFacility(building) === targetFacility;
 }
+
+// ============================================================================
+// Audit Kelengkapan Lokasi Aset & Format Sub-Label Lokasi Aktual (SSOT)
+// ============================================================================
+
+export interface AssetLocationAudit {
+  isIncomplete: boolean;
+  missingBuilding: boolean;
+  missingRoom: boolean;
+  isRm00: boolean;
+  reasons: string[];
+}
+
+/**
+ * Audit ketat apakah sebuah Aset/Mesin memiliki lokasi ter-plot lengkap:
+ * - Punya `building_id` valid (terdaftar di Master Gedung aktif)
+ * - Punya `room_id` valid (terdaftar di Master Ruangan/Area)
+ * - Kode ruangan BUKAN kosong dan BUKAN `RM00`
+ */
+export function getAssetLocationAudit(
+  asset: AssetLocationLike | null | undefined,
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = []
+): AssetLocationAudit {
+  if (!asset) {
+    return {
+      isIncomplete: true,
+      missingBuilding: true,
+      missingRoom: true,
+      isRm00: true,
+      reasons: ['Data mesin tidak ditemukan'],
+    };
+  }
+
+  const rawBuildingId =
+    (asset.building_id && asset.building_id.trim()) ||
+    (asset.master_rooms?.parent_building_id && asset.master_rooms.parent_building_id.trim()) ||
+    '';
+
+  const hasValidBuilding =
+    Boolean(rawBuildingId) &&
+    (buildings.length === 0 ||
+      buildings.some((b) => b.id === rawBuildingId && b.is_active !== false));
+  const missingBuilding = !hasValidBuilding;
+
+  const rawRoomId =
+    (asset.room_id && asset.room_id.trim()) ||
+    (asset.master_rooms?.id && asset.master_rooms.id.trim()) ||
+    '';
+  const matchedRoom = rawRoomId ? rooms.find((r) => r.id === rawRoomId) || null : null;
+  const hasValidRoom =
+    Boolean(rawRoomId) && (rooms.length === 0 || Boolean(matchedRoom));
+  const missingRoom = !hasValidRoom;
+
+  const rawRoomCode =
+    matchedRoom?.room_code ||
+    asset.master_rooms?.room_code ||
+    asset.room_code ||
+    '';
+  const normalizedRoomCode = normalizeRoomCodeNoDash(rawRoomCode);
+  const isRm00 = !rawRoomCode.trim() || normalizedRoomCode === 'RM00';
+
+  const reasons: string[] = [];
+  if (missingBuilding) reasons.push('Belum ada gedung');
+  if (missingRoom) reasons.push('Ruangan kosong');
+  if (isRm00 && !missingRoom) reasons.push('Kode RM00');
+  else if (isRm00 && missingRoom) reasons.push('RM00');
+
+  return {
+    isIncomplete: missingBuilding || missingRoom || isRm00,
+    missingBuilding,
+    missingRoom,
+    isRm00,
+    reasons,
+  };
+}
+
+export function isAssetLocationIncomplete(
+  asset: AssetLocationLike | null | undefined,
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = []
+): boolean {
+  return getAssetLocationAudit(asset, buildings, rooms).isIncomplete;
+}
+
+export interface AssetLocationDisplay {
+  buildingId: string;
+  buildingName: string;
+  buildingShortCode: string;
+  buildingSortOrder: number;
+  roomId: string | null;
+  roomCode: string;
+  roomName: string;
+  hasValidRoom: boolean;
+  /** Format lengkap: "[Nama Gedung] · [Kode RMXX] - [Nama Ruangan]" */
+  fullLabel: string;
+  /** Format ringkas mode Padat: "[Kode Singkat Gedung] · [Kode RMXX]" */
+  compactLabel: string;
+  /** Kunci grup ruangan unik untuk grouping per ruangan */
+  roomGroupKey: string;
+  /** Judul grup ruangan: "RM03 - Ruang Sparepart" atau "Belum Ada Ruangan (RM00)" */
+  roomGroupTitle: string;
+  isIncomplete: boolean;
+}
+
+/**
+ * Resolusi label lokasi aktual sebuah Aset/Mesin langsung dari Master Gedung & Master Ruangan/Area
+ * untuk tampilan sub-label Jadwal Bulanan PM, mode Padat, & pengelompokan Per Ruangan.
+ */
+export function resolveAssetLocationDisplay(
+  asset: AssetLocationLike,
+  buildings: readonly MasterBuildingRecord[] = [],
+  rooms: readonly MasterRoomRecord[] = [],
+  areas: readonly MasterAreaRecord[] = []
+): AssetLocationDisplay {
+  const bldgId = resolveAssetBuildingId(asset, buildings, rooms, areas);
+  const bldgObj = bldgId ? buildings.find((b) => b.id === bldgId) || null : null;
+
+  const rawRoomId =
+    (asset.room_id && asset.room_id.trim()) ||
+    (asset.master_rooms?.id && asset.master_rooms.id.trim()) ||
+    null;
+  const roomObj = rawRoomId ? rooms.find((r) => r.id === rawRoomId) || null : null;
+
+  const rawRoomCode =
+    roomObj?.room_code ||
+    asset.master_rooms?.room_code ||
+    asset.room_code ||
+    '';
+  const normalizedRoomCode = normalizeRoomCodeNoDash(rawRoomCode);
+  const roomCode = rawRoomCode.trim() ? normalizedRoomCode : 'RM00';
+  const roomName = (
+    roomObj?.room_name ||
+    asset.master_rooms?.room_name ||
+    ''
+  ).trim();
+  const hasValidRoom = roomCode !== 'RM00' && Boolean(rawRoomId || roomName);
+
+  const buildingName = (
+    bldgObj?.building_name ||
+    asset.gedung_area ||
+    ''
+  ).trim();
+  const buildingShortCode = bldgObj
+    ? getBuildingShortCode(bldgObj, asset.divisi || undefined)
+    : (asset.building_code || '').trim().toUpperCase() ||
+      deriveBuildingShortCode(buildingName, asset.divisi || undefined);
+
+  const roomPartFull =
+    roomCode !== 'RM00'
+      ? roomName
+        ? `${roomCode} - ${roomName}`
+        : roomCode
+      : roomName
+        ? `RM00 - ${roomName}`
+        : 'Belum ada ruangan (RM00)';
+
+  const fullLabel = buildingName
+    ? `${buildingName} · ${roomPartFull}`
+    : roomPartFull;
+
+  const compactLabel =
+    buildingShortCode && roomCode !== 'RM00'
+      ? `${buildingShortCode} · ${roomCode}`
+      : buildingShortCode
+        ? `${buildingShortCode} · RM00`
+        : roomCode;
+
+  const roomGroupKey = hasValidRoom
+    ? `${bldgId || buildingShortCode || 'NO_BLDG'}|${rawRoomId || roomCode}`
+    : '__UNASSIGNED_ROOM__';
+
+  const roomGroupTitle = hasValidRoom
+    ? roomName
+      ? `${roomCode} - ${roomName}`
+      : roomCode
+    : 'Belum Ada Ruangan (RM00)';
+
+  const audit = getAssetLocationAudit(asset, buildings, rooms);
+
+  return {
+    buildingId: bldgId,
+    buildingName,
+    buildingShortCode,
+    buildingSortOrder: bldgObj?.sort_order ?? 9999,
+    roomId: rawRoomId,
+    roomCode,
+    roomName,
+    hasValidRoom,
+    fullLabel,
+    compactLabel,
+    roomGroupKey,
+    roomGroupTitle,
+    isIncomplete: audit.isIncomplete,
+  };
+}

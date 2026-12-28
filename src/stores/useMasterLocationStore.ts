@@ -8,6 +8,7 @@ import type {
   MasterRoomRecord,
   RoomLocationType,
 } from '../hooks/useActivityFr43Queries';
+import type { MasterAssetFull } from '../hooks/useMasterDatabaseQueries';
 
 function pickSingle<T>(val: T | T[] | null | undefined): T | null {
   if (!val) return null;
@@ -170,11 +171,14 @@ let latestLocationSyncSeq = 0;
 interface MasterLocationState {
   buildings: MasterBuildingRecord[];
   rooms: MasterRoomRecord[];
+  assets: MasterAssetFull[];
   buildingsLoaded: boolean;
   roomsLoaded: boolean;
+  assetsLoaded: boolean;
   lastSyncedAt: number;
   setBuildings: (rows: MasterBuildingRecord[]) => void;
   setRooms: (rows: MasterRoomRecord[]) => void;
+  setAssets: (rows: MasterAssetFull[]) => void;
   upsertBuilding: (row: Partial<MasterBuildingRecord> & { id: string }) => void;
   removeBuilding: (id: string) => void;
   upsertRoom: (row: MasterRoomRecord) => void;
@@ -184,16 +188,17 @@ interface MasterLocationState {
 }
 
 /**
- * Shared Master Location Store (Single Source of Truth lintas tab Keep-Alive).
- * Setiap perubahan di tab "3. Gedung" atau "4. Ruangan / Area" (maupun event Supabase Realtime)
- * langsung memperbarui store ini secara instan sehingga tab "5. Alat / Mesin", modal Tambah/Edit Mesin,
- * Preventive Maintenance (PM), Work Order, Activity Logbook, & Master Sparepart langsung sinkron 0ms.
+ * Shared Master Location & Asset Store (Single Source of Truth lintas tab Keep-Alive).
+ * Setiap perubahan di tab "3. Gedung", "4. Ruangan / Area", atau "5. Alat / Mesin"
+ * (maupun event Supabase Realtime) langsung memperbarui store ini secara instan tanpa fetch berulang.
  */
 export const useMasterLocationStore = create<MasterLocationState>((set, get) => ({
   buildings: [],
   rooms: [],
+  assets: [],
   buildingsLoaded: false,
   roomsLoaded: false,
+  assetsLoaded: false,
   lastSyncedAt: 0,
 
   setBuildings: (rows) => {
@@ -216,6 +221,14 @@ export const useMasterLocationStore = create<MasterLocationState>((set, get) => 
     set({
       rooms: hydrated,
       roomsLoaded: true,
+      lastSyncedAt: Date.now(),
+    });
+  },
+
+  setAssets: (rows) => {
+    set({
+      assets: rows,
+      assetsLoaded: true,
       lastSyncedAt: Date.now(),
     });
   },
@@ -311,8 +324,10 @@ export const useMasterLocationStore = create<MasterLocationState>((set, get) => 
     set({
       buildings: [],
       rooms: [],
+      assets: [],
       buildingsLoaded: false,
       roomsLoaded: false,
+      assetsLoaded: false,
       lastSyncedAt: 0,
     });
   },

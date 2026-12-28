@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { WorkspaceTab, useTabStore } from '../../stores/useTabStore';
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { MasterAssetModule } from './MasterAssetModule';
@@ -20,20 +20,32 @@ export const MasterAssetToolHubModule: React.FC<Props> = ({ parentTab }) => {
   const canAlat = assetPerm.canViewSubMenu('alat');
 
   const [selectedView, setSelectedView] = useState<'mesin' | 'inisial' | 'alat'>('mesin');
+  const [lastNavToken, setLastNavToken] = useState<string>('');
   const pendingAssetCardId = useTabStore((s) => s.pendingAssetCardId);
-  const activeView = pendingAssetCardId && canMesin ? 'mesin' : selectedView;
-  const setActiveView = setSelectedView;
+  const pendingAssetFilter = useTabStore((s) => s.pendingAssetFilter);
 
-  useEffect(() => {
-    const allowed: Array<'mesin' | 'inisial' | 'alat'> = [
-      ...(canMesin ? (['mesin'] as const) : []),
-      ...(canInisial ? (['inisial'] as const) : []),
-      ...(canAlat ? (['alat'] as const) : []),
-    ];
-    if (allowed.length > 0 && !allowed.includes(selectedView)) {
-      setSelectedView(allowed[0]);
+  // Sinkronisasi instan saat render (sebelum child effect jalan) agar perpindahan ke sub-tab
+  // Master Mesin permanen, bebas flicker, dan tidak pernah ter-override oleh child consumption.
+  const currentNavToken = pendingAssetFilter
+    ? `filter:${pendingAssetFilter.nonce}`
+    : pendingAssetCardId
+      ? `card:${pendingAssetCardId}`
+      : '';
+  if (currentNavToken && currentNavToken !== lastNavToken) {
+    setLastNavToken(currentNavToken);
+    if (canMesin && selectedView !== 'mesin') {
+      setSelectedView('mesin');
     }
-  }, [canMesin, canInisial, canAlat, selectedView]);
+  }
+
+  const allowed: Array<'mesin' | 'inisial' | 'alat'> = [
+    ...(canMesin ? (['mesin'] as const) : []),
+    ...(canInisial ? (['inisial'] as const) : []),
+    ...(canAlat ? (['alat'] as const) : []),
+  ];
+  const activeView: 'mesin' | 'inisial' | 'alat' =
+    allowed.length > 0 && !allowed.includes(selectedView) ? allowed[0] : selectedView;
+  const setActiveView = setSelectedView;
 
   return (
     <div className="w-full">

@@ -12,9 +12,12 @@ import {
   doesAssetBelongToBuilding,
   doesBuildingBelongToPmGroup,
   formatPmGroupDisplayLabel,
+  getAssetLocationAudit,
   resolveAssetBuildingId,
+  resolveAssetLocationDisplay,
   resolveAssetPmGroup,
 } from '../../lib/roomCascading';
+import { matchesSmartSearch } from '../../lib/smartSearch';
 import {
   formatPmHistoryTechnicians,
   stripLegacyFrequencyTag,
@@ -49,6 +52,7 @@ import { useShiftSessionStore } from '../../store/useShiftSessionStore';
 import { buildAssetOption } from '../../lib/selectOptionBuilders';
 import { formatMonthYearId } from '../../lib/dateFormat';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
+import { HighlightText } from '../../components/ui/HighlightText';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -121,6 +125,8 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const deletePlan = useDeletePmPlan();
   const togglePmItems = useTogglePmItemsEnabled();
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingAssetCardId = useTabStore((s) => s.setPendingAssetCardId);
   const currentUser = useTabStore((s) => s.currentUser);
   const showRealtimeToast = useShiftSessionStore((s) => s.showRealtimeToast);
   const isAdminLevel = isAdminOrSuper(currentUser?.role);
@@ -155,6 +161,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
   const [planBuildingFilter, setPlanBuildingFilter] = useState<string>('all');
   const [planStatusFilter, setPlanStatusFilter] = useState<'active' | 'paused' | 'all'>('active');
   const [planItemsFilter, setPlanItemsFilter] = useState<'all' | 'on' | 'off'>('all');
+  const [planIncompleteLocOnly, setPlanIncompleteLocOnly] = useState<boolean>(false);
 
   const { data: buildings = [] } = useMasterBuildings();
   const { data: allRooms = [] } = useMasterRooms();
@@ -308,6 +315,10 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
               lokasi: displayLokasi,
             })
         ).length;
+        const locationAudit = getAssetLocationAudit(asset, buildings, allRooms);
+        const locationDisplay = asset
+          ? resolveAssetLocationDisplay(asset, buildings, allRooms, areas)
+          : null;
         return {
           plan: { ...p, mesin: displayName, lokasi: displayLokasi },
           asset,
@@ -317,6 +328,8 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           templateCount,
           picText: picInfo?.pic || '',
           shiftText: picInfo?.shiftLabel || '',
+          locationAudit,
+          locationDisplay,
         };
       });
   }, [plans, assetMatcher, latestPicByAssetId, latestPicByKey, templates, buildings, allRooms, areas]);
@@ -340,6 +353,18 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     }
     return { all: enrichedPlans.length, on, off };
   }, [enrichedPlans]);
+
+  const incompleteLocationPlansCount = useMemo(() => {
+    if (!isAdminLevel) return 0;
+    let count = 0;
+    for (const item of allEnrichedPlans) {
+      if (planStatusFilter === 'active' && !item.plan.is_active) continue;
+      if (planStatusFilter === 'paused' && item.plan.is_active) continue;
+      if (planGroupFilter !== 'all' && item.plan.lokasi !== planGroupFilter) continue;
+      if (item.locationAudit.isIncomplete) count += 1;
+    }
+    return count;
+  }, [isAdminLevel, allEnrichedPlans, planStatusFilter, planGroupFilter]);
 
   const handleToggleRowPmItems = async (
     item: (typeof enrichedPlans)[number],
@@ -454,13 +479,14 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     }
   };
 
-  // Filtered & Sorted Daftar Plan (Strict 4-Level AND + Instant Search + Natural Sort Up/Down)
+  // Filtered & Sorted Daftar Plan (Strict 4-Level AND + Smart Search + Lokasi Belum Lengkap + Natural Sort Up/Down)
   const filteredPlans = useMemo(() => {
-    const q = planSearch.trim().toLowerCase();
+    const trimmedQuery = planSearch.trim();
     const list = allEnrichedPlans.filter((item) => {
       if (planStatusFilter === 'active' && !item.plan.is_active) return false;
       if (planStatusFilter === 'paused' && item.plan.is_active) return false;
       if (planGroupFilter !== 'all' && item.plan.lokasi !== planGroupFilter) return false;
+      if (isAdminLevel && planIncompleteLocOnly && !item.locationAudit.isIncomplete) return false;
       if (effectivePlanBuildingFilter !== 'all') {
         const targetObj = item.asset || { lokasi: item.plan.lokasi };
         if (!doesAssetBelongToBuilding(targetObj, effectivePlanBuildingFilter, buildings, allRooms, areas)) {
@@ -472,22 +498,28 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       }
       if (isAdminLevel && planItemsFilter === 'on' && !item.pmItemsEnabled) return false;
       if (isAdminLevel && planItemsFilter === 'off' && item.pmItemsEnabled) return false;
-      if (!q) return true;
-      return (
-        item.plan.mesin.toLowerCase().includes(q) ||
-        item.assetCode.toLowerCase().includes(q) ||
-        (item.asset?.room_code || '').toLowerCase().includes(q) ||
-        (item.asset?.master_rooms?.room_code || '').toLowerCase().includes(q) ||
-        (item.asset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
-        item.plan.lokasi.toLowerCase().includes(q) ||
-        formatPmGroupDisplayLabel(item.plan.lokasi).toLowerCase().includes(q) ||
-        item.effFreq.toLowerCase().includes(q) ||
-        item.plan.frekuensi.toLowerCase().includes(q) ||
-        item.picText.toLowerCase().includes(q) ||
-        item.shiftText.toLowerCase().includes(q) ||
-        (item.plan.hari_pelaksanaan || '').toLowerCase().includes(q) ||
-        (item.plan.catatan || '').toLowerCase().includes(q)
-      );
+      if (!trimmedQuery) return true;
+      return matchesSmartSearch(trimmedQuery, [
+        item.plan.mesin,
+        item.assetCode,
+        item.plan.plan_code,
+        item.locationDisplay?.buildingName,
+        item.locationDisplay?.buildingShortCode,
+        item.locationDisplay?.roomCode,
+        item.locationDisplay?.roomName,
+        item.locationDisplay?.fullLabel,
+        item.asset?.room_code,
+        item.asset?.master_rooms?.room_code,
+        item.asset?.master_rooms?.room_name,
+        item.plan.lokasi,
+        formatPmGroupDisplayLabel(item.plan.lokasi),
+        item.effFreq,
+        item.plan.frekuensi,
+        item.picText,
+        item.shiftText,
+        item.plan.hari_pelaksanaan,
+        item.plan.catatan,
+      ]);
     });
 
     return [...list].sort((a, b) => {
@@ -530,7 +562,7 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
       if (cmp !== 0) return applySortDirection(cmp, planSort.dir);
       return naturalCompare(a.plan.mesin, b.plan.mesin);
     });
-  }, [allEnrichedPlans, planStatusFilter, planGroupFilter, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
+  }, [allEnrichedPlans, planStatusFilter, planGroupFilter, planIncompleteLocOnly, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
   // Filtered QR A4 candidates (Strict AND: Grup PM -> Gedung -> Search)
   const filteredQrItems = useMemo(() => {
@@ -686,7 +718,11 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                 </SearchableSelect>
                 <SearchableSelect
                   value={effectivePlanBuildingFilter}
-                  onChange={(val) => setPlanBuildingFilter(val || 'all')}
+                  onChange={(val) => {
+                    const nextB = val || 'all';
+                    setPlanBuildingFilter(nextB);
+                    if (nextB !== 'all') setPlanIncompleteLocOnly(false);
+                  }}
                   className="luxury-input px-3 py-1.5 rounded-xl text-xs min-w-[200px]"
                 >
                   <option value="all">Semua Gedung ({planRelevantBuildings.length})</option>
@@ -861,6 +897,45 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                       </button>
                     );
                   })}
+
+                  <span className="h-4 w-px bg-slate-200 dark:bg-slate-700/80 mx-1 hidden sm:inline-block" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlanIncompleteLocOnly((prev) => {
+                        const next = !prev;
+                        if (next) setPlanBuildingFilter('all');
+                        return next;
+                      });
+                    }}
+                    title="Deteksi cepat mesin di Daftar Plan PM yang belum memiliki Gedung valid, Ruangan kosong, atau masih RM00"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                      planIncompleteLocOnly
+                        ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                        : incompleteLocationPlansCount > 0
+                          ? 'bg-rose-50 dark:bg-rose-500/12 border-rose-300 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:border-rose-400'
+                          : 'bg-emerald-50 dark:bg-emerald-500/12 border-emerald-300/80 dark:border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    <FlaticonIcon
+                      name={incompleteLocationPlansCount > 0 ? 'exclamation' : 'check-circle'}
+                      variant="sr"
+                      size="xs"
+                    />
+                    <span>Lokasi Belum Lengkap</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                        planIncompleteLocOnly
+                          ? 'bg-white/20 text-white'
+                          : incompleteLocationPlansCount > 0
+                            ? 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
+                            : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                      }`}
+                    >
+                      {incompleteLocationPlansCount}
+                    </span>
+                  </button>
                 </div>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
                   Switch Item PM bekerja independen per mesin (OFF = Mode Cepat)
@@ -962,11 +1037,55 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                           </div>
                         </td>
                         <td className="px-3 py-2">
-                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{plan.mesin}</p>
-                          <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">{assetCode}</p>
+                          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                            <HighlightText text={plan.mesin} query={planSearch} />
+                          </p>
+                          <p className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
+                            <HighlightText text={assetCode} query={planSearch} />
+                          </p>
                         </td>
-                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400 whitespace-nowrap">
-                          {formatPmGroupDisplayLabel(plan.lokasi)}
+                        <td className="px-3 py-2 text-[#475569] dark:text-slate-400">
+                          <p className="whitespace-nowrap font-medium text-slate-700 dark:text-slate-200">
+                            {formatPmGroupDisplayLabel(plan.lokasi)}
+                          </p>
+                          {item.locationDisplay && (
+                            <p
+                              title={item.locationDisplay.fullLabel}
+                              className={`text-[10px] truncate max-w-[210px] ${
+                                item.locationAudit.isIncomplete
+                                  ? 'text-rose-600 dark:text-rose-300'
+                                  : 'text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              <HighlightText text={item.locationDisplay.fullLabel} query={planSearch} />
+                            </p>
+                          )}
+                          {isAdminLevel && item.locationAudit.isIncomplete && (
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span
+                                title={item.locationAudit.reasons.join(', ')}
+                                className="inline-flex items-center px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-300/75 dark:border-rose-500/35"
+                              >
+                                {item.locationAudit.missingBuilding ? 'Tanpa Gedung' : 'RM00 / Kosong'}
+                              </span>
+                              {asset?.id && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPendingAssetCardId(asset.id);
+                                    openTab({
+                                      id: 'tab-master-asset',
+                                      moduleKey: 'master_asset',
+                                      title: '5. Alat / Mesin',
+                                    });
+                                  }}
+                                  className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+                                >
+                                  Lengkapi →
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="px-3 py-2 text-center whitespace-nowrap">
                           <PmFrequencyBadge frekuensi={effFreq} showShortCode />

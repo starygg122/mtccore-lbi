@@ -1,15 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import {
   MasterBuildingRecord,
   useDeleteMasterBuilding,
+  useMasterAreas,
   useMasterBuildings,
   useMasterRooms,
   useSaveMasterBuilding,
 } from '../../hooks/useActivityFr43Queries';
-import { fetchPreviewMasterAutoNumber } from '../../hooks/useMasterDatabaseQueries';
+import {
+  fetchPreviewMasterAutoNumber,
+  useMasterAssetsWithSpecs,
+} from '../../hooks/useMasterDatabaseQueries';
+import { resolveAssetBuildingId } from '../../lib/roomCascading';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -26,10 +32,15 @@ import {
 
 export const MasterAreaModule: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingAssetFilter = useTabStore((s) => s.setPendingAssetFilter);
   const canEdit = isAdminOrSuper(currentUser?.role);
+  const canViewAssets = useModulePermission('master_asset').view;
 
   const { data: buildings = [], isLoading } = useMasterBuildings();
   const { data: rooms = [] } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const { data: assets = [] } = useMasterAssetsWithSpecs();
   const saveBuilding = useSaveMasterBuilding();
   const deleteBuilding = useDeleteMasterBuilding();
 
@@ -85,6 +96,34 @@ export const MasterAreaModule: React.FC = () => {
     }
     return map;
   }, [rooms]);
+
+  const machineCountByBuilding = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const a of assets) {
+      const bId = resolveAssetBuildingId(a, buildings, rooms, areas);
+      if (bId) map[bId] = (map[bId] || 0) + 1;
+    }
+    return map;
+  }, [assets, buildings, rooms, areas]);
+
+  const handleDrillDownBuilding = useCallback(
+    (building: MasterBuildingRecord) => {
+      if (!canViewAssets) return;
+      setPendingAssetFilter({
+        buildingId: building.id,
+        roomId: 'all',
+        incompleteLocationOnly: false,
+        secView: 'all',
+        nonce: Date.now(),
+      });
+      openTab({
+        id: 'tab-master-asset',
+        moduleKey: 'master_asset',
+        title: '5. Alat / Mesin',
+      });
+    },
+    [canViewAssets, setPendingAssetFilter, openTab]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -150,7 +189,7 @@ export const MasterAreaModule: React.FC = () => {
     {
       key: 'rooms',
       header: 'Jumlah Ruangan / Area',
-      width: '175px',
+      width: '160px',
       align: 'center',
       sortValue: (r) => roomCountByBuilding[r.id] || 0,
       filterValue: (r) => `${roomCountByBuilding[r.id] || 0} lokasi`,
@@ -159,6 +198,44 @@ export const MasterAreaModule: React.FC = () => {
           {roomCountByBuilding[r.id] || 0} lokasi
         </span>
       ),
+    },
+    {
+      key: 'machines',
+      header: 'Jumlah Mesin',
+      width: '145px',
+      align: 'center',
+      sortValue: (r) => machineCountByBuilding[r.id] || 0,
+      filterValue: (r) => `${machineCountByBuilding[r.id] || 0} mesin`,
+      render: (r) => {
+        const count = machineCountByBuilding[r.id] || 0;
+        if (!canViewAssets) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold tabular-nums bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
+              <FlaticonIcon name="microchip" size="xs" />
+              <span>{count} mesin</span>
+            </span>
+          );
+        }
+        return (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDrillDownBuilding(r);
+            }}
+            title={`Klik untuk melihat ${count} mesin di gedung ${r.building_name} pada tab 5. Alat / Mesin`}
+            className={`luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors cursor-pointer ${
+              count > 0
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-400/65 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 hover:border-amber-500'
+                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:border-amber-400/60 hover:text-amber-800 dark:hover:text-amber-300'
+            }`}
+          >
+            <FlaticonIcon name="microchip" variant={count > 0 ? 'sr' : 'rr'} size="xs" />
+            <span>{count} mesin</span>
+            <FlaticonIcon name="arrow-up-right" size="xs" className="opacity-70" />
+          </button>
+        );
+      },
     },
     {
       key: 'status',

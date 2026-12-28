@@ -28,14 +28,18 @@ import {
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
 import {
+  compareRoomCodesNatural,
   doesAssetBelongToBuilding,
   doesAssetBelongToRoom,
   doesBuildingBelongToPmGroup,
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
   formatPmGroupDisplayLabel,
+  resolveAssetLocationDisplay,
   resolveAssetPmGroup,
+  type AssetLocationDisplay,
 } from '../../lib/roomCascading';
+import { matchesSmartSearch } from '../../lib/smartSearch';
 import {
   MONTH_NAMES_ID,
   buildMonthlyPmMatrix,
@@ -68,6 +72,7 @@ import {
 import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
 import { SlideOverLayer } from '../../components/layout/SlideOverLayer';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { HighlightText } from '../../components/ui/HighlightText';
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -193,11 +198,13 @@ interface PmMonthlyScheduleViewProps {
 type PageSizeOption = '15' | '25' | '50' | 'all';
 type QuickFilterMode = 'all' | 'pending' | 'overdue' | 'today' | 'this_week';
 type ScheduleScaleValue = 'fit' | 85 | 100 | 115 | 130 | 140 | 155;
+type ScheduleGroupMode = 'flat' | 'room';
 
 const SCALE_STEPS: readonly ScheduleScaleValue[] = ['fit', 85, 100, 115, 130, 140, 155];
 const LS_SCALE_KEY = 'mtccore_pm_schedule_scale_v1';
 const LS_HIDE_UNSCHEDULED_KEY = 'mtccore_pm_hide_unscheduled_v1';
 const LS_SHOW_SUMMARY_COLS_KEY = 'mtccore_pm_schedule_sum_cols_v1';
+const LS_GROUP_MODE_KEY = 'mtccore_pm_schedule_group_mode_v1';
 
 const YEARS = [2024, 2025, 2026, 2027, 2028, 2029, 2030] as const;
 
@@ -247,6 +254,17 @@ function readPersistedScale(): ScheduleScaleValue {
     // Ignore storage read error
   }
   return 100;
+}
+
+function readPersistedGroupMode(): ScheduleGroupMode {
+  if (typeof window === 'undefined') return 'flat';
+  try {
+    const raw = window.localStorage.getItem(LS_GROUP_MODE_KEY);
+    if (raw === 'room') return 'room';
+  } catch {
+    // Ignore
+  }
+  return 'flat';
 }
 
 function readPersistedBoolean(key: string, fallback: boolean): boolean {
@@ -390,6 +408,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     readPersistedBoolean(LS_SHOW_SUMMARY_COLS_KEY, false)
   );
   const [scaleMode, setScaleMode] = useState<ScheduleScaleValue>(() => readPersistedScale());
+  const [groupMode, setGroupMode] = useState<ScheduleGroupMode>(() => readPersistedGroupMode());
 
   // Pagination controls
   const [pageSizeOpt, setPageSizeOpt] = useState<PageSizeOption>('25');
@@ -606,6 +625,14 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
       // Ignore
     }
   }, [showSummaryCols]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LS_GROUP_MODE_KEY, groupMode);
+    } catch {
+      // Ignore
+    }
+  }, [groupMode]);
 
   // Measure table container width accurately for "Fit 1 Bulan" mode & sidebar toggle
   useEffect(() => {
@@ -929,10 +956,22 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     };
   }, [fullMatrix.rows]);
 
-  // Apply Search + Quick Filter Pills + Hide Unscheduled Toggle
+  // Map lokasi aktual dari Master Gedung & Master Ruangan/Area per assetId (memoized, 0 overhead per baris)
+  const locationByAssetId = useMemo(() => {
+    const map = new Map<string, AssetLocationDisplay>();
+    for (const row of fullMatrix.rows) {
+      map.set(
+        row.asset.id,
+        resolveAssetLocationDisplay(row.asset, buildings, allRooms, areas)
+      );
+    }
+    return map;
+  }, [fullMatrix.rows, buildings, allRooms, areas]);
+
+  // Apply Smart Search (multi-kata bebas urutan + typo-tolerant ringan) + Quick Filter Pills + Hide Unscheduled Toggle
   const filteredRows = useMemo(() => {
     if (reorderMode) return fullMatrix.rows;
-    const q = searchQuery.trim().toLowerCase();
+    const trimmedQuery = searchQuery.trim();
 
     return fullMatrix.rows.filter((r) => {
       if (hideUnscheduled && r.monthPlanCount === 0 && r.monthDoneCount === 0) {
@@ -962,21 +1001,30 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
         if (!matchWeek) return false;
       }
 
-      if (!q) return true;
+      if (!trimmedQuery) return true;
+      const loc = locationByAssetId.get(r.asset.id);
       const dynamicGroup = resolveAssetPmGroup(r.asset, buildings, allRooms, areas);
-      return (
-        r.asset.asset_name.toLowerCase().includes(q) ||
-        r.asset.asset_code.toLowerCase().includes(q) ||
-        (r.asset.room_code || '').toLowerCase().includes(q) ||
-        (r.asset.master_rooms?.room_code || '').toLowerCase().includes(q) ||
-        (r.asset.master_rooms?.room_name || '').toLowerCase().includes(q) ||
-        (r.asset.category || '').toLowerCase().includes(q) ||
-        (r.asset.divisi || '').toLowerCase().includes(q) ||
-        dynamicGroup.toLowerCase().includes(q) ||
-        formatPmGroupDisplayLabel(dynamicGroup).toLowerCase().includes(q) ||
-        r.roomDisplay.toLowerCase().includes(q) ||
-        r.areaDisplay.toLowerCase().includes(q)
-      );
+      return matchesSmartSearch(trimmedQuery, [
+        r.asset.asset_name,
+        r.asset.asset_code,
+        r.asset.system_code,
+        r.asset.machine_abbr,
+        loc?.buildingName,
+        loc?.buildingShortCode,
+        loc?.roomCode,
+        loc?.roomName,
+        loc?.fullLabel,
+        r.asset.room_code,
+        r.asset.master_rooms?.room_code,
+        r.asset.master_rooms?.room_name,
+        r.asset.physical_position,
+        r.asset.category,
+        r.asset.divisi,
+        dynamicGroup,
+        formatPmGroupDisplayLabel(dynamicGroup),
+        r.roomDisplay,
+        r.areaDisplay,
+      ]);
     });
   }, [
     fullMatrix.rows,
@@ -986,24 +1034,167 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
     quickFilter,
     todayWibDayInMonth,
     thisWeekDaysInMonth,
+    locationByAssetId,
     buildings,
     allRooms,
     areas,
   ]);
 
+  const effectiveGroupMode: ScheduleGroupMode = reorderMode ? 'flat' : groupMode;
+
+  // Saat mode "Per Ruangan" aktif: urutkan baris berdasarkan natural sort RM01, RM02, ..., RM10
+  // (mesin tanpa ruangan / RM00 diletakkan paling bawah) dan hitung progres selesai per ruangan
+  const { orderedDisplayRows, roomGroupStatsMap, hasMultipleBuildingsInView } = useMemo(() => {
+    if (effectiveGroupMode !== 'room') {
+      return {
+        orderedDisplayRows: filteredRows,
+        roomGroupStatsMap: new Map<
+          string,
+          {
+            totalMachines: number;
+            completedMachines: number;
+            scheduledMachines: number;
+            plannedTargets: number;
+            completedTargets: number;
+            overdueTargets: number;
+          }
+        >(),
+        hasMultipleBuildingsInView: false,
+      };
+    }
+
+    const buildingKeys = new Set<string>();
+    const statsMap = new Map<
+      string,
+      {
+        totalMachines: number;
+        completedMachines: number;
+        scheduledMachines: number;
+        plannedTargets: number;
+        completedTargets: number;
+        overdueTargets: number;
+      }
+    >();
+
+    for (const row of filteredRows) {
+      const loc = locationByAssetId.get(row.asset.id);
+      const gKey = loc?.roomGroupKey || '__UNASSIGNED_ROOM__';
+      if (loc?.buildingName) buildingKeys.add(loc.buildingId || loc.buildingName);
+      const curr = statsMap.get(gKey) || {
+        totalMachines: 0,
+        completedMachines: 0,
+        scheduledMachines: 0,
+        plannedTargets: 0,
+        completedTargets: 0,
+        overdueTargets: 0,
+      };
+      curr.totalMachines += 1;
+      if (row.monthPlanTargetsCount > 0) {
+        curr.scheduledMachines += 1;
+        if (row.allTargetsDone) curr.completedMachines += 1;
+      }
+      curr.plannedTargets += row.monthPlanTargetsCount;
+      curr.completedTargets += row.monthPlannedCompletedCount;
+      curr.overdueTargets += row.monthOverdueCount;
+      statsMap.set(gKey, curr);
+    }
+
+    const sorted = [...filteredRows].sort((a, b) => {
+      const locA = locationByAssetId.get(a.asset.id);
+      const locB = locationByAssetId.get(b.asset.id);
+      const validA = Boolean(locA?.hasValidRoom);
+      const validB = Boolean(locB?.hasValidRoom);
+      if (validA !== validB) return validA ? -1 : 1;
+
+      if (validA && validB && locA && locB) {
+        if (locA.buildingSortOrder !== locB.buildingSortOrder) {
+          return locA.buildingSortOrder - locB.buildingSortOrder;
+        }
+        const bldgCmp = locA.buildingName.localeCompare(locB.buildingName, 'id', {
+          numeric: true,
+          sensitivity: 'base',
+        });
+        if (bldgCmp !== 0) return bldgCmp;
+
+        const roomCmp = compareRoomCodesNatural(
+          { room_code: locA.roomCode, room_name: locA.roomName },
+          { room_code: locB.roomCode, room_name: locB.roomName }
+        );
+        if (roomCmp !== 0) return roomCmp;
+      }
+
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.asset.asset_name.localeCompare(b.asset.asset_name, 'id', {
+        numeric: true,
+        sensitivity: 'base',
+      });
+    });
+
+    return {
+      orderedDisplayRows: sorted,
+      roomGroupStatsMap: statsMap,
+      hasMultipleBuildingsInView: buildingKeys.size > 1,
+    };
+  }, [effectiveGroupMode, filteredRows, locationByAssetId]);
+
   // Pagination slice
   const isScrollAllMode = reorderMode || pageSizeOpt === 'all';
   const numericPageSize =
-    pageSizeOpt === 'all' ? Math.max(1, filteredRows.length) : Number(pageSizeOpt);
+    pageSizeOpt === 'all' ? Math.max(1, orderedDisplayRows.length) : Number(pageSizeOpt);
   const totalPages = isScrollAllMode
     ? 1
-    : Math.max(1, Math.ceil(filteredRows.length / numericPageSize));
+    : Math.max(1, Math.ceil(orderedDisplayRows.length / numericPageSize));
   const safePage = Math.min(currentPage, totalPages);
   const visibleRows = useMemo(() => {
-    if (isScrollAllMode) return filteredRows;
+    if (isScrollAllMode) return orderedDisplayRows;
     const start = (safePage - 1) * numericPageSize;
-    return filteredRows.slice(start, start + numericPageSize);
-  }, [filteredRows, isScrollAllMode, safePage, numericPageSize]);
+    return orderedDisplayRows.slice(start, start + numericPageSize);
+  }, [orderedDisplayRows, isScrollAllMode, safePage, numericPageSize]);
+
+  // Susun blok header sub-grup ruangan dari `visibleRows` saat mode "Per Ruangan" aktif
+  const groupedVisibleSections = useMemo(() => {
+    if (effectiveGroupMode !== 'room') return [];
+    const sections: Array<{
+      groupKey: string;
+      title: string;
+      buildingName: string;
+      buildingShortCode: string;
+      isUnassigned: boolean;
+      rows: Array<{ row: PmMatrixMachineRow; rowNo: number }>;
+    }> = [];
+    const byKey = new Map<string, (typeof sections)[number]>();
+
+    visibleRows.forEach((row, idxInPage) => {
+      const rowNo = isScrollAllMode
+        ? idxInPage + 1
+        : (safePage - 1) * numericPageSize + idxInPage + 1;
+      const loc = locationByAssetId.get(row.asset.id);
+      const groupKey = loc?.roomGroupKey || '__UNASSIGNED_ROOM__';
+      let sec = byKey.get(groupKey);
+      if (!sec) {
+        sec = {
+          groupKey,
+          title: loc?.roomGroupTitle || 'Belum Ada Ruangan (RM00)',
+          buildingName: loc?.buildingName || '',
+          buildingShortCode: loc?.buildingShortCode || '',
+          isUnassigned: !loc?.hasValidRoom,
+          rows: [],
+        };
+        byKey.set(groupKey, sec);
+        sections.push(sec);
+      }
+      sec.rows.push({ row, rowNo });
+    });
+
+    return sections;
+  }, [
+    effectiveGroupMode,
+    visibleRows,
+    isScrollAllMode,
+    safePage,
+    numericPageSize,
+    locationByAssetId,
+  ]);
 
   // Recompute displayed daily totals when filter/search narrows rows
   const isRowFiltered =
@@ -1090,8 +1281,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
           ? Math.max(0, Math.min(18, availableForDates - dateColW * daysCount))
           : 0;
       const nameColW = baseNameW + remainder;
-      const rowH = 26;
-      const fontSizePx = 10.5;
+      const rowH = 30;
+      const fontSizePx = 10;
       const badgeW = Math.max(17, Math.min(24, dateColW - 4));
       const badgeH = 17;
       const badgeFsPx = 9;
@@ -1113,10 +1304,10 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
 
     const factor = scaleMode / 100;
     const noColW = reorderMode ? 84 : Math.round(36 * (0.85 + 0.15 * factor));
-    const nameColW = Math.min(245, Math.max(176, Math.round(204 * (0.82 + 0.18 * factor))));
+    const nameColW = Math.min(265, Math.max(196, Math.round(220 * (0.82 + 0.18 * factor))));
     const dateColW = Math.round(38 * factor);
     const sumColW = Math.round(40 * (0.85 + 0.15 * factor));
-    const rowH = Math.round(31 * factor);
+    const rowH = Math.round(37 * factor);
     const fontSizePx = Number((11.5 * (0.88 + 0.12 * factor)).toFixed(1));
     const badgeW = Math.max(20, Math.min(dateColW - 6, Math.round(25 * factor)));
     const badgeH = Math.max(17, Math.round(20 * factor));
@@ -2562,8 +2753,8 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                     setSearchQuery(val);
                     setCurrentPage(1);
                   }}
-                  placeholder="Cari mesin, RMXX, area..."
-                  className="w-36 sm:w-48"
+                  placeholder="Cari mesin, RM03, ruangan..."
+                  className="w-40 sm:w-52"
                 />
               </>
             )}
@@ -2902,6 +3093,57 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                 className="w-6 h-6 rounded-md flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-[#1e293b] disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
               >
                 <FlaticonIcon name="plus-small" size="sm" />
+              </button>
+            </div>
+
+            {/* Toggle Pengelompokan Baris: [ Group: Flat / Per Ruangan ] */}
+            <div
+              role="group"
+              aria-label="Pengelompokan Baris Mesin"
+              title={
+                reorderMode
+                  ? 'Keluar dari Mode Atur Urutan untuk mengelompokkan per ruangan'
+                  : 'Pilih tampilan baris datar (Flat) atau dikelompokkan per ruangan (natural sort RM01–RM10)'
+              }
+              className="inline-flex items-center rounded-lg bg-slate-100 dark:bg-[#0b1220] border border-slate-200 dark:border-slate-700/70 p-0.5 gap-0.5"
+            >
+              <span className="px-1.5 text-[10px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">
+                Group:
+              </span>
+              <button
+                type="button"
+                disabled={reorderMode}
+                onClick={() => {
+                  setGroupMode('flat');
+                  setCurrentPage(1);
+                }}
+                className={`px-2 h-6 rounded-md text-[10.5px] font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  effectiveGroupMode === 'flat'
+                    ? 'bg-white dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 font-semibold shadow-2xs border border-amber-300/70 dark:border-amber-500/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                }`}
+              >
+                Flat
+              </button>
+              <button
+                type="button"
+                disabled={reorderMode}
+                onClick={() => {
+                  setGroupMode('room');
+                  setCurrentPage(1);
+                }}
+                className={`px-2 h-6 rounded-md text-[10.5px] font-medium transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed inline-flex items-center gap-1 ${
+                  effectiveGroupMode === 'room'
+                    ? 'bg-white dark:bg-[#1e293b] text-amber-800 dark:text-amber-300 font-semibold shadow-2xs border border-amber-300/70 dark:border-amber-500/40'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0f172a] dark:hover:text-[#f8fafc]'
+                }`}
+              >
+                <FlaticonIcon
+                  name="apps"
+                  variant={effectiveGroupMode === 'room' ? 'sr' : 'rr'}
+                  size="xs"
+                />
+                <span>Per Ruangan</span>
               </button>
             </div>
 
@@ -3268,6 +3510,166 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                       )}
                     </td>
                   </tr>
+                ) : effectiveGroupMode === 'room' ? (
+                  groupedVisibleSections.map((section) => {
+                    const stats = roomGroupStatsMap.get(section.groupKey) || {
+                      totalMachines: section.rows.length,
+                      completedMachines: 0,
+                      scheduledMachines: 0,
+                      plannedTargets: 0,
+                      completedTargets: 0,
+                      overdueTargets: 0,
+                    };
+                    const allRoomDone =
+                      stats.plannedTargets > 0 &&
+                      stats.completedTargets >= stats.plannedTargets &&
+                      stats.overdueTargets === 0;
+                    const roomHeaderTooltip = [
+                      section.buildingName
+                        ? `${section.buildingName} · ${section.title}`
+                        : section.title,
+                      `${stats.totalMachines} mesin`,
+                      !isPlanOnly && stats.plannedTargets > 0
+                        ? `${stats.completedTargets}/${stats.plannedTargets} target PM selesai (${stats.completedMachines}/${stats.scheduledMachines} mesin tuntas)`
+                        : isPlanOnly && stats.plannedTargets > 0
+                          ? `${stats.plannedTargets} rencana PM bulan ini`
+                          : 'Belum ada jadwal PM bulan ini',
+                    ].join(' · ');
+
+                    return (
+                      <React.Fragment key={section.groupKey}>
+                        <tr
+                          data-room-group-header="1"
+                          className="bg-slate-100/95 dark:bg-[#1a263b] border-y border-slate-300/80 dark:border-slate-600/75"
+                        >
+                          <td
+                            colSpan={2}
+                            style={{ left: 0 }}
+                            title={roomHeaderTooltip}
+                            className="pm-sticky-edge sticky z-20 bg-slate-100/95 dark:bg-[#1a263b] border-r border-slate-300/80 dark:border-slate-600/80 px-2 py-1 overflow-hidden"
+                          >
+                            <div className="flex items-center justify-between gap-1.5 min-w-0 max-w-full">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <FlaticonIcon
+                                  name={section.isUnassigned ? 'exclamation' : 'apps'}
+                                  variant="sr"
+                                  size="xs"
+                                  className={
+                                    section.isUnassigned
+                                      ? 'text-amber-600 dark:text-amber-400 shrink-0'
+                                      : 'text-amber-700 dark:text-amber-300 shrink-0'
+                                  }
+                                />
+                                {hasMultipleBuildingsInView && section.buildingShortCode && (
+                                  <span className="shrink-0 font-mono text-[9px] font-bold px-1 py-0.2 rounded bg-white dark:bg-[#0b1220] border border-slate-300/80 dark:border-slate-700 text-amber-800 dark:text-amber-300">
+                                    {section.buildingShortCode}
+                                  </span>
+                                )}
+                                <span
+                                  className={`text-[10.5px] font-semibold truncate ${
+                                    section.isUnassigned
+                                      ? 'text-amber-800 dark:text-amber-300'
+                                      : 'text-[#0f172a] dark:text-[#f8fafc]'
+                                  }`}
+                                >
+                                  <HighlightText text={section.title} query={searchQuery} />
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="text-[9.5px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">
+                                  {stats.totalMachines} mesin
+                                </span>
+                                {!isPlanOnly && stats.plannedTargets > 0 ? (
+                                  <span
+                                    className={`px-1.5 py-0.2 rounded text-[9.5px] font-semibold tabular-nums border ${
+                                      allRoomDone
+                                        ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
+                                        : stats.overdueTargets > 0
+                                          ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
+                                          : stats.completedTargets > 0
+                                            ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
+                                            : 'bg-white dark:bg-[#0b1220] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                                    }`}
+                                  >
+                                    {stats.completedTargets}/{stats.plannedTargets} selesai
+                                  </span>
+                                ) : isPlanOnly && stats.plannedTargets > 0 ? (
+                                  <span className="px-1.5 py-0.2 rounded text-[9.5px] font-semibold tabular-nums bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-300/70 dark:border-sky-500/35">
+                                    {stats.plannedTargets} rencana
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          </td>
+                          <td
+                            colSpan={fullMatrix.daysInMonth + summaryColCount}
+                            className="bg-slate-100/70 dark:bg-[#162135] px-2.5 py-1 text-[10px] text-slate-500 dark:text-slate-400 select-none"
+                          >
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                {section.title}
+                              </span>
+                              {section.buildingName && (
+                                <span className="text-slate-400 dark:text-slate-500">
+                                  ({section.buildingName})
+                                </span>
+                              )}
+                              <span>·</span>
+                              <span className="tabular-nums">
+                                {!isPlanOnly && stats.plannedTargets > 0
+                                  ? `${stats.completedTargets}/${stats.plannedTargets} selesai`
+                                  : isPlanOnly && stats.plannedTargets > 0
+                                    ? `${stats.plannedTargets} rencana`
+                                    : `${stats.totalMachines} mesin · tanpa jadwal bulan ini`}
+                              </span>
+                            </span>
+                          </td>
+                        </tr>
+
+                        {section.rows.map(({ row, rowNo }) => {
+                          const machineDrafts = draftsByMachineId.get(row.asset.id);
+                          const firstMachineDraft =
+                            machineDrafts && machineDrafts.length > 0 ? machineDrafts[0] : null;
+                          const locDisplay =
+                            locationByAssetId.get(row.asset.id) ||
+                            resolveAssetLocationDisplay(row.asset, buildings, allRooms, areas);
+
+                          return (
+                            <PmMonthlyMatrixRow
+                              key={row.asset.id}
+                              row={row}
+                              rowNo={rowNo}
+                              days={fullMatrix.days}
+                              todayWibIso={todayWibIso}
+                              isPlanOnly={isPlanOnly}
+                              showSummaryCols={showSummaryCols}
+                              reorderMode={false}
+                              isChecked={false}
+                              isDraggingThis={false}
+                              dropPosition={null}
+                              canDragBadges={canDragBadges}
+                              locationDisplay={locDisplay}
+                              isCompactScale={scaleMode === 'fit'}
+                              searchQuery={searchQuery}
+                              firstMachineDraft={firstMachineDraft}
+                              draftCellKeySet={draftCellKeySet}
+                              onOpenCard={handleOpenCard}
+                              onToggleSelect={toggleRowSelection}
+                              onDragStartRow={handleDragStartRow}
+                              onDragOverRow={handleDragOverRow}
+                              onDropRow={handleDropRow}
+                              onDragEndRow={handleDragEndRow}
+                              onDateCellClick={handleDateCellClick}
+                              onCellHoverEnter={handleCellHoverEnter}
+                              onCellHoverLeave={handleCellHoverLeave}
+                              onBadgePointerDown={handleBadgePointerDown}
+                            />
+                          );
+                        })}
+                      </React.Fragment>
+                    );
+                  })
                 ) : (
                   visibleRows.map((row, idxInPage) => {
                     const rowNo = isScrollAllMode
@@ -3278,6 +3680,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                       machineDrafts && machineDrafts.length > 0 ? machineDrafts[0] : null;
                     const rowDropPosition =
                       reorderMode && dropTargetId === row.asset.id ? dropPosition : null;
+                    const locDisplay =
+                      locationByAssetId.get(row.asset.id) ||
+                      resolveAssetLocationDisplay(row.asset, buildings, allRooms, areas);
 
                     return (
                       <PmMonthlyMatrixRow
@@ -3293,6 +3698,9 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                         isDraggingThis={reorderMode && draggedIds.includes(row.asset.id)}
                         dropPosition={rowDropPosition}
                         canDragBadges={canDragBadges}
+                        locationDisplay={locDisplay}
+                        isCompactScale={scaleMode === 'fit'}
+                        searchQuery={searchQuery}
                         firstMachineDraft={firstMachineDraft}
                         draftCellKeySet={draftCellKeySet}
                         onOpenCard={handleOpenCard}

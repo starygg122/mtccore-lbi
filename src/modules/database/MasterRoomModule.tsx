@@ -1,16 +1,21 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { isAdminOrSuper } from '../../lib/rbac';
 import { getErrorMessage } from '../../lib/supabase';
 import { useTabStore } from '../../stores/useTabStore';
+import { useModulePermission } from '../../hooks/useGranularRbac';
 import {
   MasterRoomRecord,
   RoomLocationType,
   useDeleteMasterRoom,
+  useMasterAreas,
   useMasterBuildings,
   useMasterRooms,
   useSaveMasterRoom,
 } from '../../hooks/useActivityFr43Queries';
-import { fetchPreviewMasterAutoNumber } from '../../hooks/useMasterDatabaseQueries';
+import {
+  fetchPreviewMasterAutoNumber,
+  useMasterAssetsWithSpecs,
+} from '../../hooks/useMasterDatabaseQueries';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -27,14 +32,23 @@ import {
   getBuildingShortCode,
   normalizeRoomCodeNoDash,
 } from '../../lib/masterAutoNumber';
-import { compareRoomCodesNatural } from '../../lib/roomCascading';
+import {
+  compareRoomCodesNatural,
+  getRoomBuildingId,
+  resolveAssetBuildingId,
+} from '../../lib/roomCascading';
 
 export const MasterRoomModule: React.FC = () => {
   const currentUser = useTabStore((s) => s.currentUser);
+  const openTab = useTabStore((s) => s.openTab);
+  const setPendingAssetFilter = useTabStore((s) => s.setPendingAssetFilter);
   const canEdit = isAdminOrSuper(currentUser?.role);
+  const canViewAssets = useModulePermission('master_asset').view;
 
   const { data: buildings = [] } = useMasterBuildings();
   const { data: rooms = [], isLoading } = useMasterRooms();
+  const { data: areas = [] } = useMasterAreas();
+  const { data: assets = [] } = useMasterAssetsWithSpecs();
   const saveRoom = useSaveMasterRoom();
   const deleteRoom = useDeleteMasterRoom();
 
@@ -168,7 +182,60 @@ export const MasterRoomModule: React.FC = () => {
       if (bCmp !== 0) return bCmp;
       return compareRoomCodesNatural(a, b);
     });
-  }, [rooms, filterBuildingId, filterType, filterStatus, search]);
+  }, [rooms, filterBuildingId, filterType, filterStatus, search, buildingByIdMap]);
+
+  // Hitung jumlah mesin real-time per Ruangan/Area (O(N+R), 100% konsisten dengan doesAssetBelongToRoom)
+  const machineCountByRoom = useMemo(() => {
+    const map: Record<string, number> = {};
+    const roomIds = new Set<string>();
+    const roomByBldgAndCode = new Map<string, string>();
+    for (const r of rooms) {
+      roomIds.add(r.id);
+      const bId = getRoomBuildingId(r);
+      const normCode = normalizeRoomCodeNoDash(r.room_code);
+      if (bId && normCode && normCode !== 'RM00') {
+        roomByBldgAndCode.set(`${bId}|${normCode}`, r.id);
+      }
+    }
+    for (const a of assets) {
+      const directId =
+        (a.room_id && roomIds.has(a.room_id) ? a.room_id : null) ||
+        (a.master_rooms?.id && roomIds.has(a.master_rooms.id) ? a.master_rooms.id : null);
+      if (directId) {
+        map[directId] = (map[directId] || 0) + 1;
+        continue;
+      }
+      const normCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
+      if (!normCode || normCode === 'RM00') continue;
+      const bId = resolveAssetBuildingId(a, buildings, rooms, areas);
+      if (!bId) continue;
+      const matchedRoomId = roomByBldgAndCode.get(`${bId}|${normCode}`);
+      if (matchedRoomId) {
+        map[matchedRoomId] = (map[matchedRoomId] || 0) + 1;
+      }
+    }
+    return map;
+  }, [assets, buildings, rooms, areas]);
+
+  const handleDrillDownRoom = useCallback(
+    (room: MasterRoomRecord) => {
+      if (!canViewAssets) return;
+      const parentBldgId = getRoomBuildingId(room) || 'all';
+      setPendingAssetFilter({
+        buildingId: parentBldgId,
+        roomId: room.id,
+        incompleteLocationOnly: false,
+        secView: 'all',
+        nonce: Date.now(),
+      });
+      openTab({
+        id: 'tab-master-asset',
+        moduleKey: 'master_asset',
+        title: '5. Alat / Mesin',
+      });
+    },
+    [canViewAssets, setPendingAssetFilter, openTab]
+  );
 
   const hasActiveFilters =
     filterBuildingId !== 'all' ||
@@ -254,6 +321,47 @@ export const MasterRoomModule: React.FC = () => {
       sortValue: (r) => r.room_name || '',
       filterValue: (r) => r.room_name || '',
       render: (r) => <span className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{r.room_name}</span>,
+    },
+    {
+      key: 'machines',
+      header: 'Jumlah Mesin',
+      width: '140px',
+      align: 'center',
+      sortable: true,
+      filterable: true,
+      sortValue: (r) => machineCountByRoom[r.id] || 0,
+      filterValue: (r) => `${machineCountByRoom[r.id] || 0} mesin`,
+      render: (r) => {
+        const count = machineCountByRoom[r.id] || 0;
+        const rmCode = normalizeRoomCodeNoDash(r.room_code);
+        if (!canViewAssets) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold tabular-nums bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
+              <FlaticonIcon name="microchip" size="xs" />
+              <span>{count} mesin</span>
+            </span>
+          );
+        }
+        return (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDrillDownRoom(r);
+            }}
+            title={`Klik untuk melihat ${count} mesin di ${rmCode} - ${r.room_name} pada tab 5. Alat / Mesin`}
+            className={`luxury-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-semibold tabular-nums border transition-colors cursor-pointer ${
+              count > 0
+                ? 'bg-amber-50 dark:bg-amber-500/15 border-amber-400/65 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 hover:border-amber-500'
+                : 'bg-slate-100 dark:bg-[#1e293b] border-slate-200 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 hover:border-amber-400/60 hover:text-amber-800 dark:hover:text-amber-300'
+            }`}
+          >
+            <FlaticonIcon name="microchip" variant={count > 0 ? 'sr' : 'rr'} size="xs" />
+            <span>{count} mesin</span>
+            <FlaticonIcon name="arrow-up-right" size="xs" className="opacity-70" />
+          </button>
+        );
+      },
     },
     {
       key: 'status',

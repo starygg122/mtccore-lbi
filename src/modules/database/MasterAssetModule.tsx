@@ -36,6 +36,8 @@ import { SecondarySidebar, SecBarItem } from '../../components/layout/SecondaryS
 import { DraggableModal } from '../../components/ui/DraggableModal';
 import { VirtualTable, VirtualColumn } from '../../components/ui/VirtualTable';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { HighlightText } from '../../components/ui/HighlightText';
+import { InstantSearchInput } from '../../components/ui/InstantSearchInput';
 import { LocalDraftBadge } from '../../components/ui/LocalDraftBadge';
 import { useLocalDraftSync } from '../../hooks/useLocalDraft';
 import { TactileButton } from '../../components/ui/MotionPrimitives';
@@ -70,10 +72,13 @@ import {
   doesRoomBelongToBuilding,
   filterAndSortRoomsByBuilding,
   formatPmGroupDisplayLabel,
+  getAssetLocationAudit,
+  isAssetLocationIncomplete,
   resolveAssetBuildingId,
   resolveAssetPmGroup,
   syncEqpCodeSegments,
 } from '../../lib/roomCascading';
+import { matchesSmartSearch } from '../../lib/smartSearch';
 import { QrLabelPrintModal, QrPrintableItem } from '../../components/qr/QrLabelPrintModal';
 import { QrScannerModal } from '../../components/qr/QrScannerModal';
 import { QrIssueReportScreen } from '../../components/qr/QrIssueReportScreen';
@@ -207,8 +212,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const setTabDirty = useTabStore((s) => s.setTabDirty);
   const pendingAssetCardId = useTabStore((s) => s.pendingAssetCardId);
   const setPendingAssetCardId = useTabStore((s) => s.setPendingAssetCardId);
+  const pendingAssetFilter = useTabStore((s) => s.pendingAssetFilter);
+  const setPendingAssetFilter = useTabStore((s) => s.setPendingAssetFilter);
   const assetPerm = useModulePermission('master_asset', 'mesin');
-  const canEdit = isAdminOrSuper(currentUser?.role) && (assetPerm.create || assetPerm.edit);
+  const isAdminLevel = isAdminOrSuper(currentUser?.role);
+  const canEdit = isAdminLevel && (assetPerm.create || assetPerm.edit);
   const canOperate = isOperationalRole(currentUser?.role) && (assetPerm.create || assetPerm.edit);
 
   const { data: assets = [], isLoading } = useMasterAssetsWithSpecs();
@@ -245,6 +253,21 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [filterInitial, setFilterInitial] = useState<string>('all');
   const [filterDivisi, setFilterDivisi] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [onlyIncompleteLocation, setOnlyIncompleteLocation] = useState<boolean>(false);
+  const [lastConsumedFilterNonce, setLastConsumedFilterNonce] = useState<number>(0);
+
+  // Terima drill-down filter instan 0ms saat render (tanpa 1 frame kedip & tanpa cascading effect)
+  if (pendingAssetFilter && pendingAssetFilter.nonce !== lastConsumedFilterNonce) {
+    setLastConsumedFilterNonce(pendingAssetFilter.nonce);
+    setSecView(pendingAssetFilter.secView || 'all');
+    setFilterBuildingId(pendingAssetFilter.buildingId || 'all');
+    setFilterRoomId(pendingAssetFilter.roomId || 'all');
+    setOnlyIncompleteLocation(isAdminLevel && Boolean(pendingAssetFilter.incompleteLocationOnly));
+    setFilterInitial('all');
+    setFilterDivisi('all');
+    setFilterStatus('all');
+    setSearch('');
+  }
 
   // Batch QR Selection
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
@@ -425,18 +448,33 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   );
 
   const toolbarRelevantBuildings = useMemo(() => {
-    if (
+    const base =
       secView === 'Mesin LBI 1' ||
       secView === 'Mesin LBI 2' ||
       secView === 'Fac & Utl LBI 1' ||
       secView === 'Fac & Utl LBI 2'
+        ? activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, secView))
+        : activeBuildings;
+    // Pastikan gedung nonaktif tetap tampil sementara bila dipilih lewat drill-down dari Master Gedung
+    if (
+      filterBuildingId !== 'all' &&
+      !base.some((b) => b.id === filterBuildingId)
     ) {
-      return activeBuildings.filter((b) => doesBuildingBelongToPmGroup(b, secView));
+      const inactiveSelected = buildingByIdMap.get(filterBuildingId);
+      if (
+        inactiveSelected &&
+        (secView === 'all' ||
+          secView === 'qr_reports' ||
+          secView === 'qr_logs' ||
+          doesBuildingBelongToPmGroup(inactiveSelected, secView))
+      ) {
+        return [inactiveSelected, ...base];
+      }
     }
-    return activeBuildings;
-  }, [activeBuildings, secView]);
+    return base;
+  }, [activeBuildings, secView, filterBuildingId, buildingByIdMap]);
 
-  // Jaga agar filter Gedung & Ruangan tidak terjebak pada ID gedung/ruangan yang baru saja dinonaktifkan/dihapus atau beda grup
+  // Jaga agar filter Gedung & Ruangan tidak terjebak pada ID gedung/ruangan yang sudah dihapus atau beda grup
   const effectiveFilterBuildingId = useMemo(() => {
     if (filterBuildingId === 'all') return 'all';
     if (buildings.length > 0 && !toolbarRelevantBuildings.some((b) => b.id === filterBuildingId)) {
@@ -449,7 +487,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const filterRoomOptions = useMemo(() => {
     if (effectiveFilterBuildingId === 'all') return [];
     const scoped = filterAndSortRoomsByBuilding(rooms, { buildingId: effectiveFilterBuildingId });
-    return scoped.map((r) => {
+    const opts = scoped.map((r) => {
       const code = normalizeRoomCodeNoDash(r.room_code);
       return {
         id: r.id,
@@ -457,7 +495,23 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         label: `${code} — ${r.room_name}`,
       };
     });
-  }, [rooms, effectiveFilterBuildingId]);
+    // Tetap dukung drill-down ke ruangan yang saat ini nonaktif
+    if (filterRoomId !== 'all' && !opts.some((o) => o.id === filterRoomId)) {
+      const inactiveRoom = roomByIdMap.get(filterRoomId);
+      if (
+        inactiveRoom &&
+        doesRoomBelongToBuilding(inactiveRoom, { buildingId: effectiveFilterBuildingId })
+      ) {
+        const code = normalizeRoomCodeNoDash(inactiveRoom.room_code);
+        opts.unshift({
+          id: inactiveRoom.id,
+          code,
+          label: `${code} — ${inactiveRoom.room_name} [Nonaktif]`,
+        });
+      }
+    }
+    return opts;
+  }, [rooms, effectiveFilterBuildingId, filterRoomId, roomByIdMap]);
 
   const effectiveFilterRoomId = useMemo(() => {
     if (effectiveFilterBuildingId === 'all' || filterRoomId === 'all') return 'all';
@@ -582,8 +636,28 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     [assets.length, countsByLokasi, newReportCount, printLogs.length]
   );
 
+  // Jumlah mesin dengan lokasi belum lengkap (gedung_id belum valid, room_id kosong, atau RM00) pada scope secView aktif
+  const incompleteLocationCount = useMemo(() => {
+    if (!isAdminLevel) return 0;
+    let count = 0;
+    for (const a of assets) {
+      if (
+        secView !== 'all' &&
+        secView !== 'qr_reports' &&
+        secView !== 'qr_logs' &&
+        resolveAssetPmGroup(a, buildings, rooms, areas) !== secView
+      ) {
+        continue;
+      }
+      if (isAssetLocationIncomplete(a, buildings, rooms)) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [isAdminLevel, assets, secView, buildings, rooms, areas]);
+
   const filteredAssets = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const trimmedQuery = search.trim();
     return assets.filter((a) => {
       if (
         secView !== 'all' &&
@@ -592,6 +666,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         resolveAssetPmGroup(a, buildings, rooms, areas) !== secView
       ) {
         return false;
+      }
+      if (isAdminLevel && onlyIncompleteLocation) {
+        if (!isAssetLocationIncomplete(a, buildings, rooms)) return false;
       }
       if (effectiveFilterBuildingId !== 'all') {
         if (!doesAssetBelongToBuilding(a, effectiveFilterBuildingId, buildings, rooms, areas)) {
@@ -609,25 +686,40 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       }
       if (filterDivisi !== 'all' && a.divisi !== filterDivisi) return false;
       if (filterStatus !== 'all' && a.status !== filterStatus) return false;
-      if (!q) return true;
+      if (!trimmedQuery) return true;
+
+      const resolvedBldgId = resolveAssetBuildingId(a, buildings, rooms, areas);
+      const bldgObj = resolvedBldgId ? buildingByIdMap.get(resolvedBldgId) : null;
+      const bldgCode = bldgObj
+        ? getBuildingShortCode(bldgObj, a.divisi)
+        : a.building_code || deriveBuildingShortCode(a.gedung_area, a.divisi);
+      const bldgName = bldgObj?.building_name || a.gedung_area || '';
       const linkedRoomName =
         a.master_rooms?.room_name || (a.room_id ? roomByIdMap.get(a.room_id)?.room_name || '' : '');
       const linkedRoomCode = normalizeRoomCodeNoDash(a.master_rooms?.room_code || a.room_code);
-      return (
-        a.asset_code.toLowerCase().includes(q) ||
-        (a.system_code || '').toLowerCase().includes(q) ||
-        (a.legacy_machine_id || '').toLowerCase().includes(q) ||
-        (a.machine_abbr || '').toLowerCase().includes(q) ||
-        (a.building_code || '').toLowerCase().includes(q) ||
-        linkedRoomCode.toLowerCase().includes(q) ||
-        linkedRoomName.toLowerCase().includes(q) ||
-        (a.physical_position || '').toLowerCase().includes(q) ||
-        (a.procurement_period || '').toLowerCase().includes(q) ||
-        a.asset_name.toLowerCase().includes(q) ||
-        a.area_proses.toLowerCase().includes(q) ||
-        (a.id_equipment || '').toLowerCase().includes(q) ||
-        (a.asset_specs?.merk || '').toLowerCase().includes(q)
-      );
+
+      return matchesSmartSearch(trimmedQuery, [
+        a.asset_code,
+        a.system_code,
+        a.legacy_machine_id,
+        a.machine_abbr,
+        a.building_code,
+        bldgCode,
+        bldgName,
+        linkedRoomCode,
+        linkedRoomName,
+        a.physical_position,
+        a.procurement_period,
+        a.asset_name,
+        a.area_proses,
+        a.id_equipment,
+        a.divisi,
+        a.lokasi,
+        formatPmGroupDisplayLabel(resolveAssetPmGroup(a, buildings, rooms, areas)),
+        a.asset_specs?.merk,
+        a.asset_specs?.model,
+        a.asset_specs?.kapasitas,
+      ]);
     });
   }, [
     assets,
@@ -635,12 +727,15 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     rooms,
     areas,
     secView,
+    isAdminLevel,
+    onlyIncompleteLocation,
     effectiveFilterBuildingId,
     effectiveFilterRoomId,
     filterInitial,
     filterDivisi,
     filterStatus,
     search,
+    buildingByIdMap,
     roomByIdMap,
   ]);
 
@@ -758,6 +853,14 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       setPendingAssetCardId(null);
     }
   }, [pendingAssetCardId, assets, openAssetDetailDrawer, setPendingAssetCardId]);
+
+  // Bersihkan token pendingAssetFilter di external store setelah selesai diterapkan
+  useEffect(() => {
+    if (!pendingAssetFilter) return;
+    if (lastConsumedFilterNonce === pendingAssetFilter.nonce) {
+      setPendingAssetFilter(null);
+    }
+  }, [pendingAssetFilter, lastConsumedFilterNonce, setPendingAssetFilter]);
 
   const handleOpenQuickInitial = () => {
     const cleanKeyword = formState.asset_name
@@ -1023,11 +1126,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       render: (row) => (
         <div className="min-w-0">
           <p className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate" title={row.asset_code}>
-            {row.asset_code}
+            <HighlightText text={row.asset_code} query={search} />
           </p>
           <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums truncate">
-            {row.system_code || '-'}
-            {row.machine_abbr ? ` · ${row.machine_abbr}` : ''}
+            <HighlightText text={row.system_code || '-'} query={search} />
+            {row.machine_abbr ? (
+              <>
+                {' · '}
+                <HighlightText text={row.machine_abbr} query={search} />
+              </>
+            ) : null}
             {row.legacy_machine_id ? ` · Lama: ${row.legacy_machine_id}` : ''}
           </p>
         </div>
@@ -1097,16 +1205,22 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       sortValue: (row) => row.asset_name || '',
       filterValue: (row) =>
         `${row.asset_name} ${row.asset_specs?.merk || ''} ${row.asset_specs?.model || ''} ${row.asset_specs?.kapasitas || ''}`,
-      render: (row) => (
-        <div className="min-w-[175px]">
-          <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">{row.asset_name}</p>
-          <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
-            {[row.asset_specs?.merk, row.asset_specs?.model, row.asset_specs?.kapasitas]
-              .filter(Boolean)
-              .join(' • ') || 'Belum ada spek terisi'}
-          </p>
-        </div>
-      ),
+      render: (row) => {
+        const specLine =
+          [row.asset_specs?.merk, row.asset_specs?.model, row.asset_specs?.kapasitas]
+            .filter(Boolean)
+            .join(' • ') || 'Belum ada spek terisi';
+        return (
+          <div className="min-w-[175px]">
+            <p className="font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+              <HighlightText text={row.asset_name} query={search} />
+            </p>
+            <p className="text-[11px] text-[#475569] dark:text-slate-400 truncate">
+              <HighlightText text={specLine} query={search} />
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'lokasi',
@@ -1146,25 +1260,39 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
           ? getBuildingShortCode(bObj, row.divisi)
           : row.building_code || deriveBuildingShortCode(row.gedung_area, row.divisi);
         const bName = bObj?.building_name || row.gedung_area || row.lokasi;
+        const roomLabel =
+          rCode !== 'RM00'
+            ? rName
+              ? `${rCode} - ${rName}`
+              : rCode
+            : rName || bName;
+        const subLine = row.physical_position
+          ? `${bName} · Posisi: ${row.physical_position}`
+          : bName;
+        const locAudit = isAdminLevel ? getAssetLocationAudit(row, buildings, rooms) : null;
         return (
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-700 dark:text-amber-300 shrink-0">
-                {bCode}
+                <HighlightText text={bCode} query={search} />
               </span>
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
-                {rCode !== 'RM00'
-                  ? rName
-                    ? `${rCode} - ${rName}`
-                    : rCode
-                  : rName || bName}
+                <HighlightText text={roomLabel} query={search} />
               </span>
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-              {row.physical_position
-                ? `${bName} · Posisi: ${row.physical_position}`
-                : bName}
-            </p>
+            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                <HighlightText text={subLine} query={search} />
+              </p>
+              {locAudit?.isIncomplete && (
+                <span
+                  title={`Perlu dilengkapi: ${locAudit.reasons.join(', ')}`}
+                  className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-300/80 dark:border-rose-500/35"
+                >
+                  {locAudit.missingBuilding ? 'Tanpa Gedung' : 'RM00 / Kosong'}
+                </span>
+              )}
+            </div>
           </div>
         );
       },
@@ -1552,21 +1680,16 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
             />
           ) : (
             <>
-              {/* Bar Filter & Seleksi (Gedung, Ruangan RMXX, Inisial AAA, Divisi, Status) */}
+              {/* Bar Filter & Seleksi (Gedung, Ruangan RMXX, Inisial AAA, Divisi, Status + Detektor Lokasi Belum Lengkap) */}
               <div className="bg-white dark:bg-[#152033] rounded-2xl border border-slate-200 dark:border-slate-700/60 p-3.5 space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 items-center">
-                  <div className="relative sm:col-span-2">
-                    <FlaticonIcon
-                      name="search"
-                      size="sm"
-                      className="text-slate-500 dark:text-slate-400 absolute left-3 top-2.5"
-                    />
-                    <input
-                      type="text"
+                  <div className="sm:col-span-2">
+                    <InstantSearchInput
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Cari ID EQP, nama mesin, ruangan (RM01/Cooking), posisi, merk..."
-                      className="luxury-input w-full pl-9 pr-3 py-2 rounded-xl text-xs"
+                      onChange={setSearch}
+                      debounceMs={120}
+                      placeholder="Cari mesin, RM03, gedung, ID EQP (multi-kata)..."
+                      inputClassName="py-2"
                     />
                   </div>
 
@@ -1575,6 +1698,9 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     onChange={(val) => {
                       const nextBldgId = val || 'all';
                       setFilterBuildingId(nextBldgId);
+                      if (nextBldgId !== 'all') {
+                        setOnlyIncompleteLocation(false);
+                      }
                       if (nextBldgId === 'all') {
                         setFilterRoomId('all');
                       } else if (effectiveFilterRoomId !== 'all') {
@@ -1593,6 +1719,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     {toolbarRelevantBuildings.map((b) => (
                       <option key={b.id} value={b.id}>
                         {formatBuildingDropdownLabel(b)}
+                        {b.is_active === false ? ' [Nonaktif]' : ''}
                       </option>
                     ))}
                   </SearchableSelect>
@@ -1606,7 +1733,13 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                         : 'Semua Ruangan (RMXX)'
                     }
                     searchPlaceholder="Cari kode RMXX atau nama ruangan..."
-                    onChange={(val) => setFilterRoomId(val || 'all')}
+                    onChange={(val) => {
+                      const nextRoomId = val || 'all';
+                      setFilterRoomId(nextRoomId);
+                      if (nextRoomId !== 'all') {
+                        setOnlyIncompleteLocation(false);
+                      }
+                    }}
                     className="luxury-input w-full px-3 py-2 rounded-xl text-xs"
                   >
                     {effectiveFilterBuildingId === 'all' ? (
@@ -1671,6 +1804,90 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                     </button>
                   </div>
                 </div>
+
+                {/* Baris Pill Filter Cepat (Khusus Admin & Super Admin: Detektor Lokasi Belum Lengkap + Reset Filter) */}
+                {(isAdminLevel ||
+                  effectiveFilterBuildingId !== 'all' ||
+                  effectiveFilterRoomId !== 'all' ||
+                  filterInitial !== 'all' ||
+                  filterDivisi !== 'all' ||
+                  filterStatus !== 'all' ||
+                  search.trim() !== '') && (
+                  <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isAdminLevel && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOnlyIncompleteLocation((prev) => {
+                              const next = !prev;
+                              if (next) {
+                                setFilterBuildingId('all');
+                                setFilterRoomId('all');
+                              }
+                              return next;
+                            });
+                          }}
+                          title="Deteksi cepat mesin yang belum memiliki Gedung valid, Ruangan kosong, atau masih RM00"
+                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            onlyIncompleteLocation
+                              ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                              : incompleteLocationCount > 0
+                                ? 'bg-rose-50 dark:bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40 hover:border-rose-400'
+                                : 'bg-emerald-50 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-500/35'
+                          }`}
+                        >
+                          <FlaticonIcon
+                            name={incompleteLocationCount > 0 ? 'exclamation' : 'check-circle'}
+                            variant="sr"
+                            size="xs"
+                          />
+                          <span>Lokasi Belum Lengkap</span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                              onlyIncompleteLocation
+                                ? 'bg-white/20 text-white'
+                                : incompleteLocationCount > 0
+                                  ? 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
+                                  : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                            }`}
+                          >
+                            {incompleteLocationCount}
+                          </span>
+                        </button>
+                      )}
+
+                      {(effectiveFilterBuildingId !== 'all' ||
+                        effectiveFilterRoomId !== 'all' ||
+                        onlyIncompleteLocation ||
+                        filterInitial !== 'all' ||
+                        filterDivisi !== 'all' ||
+                        filterStatus !== 'all' ||
+                        search.trim() !== '') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFilterBuildingId('all');
+                            setFilterRoomId('all');
+                            setOnlyIncompleteLocation(false);
+                            setFilterInitial('all');
+                            setFilterDivisi('all');
+                            setFilterStatus('all');
+                            setSearch('');
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/60 text-amber-800 dark:text-amber-300 hover:border-amber-500/60 cursor-pointer"
+                        >
+                          <FlaticonIcon name="cross-small" size="xs" />
+                          <span>Reset Filter</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      Menampilkan <strong className="text-[#0f172a] dark:text-[#f8fafc]">{filteredAssets.length}</strong> mesin
+                    </span>
+                  </div>
+                )}
               </div>
 
               <VirtualTable

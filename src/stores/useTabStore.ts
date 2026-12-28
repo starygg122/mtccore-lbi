@@ -52,6 +52,14 @@ export interface PendingPmNavigation {
   nonce: number;
 }
 
+export interface PendingAssetFilter {
+  buildingId?: string;
+  roomId?: string;
+  incompleteLocationOnly?: boolean;
+  secView?: 'all';
+  nonce: number;
+}
+
 export interface PendingOutstandingContext {
   outstanding_id: string;
   outstanding_code: string;
@@ -448,6 +456,8 @@ interface TabStoreState {
   setPendingOutstandingContinue: (ctx: PendingOutstandingContext | null) => void;
   pendingAssetCardId: string | null;
   setPendingAssetCardId: (assetId: string | null) => void;
+  pendingAssetFilter: PendingAssetFilter | null;
+  setPendingAssetFilter: (filter: PendingAssetFilter | null) => void;
   pendingPmNavigation: PendingPmNavigation | null;
   setPendingPmNavigation: (nav: PendingPmNavigation | null) => void;
   pendingActivitySection: { view: 'dashboard' | 'input' | 'outstanding' | 'handover' | 'history'; nonce: number } | null;
@@ -524,6 +534,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
   setPendingOutstandingContinue: (ctx) => set({ pendingOutstandingContinue: ctx }),
   pendingAssetCardId: null,
   setPendingAssetCardId: (assetId) => set({ pendingAssetCardId: assetId }),
+  pendingAssetFilter: null,
+  setPendingAssetFilter: (filter) => set({ pendingAssetFilter: filter }),
   pendingPmNavigation: null,
   setPendingPmNavigation: (nav) => set({ pendingPmNavigation: nav }),
   pendingActivitySection: null,
@@ -655,6 +667,8 @@ export const useTabStore = create<TabStoreState>((set, get) => ({
       tabSections: {},
       toastWarning: null,
       pendingDeepLink: null,
+      pendingAssetCardId: null,
+      pendingAssetFilter: null,
     });
   },
 

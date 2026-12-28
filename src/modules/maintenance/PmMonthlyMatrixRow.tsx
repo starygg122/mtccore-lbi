@@ -8,6 +8,8 @@ import {
   type PmMatrixMachineRow,
 } from '../../utils/pmScheduleEngine';
 import { FlaticonIcon } from '../../components/ui/FlaticonIcon';
+import { HighlightText } from '../../components/ui/HighlightText';
+import type { AssetLocationDisplay } from '../../lib/roomCascading';
 
 export interface PmMatrixRowDraftSummary {
   frekuensi: string;
@@ -27,6 +29,9 @@ export interface PmMonthlyMatrixRowProps {
   isDraggingThis: boolean;
   dropPosition: 'before' | 'after' | null;
   canDragBadges: boolean;
+  locationDisplay: AssetLocationDisplay;
+  isCompactScale: boolean;
+  searchQuery: string;
   firstMachineDraft: PmMatrixRowDraftSummary | null;
   draftCellKeySet: Set<string>;
   onOpenCard: (assetId: string) => void;
@@ -71,6 +76,9 @@ export const PmMonthlyMatrixRow: React.FC<PmMonthlyMatrixRowProps> = React.memo(
     isDraggingThis,
     dropPosition,
     canDragBadges,
+    locationDisplay,
+    isCompactScale,
+    searchQuery,
     firstMachineDraft,
     draftCellKeySet,
     onOpenCard,
@@ -109,7 +117,7 @@ export const PmMonthlyMatrixRow: React.FC<PmMonthlyMatrixRowProps> = React.memo(
     const fullNameTooltip = [
       row.asset.asset_name,
       row.asset.asset_code ? `(${row.asset.asset_code})` : '',
-      row.roomDisplay ? `Ruang: ${row.roomDisplay}` : '',
+      locationDisplay.fullLabel ? `Lokasi: ${locationDisplay.fullLabel}` : '',
       freqTooltip,
       firstMachineDraft
         ? `Draft lokal tersimpan (${firstMachineDraft.savedHHMM || 'aktif'})`
@@ -117,6 +125,10 @@ export const PmMonthlyMatrixRow: React.FC<PmMonthlyMatrixRowProps> = React.memo(
     ]
       .filter(Boolean)
       .join(' · ');
+
+    const subLabelText = isCompactScale
+      ? locationDisplay.compactLabel
+      : locationDisplay.fullLabel;
 
     return (
       <tr
@@ -168,10 +180,10 @@ export const PmMonthlyMatrixRow: React.FC<PmMonthlyMatrixRowProps> = React.memo(
           )}
         </td>
 
-        {/* Sticky Left Col 2: Nama Mesin + Badge Progress */}
+        {/* Sticky Left Col 2: Nama Mesin + Sub-Label Lokasi Aktual + Badge Progress */}
         <td
           style={{ left: 'var(--no-col-w)' }}
-          className={`pm-sticky-edge sticky z-20 border-r border-slate-300/80 dark:border-slate-600/80 px-2 py-0 overflow-hidden ${stickyNameBg} ${
+          className={`pm-sticky-edge sticky z-20 border-r border-slate-300/80 dark:border-slate-600/80 px-2 py-0.5 overflow-hidden ${stickyNameBg} ${
             showFullDoneHighlight
               ? 'shadow-[inset_3px_0_0_#10B981]'
               : isChecked
@@ -179,44 +191,63 @@ export const PmMonthlyMatrixRow: React.FC<PmMonthlyMatrixRowProps> = React.memo(
                 : ''
           }`}
         >
-          <div className="flex items-center gap-1.5 min-w-0 max-w-full">
-            <button
-              type="button"
-              onClick={() => onOpenCard(row.asset.id)}
-              title={fullNameTooltip}
-              style={{ fontSize: 'var(--table-font-size)' }}
-              className={`text-left font-medium text-ellipsis overflow-hidden whitespace-nowrap min-w-0 leading-tight hover:underline cursor-pointer ${
-                showFullDoneHighlight
-                  ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
-                  : 'text-slate-900 dark:text-[#f8fafc] hover:text-amber-800 dark:hover:text-amber-200'
-              }`}
-            >
-              {row.asset.asset_name}
-            </button>
-
-            {!isPlanOnly && row.frequencyProgress.length > 0 && (
-              <span
-                title={freqTooltip}
-                className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tabular-nums leading-none border ${
-                  row.allTargetsDone
-                    ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
-                    : row.monthOverdueCount > 0
-                      ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
-                      : row.partialTargetsDone
-                        ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
-                        : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
+          <div className="flex flex-col justify-center min-w-0 max-w-full leading-none">
+            <div className="flex items-center gap-1.5 min-w-0 max-w-full">
+              <button
+                type="button"
+                onClick={() => onOpenCard(row.asset.id)}
+                title={fullNameTooltip}
+                style={{ fontSize: 'var(--table-font-size)' }}
+                className={`text-left font-medium text-ellipsis overflow-hidden whitespace-nowrap min-w-0 leading-tight hover:underline cursor-pointer ${
+                  showFullDoneHighlight
+                    ? 'text-emerald-900 dark:text-emerald-300 font-semibold'
+                    : 'text-slate-900 dark:text-[#f8fafc] hover:text-amber-800 dark:hover:text-amber-200'
                 }`}
               >
-                {row.allTargetsDone && <FlaticonIcon name="check" variant="sr" size="xs" />}
-                {row.monthPlannedCompletedCount}/{row.monthPlanTargetsCount}
-              </span>
-            )}
+                <HighlightText text={row.asset.asset_name} query={searchQuery} />
+              </button>
 
-            {hasMachineDraft && firstMachineDraft && (
-              <span
-                title={`Ada draft checklist tersimpan (${firstMachineDraft.frekuensi} · ${formatShortDateId(firstMachineDraft.targetDate)})`}
-                className="shrink-0 w-1.5 h-1.5 rounded-full bg-amber-500"
-              />
+              {!isPlanOnly && row.frequencyProgress.length > 0 && (
+                <span
+                  title={freqTooltip}
+                  className={`shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tabular-nums leading-none border ${
+                    row.allTargetsDone
+                      ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
+                      : row.monthOverdueCount > 0
+                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
+                        : row.partialTargetsDone
+                          ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
+                          : 'bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700/60'
+                  }`}
+                >
+                  {row.allTargetsDone && <FlaticonIcon name="check" variant="sr" size="xs" />}
+                  {row.monthPlannedCompletedCount}/{row.monthPlanTargetsCount}
+                </span>
+              )}
+
+              {hasMachineDraft && firstMachineDraft && (
+                <span
+                  title={`Ada draft checklist tersimpan (${firstMachineDraft.frekuensi} · ${formatShortDateId(firstMachineDraft.targetDate)})`}
+                  className="shrink-0 w-1.5 h-1.5 rounded-full bg-amber-500"
+                />
+              )}
+            </div>
+
+            {subLabelText && (
+              <p
+                title={locationDisplay.fullLabel}
+                className={`truncate min-w-0 max-w-full mt-0.5 ${
+                  isCompactScale
+                    ? 'text-[8.5px] leading-[1.05] font-mono'
+                    : 'text-[9.5px] leading-[1.15]'
+                } ${
+                  locationDisplay.isIncomplete
+                    ? 'text-amber-700/80 dark:text-amber-400/75'
+                    : 'text-slate-500/90 dark:text-slate-400/80'
+                }`}
+              >
+                <HighlightText text={subLabelText} query={searchQuery} />
+              </p>
             )}
           </div>
         </td>
