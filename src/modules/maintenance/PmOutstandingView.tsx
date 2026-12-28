@@ -80,6 +80,12 @@ interface PmOutstandingViewProps {
   canManage: boolean;
   durationFilter: OutstandingDurationFilter;
   onDurationFilterChange: (next: OutstandingDurationFilter) => void;
+  externalNav?: {
+    groupId?: string;
+    buildingId?: string;
+    roomId?: string;
+    nonce: number;
+  } | null;
 }
 
 interface OutstandingRowItem {
@@ -177,6 +183,7 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   canManage,
   durationFilter,
   onDurationFilterChange,
+  externalNav = null,
 }) => {
   const openPmChecklistTab = useTabStore((s) => s.openPmChecklistTab);
   const { density, isCompact } = useEffectiveTableDensity();
@@ -188,6 +195,20 @@ export const PmOutstandingView: React.FC<PmOutstandingViewProps> = React.memo(({
   const [filterRoomId, setFilterRoomId] = useState<string>('all');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
+  const [lastExternalNavNonce, setLastExternalNavNonce] = useState<number>(0);
+
+  if (externalNav && externalNav.nonce !== lastExternalNavNonce) {
+    setLastExternalNavNonce(externalNav.nonce);
+    const validGroups = new Set<string>(['all', ...PM_CANONICAL_GROUPS.map((g) => g.id)]);
+    const nextGroup =
+      externalNav.groupId && validGroups.has(externalNav.groupId)
+        ? (externalNav.groupId as 'all' | AssetLokasi)
+        : 'all';
+    setSelectedGroupId(nextGroup);
+    setFilterBuildingId(externalNav.buildingId || 'all');
+    setFilterRoomId(externalNav.roomId || 'all');
+    setSearchQuery('');
+  }
 
   const { data: buildings = [] } = useMasterBuildings();
   const { data: allRooms = [] } = useMasterRooms();

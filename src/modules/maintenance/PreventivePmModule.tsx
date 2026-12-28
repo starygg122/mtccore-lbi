@@ -165,6 +165,21 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     setVisitedViews((prev) => ({ ...prev, [secView]: true }));
   }
   const [lastHandledNavNonce, setLastHandledNavNonce] = useState<number>(0);
+  const [externalScheduleNav, setExternalScheduleNav] = useState<{
+    year?: number;
+    month?: number;
+    groupId?: string;
+    buildingId?: string;
+    roomId?: string;
+    quickFilter?: 'all' | 'pending' | 'overdue' | 'today' | 'this_week';
+    nonce: number;
+  } | null>(null);
+  const [externalOutstandingNav, setExternalOutstandingNav] = useState<{
+    groupId?: string;
+    buildingId?: string;
+    roomId?: string;
+    nonce: number;
+  } | null>(null);
   const [externalChecklistFocus, setExternalChecklistFocus] = useState<{
     assetId: string | null;
     machineName: string;
@@ -306,12 +321,31 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
     histSearch,
   ]);
 
-  // Tangani redirect dari notifikasi PM Shift (mis. klik badge PM [10] -> Outstanding H-2 s/d Today)
+  // Tangani redirect dari notifikasi PM Shift maupun Drill-Down Dashboard PM
   if (pendingPmNavigation && pendingPmNavigation.nonce !== lastHandledNavNonce) {
     setLastHandledNavNonce(pendingPmNavigation.nonce);
+    setScheduleFocusHidden(false);
     setSecView(pendingPmNavigation.view);
     if (pendingPmNavigation.outstandingFilter) {
       setOutstandingFilter(pendingPmNavigation.outstandingFilter);
+    }
+    if (pendingPmNavigation.view === 'monthly_schedule') {
+      setExternalScheduleNav({
+        year: pendingPmNavigation.year,
+        month: pendingPmNavigation.month,
+        groupId: pendingPmNavigation.groupId,
+        buildingId: pendingPmNavigation.buildingId,
+        roomId: pendingPmNavigation.roomId,
+        quickFilter: pendingPmNavigation.scheduleQuickFilter,
+        nonce: pendingPmNavigation.nonce,
+      });
+    } else if (pendingPmNavigation.view === 'outstanding') {
+      setExternalOutstandingNav({
+        groupId: pendingPmNavigation.groupId,
+        buildingId: pendingPmNavigation.buildingId,
+        roomId: pendingPmNavigation.roomId,
+        nonce: pendingPmNavigation.nonce,
+      });
     }
   }
 
@@ -734,6 +768,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 isSidebarFocusHidden={scheduleFocusHidden}
                 onToggleSidebarFocus={handleToggleSidebarFocus}
                 onDirtyChange={setMonthlyReorderDirty}
+                externalNav={externalScheduleNav}
                 onOpenCmmsCard={handleOpenCmmsCard}
                 onOpenQrMonitoring={handleOpenQrMonitoring}
                 onOpenMasterChecklist={handleOpenMasterChecklist}
@@ -755,6 +790,7 @@ export const PreventivePmModule: React.FC<Props> = ({ parentTab }) => {
                 canManage={canManage && outstandingPerm.edit}
                 durationFilter={outstandingFilter}
                 onDurationFilterChange={setOutstandingFilter}
+                externalNav={externalOutstandingNav}
               />
             </div>
           )}

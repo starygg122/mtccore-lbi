@@ -48,7 +48,13 @@ export interface PendingPmNavigation {
     | 'history'
     | 'revision'
     | 'master_settings';
-  outstandingFilter?: 'today' | 'h2_today';
+  outstandingFilter?: 'today' | 'h2_today' | 'last_7d' | 'current_month';
+  year?: number;
+  month?: number;
+  groupId?: string;
+  buildingId?: string;
+  roomId?: string;
+  scheduleQuickFilter?: 'all' | 'pending' | 'overdue' | 'today' | 'this_week';
   nonce: number;
 }
 
@@ -56,6 +62,7 @@ export interface PendingAssetFilter {
   buildingId?: string;
   roomId?: string;
   incompleteLocationOnly?: boolean;
+  withoutPmPlanOnly?: boolean;
   secView?: 'all';
   nonce: number;
 }

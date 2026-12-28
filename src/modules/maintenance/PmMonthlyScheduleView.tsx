@@ -193,6 +193,15 @@ interface PmMonthlyScheduleViewProps {
     frekuensi: string;
   }) => void;
   onDirtyChange?: (dirty: boolean) => void;
+  externalNav?: {
+    year?: number;
+    month?: number;
+    groupId?: string;
+    buildingId?: string;
+    roomId?: string;
+    quickFilter?: 'all' | 'pending' | 'overdue' | 'today' | 'this_week';
+    nonce: number;
+  } | null;
 }
 
 type PageSizeOption = '15' | '25' | '50' | 'all';
@@ -301,6 +310,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
   onOpenQrMonitoring,
   onOpenMasterChecklist,
   onDirtyChange,
+  externalNav = null,
 }) => {
   const queryClient = useQueryClient();
   const currentUser = useTabStore((s) => s.currentUser);
@@ -409,6 +419,7 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
   );
   const [scaleMode, setScaleMode] = useState<ScheduleScaleValue>(() => readPersistedScale());
   const [groupMode, setGroupMode] = useState<ScheduleGroupMode>(() => readPersistedGroupMode());
+  const [lastExternalNavNonce, setLastExternalNavNonce] = useState<number>(0);
 
   // Pagination controls
   const [pageSizeOpt, setPageSizeOpt] = useState<PageSizeOption>('25');
@@ -416,6 +427,34 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
 
   // Reorder mode (Super Admin & Admin only)
   const [reorderMode, setReorderMode] = useState<boolean>(false);
+
+  // Terima Drill-Down 1-Klik dari Dashboard PM secara sinkron saat render (0ms, zero flicker)
+  if (externalNav && externalNav.nonce !== lastExternalNavNonce) {
+    setLastExternalNavNonce(externalNav.nonce);
+    if (
+      typeof externalNav.year === 'number' &&
+      externalNav.year >= YEARS[0] &&
+      externalNav.year <= YEARS[YEARS.length - 1]
+    ) {
+      setSelectedYear(externalNav.year);
+    }
+    if (
+      typeof externalNav.month === 'number' &&
+      externalNav.month >= 1 &&
+      externalNav.month <= 12
+    ) {
+      setSelectedMonth(externalNav.month);
+    }
+    if (externalNav.groupId && externalNav.groupId !== 'all') {
+      setSelectedTabId(externalNav.groupId);
+    }
+    setFilterBuildingId(externalNav.buildingId || 'all');
+    setFilterRoomId(externalNav.roomId || 'all');
+    setQuickFilter(externalNav.quickFilter || 'all');
+    setSearchQuery('');
+    setCurrentPage(1);
+    if (reorderMode) setReorderMode(false);
+  }
   const [draftOrderIds, setDraftOrderIds] = useState<string[]>([]);
   const [selectedRowIds, setSelectedRowIds] = useState<Record<string, boolean>>({});
   const [reorderDirty, setReorderDirty] = useState<boolean>(false);

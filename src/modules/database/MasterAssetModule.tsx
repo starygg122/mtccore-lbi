@@ -27,6 +27,7 @@ import {
   useMasterBuildings,
   useMasterRooms,
 } from '../../hooks/useActivityFr43Queries';
+import { usePmPlans } from '../../hooks/useMaintenanceQueries';
 import { getErrorMessage, supabase } from '../../lib/supabase';
 import { isAdminOrSuper, isOperationalRole } from '../../lib/rbac';
 import { useModulePermission } from '../../hooks/useGranularRbac';
@@ -227,6 +228,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const { data: issueReports = [], isLoading: loadingReports } = useMachineIssueReports();
   const { data: printLogs = [], isLoading: loadingLogs } = useQrPrintLogs();
   const { data: vendors = [] } = useVendors();
+  const { data: pmPlans = [] } = usePmPlans();
   const saveAsset = useSaveAssetWithSpec();
   const deleteAsset = useDeleteAsset();
   const toggleNumberingMode = useToggleAssetNumberingMode();
@@ -254,6 +256,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
   const [filterDivisi, setFilterDivisi] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [onlyIncompleteLocation, setOnlyIncompleteLocation] = useState<boolean>(false);
+  const [onlyWithoutPmPlan, setOnlyWithoutPmPlan] = useState<boolean>(false);
   const [lastConsumedFilterNonce, setLastConsumedFilterNonce] = useState<number>(0);
 
   // Terima drill-down filter instan 0ms saat render (tanpa 1 frame kedip & tanpa cascading effect)
@@ -263,6 +266,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     setFilterBuildingId(pendingAssetFilter.buildingId || 'all');
     setFilterRoomId(pendingAssetFilter.roomId || 'all');
     setOnlyIncompleteLocation(isAdminLevel && Boolean(pendingAssetFilter.incompleteLocationOnly));
+    setOnlyWithoutPmPlan(isAdminLevel && Boolean(pendingAssetFilter.withoutPmPlanOnly));
     setFilterInitial('all');
     setFilterDivisi('all');
     setFilterStatus('all');
@@ -636,10 +640,36 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     [assets.length, countsByLokasi, newReportCount, printLogs.length]
   );
 
-  // Jumlah mesin dengan lokasi belum lengkap (gedung_id belum valid, room_id kosong, atau RM00) pada scope secView aktif
-  const incompleteLocationCount = useMemo(() => {
-    if (!isAdminLevel) return 0;
-    let count = 0;
+  // Index aset yang sudah memiliki Plan PM aktif (sinkron 100% dengan computePmDataset)
+  const activePmAssetIds = useMemo(() => {
+    const ids = new Set<string>();
+    const byName = new Map<string, string>();
+    const byLocName = new Map<string, string>();
+    for (const a of assets) {
+      const nk = a.asset_name.trim().toLowerCase();
+      const lk = a.lokasi.trim().toLowerCase();
+      byLocName.set(`${lk}|${nk}`, a.id);
+      if (nk && !byName.has(nk)) byName.set(nk, a.id);
+    }
+    for (const p of pmPlans) {
+      if (!p.is_active || p.is_deleted) continue;
+      if (p.asset_id) {
+        ids.add(p.asset_id);
+        continue;
+      }
+      const nk = String(p.mesin || '').trim().toLowerCase();
+      const lk = String(p.lokasi || '').trim().toLowerCase();
+      const matched = byLocName.get(`${lk}|${nk}`) || byName.get(nk);
+      if (matched) ids.add(matched);
+    }
+    return ids;
+  }, [assets, pmPlans]);
+
+  // Jumlah mesin dengan lokasi belum lengkap & jumlah mesin aktif (Ikut PM) yang belum punya Plan PM
+  const { incompleteLocationCount, withoutPmPlanCount } = useMemo(() => {
+    if (!isAdminLevel) return { incompleteLocationCount: 0, withoutPmPlanCount: 0 };
+    let incCount = 0;
+    let noPlanCount = 0;
     for (const a of assets) {
       if (
         secView !== 'all' &&
@@ -650,11 +680,14 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
         continue;
       }
       if (isAssetLocationIncomplete(a, buildings, rooms)) {
-        count += 1;
+        incCount += 1;
+      }
+      if (a.status !== 'Disposed' && a.ikut_pm !== false && !activePmAssetIds.has(a.id)) {
+        noPlanCount += 1;
       }
     }
-    return count;
-  }, [isAdminLevel, assets, secView, buildings, rooms, areas]);
+    return { incompleteLocationCount: incCount, withoutPmPlanCount: noPlanCount };
+  }, [isAdminLevel, assets, secView, buildings, rooms, areas, activePmAssetIds]);
 
   const filteredAssets = useMemo(() => {
     const trimmedQuery = search.trim();
@@ -669,6 +702,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
       }
       if (isAdminLevel && onlyIncompleteLocation) {
         if (!isAssetLocationIncomplete(a, buildings, rooms)) return false;
+      }
+      if (isAdminLevel && onlyWithoutPmPlan) {
+        if (a.status === 'Disposed' || a.ikut_pm === false || activePmAssetIds.has(a.id)) {
+          return false;
+        }
       }
       if (effectiveFilterBuildingId !== 'all') {
         if (!doesAssetBelongToBuilding(a, effectiveFilterBuildingId, buildings, rooms, areas)) {
@@ -729,6 +767,8 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
     secView,
     isAdminLevel,
     onlyIncompleteLocation,
+    onlyWithoutPmPlan,
+    activePmAssetIds,
     effectiveFilterBuildingId,
     effectiveFilterRoomId,
     filterInitial,
@@ -1820,50 +1860,84 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
                       {isAdminLevel && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOnlyIncompleteLocation((prev) => {
-                              const next = !prev;
-                              if (next) {
-                                setFilterBuildingId('all');
-                                setFilterRoomId('all');
-                              }
-                              return next;
-                            });
-                          }}
-                          title="Deteksi cepat mesin yang belum memiliki Gedung valid, Ruangan kosong, atau masih RM00"
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
-                            onlyIncompleteLocation
-                              ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
-                              : incompleteLocationCount > 0
-                                ? 'bg-rose-50 dark:bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40 hover:border-rose-400'
-                                : 'bg-emerald-50 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-500/35'
-                          }`}
-                        >
-                          <FlaticonIcon
-                            name={incompleteLocationCount > 0 ? 'exclamation' : 'check-circle'}
-                            variant="sr"
-                            size="xs"
-                          />
-                          <span>Lokasi Belum Lengkap</span>
-                          <span
-                            className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOnlyIncompleteLocation((prev) => {
+                                const next = !prev;
+                                if (next) {
+                                  setFilterBuildingId('all');
+                                  setFilterRoomId('all');
+                                }
+                                return next;
+                              });
+                            }}
+                            title="Deteksi cepat mesin yang belum memiliki Gedung valid, Ruangan kosong, atau masih RM00"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
                               onlyIncompleteLocation
-                                ? 'bg-white/20 text-white'
+                                ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
                                 : incompleteLocationCount > 0
-                                  ? 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
-                                  : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                                  ? 'bg-rose-50 dark:bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40 hover:border-rose-400'
+                                  : 'bg-emerald-50 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-500/35'
                             }`}
                           >
-                            {incompleteLocationCount}
-                          </span>
-                        </button>
+                            <FlaticonIcon
+                              name={incompleteLocationCount > 0 ? 'exclamation' : 'check-circle'}
+                              variant="sr"
+                              size="xs"
+                            />
+                            <span>Lokasi Belum Lengkap</span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                                onlyIncompleteLocation
+                                  ? 'bg-white/20 text-white'
+                                  : incompleteLocationCount > 0
+                                    ? 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
+                                    : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                              }`}
+                            >
+                              {incompleteLocationCount}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setOnlyWithoutPmPlan((prev) => !prev)}
+                            title="Deteksi cepat mesin aktif (Ikut PM) yang belum memiliki Plan PM aktif"
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                              onlyWithoutPmPlan
+                                ? 'bg-amber-600 dark:bg-amber-500 text-white dark:text-[#0B0D12] border-amber-600 dark:border-amber-400 shadow-2xs'
+                                : withoutPmPlanCount > 0
+                                  ? 'bg-amber-50 dark:bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-500/40 hover:border-amber-400'
+                                  : 'bg-emerald-50 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-500/35'
+                            }`}
+                          >
+                            <FlaticonIcon
+                              name={withoutPmPlanCount > 0 ? 'triangle-warning' : 'check-circle'}
+                              variant="sr"
+                              size="xs"
+                            />
+                            <span>Belum Ada Plan PM</span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums ${
+                                onlyWithoutPmPlan
+                                  ? 'bg-white/20 dark:bg-black/15'
+                                  : withoutPmPlanCount > 0
+                                    ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200'
+                                    : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                              }`}
+                            >
+                              {withoutPmPlanCount}
+                            </span>
+                          </button>
+                        </>
                       )}
 
                       {(effectiveFilterBuildingId !== 'all' ||
                         effectiveFilterRoomId !== 'all' ||
                         onlyIncompleteLocation ||
+                        onlyWithoutPmPlan ||
                         filterInitial !== 'all' ||
                         filterDivisi !== 'all' ||
                         filterStatus !== 'all' ||
@@ -1874,6 +1948,7 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                             setFilterBuildingId('all');
                             setFilterRoomId('all');
                             setOnlyIncompleteLocation(false);
+                            setOnlyWithoutPmPlan(false);
                             setFilterInitial('all');
                             setFilterDivisi('all');
                             setFilterStatus('all');

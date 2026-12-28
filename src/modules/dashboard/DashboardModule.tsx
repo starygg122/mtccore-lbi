@@ -2,8 +2,15 @@ import React, { startTransition, useCallback, useEffect, useMemo, useState } fro
 import { useModulePermission } from '../../hooks/useGranularRbac';
 import { usePersistedTabSection } from '../../hooks/usePersistedTabSection';
 import { useInitialLoadGuard } from '../../hooks/useDelayedSkeleton';
-import { useSpareparts, useAssets, useTechnicians } from '../../hooks/useCmmsQueries';
-import { useWorkOrdersV4, usePmPlans, usePmHistories } from '../../hooks/useMaintenanceQueries';
+import { useSpareparts, useTechnicians } from '../../hooks/useCmmsQueries';
+import { useMasterAssetsWithSpecs } from '../../hooks/useMasterDatabaseQueries';
+import {
+  useWorkOrdersV4,
+  usePmPlans,
+  usePmHistories,
+  usePmHistoriesByYear,
+  usePmScheduleRevisions,
+} from '../../hooks/useMaintenanceQueries';
 import {
   useActivityLogsFr43,
   useMasterAreas,
@@ -13,7 +20,8 @@ import {
 import { resolveAssetBuildingId } from '../../lib/roomCascading';
 import { useLatestMonitoringSnapshot } from '../../hooks/useMonitoringQueries';
 import { useLbiItemsHealth } from '../../hooks/useLayoutLbiQueries';
-import { formatWibDate, getSyncedServerNowMs } from '../../hooks/useServerTime';
+import { formatWibDate, getSyncedServerNowMs, useServerTime } from '../../hooks/useServerTime';
+import { computePmDashboardAnalytics } from '../../utils/pmDashboardAnalytics';
 import { SecondarySidebar, type SecBarItem } from '../../components/layout/SecondarySidebar';
 import { DashboardRekapSkeleton } from '../../components/ui/SkeletonShimmer';
 import { ErrorBoundary } from '../../components/ui/ErrorBoundary';
@@ -25,9 +33,9 @@ import {
   MiniSparklineCard,
 } from '../../components/charts/TelemetryCharts';
 import { DashboardSuhuEnergyView } from './DashboardSuhuEnergyView';
+import { DashboardPmView } from './DashboardPmView';
 import {
   DashboardWoView,
-  DashboardPmView,
   DashboardTeknisiView,
   DashboardMoneyExpenseView,
   DashboardGudangView,
@@ -56,18 +64,62 @@ const VIEW_TITLES: Record<DashboardSecView, string> = {
 };
 
 export const DashboardModule: React.FC = () => {
+  const { wibDate } = useServerTime(60_000);
+  const [referenceNowMs] = useState(() => getSyncedServerNowMs());
+  const todayWibIso = wibDate || formatWibDate(referenceNowMs);
+  const todayWibYear = Number(todayWibIso.slice(0, 4)) || 2026;
+  const todayWibMonth = Number(todayWibIso.slice(5, 7)) || 12;
+
   const { data: wos = [], isLoading: loadingWos } = useWorkOrdersV4();
   const { data: parts = [], isLoading: loadingParts } = useSpareparts();
-  const { data: assets = [], isLoading: loadingAssets } = useAssets();
+  const { data: assets = [], isLoading: loadingAssets } = useMasterAssetsWithSpecs();
   const { data: technicians = [] } = useTechnicians();
-  const { data: pmPlans = [] } = usePmPlans();
-  const { data: pmHistories = [] } = usePmHistories();
+  const { data: pmPlans = [], isLoading: loadingPmPlans } = usePmPlans();
+  const { data: pmHistories = [], isLoading: loadingPmHistories } = usePmHistories();
+  const { data: currentYearPmHistories = [] } = usePmHistoriesByYear(todayWibYear);
+  const { data: pmRevisions = [] } = usePmScheduleRevisions();
   const { data: activities = [] } = useActivityLogsFr43();
   const { data: masterBuildings = [] } = useMasterBuildings();
   const { data: masterRooms = [] } = useMasterRooms();
   const { data: masterAreas = [] } = useMasterAreas();
   const { data: suhuSnapshots = [] } = useLatestMonitoringSnapshot();
   const { data: lbiItems = [] } = useLbiItemsHealth();
+
+  const mergedCurrentYearPmHistories = useMemo(() => {
+    const map = new Map<string, (typeof pmHistories)[number]>();
+    for (const h of pmHistories) map.set(h.id, h);
+    for (const h of currentYearPmHistories) map.set(h.id, h);
+    return Array.from(map.values());
+  }, [pmHistories, currentYearPmHistories]);
+
+  // SSOT Rekap PM Bulan Berjalan (100% engine yang sama persis dengan Jadwal Bulanan PM & Dashboard PM)
+  const pmCurrentMonthSummary = useMemo(
+    () =>
+      computePmDashboardAnalytics({
+        assets,
+        plans: pmPlans,
+        histories: mergedCurrentYearPmHistories,
+        revisions: pmRevisions,
+        buildings: masterBuildings,
+        rooms: masterRooms,
+        areas: masterAreas,
+        year: todayWibYear,
+        month: todayWibMonth,
+        todayWibIso,
+      }),
+    [
+      assets,
+      pmPlans,
+      mergedCurrentYearPmHistories,
+      pmRevisions,
+      masterBuildings,
+      masterRooms,
+      masterAreas,
+      todayWibYear,
+      todayWibMonth,
+      todayWibIso,
+    ]
+  );
 
   const [secView, setSecView] = usePersistedTabSection<DashboardSecView>(
     'tab-dashboard',
@@ -86,7 +138,6 @@ export const DashboardModule: React.FC = () => {
   }));
   const [secCollapsed, setSecCollapsed] = useState(false);
   const dashPerm = useModulePermission('dashboard', secView);
-  const [referenceNowMs] = useState(() => getSyncedServerNowMs());
 
   const [selectedRelMonthIdx, setSelectedRelMonthIdx] = useState<number | null>(null);
   const [selectedAlarmKey, setSelectedAlarmKey] = useState<string | null>(null);
@@ -131,15 +182,7 @@ export const DashboardModule: React.FC = () => {
     const availabilityPct =
       mtbfHours + mttrHours > 0 ? (mtbfHours / (mtbfHours + mttrHours)) * 100 : 100;
 
-    const currentMonth = formatWibDate(referenceNowMs).slice(0, 7);
-    const activePmPlans = pmPlans.filter((p) => p.is_active);
-    const donePmPlanIds = new Set(
-      pmHistories
-        .filter((h) => String(h.tanggal || '').slice(0, 7) === currentMonth && h.plan_id)
-        .map((h) => h.plan_id as string)
-    );
-    const pmCompliancePct =
-      activePmPlans.length > 0 ? (donePmPlanIds.size / activePmPlans.length) * 100 : 100;
+    const pmCompliancePct = pmCurrentMonthSummary.achievementPct;
 
     const lowStockCount = parts.filter(
       (p) => p.lacak_stok !== false && Number(p.current_stock || 0) <= Number(p.min_stock || 0)
@@ -169,7 +212,9 @@ export const DashboardModule: React.FC = () => {
       const mMttr = mMins.length > 0 ? mMins.reduce((a, b) => a + b, 0) / mMins.length : 0;
       const mMtbf = mWos.length > 0 ? 720 / mWos.length : 720;
       const mAvail = mMtbf + mMttr / 60 > 0 ? (mMtbf / (mMtbf + mMttr / 60)) * 100 : 100;
-      const mPmDone = pmHistories.filter((h) => String(h.tanggal || '').slice(0, 7) === ym).length;
+      const mPmDone = mergedCurrentYearPmHistories.filter(
+        (h) => h.status !== 'DRAFT' && String(h.tanggal || '').slice(0, 7) === ym
+      ).length;
 
       monthlySeries.push({
         ym,
@@ -217,7 +262,7 @@ export const DashboardModule: React.FC = () => {
       monthlySeries,
       facilityGroups,
     };
-  }, [wos, pmPlans, pmHistories, parts, suhuSnapshots, lbiItems, assets, masterBuildings, masterRooms, masterAreas, referenceNowMs]);
+  }, [wos, pmCurrentMonthSummary, mergedCurrentYearPmHistories, parts, suhuSnapshots, lbiItems, assets, masterBuildings, masterRooms, masterAreas, referenceNowMs]);
 
   const activeRelMonth =
     kpi.monthlySeries[selectedRelMonthIdx ?? Math.max(0, kpi.monthlySeries.length - 1)] ?? null;
@@ -258,8 +303,13 @@ export const DashboardModule: React.FC = () => {
       id: 'pm',
       label: 'Persentase PM',
       icon: 'calendar-check',
-      badge: `${Math.round(kpi.pmCompliancePct)}%`,
-      badgeTone: kpi.pmCompliancePct >= 85 ? 'normal' : 'waspada',
+      badge: `${Math.round(pmCurrentMonthSummary.achievementPct)}%`,
+      badgeTone:
+        pmCurrentMonthSummary.achievementPct >= 85
+          ? 'normal'
+          : pmCurrentMonthSummary.overdueTargets > 0
+            ? 'kritis'
+            : 'waspada',
     },
     {
       id: 'teknisi',
@@ -341,10 +391,16 @@ export const DashboardModule: React.FC = () => {
                   />
                   <MiniSparklineCard
                     title="PM Compliance Bulan Ini"
-                    value={`${kpi.pmCompliancePct.toFixed(1)}%`}
-                    subtitle={`${pmPlans.filter((p) => p.is_active).length} jadwal aktif`}
-                    points={kpi.monthlySeries.map((m) => m.pmDone)}
-                    color="#10B981"
+                    value={`${pmCurrentMonthSummary.achievementPct.toFixed(1)}%`}
+                    subtitle={`${pmCurrentMonthSummary.completedTargets}/${pmCurrentMonthSummary.totalPlanTargets} selesai · ${pmCurrentMonthSummary.overdueTargets} overdue`}
+                    points={pmCurrentMonthSummary.sixMonthTrend.map((m) => m.total)}
+                    color={
+                      pmCurrentMonthSummary.achievementPct >= 85
+                        ? '#10B981'
+                        : pmCurrentMonthSummary.overdueTargets > 0
+                          ? '#EF4444'
+                          : '#F59E0B'
+                    }
                     onClick={() => handleSelectView('pm')}
                   />
                   <MiniSparklineCard
@@ -533,7 +589,16 @@ export const DashboardModule: React.FC = () => {
           {visitedViews.pm && (
             <div className={secView === 'pm' ? 'block' : 'hidden'}>
               <ErrorBoundary title="Gagal memuat Preventive Maintenance">
-                <DashboardPmView plans={pmPlans} histories={pmHistories} />
+                <DashboardPmView
+                  assets={assets}
+                  loadingAssets={loadingAssets}
+                  plans={pmPlans}
+                  loadingPlans={loadingPmPlans}
+                  histories={pmHistories}
+                  loadingHistories={loadingPmHistories}
+                  revisions={pmRevisions}
+                  todayWibIso={todayWibIso}
+                />
               </ErrorBoundary>
             </div>
           )}
