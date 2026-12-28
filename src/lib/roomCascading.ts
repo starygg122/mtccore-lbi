@@ -561,15 +561,23 @@ export function getAssetLocationAudit(
     '';
   const normalizedRoomCode = normalizeRoomCodeNoDash(rawRoomCode);
   const isRm00 = !rawRoomCode.trim() || normalizedRoomCode === 'RM00';
+  const roomBuildingId = getRoomBuildingId(matchedRoom);
+  const roomBuildingMismatch = Boolean(
+    hasValidBuilding &&
+      hasValidRoom &&
+      roomBuildingId &&
+      roomBuildingId !== rawBuildingId
+  );
 
   const reasons: string[] = [];
   if (missingBuilding) reasons.push('Belum ada gedung');
   if (missingRoom) reasons.push('Ruangan kosong');
   if (isRm00 && !missingRoom) reasons.push('Kode RM00');
   else if (isRm00 && missingRoom) reasons.push('RM00');
+  if (roomBuildingMismatch) reasons.push('Ruangan beda gedung');
 
   return {
-    isIncomplete: missingBuilding || missingRoom || isRm00,
+    isIncomplete: missingBuilding || missingRoom || isRm00 || roomBuildingMismatch,
     missingBuilding,
     missingRoom,
     isRm00,

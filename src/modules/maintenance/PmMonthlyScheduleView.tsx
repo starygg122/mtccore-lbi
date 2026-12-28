@@ -3576,54 +3576,92 @@ export const PmMonthlyScheduleView: React.FC<PmMonthlyScheduleViewProps> = React
                                 </span>
                               </div>
 
-                              <div className="flex items-center gap-1 shrink-0">
-                                <span className="text-[9.5px] font-medium text-slate-600 dark:text-slate-300 tabular-nums">
-                                  {stats.totalMachines} mesin
+                              {!isPlanOnly && stats.plannedTargets > 0 ? (
+                                <span
+                                  className={`shrink-0 px-1.5 py-0.2 rounded text-[9.5px] font-semibold tabular-nums border ${
+                                    allRoomDone
+                                      ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
+                                      : stats.overdueTargets > 0
+                                        ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
+                                        : stats.completedTargets > 0
+                                          ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
+                                          : 'bg-white dark:bg-[#0b1220] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  {stats.completedTargets}/{stats.plannedTargets}
                                 </span>
-                                {!isPlanOnly && stats.plannedTargets > 0 ? (
-                                  <span
-                                    className={`px-1.5 py-0.2 rounded text-[9.5px] font-semibold tabular-nums border ${
-                                      allRoomDone
-                                        ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-900 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40'
-                                        : stats.overdueTargets > 0
-                                          ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/35'
-                                          : stats.completedTargets > 0
-                                            ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-400/50 dark:border-amber-500/35'
-                                            : 'bg-white dark:bg-[#0b1220] text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                                    }`}
-                                  >
-                                    {stats.completedTargets}/{stats.plannedTargets} selesai
-                                  </span>
-                                ) : isPlanOnly && stats.plannedTargets > 0 ? (
-                                  <span className="px-1.5 py-0.2 rounded text-[9.5px] font-semibold tabular-nums bg-sky-50 dark:bg-sky-500/15 text-sky-800 dark:text-sky-300 border border-sky-300/70 dark:border-sky-500/35">
-                                    {stats.plannedTargets} rencana
-                                  </span>
-                                ) : null}
-                              </div>
+                              ) : (
+                                <span className="shrink-0 text-[9.5px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                                  {stats.totalMachines}
+                                </span>
+                              )}
                             </div>
                           </td>
                           <td
                             colSpan={fullMatrix.daysInMonth + summaryColCount}
-                            className="bg-slate-100/70 dark:bg-[#162135] px-2.5 py-1 text-[10px] text-slate-500 dark:text-slate-400 select-none"
+                            className="bg-slate-100/70 dark:bg-[#162135] px-2.5 py-1 text-[10px] text-slate-600 dark:text-slate-300 select-none"
                           >
-                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                              <span className="font-medium text-slate-600 dark:text-slate-300">
-                                {section.title}
-                              </span>
+                            <div className="inline-flex items-center gap-2 whitespace-nowrap">
                               {section.buildingName && (
-                                <span className="text-slate-400 dark:text-slate-500">
-                                  ({section.buildingName})
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  {section.buildingName}
                                 </span>
                               )}
-                              <span>·</span>
-                              <span className="tabular-nums">
-                                {!isPlanOnly && stats.plannedTargets > 0
-                                  ? `${stats.completedTargets}/${stats.plannedTargets} selesai`
-                                  : isPlanOnly && stats.plannedTargets > 0
-                                    ? `${stats.plannedTargets} rencana`
-                                    : `${stats.totalMachines} mesin · tanpa jadwal bulan ini`}
+                              {section.buildingName && (
+                                <span className="text-slate-300 dark:text-slate-600">·</span>
+                              )}
+                              <span className="font-medium tabular-nums">
+                                {stats.totalMachines} mesin
                               </span>
-                            </span>
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              {!isPlanOnly && stats.plannedTargets > 0 ? (
+                                <>
+                                  <span
+                                    className={`font-semibold tabular-nums ${
+                                      allRoomDone
+                                        ? 'text-emerald-700 dark:text-emerald-300'
+                                        : stats.overdueTargets > 0
+                                          ? 'text-rose-700 dark:text-rose-300'
+                                          : stats.completedTargets > 0
+                                            ? 'text-amber-800 dark:text-amber-300'
+                                            : 'text-slate-500 dark:text-slate-400'
+                                    }`}
+                                  >
+                                    {stats.completedTargets}/{stats.plannedTargets} selesai
+                                  </span>
+                                  <span
+                                    aria-hidden="true"
+                                    className="inline-block w-14 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700/80 overflow-hidden"
+                                  >
+                                    <span
+                                      style={{
+                                        width: `${Math.min(
+                                          100,
+                                          Math.round(
+                                            (stats.completedTargets / stats.plannedTargets) * 100
+                                          )
+                                        )}%`,
+                                      }}
+                                      className={`block h-full rounded-full ${
+                                        allRoomDone
+                                          ? 'bg-emerald-500'
+                                          : stats.overdueTargets > 0
+                                            ? 'bg-rose-500'
+                                            : 'bg-amber-500'
+                                      }`}
+                                    />
+                                  </span>
+                                </>
+                              ) : isPlanOnly && stats.plannedTargets > 0 ? (
+                                <span className="font-semibold tabular-nums text-sky-700 dark:text-sky-300">
+                                  {stats.plannedTargets} rencana
+                                </span>
+                              ) : (
+                                <span className="text-slate-500 dark:text-slate-400">
+                                  Tanpa jadwal bulan ini
+                                </span>
+                              )}
+                            </div>
                           </td>
                         </tr>
 

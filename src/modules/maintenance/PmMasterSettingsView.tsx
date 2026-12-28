@@ -564,9 +564,9 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
     });
   }, [allEnrichedPlans, planStatusFilter, planGroupFilter, planIncompleteLocOnly, effectivePlanBuildingFilter, buildings, allRooms, areas, planFreqFilter, planItemsFilter, isAdminLevel, planSearch, planSort]);
 
-  // Filtered QR A4 candidates (Strict AND: Grup PM -> Gedung -> Search)
+  // Filtered QR A4 candidates (Strict AND: Grup PM -> Gedung -> Smart Search)
   const filteredQrItems = useMemo(() => {
-    const q = qrSearch.trim().toLowerCase();
+    const trimmedQuery = qrSearch.trim();
     return enrichedPlans.filter((item) => {
       if (qrGroupFilter !== 'all' && item.plan.lokasi !== qrGroupFilter) return false;
       if (effectiveQrBuildingFilter !== 'all') {
@@ -575,15 +575,20 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
           return false;
         }
       }
-      if (!q) return true;
-      return (
-        item.plan.mesin.toLowerCase().includes(q) ||
-        item.assetCode.toLowerCase().includes(q) ||
-        (item.asset?.asset_name || '').toLowerCase().includes(q) ||
-        (item.asset?.room_code || '').toLowerCase().includes(q) ||
-        (item.asset?.master_rooms?.room_name || '').toLowerCase().includes(q) ||
-        item.plan.plan_code.toLowerCase().includes(q)
-      );
+      if (!trimmedQuery) return true;
+      return matchesSmartSearch(trimmedQuery, [
+        item.plan.mesin,
+        item.assetCode,
+        item.asset?.asset_name,
+        item.locationDisplay?.buildingName,
+        item.locationDisplay?.buildingShortCode,
+        item.locationDisplay?.roomCode,
+        item.locationDisplay?.roomName,
+        item.locationDisplay?.fullLabel,
+        item.asset?.room_code,
+        item.asset?.master_rooms?.room_name,
+        item.plan.plan_code,
+      ]);
     });
   }, [enrichedPlans, qrGroupFilter, effectiveQrBuildingFilter, buildings, allRooms, areas, qrSearch]);
 
@@ -1066,7 +1071,11 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                                 title={item.locationAudit.reasons.join(', ')}
                                 className="inline-flex items-center px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-300/75 dark:border-rose-500/35"
                               >
-                                {item.locationAudit.missingBuilding ? 'Tanpa Gedung' : 'RM00 / Kosong'}
+                                {item.locationAudit.missingBuilding
+                                  ? 'Tanpa Gedung'
+                                  : item.locationAudit.missingRoom || item.locationAudit.isRm00
+                                    ? 'RM00 / Kosong'
+                                    : 'Beda Gedung'}
                               </span>
                               {asset?.id && (
                                 <button
@@ -1385,12 +1394,12 @@ export const PmMasterSettingsView: React.FC<PmMasterSettingsViewProps> = ({
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="font-mono text-[11px] font-semibold text-amber-700 dark:text-amber-300 truncate">
-                            {assetCode}
+                            <HighlightText text={assetCode} query={qrSearch} />
                           </span>
                           <StatusBadge tone="gold" icon={false} label={effFreq} />
                         </div>
                         <p className="text-xs font-semibold text-[#0f172a] dark:text-[#f8fafc] truncate">
-                          {plan.mesin}
+                          <HighlightText text={plan.mesin} query={qrSearch} />
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {formatPmGroupDisplayLabel(plan.lokasi)} · {plan.plan_code} · {plan.hari_pelaksanaan || 'Bebas'}

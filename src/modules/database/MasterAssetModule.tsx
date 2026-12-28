@@ -1289,7 +1289,11 @@ export const MasterAssetModule: React.FC<Props> = ({ parentTab }) => {
                   title={`Perlu dilengkapi: ${locAudit.reasons.join(', ')}`}
                   className="shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9.5px] font-semibold bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-300/80 dark:border-rose-500/35"
                 >
-                  {locAudit.missingBuilding ? 'Tanpa Gedung' : 'RM00 / Kosong'}
+                  {locAudit.missingBuilding
+                    ? 'Tanpa Gedung'
+                    : locAudit.missingRoom || locAudit.isRm00
+                      ? 'RM00 / Kosong'
+                      : 'Beda Gedung'}
                 </span>
               )}
             </div>
